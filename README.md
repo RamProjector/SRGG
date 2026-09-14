@@ -36,6 +36,8 @@ See [GitHub Actions CI Guide](.github/workflows/README.md) for the pull-request 
 
 The CI pipeline also exports a Linux build for pull requests and manual runs, publishes a versioned GitHub Release for every push to `main`, and provides a manual update-request form that records proposed game changes as reviewable issues. It does not auto-merge code.
 
+For reviewed feature work, label an open update issue `automation-ready` and run the **Seedrift Automated Feature Agent** workflow with that issue number. It can implement new features, bug fixes, items, creatures, and tests in a branch, run the Godot suite, export a candidate build, and open a pull request. It requires the repository `OPENAI_API_KEY` secret and never edits `main` directly.
+
 The workflow also updates one sticky [GitHub pull-request status comment](scripts/README.md) with the latest test results instead of creating a new comment on every run.
 
 See [Hourly PR Heartbeat](scripts/HOURLY_PR_HEARTBEAT.md) for the hourly comment schedule and repository activation requirements.
