@@ -26,7 +26,12 @@ const ICON_SHARD := preload("res://assets/ui/icons/icon_shard.svg")
 const ICON_WEAVE := preload("res://assets/ui/icons/icon_weave.svg")
 const ICON_SCAN := preload("res://assets/ui/icons/icon_scan.svg")
 const ICON_WARNING := preload("res://assets/ui/icons/icon_warning.svg")
+const HUD_PANEL_ART := preload("res://assets/ui/hud_panel_art.png")
+const SPECIMEN_CARD_ART := preload("res://assets/ui/specimen_card_art.png")
 var _notification_icon: TextureRect
+var _animated_icons: Array[TextureRect] = []
+var _notification_visible := false
+var _pulse_time := 0.0
 
 func _ready() -> void:
     _build_hud()
@@ -50,11 +55,28 @@ func _ready() -> void:
     _refresh_camera_mode()
 
 func _build_hud() -> void:
+    var art := TextureRect.new()
+    art.position = Vector2(8, 8)
+    art.size = Vector2(450, 194)
+    art.texture = HUD_PANEL_ART
+    art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    art.modulate = Color(0.35, 0.72, 0.9, 0.72)
+    add_child(art)
     var panel := ColorRect.new()
     panel.position = Vector2(18, 18)
     panel.size = Vector2(430, 184)
     panel.color = Color(0.015, 0.055, 0.075, 0.86)
     add_child(panel)
+
+    var specimen_card := TextureRect.new()
+    specimen_card.position = Vector2(1070, 96)
+    specimen_card.size = Vector2(170, 255)
+    specimen_card.texture = SPECIMEN_CARD_ART
+    specimen_card.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    specimen_card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    specimen_card.modulate = Color(0.55, 0.85, 0.95, 0.62)
+    add_child(specimen_card)
 
     var title := _make_label(Vector2(36, 28), Vector2(350, 28), 22)
     title.text = "SEEDRIFT  /  BLOOMFIELDS"
@@ -88,6 +110,7 @@ func _make_icon(texture: Texture2D, position: Vector2, size: Vector2) -> Texture
     icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     add_child(icon)
+    _animated_icons.append(icon)
     return icon
 
 func _make_label(position: Vector2, size: Vector2, font_size: int) -> Label:
@@ -99,7 +122,17 @@ func _make_label(position: Vector2, size: Vector2, font_size: int) -> Label:
     add_child(label)
     return label
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+    _pulse_time += delta
+    for index in _animated_icons.size():
+        var icon := _animated_icons[index]
+        if is_instance_valid(icon):
+            var pulse := 0.82 + sin(_pulse_time * 2.2 + float(index) * 0.7) * 0.12
+            icon.modulate = Color(pulse, pulse, pulse, 1.0)
+    if notification_label != null:
+        var notification_target := 54.0 if _notification_visible else -720.0
+        notification_label.position.x = move_toward(notification_label.position.x, notification_target, delta * 1100.0)
+        _notification_icon.position.x = move_toward(_notification_icon.position.x, notification_target - 36.0, delta * 1100.0)
     _refresh_camera_mode()
     _refresh_objective()
 
@@ -158,10 +191,12 @@ func _on_notification(message: String, _severity: StringName) -> void:
     _notification_serial += 1
     var serial := _notification_serial
     notification_label.text = message
-    _notification_icon.visible = not message.is_empty()
+    _notification_visible = not message.is_empty()
+    _notification_icon.visible = _notification_visible
     get_tree().create_timer(3.0).timeout.connect(func() -> void:
         if serial == _notification_serial:
             notification_label.text = ""
+            _notification_visible = false
     )
 
 func _on_scan_completed(_target_id: StringName, _quality: float) -> void:
