@@ -15,7 +15,7 @@ func add_item(item_id: StringName, amount: int, weight_each := 1.0, max_stack :=
     var remaining := max(amount, 0)
     for slot in slots:
         if slot["item_id"] == str(item_id) and slot["amount"] < max_stack:
-            var moved := min(remaining, max_stack - int(slot["amount"]))
+            var moved: int = min(remaining, max_stack - int(slot["amount"]))
             slot["amount"] += moved
             remaining -= moved
             if remaining == 0:
@@ -24,7 +24,7 @@ func add_item(item_id: StringName, amount: int, weight_each := 1.0, max_stack :=
         if remaining == 0:
             break
         if slot["item_id"] == "":
-            var moved := min(remaining, max_stack)
+            var moved: int = min(remaining, max_stack)
             slot["item_id"] = str(item_id)
             slot["amount"] = moved
             slot["weight"] = weight_each
@@ -36,7 +36,7 @@ func remove_item(item_id: StringName, amount: int) -> bool:
     var remaining := amount
     for slot in slots:
         if slot["item_id"] == str(item_id):
-            var moved := min(remaining, int(slot["amount"]))
+            var moved: int = min(remaining, int(slot["amount"]))
             slot["amount"] -= moved
             remaining -= moved
             if slot["amount"] <= 0:

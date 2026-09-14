@@ -74,11 +74,11 @@ func _complete_action() -> void:
         mode = &"none"
         return
     var target_id := current_target.discovery_id
-        if mode == &"scan":
-            current_target.scanned = true
-            field_log[str(target_id)] = current_target.get_scan_profile()
-            GameState.record_discovery(target_id)
-            EventBus.target_scan_completed.emit(target_id, 1.0)
+    if mode == &"scan":
+        current_target.scanned = true
+        field_log[str(target_id)] = current_target.get_scan_profile()
+        GameState.record_discovery(target_id)
+        EventBus.target_scan_completed.emit(target_id, 1.0)
         field_log_changed.emit(field_log)
         EventBus.notify("Discovered %s" % current_target.display_name)
     else:
