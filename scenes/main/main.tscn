@@ -1,4 +1,4 @@
-[gd_scene load_steps=39 format=3]
+[gd_scene load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -126,6 +126,19 @@ albedo_color = Color(0.2, 0.82, 0.95, 1)
 emission_enabled = true
 emission = Color(0.02, 0.55, 0.9, 1)
 emission_energy_multiplier = 2.4
+
+[sub_resource type="PrismMesh" id="Mesh_signal_shard"]
+size = Vector3(0.55, 1.2, 0.55)
+left_to_right = 0.7
+
+[sub_resource type="SphereShape3D" id="Shape_signal_shard"]
+radius = 0.48
+
+[sub_resource type="StandardMaterial3D" id="Material_signal_shard"]
+albedo_color = Color(0.28, 0.62, 1, 1)
+emission_enabled = true
+emission = Color(0.08, 0.3, 1, 1)
+emission_energy_multiplier = 3.0
 
 [node name="BloomfieldsCameraTest" type="Node3D"]
 
@@ -332,6 +345,29 @@ light_energy = 0.7
 
 [node name="Collision" type="CollisionShape3D" parent="LowCyanFungus"]
 shape = SubResource("Shape_fungus")
+
+[node name="SignalShard" type="StaticBody3D" parent="."]
+position = Vector3(4.2, 0.6, -1.5)
+rotation_degrees = Vector3(0, 22, 0)
+collision_layer = 4
+script = ExtResource("13_scannable")
+discovery_id = &"resonant_signal_shard"
+display_name = "Resonant signal shard"
+habitat = "Collapsed relay edge"
+risk = "Unstable electromagnetic pulse"
+sample_item_id = &"signal_shard"
+
+[node name="Visual" type="MeshInstance3D" parent="SignalShard"]
+mesh = SubResource("Mesh_signal_shard")
+material_override = SubResource("Material_signal_shard")
+
+[node name="Glow" type="OmniLight3D" parent="SignalShard"]
+omni_range = 2.5
+light_color = Color(0.18, 0.42, 1, 1)
+light_energy = 1.0
+
+[node name="Collision" type="CollisionShape3D" parent="SignalShard"]
+shape = SubResource("Shape_signal_shard")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("15_hud")

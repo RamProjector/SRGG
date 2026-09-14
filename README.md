@@ -23,6 +23,7 @@ This folder is the first implementation milestone for the Seedrift project plan.
 - Discovery state recorded in the shared `GameState` service so presentation can advance objectives without owning gameplay rules.
 - Orbiting Lumen Moth creature with emissive wings, beacon-centered flight, scan interaction, `lumen_dust` sample, and `Lumen Sense` splice unlock.
 - Low-cyan fungus discovery near the beacon with `spore_cluster` sampling and `Spore Filter` splice unlock.
+- Resonant signal shard discovery at the collapsed relay edge with `signal_shard` sampling and `Resonance Map` splice unlock.
 - Custom SVG HUD icon set for samples, Lumen Moth, fungus, beacon, shards, Weave, scan reticle, and warnings, loaded directly by `scripts/ui/hud.gd`.
 - Generated HUD panel and specimen-card artwork layered behind the readable controls, with pulsing icons and sliding notification animation driven by `hud.gd`.
 

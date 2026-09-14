@@ -39,6 +39,7 @@ func _run_suite() -> void:
     await _test_initial_physics()
     _test_lumen_moth_content()
     _test_fungus_content()
+    _test_signal_shard_content()
     await _test_hud_presentation()
     await _test_movement_and_sprint()
     await _test_jump_and_camera()
@@ -82,6 +83,13 @@ func _test_fungus_content() -> void:
     if target != null:
         _check(target.discovery_id == &"low_cyan_fungus", "low_cyan_fungus_discovery_id", "Unexpected discovery id: %s" % target.discovery_id)
         _check(target.sample_item_id == &"spore_cluster", "low_cyan_fungus_sample_item", "Unexpected sample item: %s" % target.sample_item_id)
+
+func _test_signal_shard_content() -> void:
+    var shard := _main.get_node_or_null("SignalShard") as SeedriftScannable
+    _check(shard != null, "signal_shard_instantiated", "Resonant signal shard was not instantiated")
+    if shard != null:
+        _check(shard.discovery_id == &"resonant_signal_shard", "signal_shard_discovery_id", "Unexpected discovery id: %s" % shard.discovery_id)
+        _check(shard.sample_item_id == &"signal_shard", "signal_shard_sample_item", "Unexpected sample item: %s" % shard.sample_item_id)
 
 func _test_hud_presentation() -> void:
     var hud := _main.get_node_or_null("HUD") as CanvasLayer

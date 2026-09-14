@@ -9,6 +9,7 @@ var definitions := {
     &"glide_weave": {"display_name": "Glide Weave", "cost": 2, "source": &"bloomfields_grazer", "effect": "hold jump in air to slow fall"},
     &"spore_filter": {"display_name": "Spore Filter", "cost": 1, "source": &"low_cyan_fungus", "effect": "reduces fog exposure"},
     &"lumen_sense": {"display_name": "Lumen Sense", "cost": 1, "source": &"lumen_moth", "effect": "scans complete 30% faster"},
+    &"resonance_map": {"display_name": "Resonance Map", "cost": 2, "source": &"resonant_signal_shard", "effect": "reveals relay signals at long range"},
 }
 
 func process_sample(item_id: StringName) -> StringName:
@@ -22,6 +23,11 @@ func process_sample(item_id: StringName) -> StringName:
         EventBus.notify("New splice processed: Spore Filter")
         changed.emit(unlocked, equipped)
         return &"spore_filter"
+    if item_id == &"signal_shard" and not unlocked.has(&"resonance_map"):
+        unlocked.append(&"resonance_map")
+        EventBus.notify("New splice processed: Resonance Map")
+        changed.emit(unlocked, equipped)
+        return &"resonance_map"
     if item_id == &"lumen_dust" and not unlocked.has(&"lumen_sense"):
         unlocked.append(&"lumen_sense")
         EventBus.notify("New splice processed: Lumen Sense")
