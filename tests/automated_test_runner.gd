@@ -141,10 +141,11 @@ func _test_scan_and_sample() -> void:
 func _test_save_and_load() -> void:
     var saved_position := Vector3(-1.5, 1.2, 4.0)
     _player.global_position = saved_position
-    var saved := SaveManager.save_game(_player, _inventory, {"splices": _splice_manager.get_snapshot()}, {})
+    var save_manager: Node = root.get_node("SaveManager")
+    var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot()}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
     _player.global_position = Vector3(5.0, 1.2, 5.0)
-    var loaded := SaveManager.load_game()
+    var loaded: Dictionary = save_manager.call("load_game")
     _check(not loaded.is_empty(), "load_returns_data", "SaveManager.load_game returned no data")
     _player._restore_save(loaded)
     _check(_player.global_position.distance_to(saved_position) < 0.05, "load_restores_position", "Loaded position was %s" % _player.global_position)
