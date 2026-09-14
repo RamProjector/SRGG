@@ -8,11 +8,9 @@
 
 `update-request.yml` provides a manual **Run workflow** form for recording a requested game update as a GitHub Issue. It deliberately creates a reviewable request instead of silently editing code or merging changes.
 
-`automated-feature-agent.yml` is the implementation step. Add the `automation-ready` label to an open issue, then run this workflow manually with the issue number. It asks the configured coding model for a minimal Godot change, restricts edits to game source/assets/tests, runs the Godot suite and Linux export, uploads the candidate build, and opens a pull request. It never writes directly to `main` and automatic merging is disabled.
+`automated-feature-agent.yml` is the review-proposal step. Add the `automation-ready` label to an open issue, then run this workflow manually with the issue number. It creates a branch and pull request containing the requested change and an implementation checklist. A developer or coding assistant adds the actual Godot source, scenes, assets, and tests in that branch; the normal PR test/build workflow then validates the result. It never writes directly to `main` and automatic merging is disabled.
 
-### Required repository configuration
-
-The implementation workflow requires an `OPENAI_API_KEY` repository secret. The optional `OPENAI_MODEL` repository variable selects the model; otherwise the workflow uses `gpt-4.1-mini`. The key is read only by the workflow and is not written to the repository or issue comments. The workflow must be run only for issues whose requested change has been reviewed and labeled `automation-ready`.
+This review-only workflow requires no AI provider key or repository secret beyond GitHub's built-in workflow token.
 
 The workflow:
 

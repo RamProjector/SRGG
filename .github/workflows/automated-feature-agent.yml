@@ -1,4 +1,4 @@
-name: Seedrift Automated Feature Agent
+name: Seedrift Automated Update Proposal
 
 on:
   workflow_dispatch:
@@ -14,19 +14,17 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: seedrift-agent-${{ inputs.issue_number }}
+  group: seedrift-update-${{ inputs.issue_number }}
   cancel-in-progress: false
 
 jobs:
-  implement:
-    name: Implement issue as a reviewable PR
+  prepare:
+    name: Prepare a reviewable implementation PR
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     env:
       ISSUE_NUMBER: ${{ inputs.issue_number }}
       GH_TOKEN: ${{ github.token }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4.1-mini' }}
 
     steps:
       - name: Check out main
@@ -39,7 +37,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          issue_json=$(gh issue view "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --json number,title,body,state,labels,author)
+          issue_json=$(gh issue view "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --json number,title,body,state,labels)
           state=$(jq -r '.state' <<<"$issue_json")
           labels=$(jq -r '[.labels[].name] | join(",")' <<<"$issue_json")
           if [ "$state" != "OPEN" ]; then
@@ -48,10 +46,6 @@ jobs:
           fi
           if [[ ",$labels," != *,automation-ready,* ]]; then
             echo "Issue must have the automation-ready label" >&2
-            exit 1
-          fi
-          if [ -z "${OPENAI_API_KEY:-}" ]; then
-            echo "Repository secret OPENAI_API_KEY is required" >&2
             exit 1
           fi
           {
@@ -63,55 +57,29 @@ jobs:
             echo EOF
           } >> "$GITHUB_OUTPUT"
 
-      - name: Install Python dependencies
-        run: python3 --version
-
-      - name: Generate the implementation
+      - name: Create implementation specification
         env:
           ISSUE_TITLE: ${{ steps.issue.outputs.title }}
           ISSUE_BODY: ${{ steps.issue.outputs.body }}
-        run: python3 scripts/automated_feature_agent.py
-
-      - name: Check generated changes
         run: |
-          git diff --check
-          git status --short
-          test -s agent-result.json
-          git diff --name-only | grep -Ev '^(scripts/|scenes/|data/|assets/|tests/|README.md$)' && exit 1 || true
+          cat > IMPLEMENTATION_REQUEST.md <<EOF
+          # Implementation request: ${ISSUE_TITLE}
 
-      - name: Set up Godot 4
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.3.0
-          use-dotnet: false
+          Source issue: #${ISSUE_NUMBER}
 
-      - name: Run automated Godot tests
-        shell: bash
-        run: |
-          set -o pipefail
-          mkdir -p test-results
-          godot --headless --path . --script res://tests/automated_test_runner.gd 2>&1 | tee test-results/console.log
-          test_status=${PIPESTATUS[0]}
-          report="$HOME/.local/share/godot/app_userdata/Seedrift/seedrift_automated_test_report.json"
-          [ -f "$report" ] && cp "$report" test-results/seedrift_automated_test_report.json || true
-          exit "$test_status"
+          ## Requested change
 
-      - name: Export candidate build
-        run: |
-          mkdir -p build
-          godot --headless --path . --export-release "Linux/X11" build/Seedrift.x86_64
-          chmod +x build/Seedrift.x86_64
-          tar -C build -czf Seedrift-agent-${{ github.run_id }}.tar.gz Seedrift.x86_64
+          ${ISSUE_BODY}
 
-      - name: Upload candidate build and test report
-        uses: actions/upload-artifact@v4
-        with:
-          name: seedrift-agent-${{ github.run_id }}
-          path: |
-            Seedrift-agent-${{ github.run_id }}.tar.gz
-            test-results/
-            agent-result.json
-          retention-days: 30
+          ## Implementation checklist
+
+          - [ ] Implement the requested feature or bug fix in Godot source/scenes.
+          - [ ] Preserve existing input actions, node paths, and public gameplay contracts.
+          - [ ] Add or update focused automated tests where practical.
+          - [ ] Run the Godot test suite locally or through GitHub Actions.
+          - [ ] Review the generated Linux build artifact.
+          - [ ] Remove this request file after implementation is complete.
+          EOF
 
       - name: Create implementation branch and pull request
         env:
@@ -122,13 +90,12 @@ jobs:
           branch="automation/issue-${ISSUE_NUMBER}-${GITHUB_RUN_ID}"
           git config user.name "seedrift-automation[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md scripts scenes data assets tests
-          git commit -m "Implement issue #${ISSUE_NUMBER}: ${ISSUE_TITLE}"
+          git add IMPLEMENTATION_REQUEST.md
+          git commit -m "Prepare implementation request #${ISSUE_NUMBER}"
           git push origin "HEAD:${branch}"
-          summary=$(jq -r '.summary // "Automated implementation"' agent-result.json)
           gh pr create \
             --repo "$GITHUB_REPOSITORY" \
             --base main \
             --head "$branch" \
-            --title "Automated implementation: ${ISSUE_TITLE}" \
-            --body "## Automated implementation\n\nCloses #${ISSUE_NUMBER}\n\n${summary}\n\nThe agent-generated changes passed the Godot test and Linux export steps. Review the source and download the workflow artifact before merging.\n\nAutomatic merging is intentionally disabled."
+            --title "Implementation proposal: ${ISSUE_TITLE}" \
+            --body "## Implementation proposal\n\nCloses #${ISSUE_NUMBER}\n\nThis PR contains the tracked implementation request and checklist. Add the Godot code, tests, and assets in this branch. The normal test/build workflow will run on the PR.\n\nAutomatic merging is disabled."
