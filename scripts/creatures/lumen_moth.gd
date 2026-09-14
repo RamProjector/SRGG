@@ -14,10 +14,10 @@ var _wing_phase := 0.0
 
 func _ready() -> void:
     _center = get_node_or_null(orbit_center_path) as Node3D
-	add_to_group("creatures")
-	if _center != null:
-		var offset := global_position - _center.global_position
-		_orbit_angle = atan2(offset.z, offset.x)
+    add_to_group("creatures")
+    if _center != null:
+        var offset := global_position - _center.global_position
+        _orbit_angle = atan2(offset.z, offset.x)
 
 func _physics_process(delta: float) -> void:
     if _center == null or not is_instance_valid(_center):

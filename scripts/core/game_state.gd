@@ -7,9 +7,9 @@ var camera_mode: StringName = &"first_person"
 var discovered_species: Dictionary = {}
 
 func get_expedition_objective() -> String:
-	if discovered_species.is_empty():
-		return "Scan the Bloomfields grazer"
-	return "Collect a biological sample"
+    if discovered_species.is_empty():
+        return "Scan the Bloomfields grazer"
+    return "Collect a biological sample"
 
 func set_camera_mode(mode: StringName) -> void:
     if mode == camera_mode:
@@ -18,4 +18,4 @@ func set_camera_mode(mode: StringName) -> void:
     camera_mode_changed.emit(mode)
 
 func record_discovery(species_id: StringName) -> void:
-	discovered_species[String(species_id)] = true
+    discovered_species[String(species_id)] = true
