@@ -167,7 +167,8 @@ func _refresh_status() -> void:
     var lumen := inventory.count(&"lumen_dust")
     var spores := inventory.count(&"spore_cluster")
     var shards := inventory.count(&"signal_shard")
-    var next_status := "SAMPLES %02d   LUMEN %02d   SPORES %02d   SHARDS %02d   WEAVE %d/%d" % [organic, lumen, spores, shards, splice_manager.get_equipped_capacity(), splice_manager.capacity]
+    var map_status := "MAP %03d%%" % int(GameState.map_coverage) if GameState.resonance_map_crafted else "MAP --"
+    var next_status := "SAMPLES %02d   LUMEN %02d   SPORES %02d   SHARDS %02d   %s" % [organic, lumen, spores, shards, map_status]
     if next_status == _last_status:
         return
     _last_status = next_status
@@ -177,6 +178,10 @@ func _refresh_objective() -> void:
     if objective_label == null:
         return
     var next_step := GameState.get_expedition_objective()
+    if not GameState.resonance_map_crafted and inventory != null and inventory.count(&"signal_shard") >= 2:
+        next_step = "Return to the field beacon and press E to craft the Resonance Map"
+    elif GameState.resonance_map_crafted and GameState.map_coverage < 100.0:
+        next_step = "Traverse the field to chart the Resonance Map  (%d%%)" % int(GameState.map_coverage)
     if inventory != null and inventory.count(&"organic_unit") > 0:
         next_step = "Return to the field beacon and press E"
     var objective := "OBJECTIVE  •  " + next_step

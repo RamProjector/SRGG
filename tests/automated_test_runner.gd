@@ -40,6 +40,7 @@ func _run_suite() -> void:
     _test_lumen_moth_content()
     _test_fungus_content()
     _test_signal_shard_content()
+    _test_map_progression()
     await _test_hud_presentation()
     await _test_movement_and_sprint()
     await _test_jump_and_camera()
@@ -90,6 +91,13 @@ func _test_signal_shard_content() -> void:
     if shard != null:
         _check(shard.discovery_id == &"resonant_signal_shard", "signal_shard_discovery_id", "Unexpected discovery id: %s" % shard.discovery_id)
         _check(shard.sample_item_id == &"signal_shard", "signal_shard_sample_item", "Unexpected sample item: %s" % shard.sample_item_id)
+
+func _test_map_progression() -> void:
+    GameState.resonance_map_crafted = false
+    GameState.map_coverage = 0.0
+    _check(GameState.craft_resonance_map(), "map_crafting", "Resonance Map could not be crafted")
+    GameState.record_traversal(10.0)
+    _check(GameState.map_coverage > 0.0, "map_traversal_progress", "Traversing did not increase map coverage")
 
 func _test_hud_presentation() -> void:
     var hud := _main.get_node_or_null("HUD") as CanvasLayer
@@ -188,7 +196,7 @@ func _test_save_and_load() -> void:
     var saved_position := Vector3(-1.5, 1.2, 4.0)
     _player.global_position = saved_position
     var save_manager: Node = root.get_node("SaveManager")
-    var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot()}, {})
+    var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": GameState.get_map_snapshot()}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
     _player.global_position = Vector3(5.0, 1.2, 5.0)
     var loaded: Dictionary = save_manager.call("load_game")

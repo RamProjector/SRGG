@@ -15,10 +15,12 @@ extends CharacterBody3D
 @onready var inventory: SeedriftInventory = $Inventory
 @onready var splice_manager: SeedriftSpliceManager = $SpliceManager
 var respawn_transform := Transform3D.IDENTITY
+var _last_traversal_position := Vector3.ZERO
 
 func _ready() -> void:
     add_to_group("player")
     respawn_transform = global_transform
+    _last_traversal_position = global_position
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     animation_driver.bind_state(animation_state)
     camera_rig.camera_mode_changed.connect(animation_driver.apply_camera_mode)
@@ -32,7 +34,7 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     elif event.is_action_pressed(&"save_game"):
-        SaveManager.save_game(self, inventory, {"discovered": $ExpeditionController.field_log, "splices": splice_manager.get_snapshot()}, {})
+        SaveManager.save_game(self, inventory, {"discovered": $ExpeditionController.field_log, "splices": splice_manager.get_snapshot(), "map": GameState.get_map_snapshot()}, {})
         EventBus.notify("Expedition saved")
     elif event.is_action_pressed(&"load_game"):
         var save_data := SaveManager.load_game()
@@ -54,13 +56,32 @@ func _physics_process(delta: float) -> void:
     velocity.x = move_toward(velocity.x, target_velocity.x, blend * delta)
     velocity.z = move_toward(velocity.z, target_velocity.z, blend * delta)
     move_and_slide()
+    GameState.record_traversal(global_position.distance_to(_last_traversal_position))
+    _last_traversal_position = global_position
     animation_state.update_from_player(self, walk_speed, sprint_speed, Input.is_action_pressed(&"sprint"))
 
     if Input.is_action_just_pressed(&"toggle_camera"):
         camera_rig.toggle_mode()
+    if Input.is_action_just_pressed(&"interact"):
+        var beacon := _find_nearby_beacon()
+        if beacon != null:
+            beacon.interact(self)
 
 func set_respawn_beacon(beacon_transform: Transform3D) -> void:
     respawn_transform = beacon_transform
+
+func _find_nearby_beacon() -> SeedriftBeacon:
+    var nearest: SeedriftBeacon
+    var nearest_distance := 3.0
+    for node in get_tree().get_nodes_in_group("field_beacons"):
+        var beacon := node as SeedriftBeacon
+        if beacon == null:
+            continue
+        var distance := global_position.distance_to(beacon.global_position)
+        if distance <= nearest_distance:
+            nearest = beacon
+            nearest_distance = distance
+    return nearest
 
 func _on_sample_completed(_target_id: StringName, item_id: StringName, _quality: float) -> void:
     splice_manager.process_sample(item_id)
@@ -73,3 +94,4 @@ func _restore_save(save_data: Dictionary) -> void:
     inventory.restore(save_data.get("inventory", {}))
     var progression: Dictionary = save_data.get("progression", {})
     splice_manager.restore(progression.get("splices", {}))
+    GameState.restore_map(progression.get("map", {}))

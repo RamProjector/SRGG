@@ -5,6 +5,9 @@ signal camera_mode_changed(mode: StringName)
 
 var camera_mode: StringName = &"first_person"
 var discovered_species: Dictionary = {}
+var resonance_map_crafted := false
+var map_coverage := 0.0
+var _map_traversal_accumulator := 0.0
 
 func get_expedition_objective() -> String:
     if discovered_species.is_empty():
@@ -19,3 +22,25 @@ func set_camera_mode(mode: StringName) -> void:
 
 func record_discovery(species_id: StringName) -> void:
     discovered_species[String(species_id)] = true
+
+func craft_resonance_map() -> bool:
+    if resonance_map_crafted:
+        return false
+    resonance_map_crafted = true
+    EventBus.notify("Resonance Map crafted  •  traverse the field to chart it")
+    return true
+
+func record_traversal(distance: float) -> void:
+    if not resonance_map_crafted or distance <= 0.0:
+        return
+    _map_traversal_accumulator += distance
+    while _map_traversal_accumulator >= 1.0:
+        _map_traversal_accumulator -= 1.0
+        map_coverage = min(map_coverage + 0.5, 100.0)
+
+func get_map_snapshot() -> Dictionary:
+    return {"crafted": resonance_map_crafted, "coverage": map_coverage}
+
+func restore_map(snapshot: Dictionary) -> void:
+    resonance_map_crafted = bool(snapshot.get("crafted", false))
+    map_coverage = clamp(float(snapshot.get("coverage", 0.0)), 0.0, 100.0)
