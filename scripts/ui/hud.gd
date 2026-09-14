@@ -85,7 +85,8 @@ func _on_target_changed(target: Node) -> void:
     prompt_label.text = next_prompt
 
 func _on_progress_changed(progress: float, label: String) -> void:
-    var next_progress := "%s  %d%%" % [label, int(progress * 100.0)] if not label.is_empty() else ""
+    var bonus := "  • LUMEN SENSE" if label == "Scanning" and splice_manager != null and splice_manager.has_equipped(&"lumen_sense") else ""
+    var next_progress := "%s%s  %d%%" % [label, bonus, int(progress * 100.0)] if not label.is_empty() else ""
     if next_progress == _last_progress:
         return
     _last_progress = next_progress

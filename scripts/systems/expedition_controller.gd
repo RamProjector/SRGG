@@ -14,6 +14,7 @@ signal field_log_changed(entries: Dictionary)
 @onready var camera_rig: Node3D = player.get_node("CameraRig")
 @onready var animation_state: SeedriftPlayerAnimationState = player.get_node("PlayerAnimationState")
 @onready var inventory: SeedriftInventory = player.get_node("Inventory")
+@onready var splice_manager: SeedriftSpliceManager = player.get_node("SpliceManager")
 @onready var first_person_camera: Camera3D = camera_rig.get_node("FirstPerson")
 @onready var third_person_camera: Camera3D = camera_rig.get_node("SpringArm3D/ThirdPerson")
 var current_target: SeedriftScannable
@@ -34,7 +35,10 @@ func _physics_process(delta: float) -> void:
             progress = 0.0
             animation_state.begin_action(mode)
             EventBus.target_scan_started.emit(current_target.discovery_id) if mode == &"scan" else EventBus.sample_started.emit(current_target.discovery_id)
-        progress += delta / (scan_duration if mode == &"scan" else sample_duration)
+        var action_duration := scan_duration if mode == &"scan" else sample_duration
+        if mode == &"scan" and splice_manager.has_equipped(&"lumen_sense"):
+            action_duration *= 0.7
+        progress += delta / action_duration
         progress_changed.emit(progress, "Scanning" if mode == &"scan" else "Sampling")
         animation_state.set_action_progress(progress)
         if progress >= 1.0:

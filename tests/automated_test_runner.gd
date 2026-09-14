@@ -138,6 +138,9 @@ func _test_scan_and_sample() -> void:
     _check(after > before, "sample_enters_inventory", "Sample count did not increase")
     _check(_splice_manager.unlocked.has(&"glide_weave"), "sample_unlocks_splice", "Glide Weave was not unlocked")
 
+    var lumen_definition: Dictionary = _splice_manager.definitions.get(&"lumen_sense", {})
+    _check(lumen_definition.get("source", &"none") == &"lumen_moth", "lumen_sense_source", "Lumen Sense source was not the Lumen Moth")
+
 func _test_save_and_load() -> void:
     var saved_position := Vector3(-1.5, 1.2, 4.0)
     _player.global_position = saved_position
