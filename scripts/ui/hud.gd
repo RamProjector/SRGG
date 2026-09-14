@@ -18,6 +18,16 @@ var _last_status := ""
 var _last_objective := ""
 var _notification_serial := 0
 
+const ICON_SAMPLE := preload("res://assets/ui/icons/icon_sample.svg")
+const ICON_MOTH := preload("res://assets/ui/icons/icon_moth.svg")
+const ICON_FUNGUS := preload("res://assets/ui/icons/icon_fungus.svg")
+const ICON_BEACON := preload("res://assets/ui/icons/icon_beacon.svg")
+const ICON_SHARD := preload("res://assets/ui/icons/icon_shard.svg")
+const ICON_WEAVE := preload("res://assets/ui/icons/icon_weave.svg")
+const ICON_SCAN := preload("res://assets/ui/icons/icon_scan.svg")
+const ICON_WARNING := preload("res://assets/ui/icons/icon_warning.svg")
+var _notification_icon: TextureRect
+
 func _ready() -> void:
     _build_hud()
     player = get_tree().get_first_node_in_group("player")
@@ -42,27 +52,43 @@ func _ready() -> void:
 func _build_hud() -> void:
     var panel := ColorRect.new()
     panel.position = Vector2(18, 18)
-    panel.size = Vector2(390, 148)
+    panel.size = Vector2(430, 184)
     panel.color = Color(0.015, 0.055, 0.075, 0.86)
     add_child(panel)
 
     var title := _make_label(Vector2(36, 28), Vector2(350, 28), 22)
     title.text = "SEEDRIFT  /  BLOOMFIELDS"
     title.add_theme_color_override("font_color", Color(0.45, 1.0, 0.86, 1))
-    objective_label = _make_label(Vector2(36, 62), Vector2(350, 42), 18)
+    _make_icon(ICON_BEACON, Vector2(10, 62), Vector2(22, 22))
+    objective_label = _make_label(Vector2(40, 62), Vector2(390, 42), 18)
     objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    status_label = _make_label(Vector2(36, 112), Vector2(350, 28), 15)
+    _make_icon(ICON_SAMPLE, Vector2(36, 112), Vector2(22, 22))
+    _make_icon(ICON_MOTH, Vector2(112, 112), Vector2(22, 22))
+    _make_icon(ICON_FUNGUS, Vector2(188, 112), Vector2(22, 22))
+    _make_icon(ICON_SHARD, Vector2(264, 112), Vector2(22, 22))
+    _make_icon(ICON_WEAVE, Vector2(340, 112), Vector2(22, 22))
+    status_label = _make_label(Vector2(36, 142), Vector2(390, 28), 14)
     mode_label = _make_label(Vector2(1080, 28), Vector2(170, 28), 15)
     mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    _make_icon(ICON_SCAN, Vector2(624, 336), Vector2(32, 32))
     reticle = _make_label(Vector2(632, 343), Vector2(16, 28), 24)
-    reticle.text = "+"
-    reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    reticle.add_theme_color_override("font_color", Color(0.7, 1.0, 0.92, 0.9))
+    reticle.text = ""
     prompt_label = _make_label(Vector2(470, 606), Vector2(340, 34), 20)
     prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     progress_label = _make_label(Vector2(430, 644), Vector2(420, 34), 18)
     progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    notification_label = _make_label(Vector2(24, 560), Vector2(700, 36), 18)
+    _notification_icon = _make_icon(ICON_WARNING, Vector2(18, 560), Vector2(26, 26))
+    notification_label = _make_label(Vector2(54, 560), Vector2(700, 36), 18)
+
+func _make_icon(texture: Texture2D, position: Vector2, size: Vector2) -> TextureRect:
+    var icon := TextureRect.new()
+    icon.position = position
+    icon.size = size
+    icon.texture = texture
+    icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    add_child(icon)
+    return icon
 
 func _make_label(position: Vector2, size: Vector2, font_size: int) -> Label:
     var label := Label.new()
@@ -132,6 +158,7 @@ func _on_notification(message: String, _severity: StringName) -> void:
     _notification_serial += 1
     var serial := _notification_serial
     notification_label.text = message
+    _notification_icon.visible = not message.is_empty()
     get_tree().create_timer(3.0).timeout.connect(func() -> void:
         if serial == _notification_serial:
             notification_label.text = ""
