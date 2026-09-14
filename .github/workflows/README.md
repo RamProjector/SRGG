@@ -10,6 +10,8 @@
 
 `automated-feature-agent.yml` is the review-proposal step. Add the `automation-ready` label to an open issue, then run this workflow manually with the issue number. It creates a branch and pull request containing the requested change and an implementation checklist. A developer or coding assistant adds the actual Godot source, scenes, assets, and tests in that branch; the normal PR test/build workflow then validates the result. It never writes directly to `main` and automatic merging is disabled.
 
+`debug-audit.yml` runs a bounded Godot test audit on every `main` push, pull request, manual run, and hourly at 17 minutes past the hour. It imports the project, runs the automated suite with a five-minute command timeout, records reference and whitespace diagnostics, and uploads the console log and JSON report for 14 days. A failed non-PR audit opens an `automation-ready` issue containing the run link and artifact name so the failure can be investigated as the next update request.
+
 This review-only workflow requires no AI provider key or repository secret beyond GitHub's built-in workflow token.
 
 The workflow:

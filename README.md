@@ -35,6 +35,8 @@ See [Automated Testing Guide](tests/README.md) for the headless physics, gamepla
 
 See [GitHub Actions CI Guide](.github/workflows/README.md) for the pull-request workflow that runs the suite automatically and uploads failure artifacts.
 
+The continuous debug audit also runs on every `main` push, pull request, manual run, and hourly schedule. It stores Godot console output and JSON test reports as downloadable artifacts and opens an `automation-ready` issue when a scheduled or main-branch audit fails.
+
 The CI pipeline also exports a Linux build for pull requests and manual runs, publishes a versioned GitHub Release for every push to `main`, and provides a manual update-request form that records proposed game changes as reviewable issues. It does not auto-merge code.
 
 For reviewed feature work, label an open update issue `automation-ready` and run the **Seedrift Automated Update Proposal** workflow with that issue number. It creates a branch and pull request containing the request specification and implementation checklist. The actual Godot changes are then added and reviewed in that branch; the normal PR workflow tests and builds them. This review-only flow requires no external AI key and never edits `main` directly.

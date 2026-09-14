@@ -1,0 +1,81 @@
+name: Seedrift Continuous Debug Audit
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: seedrift-debug-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Godot debug audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Verify Godot installation
+        run: godot --version
+
+      - name: Import project and build global class cache
+        run: godot --headless --editor --path . --quit
+
+      - name: Run bounded automated tests
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p audit-results
+          timeout --signal=TERM --kill-after=15s 5m godot --headless --path . --script res://tests/automated_test_runner.gd 2>&1 | tee audit-results/console.log
+          test_status=${PIPESTATUS[0]}
+          report="$HOME/.local/share/godot/app_userdata/Seedrift/seedrift_automated_test_report.json"
+          if [ -f "$report" ]; then cp "$report" audit-results/seedrift_automated_test_report.json; fi
+          exit "$test_status"
+
+      - name: Audit project references and whitespace
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          : > audit-results/reference-audit.txt
+          grep -RInE 'res://[^" ]+' scenes scripts data 2>/dev/null | head -200 >> audit-results/reference-audit.txt || true
+          git diff --check >> audit-results/reference-audit.txt
+          printf 'Audit commit: %s\n' '${{ github.sha }}' >> audit-results/reference-audit.txt
+
+      - name: Upload debug audit artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedrift-debug-audit-${{ github.run_id }}
+          path: audit-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Report failed audit
+        if: failure() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh issue create \
+            --repo "${{ github.repository }}" \
+            --title "Automated debug audit failed: ${{ github.sha }}" \
+            --label "automation-ready" \
+            --body $'The continuous debug audit failed for commit `${{ github.sha }}`.\n\nRun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\n\nDownload the `seedrift-debug-audit-${{ github.run_id }}` artifact for the console log and report.'
