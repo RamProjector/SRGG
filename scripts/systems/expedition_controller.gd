@@ -55,7 +55,10 @@ func _physics_process(delta: float) -> void:
 func _find_target() -> SeedriftScannable:
     var camera: Camera3D = first_person_camera if camera_rig.mode == &"first_person" else third_person_camera
     var origin := camera.global_position
-    var end := origin + -camera.global_transform.basis.z * target_range
+    var effective_range := target_range
+    if splice_manager.has_equipped(&"resonance_map"):
+        effective_range = target_range * 1.5
+    var end := origin + -camera.global_transform.basis.z * effective_range
     _ray_query.from = origin
     _ray_query.to = end
     _ray_query.collision_mask = target_mask

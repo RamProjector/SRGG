@@ -145,6 +145,8 @@ func _on_target_changed(target: Node) -> void:
 
 func _on_progress_changed(progress: float, label: String) -> void:
     var bonus := "  • LUMEN SENSE" if label == "Scanning" and splice_manager != null and splice_manager.has_equipped(&"lumen_sense") else ""
+    if label == "Scanning" and splice_manager != null and splice_manager.has_equipped(&"resonance_map"):
+        bonus += "  • RESONANCE MAP"
     var next_progress := "%s%s  %d%%" % [label, bonus, int(progress * 100.0)] if not label.is_empty() else ""
     if next_progress == _last_progress:
         return

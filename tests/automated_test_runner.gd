@@ -181,6 +181,8 @@ func _test_scan_and_sample() -> void:
 
     var lumen_definition: Dictionary = _splice_manager.definitions.get(&"lumen_sense", {})
     _check(lumen_definition.get("source", &"none") == &"lumen_moth", "lumen_sense_source", "Lumen Sense source was not the Lumen Moth")
+    var resonance_definition: Dictionary = _splice_manager.definitions.get(&"resonance_map", {})
+    _check(resonance_definition.get("source", &"none") == &"resonant_signal_shard", "resonance_map_source", "Resonance Map source was not the signal shard")
 
 func _test_save_and_load() -> void:
     var saved_position := Vector3(-1.5, 1.2, 4.0)
