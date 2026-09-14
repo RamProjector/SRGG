@@ -39,6 +39,7 @@ func _run_suite() -> void:
     await _test_initial_physics()
     _test_lumen_moth_content()
     _test_fungus_content()
+    await _test_hud_presentation()
     await _test_movement_and_sprint()
     await _test_jump_and_camera()
     await _test_scan_and_sample()
@@ -81,6 +82,28 @@ func _test_fungus_content() -> void:
     if target != null:
         _check(target.discovery_id == &"low_cyan_fungus", "low_cyan_fungus_discovery_id", "Unexpected discovery id: %s" % target.discovery_id)
         _check(target.sample_item_id == &"spore_cluster", "low_cyan_fungus_sample_item", "Unexpected sample item: %s" % target.sample_item_id)
+
+func _test_hud_presentation() -> void:
+    var hud := _main.get_node_or_null("HUD") as CanvasLayer
+    _check(hud != null, "hud_instantiated", "HUD CanvasLayer was not instantiated")
+    if hud == null:
+        return
+    var icon_count := 0
+    var loaded_texture_count := 0
+    for child in hud.get_children():
+        if child is TextureRect:
+            icon_count += 1
+            if child.texture != null:
+                loaded_texture_count += 1
+    _check(icon_count >= 10, "hud_texture_layers", "Expected artwork and icon layers, found %d" % icon_count)
+    _check(loaded_texture_count == icon_count, "hud_textures_loaded", "Only %d of %d HUD textures loaded" % [loaded_texture_count, icon_count])
+    var animated_icons: Array = hud.get("_animated_icons")
+    _check(animated_icons.size() >= 10, "hud_animation_targets", "Expected animated HUD icons, found %d" % animated_icons.size())
+    if not animated_icons.is_empty():
+        var before: Color = animated_icons[0].modulate
+        await _wait_frames(20)
+        var after: Color = animated_icons[0].modulate
+        _check(before != after, "hud_icon_animation", "HUD icon pulse did not change over 20 frames")
 
 func _test_movement_and_sprint() -> void:
     _player.global_position = Vector3(0.0, 1.2, 6.0)
