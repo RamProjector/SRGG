@@ -111,12 +111,12 @@ func _refresh_status() -> void:
     status_label.text = next_status
 
 func _refresh_objective() -> void:
-	if objective_label == null:
-		return
-	var next_step := GameState.get_expedition_objective()
-	if inventory != null and inventory.count(&"organic_unit") > 0:
-		next_step = "Return to the field beacon and press E"
-	var objective := "OBJECTIVE  •  " + next_step
+    if objective_label == null:
+        return
+    var next_step := GameState.get_expedition_objective()
+    if inventory != null and inventory.count(&"organic_unit") > 0:
+        next_step = "Return to the field beacon and press E"
+    var objective := "OBJECTIVE  •  " + next_step
     if objective == _last_objective:
         return
     _last_objective = objective

@@ -35,10 +35,10 @@ func _run_suite() -> void:
     if grazer != null:
         grazer.process_mode = Node.PROCESS_MODE_DISABLED
 
-	_test_input_map()
-	await _test_initial_physics()
-	_test_lumen_moth_content()
-	await _test_movement_and_sprint()
+    _test_input_map()
+    await _test_initial_physics()
+    _test_lumen_moth_content()
+    await _test_movement_and_sprint()
     await _test_jump_and_camera()
     await _test_scan_and_sample()
     await _test_save_and_load()
@@ -61,16 +61,16 @@ func _test_initial_physics() -> void:
     _check(_player != null, "player_instantiated", "Player node was not instantiated")
     _check(_player.is_on_floor(), "player_stands_on_floor", "Player did not settle on the floor")
     _check(is_finite(_player.global_position.y), "player_position_finite", "Player Y position became invalid")
-	_check(_player.global_position.y > -1.0, "player_not_below_world", "Player fell below the test world")
+    _check(_player.global_position.y > -1.0, "player_not_below_world", "Player fell below the test world")
 
 func _test_lumen_moth_content() -> void:
-	var moth := _main.get_node_or_null("LumenMoth")
-	var target := _main.get_node_or_null("LumenMoth/ScanTarget") as SeedriftScannable
-	_check(moth != null, "lumen_moth_instantiated", "Lumen Moth node was not instantiated")
-	_check(target != null, "lumen_moth_scannable", "Lumen Moth scan target was not instantiated")
-	if target != null:
-		_check(target.discovery_id == &"lumen_moth", "lumen_moth_discovery_id", "Unexpected discovery id: %s" % target.discovery_id)
-		_check(target.sample_item_id == &"lumen_dust", "lumen_moth_sample_item", "Unexpected sample item: %s" % target.sample_item_id)
+    var moth := _main.get_node_or_null("LumenMoth")
+    var target := _main.get_node_or_null("LumenMoth/ScanTarget") as SeedriftScannable
+    _check(moth != null, "lumen_moth_instantiated", "Lumen Moth node was not instantiated")
+    _check(target != null, "lumen_moth_scannable", "Lumen Moth scan target was not instantiated")
+    if target != null:
+        _check(target.discovery_id == &"lumen_moth", "lumen_moth_discovery_id", "Unexpected discovery id: %s" % target.discovery_id)
+        _check(target.sample_item_id == &"lumen_dust", "lumen_moth_sample_item", "Unexpected sample item: %s" % target.sample_item_id)
 
 func _test_movement_and_sprint() -> void:
     _player.global_position = Vector3(0.0, 1.2, 6.0)
