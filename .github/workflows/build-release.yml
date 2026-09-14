@@ -1,0 +1,72 @@
+name: Seedrift Build and Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: seedrift-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build Linux game
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Verify Godot installation
+        run: godot --version
+
+      - name: Run automated Godot tests
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p test-results
+          godot --headless --path . --script res://tests/automated_test_runner.gd 2>&1 | tee test-results/console.log
+          test_status=${PIPESTATUS[0]}
+          report="$HOME/.local/share/godot/app_userdata/Seedrift/seedrift_automated_test_report.json"
+          if [ -f "$report" ]; then
+            cp "$report" test-results/seedrift_automated_test_report.json
+          fi
+          exit "$test_status"
+
+      - name: Export Linux build
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release "Linux/X11" build/Seedrift.x86_64
+          chmod +x build/Seedrift.x86_64
+          tar -C build -czf Seedrift-linux-${{ github.sha }}.tar.gz Seedrift.x86_64
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedrift-linux-${{ github.sha }}
+          path: |
+            Seedrift-linux-${{ github.sha }}.tar.gz
+            test-results/
+          retention-days: 30
+
+      - name: Publish GitHub release for main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: Seedrift v0.1.${{ github.run_number }}
+          generate_release_notes: true
+          files: Seedrift-linux-${{ github.sha }}.tar.gz

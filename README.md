@@ -34,6 +34,8 @@ See [Automated Testing Guide](tests/README.md) for the headless physics, gamepla
 
 See [GitHub Actions CI Guide](.github/workflows/README.md) for the pull-request workflow that runs the suite automatically and uploads failure artifacts.
 
+The CI pipeline also exports a Linux build for pull requests and manual runs, publishes a versioned GitHub Release for every push to `main`, and provides a manual update-request form that records proposed game changes as reviewable issues. It does not auto-merge code.
+
 The workflow also updates one sticky [GitHub pull-request status comment](scripts/README.md) with the latest test results instead of creating a new comment on every run.
 
 See [Hourly PR Heartbeat](scripts/HOURLY_PR_HEARTBEAT.md) for the hourly comment schedule and repository activation requirements.

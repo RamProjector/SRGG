@@ -4,6 +4,10 @@
 
 `seedrift-tests.yml` runs the Godot automated test suite for every pull request. It can also be started manually from the GitHub Actions page with **Run workflow**.
 
+`build-release.yml` runs the same tests, exports a Linux build, and uploads it as an artifact for pull requests and manual runs. Every push to `main` also creates a versioned GitHub Release with the downloadable Linux build. The release job is guarded to run only on `main`; it does not merge pull requests automatically.
+
+`update-request.yml` provides a manual **Run workflow** form for recording a requested game update as a GitHub Issue. It deliberately creates a reviewable request instead of silently editing code or merging changes.
+
 The workflow:
 
 1. Checks out the repository.
@@ -19,6 +23,10 @@ A failed automated test causes the pull-request check to fail. The uploaded arti
 After the test artifact step, pull-request runs also call `scripts/update_pr_comment.py`. The script creates or updates one sticky comment containing the test status, failed-check names, timing information, and a workflow-run link. It uses a hidden marker to update the same comment on subsequent runs, preventing comment spam. The comment step is allowed to fail independently when a fork token lacks write permission; the test result remains authoritative.
 
 The workflow also runs `hourly-pr-heartbeat` at `0 * * * *` UTC. That job updates a separate sticky heartbeat comment on every open pull request and does not rerun the full Godot test suite. See [`scripts/HOURLY_PR_HEARTBEAT.md`](../../scripts/HOURLY_PR_HEARTBEAT.md) for activation requirements.
+
+## Published builds
+
+The build workflow uses `export_presets.cfg` to export a Godot 4.3 Linux/X11 executable. Pull-request and manual runs retain the compressed build for 30 days as a workflow artifact. Main-branch pushes publish the same build as a GitHub Release asset.
 
 ## Manual NPC stress benchmark
 
