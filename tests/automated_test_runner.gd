@@ -38,6 +38,7 @@ func _run_suite() -> void:
     _test_input_map()
     await _test_initial_physics()
     _test_lumen_moth_content()
+    _test_fungus_content()
     await _test_movement_and_sprint()
     await _test_jump_and_camera()
     await _test_scan_and_sample()
@@ -71,6 +72,15 @@ func _test_lumen_moth_content() -> void:
     if target != null:
         _check(target.discovery_id == &"lumen_moth", "lumen_moth_discovery_id", "Unexpected discovery id: %s" % target.discovery_id)
         _check(target.sample_item_id == &"lumen_dust", "lumen_moth_sample_item", "Unexpected sample item: %s" % target.sample_item_id)
+
+func _test_fungus_content() -> void:
+    var fungus := _main.get_node_or_null("LowCyanFungus")
+    var target := _main.get_node_or_null("LowCyanFungus") as SeedriftScannable
+    _check(fungus != null, "low_cyan_fungus_instantiated", "Low-cyan fungus node was not instantiated")
+    _check(target != null, "low_cyan_fungus_scannable", "Low-cyan fungus scan target was not instantiated")
+    if target != null:
+        _check(target.discovery_id == &"low_cyan_fungus", "low_cyan_fungus_discovery_id", "Unexpected discovery id: %s" % target.discovery_id)
+        _check(target.sample_item_id == &"spore_cluster", "low_cyan_fungus_sample_item", "Unexpected sample item: %s" % target.sample_item_id)
 
 func _test_movement_and_sprint() -> void:
     _player.global_position = Vector3(0.0, 1.2, 6.0)

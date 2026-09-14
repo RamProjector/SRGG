@@ -22,6 +22,7 @@ This folder is the first implementation milestone for the Seedrift project plan.
 - First-loop objective flow: scan the grazer, collect a biological sample, then return to the field beacon.
 - Discovery state recorded in the shared `GameState` service so presentation can advance objectives without owning gameplay rules.
 - Orbiting Lumen Moth creature with emissive wings, beacon-centered flight, scan interaction, `lumen_dust` sample, and `Lumen Sense` splice unlock.
+- Low-cyan fungus discovery near the beacon with `spore_cluster` sampling and `Spore Filter` splice unlock.
 
 ## Local validation
 

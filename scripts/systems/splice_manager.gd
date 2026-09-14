@@ -17,6 +17,11 @@ func process_sample(item_id: StringName) -> StringName:
         EventBus.notify("New splice processed: Glide Weave")
         changed.emit(unlocked, equipped)
         return &"glide_weave"
+    if item_id == &"spore_cluster" and not unlocked.has(&"spore_filter"):
+        unlocked.append(&"spore_filter")
+        EventBus.notify("New splice processed: Spore Filter")
+        changed.emit(unlocked, equipped)
+        return &"spore_filter"
     if item_id == &"lumen_dust" and not unlocked.has(&"lumen_sense"):
         unlocked.append(&"lumen_sense")
         EventBus.notify("New splice processed: Lumen Sense")
