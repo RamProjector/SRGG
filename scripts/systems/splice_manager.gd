@@ -6,17 +6,23 @@ var unlocked: Array[StringName] = []
 var equipped: Array[StringName] = []
 var capacity := 3
 var definitions := {
-    &"glide_weave": {"display_name": "Glide Weave", "cost": 2, "source": &"bloomfields_grazer", "effect": "hold jump in air to slow fall"},
-    &"spore_filter": {"display_name": "Spore Filter", "cost": 1, "source": &"low_cyan_fungus", "effect": "reduces fog exposure"},
+	&"glide_weave": {"display_name": "Glide Weave", "cost": 2, "source": &"bloomfields_grazer", "effect": "hold jump in air to slow fall"},
+	&"spore_filter": {"display_name": "Spore Filter", "cost": 1, "source": &"low_cyan_fungus", "effect": "reduces fog exposure"},
+	&"lumen_sense": {"display_name": "Lumen Sense", "cost": 1, "source": &"lumen_moth", "effect": "reveals faint biological signals"},
 }
 
 func process_sample(item_id: StringName) -> StringName:
-    if item_id == &"organic_unit" and not unlocked.has(&"glide_weave"):
-        unlocked.append(&"glide_weave")
-        EventBus.notify("New splice processed: Glide Weave")
-        changed.emit(unlocked, equipped)
-        return &"glide_weave"
-    return &"none"
+	if item_id == &"organic_unit" and not unlocked.has(&"glide_weave"):
+		unlocked.append(&"glide_weave")
+		EventBus.notify("New splice processed: Glide Weave")
+		changed.emit(unlocked, equipped)
+		return &"glide_weave"
+	if item_id == &"lumen_dust" and not unlocked.has(&"lumen_sense"):
+		unlocked.append(&"lumen_sense")
+		EventBus.notify("New splice processed: Lumen Sense")
+		changed.emit(unlocked, equipped)
+		return &"lumen_sense"
+	return &"none"
 
 func equip(splice_id: StringName) -> bool:
     if not unlocked.has(splice_id) or equipped.has(splice_id):

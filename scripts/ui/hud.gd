@@ -102,8 +102,9 @@ func _refresh_status() -> void:
     if inventory == null or splice_manager == null:
         return
     var organic := inventory.count(&"organic_unit")
+    var lumen := inventory.count(&"lumen_dust")
     var shards := inventory.count(&"signal_shard")
-    var next_status := "SAMPLES %02d   SHARDS %02d   WEAVE %d/%d" % [organic, shards, splice_manager.get_equipped_capacity(), splice_manager.capacity]
+    var next_status := "SAMPLES %02d   LUMEN %02d   SHARDS %02d   WEAVE %d/%d" % [organic, lumen, shards, splice_manager.get_equipped_capacity(), splice_manager.capacity]
     if next_status == _last_status:
         return
     _last_status = next_status
