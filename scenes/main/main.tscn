@@ -4,10 +4,6 @@
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
 [ext_resource type="Script" path="res://scripts/player/player_animation_state.gd" id="3_animation_state"]
 [ext_resource type="Script" path="res://scripts/player/player_animation_driver.gd" id="4_animation_driver"]
-[ext_resource type="AnimationLibrary" path="res://data/animations/warden_third_person_library.tres" id="5_third_library"]
-[ext_resource type="AnimationNodeStateMachine" path="res://data/animations/warden_third_person_tree.tres" id="6_third_tree"]
-[ext_resource type="AnimationLibrary" path="res://data/animations/warden_first_person_library.tres" id="7_first_library"]
-[ext_resource type="AnimationNodeStateMachine" path="res://data/animations/warden_first_person_tree.tres" id="8_first_tree"]
 [ext_resource type="Script" path="res://scripts/systems/inventory.gd" id="9_inventory"]
 [ext_resource type="Script" path="res://scripts/systems/expedition_controller.gd" id="10_expedition"]
 [ext_resource type="Script" path="res://scripts/systems/splice_manager.gd" id="11_splice"]
@@ -183,27 +179,11 @@ shape = SubResource("Shape_player")
 mesh = SubResource("Mesh_player")
 material_override = SubResource("Material_player")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Player/Visual"]
-libraries = {&"": ExtResource("5_third_library")}
-
-[node name="AnimationTree" type="AnimationTree" parent="Player/Visual"]
-tree_root = ExtResource("6_third_tree")
-anim_player = NodePath("../AnimationPlayer")
-active = true
-
 [node name="FirstPersonArms" type="MeshInstance3D" parent="Player"]
 visible = false
 position = Vector3(0, -0.25, -0.7)
 mesh = SubResource("Mesh_first_person_arms")
 material_override = SubResource("Material_first_person_arms")
-
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Player/FirstPersonArms"]
-libraries = {&"": ExtResource("7_first_library")}
-
-[node name="AnimationTree" type="AnimationTree" parent="Player/FirstPersonArms"]
-tree_root = ExtResource("8_first_tree")
-anim_player = NodePath("../AnimationPlayer")
-active = true
 
 [node name="PlayerAnimationState" type="Node" parent="Player"]
 script = ExtResource("3_animation_state")

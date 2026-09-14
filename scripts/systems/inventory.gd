@@ -12,7 +12,7 @@ func _ready() -> void:
         slots[i] = {"item_id": "", "amount": 0, "weight": 0.0}
 
 func add_item(item_id: StringName, amount: int, weight_each := 1.0, max_stack := 20) -> int:
-    var remaining := max(amount, 0)
+    var remaining: int = max(amount, 0)
     for slot in slots:
         if slot["item_id"] == str(item_id) and slot["amount"] < max_stack:
             var moved: int = min(remaining, max_stack - int(slot["amount"]))
