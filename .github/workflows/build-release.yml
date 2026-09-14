@@ -33,6 +33,9 @@ jobs:
       - name: Verify Godot installation
         run: godot --version
 
+      - name: Import project and build global class cache
+        run: godot --headless --editor --path . --quit
+
       - name: Run automated Godot tests
         shell: bash
         run: |

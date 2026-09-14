@@ -35,6 +35,9 @@ jobs:
       - name: Verify Godot installation
         run: godot --version
 
+      - name: Import project and build global class cache
+        run: godot --headless --editor --path . --quit
+
       - name: Run automated test suite
         id: godot-tests
         shell: bash
@@ -92,6 +95,9 @@ jobs:
 
       - name: Verify Godot installation
         run: godot --version
+
+      - name: Import project and build global class cache
+        run: godot --headless --editor --path . --quit
 
       - name: Run NPC stress benchmark
         id: npc-benchmark
