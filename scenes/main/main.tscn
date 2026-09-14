@@ -1,0 +1,267 @@
+[gd_scene load_steps=27 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
+[ext_resource type="Script" path="res://scripts/player/player_animation_state.gd" id="3_animation_state"]
+[ext_resource type="Script" path="res://scripts/player/player_animation_driver.gd" id="4_animation_driver"]
+[ext_resource type="AnimationLibrary" path="res://data/animations/warden_third_person_library.tres" id="5_third_library"]
+[ext_resource type="AnimationNodeStateMachine" path="res://data/animations/warden_third_person_tree.tres" id="6_third_tree"]
+[ext_resource type="AnimationLibrary" path="res://data/animations/warden_first_person_library.tres" id="7_first_library"]
+[ext_resource type="AnimationNodeStateMachine" path="res://data/animations/warden_first_person_tree.tres" id="8_first_tree"]
+[ext_resource type="Script" path="res://scripts/systems/inventory.gd" id="9_inventory"]
+[ext_resource type="Script" path="res://scripts/systems/expedition_controller.gd" id="10_expedition"]
+[ext_resource type="Script" path="res://scripts/systems/splice_manager.gd" id="11_splice"]
+[ext_resource type="Script" path="res://scripts/creatures/grazer.gd" id="12_grazer"]
+[ext_resource type="Script" path="res://scripts/systems/scannable.gd" id="13_scannable"]
+[ext_resource type="Script" path="res://scripts/structures/beacon.gd" id="14_beacon"]
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="15_hud"]
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 1
+background_color = Color(0.035, 0.055, 0.09, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.25, 0.42, 0.55, 1)
+ambient_light_energy = 0.7
+
+[sub_resource type="StandardMaterial3D" id="Material_floor"]
+albedo_color = Color(0.08, 0.16, 0.18, 1)
+metallic = 0.25
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="Material_wall"]
+albedo_color = Color(0.18, 0.25, 0.31, 1)
+metallic = 0.55
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Material_player"]
+albedo_color = Color(0.12, 0.75, 0.72, 1)
+metallic = 0.35
+roughness = 0.35
+
+[sub_resource type="BoxMesh" id="Mesh_floor"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="BoxShape3D" id="Shape_floor"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="BoxMesh" id="Mesh_wall"]
+size = Vector3(1, 3, 8)
+
+[sub_resource type="BoxShape3D" id="Shape_wall"]
+size = Vector3(1, 3, 8)
+
+[sub_resource type="CapsuleMesh" id="Mesh_player"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="CapsuleShape3D" id="Shape_player"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="BoxMesh" id="Mesh_first_person_arms"]
+size = Vector3(0.7, 0.45, 0.25)
+
+[sub_resource type="StandardMaterial3D" id="Material_first_person_arms"]
+albedo_color = Color(0.08, 0.35, 0.34, 1)
+emission_enabled = true
+emission = Color(0.02, 0.3, 0.28, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="SphereMesh" id="Mesh_grazer"]
+radius = 0.65
+height = 1.3
+
+[sub_resource type="SphereShape3D" id="Shape_grazer"]
+radius = 0.65
+
+[sub_resource type="StandardMaterial3D" id="Material_grazer"]
+albedo_color = Color(0.28, 0.72, 0.67, 1)
+emission_enabled = true
+emission = Color(0.02, 0.3, 0.28, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="BoxMesh" id="Mesh_beacon"]
+size = Vector3(0.45, 1.4, 0.45)
+
+[sub_resource type="BoxShape3D" id="Shape_beacon"]
+size = Vector3(0.45, 1.4, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="Material_beacon"]
+albedo_color = Color(0.82, 0.45, 0.08, 1)
+emission_enabled = true
+emission = Color(0.9, 0.28, 0.04, 1)
+emission_energy_multiplier = 1.7
+
+[node name="BloomfieldsCameraTest" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -30, 0)
+light_color = Color(0.65, 0.9, 1, 1)
+light_energy = 1.3
+shadow_enabled = true
+
+[node name="FillLight" type="OmniLight3D" parent="."]
+position = Vector3(0, 3, 0)
+omni_range = 12.0
+light_color = Color(0.2, 0.8, 0.75, 1)
+light_energy = 2.0
+
+[node name="Floor" type="StaticBody3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("Mesh_floor")
+material_override = SubResource("Material_floor")
+
+[node name="Collision" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("Shape_floor")
+
+[node name="WestWall" type="StaticBody3D" parent="."]
+position = Vector3(-10, 1.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="WestWall"]
+mesh = SubResource("Mesh_wall")
+material_override = SubResource("Material_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="WestWall"]
+shape = SubResource("Shape_wall")
+
+[node name="EastWall" type="StaticBody3D" parent="."]
+position = Vector3(10, 1.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="EastWall"]
+mesh = SubResource("Mesh_wall")
+material_override = SubResource("Material_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="EastWall"]
+shape = SubResource("Shape_wall")
+
+[node name="NorthPillar" type="StaticBody3D" parent="."]
+position = Vector3(0, 1.5, -8)
+
+[node name="Mesh" type="MeshInstance3D" parent="NorthPillar"]
+mesh = SubResource("Mesh_wall")
+material_override = SubResource("Material_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="NorthPillar"]
+shape = SubResource("Shape_wall")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(0, 1.2, 6)
+script = ExtResource("1_player")
+
+[node name="Collision" type="CollisionShape3D" parent="Player"]
+shape = SubResource("Shape_player")
+
+[node name="Visual" type="MeshInstance3D" parent="Player"]
+mesh = SubResource("Mesh_player")
+material_override = SubResource("Material_player")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Player/Visual"]
+libraries = {&"": ExtResource("5_third_library")}
+
+[node name="AnimationTree" type="AnimationTree" parent="Player/Visual"]
+tree_root = ExtResource("6_third_tree")
+anim_player = NodePath("../AnimationPlayer")
+active = true
+
+[node name="FirstPersonArms" type="MeshInstance3D" parent="Player"]
+visible = false
+position = Vector3(0, -0.25, -0.7)
+mesh = SubResource("Mesh_first_person_arms")
+material_override = SubResource("Material_first_person_arms")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Player/FirstPersonArms"]
+libraries = {&"": ExtResource("7_first_library")}
+
+[node name="AnimationTree" type="AnimationTree" parent="Player/FirstPersonArms"]
+tree_root = ExtResource("8_first_tree")
+anim_player = NodePath("../AnimationPlayer")
+active = true
+
+[node name="PlayerAnimationState" type="Node" parent="Player"]
+script = ExtResource("3_animation_state")
+
+[node name="PlayerAnimationDriver" type="Node" parent="Player"]
+script = ExtResource("4_animation_driver")
+third_person_tree_path = NodePath("../Visual/AnimationTree")
+first_person_tree_path = NodePath("../FirstPersonArms/AnimationTree")
+third_person_visual_path = NodePath("../Visual")
+first_person_arms_path = NodePath("../FirstPersonArms")
+
+[node name="Inventory" type="Node" parent="Player"]
+script = ExtResource("9_inventory")
+
+[node name="ExpeditionController" type="Node" parent="Player"]
+script = ExtResource("10_expedition")
+
+[node name="SpliceManager" type="Node" parent="Player"]
+script = ExtResource("11_splice")
+
+[node name="CameraRig" type="Node3D" parent="Player"]
+position = Vector3(0, 0.55, 0)
+script = ExtResource("2_camera")
+
+[node name="FirstPerson" type="Camera3D" parent="Player/CameraRig"]
+position = Vector3(0, 0.35, 0)
+fov = 75.0
+
+[node name="SpringArm3D" type="SpringArm3D" parent="Player/CameraRig"]
+position = Vector3(0, 0.25, 0)
+spring_length = 4.5
+collision_mask = 1
+margin = 0.2
+
+[node name="ThirdPerson" type="Camera3D" parent="Player/CameraRig/SpringArm3D"]
+position = Vector3(0, 0, 0)
+fov = 70.0
+
+[node name="Grazer" type="CharacterBody3D" parent="."]
+position = Vector3(2, 0.9, 1)
+script = ExtResource("12_grazer")
+
+[node name="Collision" type="CollisionShape3D" parent="Grazer"]
+shape = SubResource("Shape_grazer")
+
+[node name="Visual" type="MeshInstance3D" parent="Grazer"]
+mesh = SubResource("Mesh_grazer")
+material_override = SubResource("Material_grazer")
+
+[node name="ScanTarget" type="StaticBody3D" parent="Grazer"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("13_scannable")
+discovery_id = &"bloomfields_grazer"
+display_name = "Bloomfields grazer"
+habitat = "Open flats"
+risk = "Peaceful unless crowded"
+sample_item_id = &"organic_unit"
+
+[node name="Collision" type="CollisionShape3D" parent="Grazer/ScanTarget"]
+shape = SubResource("Shape_grazer")
+
+[node name="FieldBeacon" type="StaticBody3D" parent="."]
+position = Vector3(-2, 0.7, 2)
+collision_layer = 4
+script = ExtResource("14_beacon")
+
+[node name="Collision" type="CollisionShape3D" parent="FieldBeacon"]
+shape = SubResource("Shape_beacon")
+
+[node name="Visual" type="MeshInstance3D" parent="FieldBeacon"]
+mesh = SubResource("Mesh_beacon")
+material_override = SubResource("Material_beacon")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("15_hud")
+
+[node name="Instructions" type="Label" parent="."]
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 700.0
+offset_bottom = 100.0
+theme_override_colors/font_color = Color(0.7, 0.95, 0.93, 1)
+theme_override_font_sizes/font_size = 18
+text = "SEEDRIFT BLOOMFIELDS SLICE\nWASD move   Mouse look   Space jump   Shift sprint   V camera   E scan/sample   F9 save   F10 load"

@@ -1,0 +1,95 @@
+class_name SeedriftExpeditionController
+extends Node
+## Handles the first playable scan → sample loop without owning inventory rules.
+
+signal target_changed(target: Node)
+signal progress_changed(progress: float, label: String)
+signal field_log_changed(entries: Dictionary)
+
+@export var scan_duration := 1.5
+@export var sample_duration := 5.0
+@export var target_range := 8.0
+@export_flags_3d_physics var target_mask := 1 | 4
+@onready var player: CharacterBody3D = get_parent()
+@onready var camera_rig: Node3D = player.get_node("CameraRig")
+@onready var animation_state: SeedriftPlayerAnimationState = player.get_node("PlayerAnimationState")
+@onready var inventory: SeedriftInventory = player.get_node("Inventory")
+@onready var first_person_camera: Camera3D = camera_rig.get_node("FirstPerson")
+@onready var third_person_camera: Camera3D = camera_rig.get_node("SpringArm3D/ThirdPerson")
+var current_target: SeedriftScannable
+var _ray_query := PhysicsRayQueryParameters3D.new()
+var _exclude: Array[RID] = []
+var progress := 0.0
+var mode: StringName = &"none"
+var field_log: Dictionary = {}
+
+func _physics_process(delta: float) -> void:
+    var next_target := _find_target()
+    if next_target != current_target:
+        current_target = next_target
+        target_changed.emit(current_target)
+    if Input.is_action_pressed(&"interact") and current_target != null:
+        if mode == &"none":
+            mode = &"scan" if not current_target.scanned else &"sample"
+            progress = 0.0
+            animation_state.begin_action(mode)
+            EventBus.target_scan_started.emit(current_target.discovery_id) if mode == &"scan" else EventBus.sample_started.emit(current_target.discovery_id)
+        progress += delta / (scan_duration if mode == &"scan" else sample_duration)
+        progress_changed.emit(progress, "Scanning" if mode == &"scan" else "Sampling")
+        animation_state.set_action_progress(progress)
+        if progress >= 1.0:
+            _complete_action()
+    elif mode != &"none":
+        var cancelled_target := current_target.discovery_id if current_target != null else &"unknown_target"
+        animation_state.cancel_action()
+        if mode == &"sample":
+            EventBus.sample_cancelled.emit(cancelled_target)
+        mode = &"none"
+        progress = 0.0
+        progress_changed.emit(0.0, "")
+
+func _find_target() -> SeedriftScannable:
+    var camera: Camera3D = first_person_camera if camera_rig.mode == &"first_person" else third_person_camera
+    var origin := camera.global_position
+    var end := origin + -camera.global_transform.basis.z * target_range
+    _ray_query.from = origin
+    _ray_query.to = end
+    _ray_query.collision_mask = target_mask
+    if _exclude.is_empty():
+        _exclude.append(player.get_rid())
+        _ray_query.exclude = _exclude
+    var hit := player.get_world_3d().direct_space_state.intersect_ray(_ray_query)
+    if hit.is_empty():
+        return null
+    var node: Node = hit.get("collider")
+    while node != null:
+        if node is SeedriftScannable:
+            return node
+        node = node.get_parent()
+    return null
+
+func _complete_action() -> void:
+    if current_target == null:
+        animation_state.cancel_action()
+        mode = &"none"
+        return
+    var target_id := current_target.discovery_id
+	if mode == &"scan":
+		current_target.scanned = true
+		field_log[str(target_id)] = current_target.get_scan_profile()
+		GameState.record_discovery(target_id)
+		EventBus.target_scan_completed.emit(target_id, 1.0)
+        field_log_changed.emit(field_log)
+        EventBus.notify("Discovered %s" % current_target.display_name)
+    else:
+        var item_id := current_target.sample_item_id
+        var added := inventory.add_item(item_id, 1, 1.0)
+        if added > 0:
+            EventBus.sample_completed.emit(target_id, item_id, 1.0)
+            EventBus.notify("Collected high-quality sample: %s" % item_id)
+        else:
+            EventBus.notify("Inventory full", &"warning")
+    animation_state.complete_action()
+    mode = &"none"
+    progress = 0.0
+    progress_changed.emit(0.0, "")

@@ -1,0 +1,86 @@
+# Seedrift — Code Efficiency and Profiling Guide
+
+## Efficiency objective
+
+The project targets a stable 60 frames per second on a mid-range desktop in the vertical-slice scene. Efficiency work should preserve readability and deterministic gameplay. The project should not introduce an entity-component-system framework, broad pooling infrastructure, or speculative multithreading before profiling identifies a real bottleneck.
+
+## Optimizations currently applied
+
+| Area | Current approach | Benefit |
+|---|---|---|
+| Expedition raycast | Reuses one `PhysicsRayQueryParameters3D` and one exclusion array | Avoids per-frame query and array allocations |
+| Expedition targeting | Emits `target_changed` only when the target changes | Prevents redundant HUD updates |
+| Camera references | Caches first-person and third-person camera nodes | Avoids repeated `get_node()` calls in the physics loop |
+| HUD | Uses target, progress, inventory, and splice signals | Removes the per-frame scene-tree search and repeated status calculation |
+| HUD notifications | Uses a serial token instead of retaining stale timer messages | Prevents old timers from clearing newer notifications |
+| Animation state | Reuses the latest snapshot and emits only when values change | Reduces dictionary creation and downstream animation updates |
+| Grazer AI | Caches the player group reference and refreshes only if invalid | Avoids a tree-wide group search every physics tick |
+| Scene ownership | Uses focused nodes and explicit references | Keeps systems inspectable and reduces hidden work |
+
+## Runtime profiling workflow
+
+Run the project from the editor and open **Debugger → Profiler**. Record a baseline before changing code. Profile at least thirty seconds of normal movement and another thirty seconds while looking directly at the grazer and HUD.
+
+Record the following values:
+
+| Metric | Target for vertical slice |
+|---|---:|
+| Average frame time | Below 16.7 ms |
+| Physics frame time | Below 8 ms |
+| Script frame time | Below 4 ms during normal movement |
+| Visible creature count | Capped for the slice |
+| Per-frame allocations | No sustained allocation spike during idle movement |
+| Save operation | No visible hitch longer than one frame in ordinary testing |
+
+A frame time above 16.7 ms indicates that the scene is below 60 FPS. A sustained physics or script spike should be investigated before adding more creatures, transparent flora, fog, or dynamic lights.
+
+## What to inspect first
+
+When a frame is slow, check in this order:
+
+1. **Rendering.** Disable transparent effects, shadows, and emissive materials one group at a time. This identifies overdraw and lighting costs.
+2. **Physics.** Disable creature collision and interaction queries temporarily. This identifies excessive raycasts or collision pairs.
+3. **Scripts.** Use the profiler to find functions with high self-time. Look for scene-tree searches, repeated string formatting, dictionary construction, and loops over large collections.
+4. **Animation.** Disable `AnimationTree.active` on the two presentation nodes. If the cost falls substantially, inspect clip complexity and update frequency.
+5. **AI.** Disable the grazer and compare. Scale visible creature count only after one creature is inexpensive and stable.
+
+## Code rules for future systems
+
+Use `@onready` references for stable scene-owned nodes. Do not call `get_tree().get_first_node_in_group()` in a high-frequency loop unless the reference can become invalid and the refresh is guarded.
+
+Reuse query objects, arrays, and buffers in physics loops. A short-lived allocation is acceptable for a rare event, but it should not occur every frame for every actor.
+
+Emit signals when state changes rather than emitting the same value every frame. UI should react to gameplay events and should not repeatedly search the scene tree for the same nodes.
+
+Keep stable IDs as `StringName` values for event and content identifiers. Convert to display strings only at presentation boundaries.
+
+Avoid building large dictionaries in per-frame code. If a snapshot must be sent, maintain a reusable snapshot or emit only the fields that changed.
+
+Use distance tiers for future creatures. Near-field creatures may use full animation and perception. Mid-field creatures should update less often. Far-field creatures should contribute only to a region summary.
+
+Do not optimize by removing gameplay clarity. A cached target must still update when the camera, player, target, or collision state changes. A deferred UI update must not hide a scan completion or inventory change.
+
+## Before adding more content
+
+Run the profiler with one grazer, then with the intended slice population. Add a second creature only after the baseline is recorded. Keep a small performance test scene with the worst expected combination of creatures, transparent flora, fog, lights, and collision bodies.
+
+Every optimization should include a before-and-after measurement. Do not keep a complex optimization that does not improve the measured bottleneck or that makes the gameplay state harder to reason about.
+
+## Local command checks
+
+Use the editor for visual profiling. Use the command line for parser and startup checks:
+
+```bash
+godot --headless --editor --path /path/to/seedrift-godot --quit
+godot --path /path/to/seedrift-godot
+```
+
+Run the automated integration and budget suite with:
+
+```bash
+godot --headless --path /path/to/seedrift-godot --script res://tests/automated_test_runner.gd
+```
+
+The suite measures Godot’s process-time monitors, not fixed-timestep wall-clock intervals. It is a regression guard for physics and frame budgets; use the editor Profiler for full rendering, memory, draw-call, and worst-case-world analysis. See `tests/README.md` for coverage and report handling.
+
+The current sandbox does not include Godot, so the project still requires local runtime validation after each major optimization pass.

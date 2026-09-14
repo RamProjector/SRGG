@@ -1,0 +1,59 @@
+class_name SeedriftGrazer
+extends CharacterBody3D
+
+@export var discovery_id: StringName = &"bloomfields_grazer"
+@export var display_name := "Bloomfields grazer"
+@export var walk_speed := 1.2
+@export var flee_speed := 4.2
+@export var alert_range := 6.0
+@export var flee_range := 3.0
+var state: StringName = &"forage"
+var home_position := Vector3.ZERO
+var target_position := Vector3.ZERO
+var _state_time := 0.0
+var _player: Node3D
+
+func _ready() -> void:
+    home_position = global_position
+    target_position = home_position
+    _player = get_tree().get_first_node_in_group("player") as Node3D
+    add_to_group("creatures")
+
+func _physics_process(delta: float) -> void:
+    _state_time += delta
+    if _player == null or not is_instance_valid(_player):
+        _player = get_tree().get_first_node_in_group("player") as Node3D
+    if _player != null:
+        var distance := global_position.distance_to(_player.global_position)
+        if distance < flee_range:
+            state = &"flee"
+        elif distance < alert_range:
+            state = &"alert"
+        elif state == &"alert" and _state_time > 2.0:
+            state = &"forage"
+    if state == &"flee" and _player != null:
+        target_position = global_position + (global_position - _player.global_position).normalized() * 5.0
+        _move_toward_target(flee_speed, delta)
+        if global_position.distance_to(_player.global_position) > alert_range * 1.5:
+            state = &"forage"
+            _state_time = 0.0
+    elif state == &"forage":
+        _move_toward_target(walk_speed, delta)
+        if global_position.distance_to(target_position) < 0.5 or _state_time > 5.0:
+            target_position = home_position + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
+            _state_time = 0.0
+    else:
+        velocity = velocity.move_toward(Vector3.ZERO, 8.0 * delta)
+        move_and_slide()
+
+func deter() -> void:
+    state = &"flee"
+    _state_time = 0.0
+
+func _move_toward_target(speed: float, delta: float) -> void:
+    var direction := global_position.direction_to(target_position)
+    velocity.x = move_toward(velocity.x, direction.x * speed, 5.0 * delta)
+    velocity.z = move_toward(velocity.z, direction.z * speed, 5.0 * delta)
+    if direction.length() > 0.1:
+        look_at(global_position + Vector3(direction.x, 0, direction.z), Vector3.UP)
+    move_and_slide()

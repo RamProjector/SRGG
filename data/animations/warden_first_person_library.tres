@@ -1,0 +1,54 @@
+[gd_resource type="AnimationLibrary" load_steps=10 format=3]
+
+[sub_resource type="Animation" id="Animation_RESET"]
+resource_name = "RESET"
+length = 0.1
+
+[sub_resource type="Animation" id="Animation_neutral"]
+resource_name = "neutral"
+length = 1.0
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_sway"]
+resource_name = "locomotion_sway"
+length = 1.0
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_scanner_pose"]
+resource_name = "scanner_pose"
+length = 0.5
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_scan"]
+resource_name = "scan_loop"
+length = 1.0
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_sample"]
+resource_name = "sample_loop"
+length = 1.0
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_land"]
+resource_name = "landing_impulse"
+length = 0.35
+
+[sub_resource type="Animation" id="Animation_stunned"]
+resource_name = "stunned"
+length = 0.7
+
+[sub_resource type="Animation" id="Animation_splice_activate"]
+resource_name = "splice_activation"
+length = 0.8
+
+_data = {
+&"RESET": SubResource("Animation_RESET"),
+&"neutral": SubResource("Animation_neutral"),
+&"locomotion_sway": SubResource("Animation_sway"),
+&"scanner_pose": SubResource("Animation_scanner_pose"),
+&"scan_loop": SubResource("Animation_scan"),
+&"sample_loop": SubResource("Animation_sample"),
+&"landing_impulse": SubResource("Animation_land"),
+&"stunned": SubResource("Animation_stunned"),
+&"splice_activation": SubResource("Animation_splice_activate")
+}

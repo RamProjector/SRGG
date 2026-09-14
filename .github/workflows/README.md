@@ -1,0 +1,62 @@
+# Seedrift GitHub Actions
+
+## Workflow
+
+`seedrift-tests.yml` runs the Godot automated test suite for every pull request. It can also be started manually from the GitHub Actions page with **Run workflow**.
+
+The workflow:
+
+1. Checks out the repository.
+2. Installs Godot 4.3.0 in headless-compatible mode.
+3. Verifies the Godot executable.
+4. Runs `tests/automated_test_runner.gd`.
+5. Preserves the test process exit code.
+6. Copies the JSON report and console output into `test-results/`.
+7. Uploads the results even when the test job fails.
+
+A failed automated test causes the pull-request check to fail. The uploaded artifact is retained for 14 days and is named using the workflow run ID.
+
+After the test artifact step, pull-request runs also call `scripts/update_pr_comment.py`. The script creates or updates one sticky comment containing the test status, failed-check names, timing information, and a workflow-run link. It uses a hidden marker to update the same comment on subsequent runs, preventing comment spam. The comment step is allowed to fail independently when a fork token lacks write permission; the test result remains authoritative.
+
+The workflow also runs `hourly-pr-heartbeat` at `0 * * * *` UTC. That job updates a separate sticky heartbeat comment on every open pull request and does not rerun the full Godot test suite. See [`scripts/HOURLY_PR_HEARTBEAT.md`](../../scripts/HOURLY_PR_HEARTBEAT.md) for activation requirements.
+
+## Manual NPC stress benchmark
+
+The workflow also defines a separate `npc-stress-benchmark` job. It runs only when the workflow is started manually and sweeps 0, 8, 32, 64, and 128 NPCs with strict 8 ms physics and 16.7 ms process budgets. The job uploads JSON, CSV, and console artifacts for 30 days. Keeping this job manual prevents the slower, hardware-sensitive stress sweep from delaying every pull request.
+
+## Local reproduction
+
+From the repository root:
+
+```bash
+godot --headless --path . --script res://tests/automated_test_runner.gd
+```
+
+The GitHub job uses the same command. Matching local and CI commands makes failures easier to reproduce.
+
+## Required repository layout
+
+The workflow expects:
+
+```text
+project.godot
+tests/automated_test_runner.gd
+tests/run_automated_tests.sh
+```
+
+The workflow does not require repository secrets, a database, a package registry, or a game export.
+
+## Godot version policy
+
+The workflow currently pins Godot to `4.3.0`, matching the project’s declared feature version. Change the `version` input deliberately when upgrading Godot. Run the local parser check and automated suite before changing the pin in a pull request.
+
+The setup action is provided by `chickensoft-games/setup-godot`. It installs Godot directly on the GitHub-hosted runner and exposes the `godot` executable to subsequent steps.
+
+## Artifact interpretation
+
+Download the artifact from the completed workflow run. It contains:
+
+- `console.log` — complete Godot stdout and stderr.
+- `seedrift_automated_test_report.json` — structured test results and frame-budget metrics.
+
+If the JSON report is missing, inspect `console.log` first. The game may have failed before the test runner reached its report-writing phase.

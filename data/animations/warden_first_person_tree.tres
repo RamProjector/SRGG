@@ -1,0 +1,49 @@
+[gd_resource type="AnimationNodeStateMachine" load_steps=9 format=3]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNode_neutral"]
+animation = &"neutral"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNode_sway"]
+animation = &"locomotion_sway"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNode_scanner"]
+animation = &"scanner_pose"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNode_scan"]
+animation = &"scan_loop"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNode_sample"]
+animation = &"sample_loop"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNode_land"]
+animation = &"landing_impulse"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNode_stunned"]
+animation = &"stunned"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNode_splice"]
+animation = &"splice_activation"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="Transition_default"]
+advance_mode = 2
+switch_mode = 2
+xfade_time = 0.12
+
+states/neutral/node = SubResource("AnimationNode_neutral")
+states/neutral/position = Vector2(220, 80)
+states/sway/node = SubResource("AnimationNode_sway")
+states/sway/position = Vector2(430, 80)
+states/scanner/node = SubResource("AnimationNode_scanner")
+states/scanner/position = Vector2(640, 80)
+states/scan/node = SubResource("AnimationNode_scan")
+states/scan/position = Vector2(220, 260)
+states/sample/node = SubResource("AnimationNode_sample")
+states/sample/position = Vector2(430, 260)
+states/land/node = SubResource("AnimationNode_land")
+states/land/position = Vector2(640, 260)
+states/stunned/node = SubResource("AnimationNode_stunned")
+states/stunned/position = Vector2(220, 440)
+states/splice/node = SubResource("AnimationNode_splice")
+states/splice/position = Vector2(430, 440)
+start_node = &"neutral"
+transitions = [&"neutral", &"sway", SubResource("Transition_default"), &"sway", &"neutral", SubResource("Transition_default"), &"neutral", &"scanner", SubResource("Transition_default"), &"scanner", &"scan", SubResource("Transition_default"), &"scanner", &"sample", SubResource("Transition_default"), &"sway", &"land", SubResource("Transition_default"), &"neutral", &"stunned", SubResource("Transition_default")]

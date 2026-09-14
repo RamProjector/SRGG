@@ -1,0 +1,60 @@
+[gd_resource type="AnimationLibrary" load_steps=11 format=3]
+
+[sub_resource type="Animation" id="Animation_RESET"]
+resource_name = "RESET"
+length = 0.1
+
+[sub_resource type="Animation" id="Animation_idle"]
+resource_name = "idle"
+length = 1.0
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_walk"]
+resource_name = "walk"
+length = 1.0
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_sprint"]
+resource_name = "sprint"
+length = 0.8
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_jump_start"]
+resource_name = "jump_start"
+length = 0.35
+
+[sub_resource type="Animation" id="Animation_fall"]
+resource_name = "fall"
+length = 0.5
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_land"]
+resource_name = "land"
+length = 0.45
+
+[sub_resource type="Animation" id="Animation_scan"]
+resource_name = "scan"
+length = 1.0
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_sample"]
+resource_name = "sample"
+length = 1.0
+loop_mode = 1
+
+[sub_resource type="Animation" id="Animation_splice_activate"]
+resource_name = "splice_activate"
+length = 0.8
+
+_data = {
+&"RESET": SubResource("Animation_RESET"),
+&"idle": SubResource("Animation_idle"),
+&"walk": SubResource("Animation_walk"),
+&"sprint": SubResource("Animation_sprint"),
+&"jump_start": SubResource("Animation_jump_start"),
+&"fall": SubResource("Animation_fall"),
+&"land": SubResource("Animation_land"),
+&"scan": SubResource("Animation_scan"),
+&"sample": SubResource("Animation_sample"),
+&"splice_activate": SubResource("Animation_splice_activate")
+}

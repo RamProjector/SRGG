@@ -1,0 +1,143 @@
+extends CanvasLayer
+## Presentation-only HUD for the first Seedrift expedition loop.
+
+var prompt_label: Label
+var progress_label: Label
+var status_label: Label
+var notification_label: Label
+var objective_label: Label
+var mode_label: Label
+var reticle: Label
+var player: Node
+var expedition: SeedriftExpeditionController
+var inventory: SeedriftInventory
+var splice_manager: SeedriftSpliceManager
+var _last_prompt := ""
+var _last_progress := ""
+var _last_status := ""
+var _last_objective := ""
+var _notification_serial := 0
+
+func _ready() -> void:
+    _build_hud()
+    player = get_tree().get_first_node_in_group("player")
+    if player == null:
+        return
+    expedition = player.get_node("ExpeditionController") as SeedriftExpeditionController
+    inventory = player.get_node("Inventory") as SeedriftInventory
+    splice_manager = player.get_node("SpliceManager") as SeedriftSpliceManager
+    expedition.target_changed.connect(_on_target_changed)
+    expedition.progress_changed.connect(_on_progress_changed)
+    inventory.changed.connect(_on_inventory_changed)
+    splice_manager.changed.connect(_on_splice_changed)
+    EventBus.notification_requested.connect(_on_notification)
+    EventBus.sample_completed.connect(_on_sample_completed)
+    EventBus.target_scan_completed.connect(_on_scan_completed)
+    _on_target_changed(expedition.current_target)
+    _on_progress_changed(0.0, "")
+    _refresh_status()
+    _refresh_objective()
+    _refresh_camera_mode()
+
+func _build_hud() -> void:
+    var panel := ColorRect.new()
+    panel.position = Vector2(18, 18)
+    panel.size = Vector2(390, 148)
+    panel.color = Color(0.015, 0.055, 0.075, 0.86)
+    add_child(panel)
+
+    var title := _make_label(Vector2(36, 28), Vector2(350, 28), 22)
+    title.text = "SEEDRIFT  /  BLOOMFIELDS"
+    title.add_theme_color_override("font_color", Color(0.45, 1.0, 0.86, 1))
+    objective_label = _make_label(Vector2(36, 62), Vector2(350, 42), 18)
+    objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    status_label = _make_label(Vector2(36, 112), Vector2(350, 28), 15)
+    mode_label = _make_label(Vector2(1080, 28), Vector2(170, 28), 15)
+    mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    reticle = _make_label(Vector2(632, 343), Vector2(16, 28), 24)
+    reticle.text = "+"
+    reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    reticle.add_theme_color_override("font_color", Color(0.7, 1.0, 0.92, 0.9))
+    prompt_label = _make_label(Vector2(470, 606), Vector2(340, 34), 20)
+    prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    progress_label = _make_label(Vector2(430, 644), Vector2(420, 34), 18)
+    progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    notification_label = _make_label(Vector2(24, 560), Vector2(700, 36), 18)
+
+func _make_label(position: Vector2, size: Vector2, font_size: int) -> Label:
+    var label := Label.new()
+    label.position = position
+    label.size = size
+    label.add_theme_font_size_override("font_size", font_size)
+    label.add_theme_color_override("font_color", Color(0.72, 0.98, 0.94, 1))
+    add_child(label)
+    return label
+
+func _process(_delta: float) -> void:
+    _refresh_camera_mode()
+    _refresh_objective()
+
+func _on_target_changed(target: Node) -> void:
+    var next_prompt := "E  %s" % target.get_interaction_prompt() if target != null else ""
+    if next_prompt == _last_prompt:
+        return
+    _last_prompt = next_prompt
+    prompt_label.text = next_prompt
+
+func _on_progress_changed(progress: float, label: String) -> void:
+    var next_progress := "%s  %d%%" % [label, int(progress * 100.0)] if not label.is_empty() else ""
+    if next_progress == _last_progress:
+        return
+    _last_progress = next_progress
+    progress_label.text = next_progress
+
+func _on_inventory_changed(_snapshot: Dictionary) -> void:
+    _refresh_status()
+
+func _on_splice_changed(_unlocked: Array[StringName], _equipped: Array[StringName]) -> void:
+    _refresh_status()
+    _refresh_objective()
+
+func _refresh_status() -> void:
+    if inventory == null or splice_manager == null:
+        return
+    var organic := inventory.count(&"organic_unit")
+    var shards := inventory.count(&"signal_shard")
+    var next_status := "SAMPLES %02d   SHARDS %02d   WEAVE %d/%d" % [organic, shards, splice_manager.get_equipped_capacity(), splice_manager.capacity]
+    if next_status == _last_status:
+        return
+    _last_status = next_status
+    status_label.text = next_status
+
+func _refresh_objective() -> void:
+	if objective_label == null:
+		return
+	var next_step := GameState.get_expedition_objective()
+	if inventory != null and inventory.count(&"organic_unit") > 0:
+		next_step = "Return to the field beacon and press E"
+	var objective := "OBJECTIVE  •  " + next_step
+    if objective == _last_objective:
+        return
+    _last_objective = objective
+    objective_label.text = objective
+
+func _refresh_camera_mode() -> void:
+    if mode_label != null:
+        mode_label.text = "VIEW  %s" % str(GameState.camera_mode).to_upper()
+
+func _on_notification(message: String, _severity: StringName) -> void:
+    _notification_serial += 1
+    var serial := _notification_serial
+    notification_label.text = message
+    get_tree().create_timer(3.0).timeout.connect(func() -> void:
+        if serial == _notification_serial:
+            notification_label.text = ""
+    )
+
+func _on_scan_completed(_target_id: StringName, _quality: float) -> void:
+    _refresh_objective()
+    _on_notification("Field log updated  •  sample route unlocked", &"success")
+
+func _on_sample_completed(_target_id: StringName, item_id: StringName, _quality: float) -> void:
+    _on_notification("Sample acquired  •  %s" % item_id, &"success")
+    _refresh_objective()

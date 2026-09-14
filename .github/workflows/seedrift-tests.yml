@@ -1,0 +1,143 @@
+name: Seedrift Godot Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 * * * *'
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: seedrift-tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  automated-tests:
+    name: Godot automated tests
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Verify Godot installation
+        run: godot --version
+
+      - name: Run automated test suite
+        id: godot-tests
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p test-results
+          godot --headless --path . --script res://tests/automated_test_runner.gd 2>&1 | tee test-results/console.log
+          test_status=${PIPESTATUS[0]}
+
+          report="$HOME/.local/share/godot/app_userdata/Seedrift/seedrift_automated_test_report.json"
+          if [ -f "$report" ]; then
+            cp "$report" test-results/seedrift_automated_test_report.json
+          else
+            echo "Automated JSON report was not found at: $report" | tee -a test-results/console.log
+          fi
+
+          exit "$test_status"
+
+      - name: Upload test report and console log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedrift-godot-test-results-${{ github.run_id }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Update pull-request status comment
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TEST_REPORT: test-results/seedrift_automated_test_report.json
+        run: python3 scripts/update_pr_comment.py
+
+  npc-stress-benchmark:
+    name: NPC physics stress benchmark
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Verify Godot installation
+        run: godot --version
+
+      - name: Run NPC stress benchmark
+        id: npc-benchmark
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p test-results
+          godot --headless --path . \
+            --script res://tests/npc_physics_benchmark.gd \
+            --npc-counts=0,8,32,64,128 \
+            --warmup-frames=60 \
+            --sample-frames=240 \
+            --benchmark-output=user://npc_benchmark.json \
+            --benchmark-csv=user://npc_benchmark.csv \
+            --fail-on-budget 2>&1 | tee test-results/npc_benchmark_console.log
+          test_status=${PIPESTATUS[0]}
+          report="$HOME/.local/share/godot/app_userdata/Seedrift/npc_benchmark.json"
+          csv="$HOME/.local/share/godot/app_userdata/Seedrift/npc_benchmark.csv"
+          [ -f "$report" ] && cp "$report" test-results/npc_benchmark.json || true
+          [ -f "$csv" ] && cp "$csv" test-results/npc_benchmark.csv || true
+          exit "$test_status"
+
+      - name: Upload NPC benchmark artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedrift-npc-benchmark-${{ github.run_id }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 30
+
+  hourly-pr-heartbeat:
+    name: Hourly PR heartbeat
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Update open pull-request comments
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: python3 scripts/hourly_pr_heartbeat.py

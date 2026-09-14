@@ -1,0 +1,207 @@
+extends SceneTree
+## Dependency-free headless integration and performance test runner.
+## Run from the project root:
+## godot --headless --path . --script tests/automated_test_runner.gd
+
+const MAIN_SCENE := "res://scenes/main/main.tscn"
+const REPORT_PATH := "user://seedrift_automated_test_report.json"
+const PHYSICS_BUDGET_MS := 8.0
+const FRAME_BUDGET_MS := 16.7
+const SAMPLE_WAIT_FRAMES := 360
+
+var _main: Node
+var _player: SeedriftPlayer
+var _expedition: SeedriftExpeditionController
+var _inventory: SeedriftInventory
+var _splice_manager: SeedriftSpliceManager
+var _results: Array[Dictionary] = []
+var _physics_samples_ms: Array[float] = []
+var _frame_samples_ms: Array[float] = []
+var _started_usec := 0
+
+func _initialize() -> void:
+    _started_usec = Time.get_ticks_usec()
+    call_deferred("_run_suite")
+
+func _run_suite() -> void:
+    _main = load(MAIN_SCENE).instantiate()
+    root.add_child(_main)
+    await _wait_frames(3)
+    _player = _main.get_node("Player") as SeedriftPlayer
+    _expedition = _player.get_node("ExpeditionController") as SeedriftExpeditionController
+    _inventory = _player.get_node("Inventory") as SeedriftInventory
+    _splice_manager = _player.get_node("SpliceManager") as SeedriftSpliceManager
+    var grazer := _main.get_node_or_null("Grazer")
+    if grazer != null:
+        grazer.process_mode = Node.PROCESS_MODE_DISABLED
+
+    _test_input_map()
+    await _test_initial_physics()
+    await _test_movement_and_sprint()
+    await _test_jump_and_camera()
+    await _test_scan_and_sample()
+    await _test_save_and_load()
+    await _test_frame_budget()
+    _finish_suite()
+
+func _test_input_map() -> void:
+    var required := [
+        "move_forward", "move_back", "move_left", "move_right", "jump",
+        "sprint", "interact", "toggle_camera", "save_game", "load_game"
+    ]
+    var missing: Array[String] = []
+    for action in required:
+        if not InputMap.has_action(action):
+            missing.append(action)
+    _check(missing.is_empty(), "input_map_actions", "Missing actions: %s" % missing)
+
+func _test_initial_physics() -> void:
+    await _wait_frames(30)
+    _check(_player != null, "player_instantiated", "Player node was not instantiated")
+    _check(_player.is_on_floor(), "player_stands_on_floor", "Player did not settle on the floor")
+    _check(is_finite(_player.global_position.y), "player_position_finite", "Player Y position became invalid")
+    _check(_player.global_position.y > -1.0, "player_not_below_world", "Player fell below the test world")
+
+func _test_movement_and_sprint() -> void:
+    _player.global_position = Vector3(0.0, 1.2, 6.0)
+    _player.velocity = Vector3.ZERO
+    await _wait_frames(5)
+    var start := _player.global_position
+    Input.action_press("move_forward")
+    await _wait_frames(30)
+    Input.action_release("move_forward")
+    var walk_distance := start.distance_to(_player.global_position)
+    _check(walk_distance > 0.2, "walk_moves_player", "Walk distance was %.3f" % walk_distance)
+
+    _player.global_position = start
+    _player.velocity = Vector3.ZERO
+    await _wait_frames(5)
+    Input.action_press("move_forward")
+    Input.action_press("sprint")
+    await _wait_frames(30)
+    Input.action_release("move_forward")
+    Input.action_release("sprint")
+    var sprint_distance := start.distance_to(_player.global_position)
+    _check(sprint_distance > walk_distance, "sprint_exceeds_walk", "Sprint %.3f was not greater than walk %.3f" % [sprint_distance, walk_distance])
+    _check(sprint_distance < 12.0, "sprint_is_bounded", "Sprint distance was unexpectedly high: %.3f" % sprint_distance)
+
+func _test_jump_and_camera() -> void:
+    _player.global_position = Vector3(0.0, 1.2, 6.0)
+    _player.velocity = Vector3.ZERO
+    await _wait_frames(10)
+    Input.action_press("jump")
+    await _wait_frames(1)
+    Input.action_release("jump")
+    var jump_velocity := _player.velocity.y
+    await _wait_frames(4)
+    _check(jump_velocity > 0.1, "jump_impulse", "Jump vertical velocity was %.3f" % jump_velocity)
+
+    var camera_rig := _player.get_node("CameraRig") as SeedriftCameraRig
+    var initial_mode := camera_rig.mode
+    camera_rig.toggle_mode()
+    var toggled_mode := camera_rig.mode
+    camera_rig.toggle_mode()
+    _check(initial_mode != toggled_mode, "camera_mode_toggles", "Camera mode did not change")
+    _check(camera_rig.mode == initial_mode, "camera_mode_restores", "Camera mode did not restore")
+
+func _test_scan_and_sample() -> void:
+    var target := _main.get_node("Grazer/ScanTarget") as SeedriftScannable
+    _player.global_position = Vector3(2.0, 1.2, 3.0)
+    _player.rotation.y = 0.0
+    _player.velocity = Vector3.ZERO
+    await _wait_frames(10)
+    var resolved := _expedition._find_target()
+    _check(resolved == target, "scan_target_resolves", "Raycast did not resolve the grazer target")
+    if resolved != target:
+        return
+
+    Input.action_press("interact")
+    await _wait_frames(110)
+    Input.action_release("interact")
+    _check(target.scanned, "scan_completes", "Scan did not complete")
+
+    var before := _inventory.count(target.sample_item_id)
+    Input.action_press("interact")
+    await _wait_frames(SAMPLE_WAIT_FRAMES)
+    Input.action_release("interact")
+    var after := _inventory.count(target.sample_item_id)
+    _check(after > before, "sample_enters_inventory", "Sample count did not increase")
+    _check(_splice_manager.unlocked.has(&"glide_weave"), "sample_unlocks_splice", "Glide Weave was not unlocked")
+
+func _test_save_and_load() -> void:
+    var saved_position := Vector3(-1.5, 1.2, 4.0)
+    _player.global_position = saved_position
+    var saved := SaveManager.save_game(_player, _inventory, {"splices": _splice_manager.get_snapshot()}, {})
+    _check(saved, "save_succeeds", "SaveManager.save_game returned false")
+    _player.global_position = Vector3(5.0, 1.2, 5.0)
+    var loaded := SaveManager.load_game()
+    _check(not loaded.is_empty(), "load_returns_data", "SaveManager.load_game returned no data")
+    _player._restore_save(loaded)
+    _check(_player.global_position.distance_to(saved_position) < 0.05, "load_restores_position", "Loaded position was %s" % _player.global_position)
+    _check(_inventory.count(&"organic_unit") > 0, "load_restores_inventory", "Loaded inventory lost the sample")
+
+func _test_frame_budget() -> void:
+    _physics_samples_ms.clear()
+    _frame_samples_ms.clear()
+    for _i in range(120):
+        await physics_frame
+        _physics_samples_ms.append(float(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0)
+        _frame_samples_ms.append(float(Performance.get_monitor(Performance.TIME_PROCESS)) * 1000.0)
+    var physics_average := _average(_physics_samples_ms)
+    var physics_worst := _maximum(_physics_samples_ms)
+    var frame_average := _average(_frame_samples_ms)
+    var frame_worst := _maximum(_frame_samples_ms)
+    _check(physics_average <= PHYSICS_BUDGET_MS, "physics_average_budget", "Average physics process %.3f ms exceeded %.3f ms" % [physics_average, PHYSICS_BUDGET_MS])
+    _check(physics_worst <= PHYSICS_BUDGET_MS, "physics_worst_budget", "Worst physics process %.3f ms exceeded %.3f ms" % [physics_worst, PHYSICS_BUDGET_MS])
+    _check(frame_average <= FRAME_BUDGET_MS, "frame_average_budget", "Average process %.3f ms exceeded %.3f ms" % [frame_average, FRAME_BUDGET_MS])
+    _check(frame_worst <= FRAME_BUDGET_MS, "frame_worst_budget", "Worst process %.3f ms exceeded %.3f ms" % [frame_worst, FRAME_BUDGET_MS])
+    _results.append({"name": "frame_budget_metrics", "passed": physics_worst <= PHYSICS_BUDGET_MS and frame_worst <= FRAME_BUDGET_MS, "physics_average_ms": physics_average, "physics_worst_ms": physics_worst, "frame_average_ms": frame_average, "frame_worst_ms": frame_worst, "samples": _physics_samples_ms.size(), "fps": Engine.get_frames_per_second()})
+
+func _average(samples: Array[float]) -> float:
+    if samples.is_empty():
+        return 0.0
+    var total := 0.0
+    for sample in samples:
+        total += sample
+    return total / samples.size()
+
+func _maximum(samples: Array[float]) -> float:
+    var maximum := 0.0
+    for sample in samples:
+        maximum = max(maximum, sample)
+    return maximum
+
+func _wait_frames(count: int) -> void:
+    for _i in range(count):
+        await physics_frame
+
+func _check(passed: bool, name: String, detail: String) -> void:
+    _results.append({"name": name, "passed": passed, "detail": detail})
+    print("PASS: %s — %s" % [name, detail]) if passed else push_error("FAIL: %s — %s" % [name, detail])
+
+func _finish_suite() -> void:
+    _release_inputs()
+    var failures := 0
+    for result in _results:
+        if not bool(result.get("passed", false)):
+            failures += 1
+    var report := {
+        "project": "Seedrift",
+        "runner": "tests/automated_test_runner.gd",
+        "duration_ms": float(Time.get_ticks_usec() - _started_usec) / 1000.0,
+        "physics_budget_ms": PHYSICS_BUDGET_MS,
+        "frame_budget_ms": FRAME_BUDGET_MS,
+        "passed": failures == 0,
+        "failure_count": failures,
+        "results": _results,
+    }
+    var file := FileAccess.open(REPORT_PATH, FileAccess.WRITE)
+    if file != null:
+        file.store_string(JSON.stringify(report, "  "))
+        file.close()
+    print(JSON.stringify(report, "  "))
+    quit(0 if failures == 0 else 1)
+
+func _release_inputs() -> void:
+    for action in ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "interact"]:
+        Input.action_release(action)

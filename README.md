@@ -1,2 +1,64 @@
-# SRGG
-godot game
+# Seedrift Godot 4 Starter
+
+This folder is the first implementation milestone for the Seedrift project plan. It currently contains a minimal Godot 4 project scaffold for the camera obstacle-course gate.
+
+## Implemented
+
+- Godot 4 project configuration.
+- Semantic movement and camera input actions.
+- `GameState` autoload with camera-mode state.
+- `CharacterBody3D` player controller.
+- First-person camera with mouse look.
+- Third-person spring-arm camera with collision retraction.
+- Camera toggle using `V`.
+- Walk, sprint, jump, gravity, and floor collision.
+- One authoritative player animation snapshot consumed by both camera presentations.
+- Animation driver hooks for first-person arms and third-person body trees.
+- Camera-mode signal that updates presentation visibility without resetting player state.
+- Concrete third-person and first-person `AnimationLibrary` and `AnimationTree` resources.
+- Placeholder animation clips with stable names ready to be replaced by imported Warden clips.
+- Greybox scene with floor, walls, pillar, lighting, and instructions.
+- Readable expedition HUD with objective tracker, camera-mode indicator, reticle, inventory summary, and notifications.
+- First-loop objective flow: scan the grazer, collect a biological sample, then return to the field beacon.
+- Discovery state recorded in the shared `GameState` service so presentation can advance objectives without owning gameplay rules.
+
+## Local validation
+
+Godot is not installed in the current sandbox, so validation must be performed locally with Godot 4.x:
+
+See [Local Setup and Testing Guide](LOCAL_SETUP_AND_TESTING.md) for installation, project import, input-map verification, main-scene execution, scan/sample testing, save/load testing, and troubleshooting.
+
+See [Performance and Efficiency Guide](PERFORMANCE_AND_EFFICIENCY.md) for the current optimization decisions, profiler workflow, and vertical-slice performance targets.
+
+See [Automated Testing Guide](tests/README.md) for the headless physics, gameplay, save/load, and frame-budget test runner.
+
+See [GitHub Actions CI Guide](.github/workflows/README.md) for the pull-request workflow that runs the suite automatically and uploads failure artifacts.
+
+The workflow also updates one sticky [GitHub pull-request status comment](scripts/README.md) with the latest test results instead of creating a new comment on every run.
+
+See [Hourly PR Heartbeat](scripts/HOURLY_PR_HEARTBEAT.md) for the hourly comment schedule and repository activation requirements.
+
+See [NPC Physics Benchmark](tests/NPC_BENCHMARK.md) for concurrent grazer stress-load testing and scaling metrics.
+
+The benchmark supports strict budget gating, CSV exports, and a manual GitHub Actions stress run.
+
+Use [NPC Benchmark CSV Plotting](tests/NPC_BENCHMARK_PLOTTING.md) to turn generated CSV results into performance trend charts and regression summaries.
+
+```bash
+godot --editor --path /path/to/seedrift-godot
+godot --path /path/to/seedrift-godot --headless --editor --quit
+```
+
+Open `res://scenes/main/main.tscn` and run the project. Confirm that the player can move, look, jump, sprint, toggle camera modes, and move behind the test walls without the third-person camera clipping through them.
+
+For the animation slice, confirm that the third-person capsule is visible only in third-person mode, the first-person arms placeholder is visible only in first-person mode, movement state follows actual velocity, and toggling `V` does not reset position or velocity. The current scene uses placeholder meshes and placeholder clips because the supplied archive contains no skeletal Warden rig. The concrete resources and stable clip names are documented in `data/animations/README.md` and can receive final imported clips without changing gameplay code.
+
+## Next implementation tasks
+
+1. Add a proper interaction ray and prompt.
+2. Add a `Scannable` target interface.
+3. Add scan progress and completion feedback.
+4. Add the first sample interaction.
+5. Add a versioned save manager.
+6. Replace the greybox floor and walls with the first Bloomfields environment kit.
+7. Replace placeholder meshes and clips with the final Warden skeletons and authored animation takes.

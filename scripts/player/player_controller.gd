@@ -1,0 +1,75 @@
+class_name SeedriftPlayer
+extends CharacterBody3D
+## First playable player controller for the camera obstacle-course milestone.
+
+@export var walk_speed := 4.5
+@export var sprint_speed := 7.0
+@export var acceleration := 18.0
+@export var air_acceleration := 7.0
+@export var jump_velocity := 5.2
+@export var gravity := 14.0
+
+@onready var camera_rig: SeedriftCameraRig = $CameraRig
+@onready var animation_state: SeedriftPlayerAnimationState = $PlayerAnimationState
+@onready var animation_driver: SeedriftPlayerAnimationDriver = $PlayerAnimationDriver
+@onready var inventory: SeedriftInventory = $Inventory
+@onready var splice_manager: SeedriftSpliceManager = $SpliceManager
+var respawn_transform := Transform3D.IDENTITY
+
+func _ready() -> void:
+    add_to_group("player")
+    respawn_transform = global_transform
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    animation_driver.bind_state(animation_state)
+    camera_rig.camera_mode_changed.connect(animation_driver.apply_camera_mode)
+    EventBus.sample_completed.connect(_on_sample_completed)
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+        camera_rig.apply_look(event.relative)
+    elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    elif event.is_action_pressed(&"save_game"):
+        SaveManager.save_game(self, inventory, {"discovered": $ExpeditionController.field_log, "splices": splice_manager.get_snapshot()}, {})
+        EventBus.notify("Expedition saved")
+    elif event.is_action_pressed(&"load_game"):
+        var save_data := SaveManager.load_game()
+        if not save_data.is_empty():
+            _restore_save(save_data)
+            EventBus.notify("Expedition reloaded")
+
+func _physics_process(delta: float) -> void:
+    if not is_on_floor():
+        velocity.y -= gravity * delta
+    elif Input.is_action_just_pressed(&"jump"):
+        velocity.y = jump_velocity
+
+    var input_vector := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+    var direction := (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
+    var target_speed := sprint_speed if Input.is_action_pressed(&"sprint") else walk_speed
+    var target_velocity := direction * target_speed
+    var blend := acceleration if is_on_floor() else air_acceleration
+    velocity.x = move_toward(velocity.x, target_velocity.x, blend * delta)
+    velocity.z = move_toward(velocity.z, target_velocity.z, blend * delta)
+    move_and_slide()
+    animation_state.update_from_player(self, walk_speed, sprint_speed, Input.is_action_pressed(&"sprint"))
+
+    if Input.is_action_just_pressed(&"toggle_camera"):
+        camera_rig.toggle_mode()
+
+func set_respawn_beacon(beacon_transform: Transform3D) -> void:
+    respawn_transform = beacon_transform
+
+func _on_sample_completed(_target_id: StringName, item_id: StringName, _quality: float) -> void:
+    splice_manager.process_sample(item_id)
+
+func _restore_save(save_data: Dictionary) -> void:
+    var player_data: Dictionary = save_data.get("player", {})
+    var origin: Dictionary = player_data.get("transform", {}).get("origin", {})
+    if not origin.is_empty():
+        global_position = Vector3(float(origin.get("x", global_position.x)), float(origin.get("y", global_position.y)), float(origin.get("z", global_position.z)))
+    inventory.restore(save_data.get("inventory", {}))
+    var progression: Dictionary = save_data.get("progression", {})
+    splice_manager.restore(progression.get("splices", {}))
