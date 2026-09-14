@@ -41,7 +41,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p test-results
-          godot --headless --path . --script res://tests/automated_test_runner.gd 2>&1 | tee test-results/console.log
+          timeout --signal=TERM --kill-after=15s 5m godot --headless --path . --script res://tests/automated_test_runner.gd 2>&1 | tee test-results/console.log
           test_status=${PIPESTATUS[0]}
           report="$HOME/.local/share/godot/app_userdata/Seedrift/seedrift_automated_test_report.json"
           if [ -f "$report" ]; then
