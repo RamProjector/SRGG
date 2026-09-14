@@ -25,6 +25,7 @@ This folder is the first implementation milestone for the Seedrift project plan.
 - Low-cyan fungus discovery near the beacon with `spore_cluster` sampling and `Spore Filter` splice unlock.
 - Resonant signal shard discovery at the collapsed relay edge with `signal_shard` sampling and `Resonance Map` splice unlock.
 - Craftable Resonance Map at the field beacon for two signal shards, with coverage increasing as the player traverses the field and progress persisted in saves.
+- 3D terrain map panel toggled with `M`, rendered in a dedicated SubViewport with top-down terrain, beacon/player markers, and live charted-coverage status.
 - Custom SVG HUD icon set for samples, Lumen Moth, fungus, beacon, shards, Weave, scan reticle, and warnings, loaded directly by `scripts/ui/hud.gd`.
 - Generated HUD panel and specimen-card artwork layered behind the readable controls, with pulsing icons and sliding notification animation driven by `hud.gd`.
 

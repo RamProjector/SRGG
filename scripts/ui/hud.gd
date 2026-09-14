@@ -32,6 +32,10 @@ var _notification_icon: TextureRect
 var _animated_icons: Array[TextureRect] = []
 var _notification_visible := false
 var _pulse_time := 0.0
+var _map_panel: Control
+var _map_viewport: SubViewport
+var _map_player_marker: MeshInstance3D
+var _map_label: Label
 
 func _ready() -> void:
     _build_hud()
@@ -101,6 +105,99 @@ func _build_hud() -> void:
     progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _notification_icon = _make_icon(ICON_WARNING, Vector2(18, 560), Vector2(26, 26))
     notification_label = _make_label(Vector2(54, 560), Vector2(700, 36), 18)
+    _build_terrain_map()
+
+func _build_terrain_map() -> void:
+    _map_panel = Control.new()
+    _map_panel.position = Vector2(760, 286)
+    _map_panel.size = Vector2(500, 354)
+    add_child(_map_panel)
+    var map_frame := TextureRect.new()
+    map_frame.position = Vector2.ZERO
+    map_frame.size = _map_panel.size
+    map_frame.texture = HUD_PANEL_ART
+    map_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    map_frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    map_frame.modulate = Color(0.32, 0.78, 0.95, 0.84)
+    _map_panel.add_child(map_frame)
+    var container := SubViewportContainer.new()
+    container.position = Vector2(18, 30)
+    container.size = Vector2(464, 300)
+    container.stretch = true
+    _map_panel.add_child(container)
+    _map_viewport = SubViewport.new()
+    _map_viewport.size = Vector2i(464, 300)
+    _map_viewport.transparent_bg = false
+    _map_viewport.world_3d = World3D.new()
+    container.add_child(_map_viewport)
+    var camera := Camera3D.new()
+    camera.position = Vector3(0, 18, 0)
+    camera.rotation_degrees = Vector3(-90, 0, 0)
+    camera.fov = 48.0
+    _map_viewport.add_child(camera)
+    camera.current = true
+    var light := DirectionalLight3D.new()
+    light.rotation_degrees = Vector3(-55, -25, 0)
+    light.light_energy = 1.4
+    _map_viewport.add_child(light)
+    var terrain := MeshInstance3D.new()
+    var terrain_mesh := PlaneMesh.new()
+    terrain_mesh.size = Vector2(24, 24)
+    terrain.mesh = terrain_mesh
+    var terrain_material := StandardMaterial3D.new()
+    terrain_material.albedo_color = Color(0.035, 0.16, 0.19, 1)
+    terrain_material.roughness = 0.92
+    terrain.material_override = terrain_material
+    _map_viewport.add_child(terrain)
+    for feature in [Vector3(-4, 0.22, 2), Vector3(3, 0.18, -2), Vector3(6, 0.28, 4), Vector3(-6, 0.2, -4)]:
+        var ridge := MeshInstance3D.new()
+        var ridge_mesh := BoxMesh.new()
+        ridge_mesh.size = Vector3(2.4, 0.45, 1.4)
+        ridge.mesh = ridge_mesh
+        ridge.position = feature
+        var ridge_material := StandardMaterial3D.new()
+        ridge_material.albedo_color = Color(0.06, 0.32, 0.34, 1)
+        ridge.material_override = ridge_material
+        _map_viewport.add_child(ridge)
+    var beacon_marker := MeshInstance3D.new()
+    var beacon_mesh := CylinderMesh.new()
+    beacon_mesh.top_radius = 0.18
+    beacon_mesh.bottom_radius = 0.3
+    beacon_mesh.height = 1.1
+    beacon_marker.mesh = beacon_mesh
+    beacon_marker.position = Vector3(0, 0.65, 0)
+    var beacon_material := StandardMaterial3D.new()
+    beacon_material.albedo_color = Color(1, 0.58, 0.16, 1)
+    beacon_material.emission_enabled = true
+    beacon_material.emission = Color(1, 0.28, 0.04, 1)
+    beacon_material.emission_energy_multiplier = 2.0
+    beacon_marker.material_override = beacon_material
+    _map_viewport.add_child(beacon_marker)
+    _map_player_marker = MeshInstance3D.new()
+    var player_mesh := SphereMesh.new()
+    player_mesh.radius = 0.22
+    player_mesh.height = 0.44
+    _map_player_marker.mesh = player_mesh
+    var player_material := StandardMaterial3D.new()
+    player_material.albedo_color = Color(0.35, 1, 0.86, 1)
+    player_material.emission_enabled = true
+    player_material.emission = Color(0.1, 0.9, 0.62, 1)
+    player_material.emission_energy_multiplier = 2.4
+    _map_player_marker.material_override = player_material
+    _map_viewport.add_child(_map_player_marker)
+    var title := _make_label(Vector2(22, 4), Vector2(260, 24), 16)
+    title.text = "3D TERRAIN MAP  [M]"
+    title.reparent(_map_panel)
+    _map_label = _make_label(Vector2(300, 4), Vector2(176, 24), 14)
+    _map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    _map_label.reparent(_map_panel)
+    _map_panel.visible = false
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event.is_action_pressed(&"map_toggle"):
+        _map_panel.visible = not _map_panel.visible
+        if _map_panel.visible:
+            EventBus.notify("Terrain map opened  •  M to close")
 
 func _make_icon(texture: Texture2D, position: Vector2, size: Vector2) -> TextureRect:
     var icon := TextureRect.new()
@@ -133,6 +230,10 @@ func _process(delta: float) -> void:
         var notification_target := 54.0 if _notification_visible else -720.0
         notification_label.position.x = move_toward(notification_label.position.x, notification_target, delta * 1100.0)
         _notification_icon.position.x = move_toward(_notification_icon.position.x, notification_target - 36.0, delta * 1100.0)
+    if _map_player_marker != null and player != null:
+        _map_player_marker.position = Vector3(player.global_position.x, 0.45, player.global_position.z)
+    if _map_label != null:
+        _map_label.text = "CHARTED  %03d%%" % int(GameState.map_coverage)
     _refresh_camera_mode()
     _refresh_objective()
 

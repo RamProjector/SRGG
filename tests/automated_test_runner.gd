@@ -113,6 +113,10 @@ func _test_hud_presentation() -> void:
                 loaded_texture_count += 1
     _check(icon_count >= 10, "hud_texture_layers", "Expected artwork and icon layers, found %d" % icon_count)
     _check(loaded_texture_count == icon_count, "hud_textures_loaded", "Only %d of %d HUD textures loaded" % [loaded_texture_count, icon_count])
+    var map_panel: Control = hud.get("_map_panel")
+    var map_viewport: SubViewport = hud.get("_map_viewport")
+    _check(map_panel != null, "terrain_map_panel", "3D terrain map panel was not created")
+    _check(map_viewport != null and map_viewport.world_3d != null, "terrain_map_world", "3D terrain map world was not created")
     var animated_icons: Array = hud.get("_animated_icons")
     _check(animated_icons.size() >= 10, "hud_animation_targets", "Expected animated HUD icons, found %d" % animated_icons.size())
     if not animated_icons.is_empty():
