@@ -104,6 +104,7 @@ func _test_planetary_world() -> void:
     var world := _main as SeedriftPlanetaryWorld
     _check(world != null, "planetary_world_instantiated", "Planetary world controller was not instantiated")
     _check(world != null and world.world_half_extent > 0.0, "planetary_world_bounds", "Planetary world bounds were invalid")
+    _check(world != null and world.BIOME_NAMES.size() == 8, "planetary_biome_count", "Expected eight blended planetary biomes")
     _check(GameState.current_biome != &"", "planetary_biome_state", "Current biome was not assigned")
     if world != null:
         _player.global_position.x = world.world_half_extent

@@ -8,18 +8,26 @@ signal biome_changed(name: StringName, blend: float)
 @export var wrap_margin := 1.0
 @export var biome_cycle_offset := 0.0
 
-const BIOME_NAMES: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge"]
+const BIOME_NAMES: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge", &"crystal_canopy", &"ember_mire", &"saltwind_dunes", &"aurora_tundra"]
 const BIOME_COLORS := [
     Color(0.08, 0.22, 0.20),
     Color(0.06, 0.28, 0.31),
     Color(0.10, 0.18, 0.34),
     Color(0.20, 0.12, 0.28),
+    Color(0.12, 0.28, 0.34),
+    Color(0.30, 0.12, 0.08),
+    Color(0.34, 0.27, 0.12),
+    Color(0.16, 0.28, 0.38),
 ]
 const BIOME_AMBIENT := [
     Color(0.25, 0.42, 0.55),
     Color(0.20, 0.48, 0.56),
     Color(0.26, 0.34, 0.62),
     Color(0.46, 0.28, 0.56),
+    Color(0.28, 0.52, 0.62),
+    Color(0.62, 0.25, 0.14),
+    Color(0.58, 0.42, 0.20),
+    Color(0.32, 0.56, 0.70),
 ]
 
 var _last_biome: StringName = &""
