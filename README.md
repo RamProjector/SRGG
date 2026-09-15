@@ -26,7 +26,7 @@ This folder is the first implementation milestone for the Seedrift project plan.
 - Resonant signal shard discovery at the collapsed relay edge with `signal_shard` sampling and `Resonance Map` splice unlock.
 - Craftable Resonance Map at the field beacon for two signal shards, with coverage increasing as the player traverses the field and progress persisted in saves.
 - 3D terrain map panel toggled with `M`, rendered in a dedicated SubViewport with top-down terrain, beacon/player markers, and live charted-coverage status.
-- Seamless cyclic planetary-world foundation: walking across any edge wraps to the opposite side, while eight biome palettes—Bloomfields, Fungal Wetland, Relay Scar, Twilight Ridge, Crystal Canopy, Ember Mire, Saltwind Dunes, and Aurora Tundra—blend continuously around the loop with no hard biome splice.
+- Seamless cyclic planetary-world foundation: walking across any edge wraps to the opposite side, while twelve biome palettes—Bloomfields, Fungal Wetland, Relay Scar, Twilight Ridge, Crystal Canopy, Ember Mire, Saltwind Dunes, Aurora Tundra, Tidewater Expanse, Deepsea Shelf, Hollowroot Caverns, and Crystal Grotto—blend continuously around the loop with no hard biome splice. Ocean and cave bands also enable denser atmospheric fog with biome-specific colors.
 - Custom SVG HUD icon set for samples, Lumen Moth, fungus, beacon, shards, Weave, scan reticle, and warnings, loaded directly by `scripts/ui/hud.gd`.
 - Generated HUD panel and specimen-card artwork layered behind the readable controls, with pulsing icons and sliding notification animation driven by `hud.gd`.
 

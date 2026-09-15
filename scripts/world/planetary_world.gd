@@ -8,7 +8,7 @@ signal biome_changed(name: StringName, blend: float)
 @export var wrap_margin := 1.0
 @export var biome_cycle_offset := 0.0
 
-const BIOME_NAMES: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge", &"crystal_canopy", &"ember_mire", &"saltwind_dunes", &"aurora_tundra"]
+const BIOME_NAMES: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge", &"crystal_canopy", &"ember_mire", &"saltwind_dunes", &"aurora_tundra", &"tidewater_expanse", &"deepsea_shelf", &"hollowroot_caverns", &"crystal_grotto"]
 const BIOME_COLORS := [
     Color(0.08, 0.22, 0.20),
     Color(0.06, 0.28, 0.31),
@@ -18,6 +18,10 @@ const BIOME_COLORS := [
     Color(0.30, 0.12, 0.08),
     Color(0.34, 0.27, 0.12),
     Color(0.16, 0.28, 0.38),
+    Color(0.05, 0.24, 0.30),
+    Color(0.03, 0.12, 0.24),
+    Color(0.07, 0.09, 0.12),
+    Color(0.18, 0.10, 0.28),
 ]
 const BIOME_AMBIENT := [
     Color(0.25, 0.42, 0.55),
@@ -28,6 +32,10 @@ const BIOME_AMBIENT := [
     Color(0.62, 0.25, 0.14),
     Color(0.58, 0.42, 0.20),
     Color(0.32, 0.56, 0.70),
+    Color(0.16, 0.52, 0.68),
+    Color(0.10, 0.24, 0.52),
+    Color(0.12, 0.13, 0.18),
+    Color(0.40, 0.20, 0.62),
 ]
 
 var _last_biome: StringName = &""
@@ -70,13 +78,17 @@ func _refresh_biome(position: Vector3) -> void:
     var blend := cycle_position - float(index)
     blend = blend * blend * (3.0 - 2.0 * blend)
     var next_index := (index + 1) % BIOME_NAMES.size()
+    var biome_name := BIOME_NAMES[index]
     var floor_color: Color = BIOME_COLORS[index].lerp(BIOME_COLORS[next_index], blend)
     var ambient_color: Color = BIOME_AMBIENT[index].lerp(BIOME_AMBIENT[next_index], blend)
     if _floor_material != null:
         _floor_material.albedo_color = floor_color
     if _environment != null:
         _environment.ambient_light_color = ambient_color
-    var biome_name := BIOME_NAMES[index]
+        var atmospheric_biome := biome_name == &"tidewater_expanse" or biome_name == &"deepsea_shelf" or biome_name == &"hollowroot_caverns" or biome_name == &"crystal_grotto"
+        _environment.fog_enabled = atmospheric_biome
+        _environment.fog_light_color = ambient_color
+        _environment.fog_density = 0.018 if biome_name == &"deepsea_shelf" or biome_name == &"hollowroot_caverns" else 0.008
     if biome_name != _last_biome:
         _last_biome = biome_name
         biome_changed.emit(biome_name, blend)
