@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/structures/beacon.gd" id="14_beacon"]
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="15_hud"]
 [ext_resource type="Script" path="res://scripts/creatures/lumen_moth.gd" id="16_moth"]
+[ext_resource type="Script" path="res://scripts/world/planetary_world.gd" id="17_planet"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -141,6 +142,7 @@ emission = Color(0.08, 0.3, 1, 1)
 emission_energy_multiplier = 3.0
 
 [node name="BloomfieldsCameraTest" type="Node3D"]
+script = ExtResource("17_planet")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_main")

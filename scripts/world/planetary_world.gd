@@ -1,0 +1,76 @@
+class_name SeedriftPlanetaryWorld
+extends Node3D
+## Seamless cyclic world foundation: wraparound traversal plus blended biome bands.
+
+signal biome_changed(name: StringName, blend: float)
+
+@export var world_half_extent := 18.0
+@export var wrap_margin := 1.0
+@export var biome_cycle_offset := 0.0
+
+const BIOME_NAMES: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge"]
+const BIOME_COLORS := [
+    Color(0.08, 0.22, 0.20),
+    Color(0.06, 0.28, 0.31),
+    Color(0.10, 0.18, 0.34),
+    Color(0.20, 0.12, 0.28),
+]
+const BIOME_AMBIENT := [
+    Color(0.25, 0.42, 0.55),
+    Color(0.20, 0.48, 0.56),
+    Color(0.26, 0.34, 0.62),
+    Color(0.46, 0.28, 0.56),
+]
+
+var _last_biome: StringName = &""
+var _floor_material: StandardMaterial3D
+var _environment: Environment
+
+func _ready() -> void:
+    var floor_mesh := get_node_or_null("Floor/Mesh") as MeshInstance3D
+    if floor_mesh != null:
+        _floor_material = floor_mesh.material_override as StandardMaterial3D
+    var world_environment := get_node_or_null("WorldEnvironment") as WorldEnvironment
+    if world_environment != null:
+        _environment = world_environment.environment
+    _refresh_biome(Vector3.ZERO)
+
+func _process(_delta: float) -> void:
+    var player := get_node_or_null("Player") as CharacterBody3D
+    if player == null:
+        return
+    _wrap_player(player)
+    _refresh_biome(player.global_position)
+
+func _wrap_player(player: CharacterBody3D) -> void:
+    var position := player.global_position
+    var limit := world_half_extent - wrap_margin
+    if position.x > limit:
+        position.x = -limit
+    elif position.x < -limit:
+        position.x = limit
+    if position.z > limit:
+        position.z = -limit
+    elif position.z < -limit:
+        position.z = limit
+    player.global_position = position
+
+func _refresh_biome(position: Vector3) -> void:
+    var angle := atan2(position.z, position.x) + biome_cycle_offset
+    var cycle_position := fposmod((angle + PI) / TAU * float(BIOME_NAMES.size()), float(BIOME_NAMES.size()))
+    var index := int(floor(cycle_position))
+    var blend := cycle_position - float(index)
+    blend = blend * blend * (3.0 - 2.0 * blend)
+    var next_index := (index + 1) % BIOME_NAMES.size()
+    var floor_color: Color = BIOME_COLORS[index].lerp(BIOME_COLORS[next_index], blend)
+    var ambient_color: Color = BIOME_AMBIENT[index].lerp(BIOME_AMBIENT[next_index], blend)
+    if _floor_material != null:
+        _floor_material.albedo_color = floor_color
+    if _environment != null:
+        _environment.ambient_light_color = ambient_color
+    var biome_name := BIOME_NAMES[index]
+    if biome_name != _last_biome:
+        _last_biome = biome_name
+        biome_changed.emit(biome_name, blend)
+        EventBus.notify("Biome transition  •  %s" % str(biome_name).replace("_", " ").capitalize())
+    GameState.set_biome(biome_name, blend)

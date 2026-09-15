@@ -41,6 +41,7 @@ func _run_suite() -> void:
     _test_fungus_content()
     _test_signal_shard_content()
     _test_map_progression()
+    _test_planetary_world()
     await _test_hud_presentation()
     await _test_movement_and_sprint()
     await _test_jump_and_camera()
@@ -98,6 +99,16 @@ func _test_map_progression() -> void:
     _check(GameState.craft_resonance_map(), "map_crafting", "Resonance Map could not be crafted")
     GameState.record_traversal(10.0)
     _check(GameState.map_coverage > 0.0, "map_traversal_progress", "Traversing did not increase map coverage")
+
+func _test_planetary_world() -> void:
+    var world := _main as SeedriftPlanetaryWorld
+    _check(world != null, "planetary_world_instantiated", "Planetary world controller was not instantiated")
+    _check(world != null and world.world_half_extent > 0.0, "planetary_world_bounds", "Planetary world bounds were invalid")
+    _check(GameState.current_biome != &"", "planetary_biome_state", "Current biome was not assigned")
+    if world != null:
+        _player.global_position.x = world.world_half_extent
+        await _wait_frames(2)
+        _check(_player.global_position.x < 0.0, "planetary_x_wrap", "Player did not wrap across the planetary x boundary")
 
 func _test_hud_presentation() -> void:
     var hud := _main.get_node_or_null("HUD") as CanvasLayer

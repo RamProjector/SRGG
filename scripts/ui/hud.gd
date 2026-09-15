@@ -94,7 +94,7 @@ func _build_hud() -> void:
     _make_icon(ICON_SHARD, Vector2(264, 112), Vector2(22, 22))
     _make_icon(ICON_WEAVE, Vector2(340, 112), Vector2(22, 22))
     status_label = _make_label(Vector2(36, 142), Vector2(390, 28), 14)
-    mode_label = _make_label(Vector2(1080, 28), Vector2(170, 28), 15)
+    mode_label = _make_label(Vector2(1030, 22), Vector2(220, 52), 15)
     mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     _make_icon(ICON_SCAN, Vector2(624, 336), Vector2(32, 32))
     reticle = _make_label(Vector2(632, 343), Vector2(16, 28), 24)
@@ -293,7 +293,8 @@ func _refresh_objective() -> void:
 
 func _refresh_camera_mode() -> void:
     if mode_label != null:
-        mode_label.text = "VIEW  %s" % str(GameState.camera_mode).to_upper()
+        var biome := str(GameState.current_biome).replace("_", " ").to_upper()
+        mode_label.text = "VIEW  %s\nBIOME  %s" % [str(GameState.camera_mode).to_upper(), biome]
 
 func _on_notification(message: String, _severity: StringName) -> void:
     _notification_serial += 1

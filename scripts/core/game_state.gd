@@ -8,6 +8,8 @@ var discovered_species: Dictionary = {}
 var resonance_map_crafted := false
 var map_coverage := 0.0
 var _map_traversal_accumulator := 0.0
+var current_biome: StringName = &"bloomfields"
+var biome_blend := 0.0
 
 func get_expedition_objective() -> String:
     if discovered_species.is_empty():
@@ -44,3 +46,7 @@ func get_map_snapshot() -> Dictionary:
 func restore_map(snapshot: Dictionary) -> void:
     resonance_map_crafted = bool(snapshot.get("crafted", false))
     map_coverage = clamp(float(snapshot.get("coverage", 0.0)), 0.0, 100.0)
+
+func set_biome(name: StringName, blend: float) -> void:
+    current_biome = name
+    biome_blend = clamp(blend, 0.0, 1.0)
