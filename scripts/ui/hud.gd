@@ -35,6 +35,7 @@ var _pulse_time := 0.0
 var _map_panel: Control
 var _map_viewport: SubViewport
 var _map_player_marker: MeshInstance3D
+var _map_globe: MeshInstance3D
 var _map_label: Label
 
 func _ready() -> void:
@@ -131,8 +132,8 @@ func _build_terrain_map() -> void:
     _map_viewport.world_3d = World3D.new()
     container.add_child(_map_viewport)
     var camera := Camera3D.new()
-    camera.position = Vector3(0, 18, 0)
-    camera.rotation_degrees = Vector3(-90, 0, 0)
+    camera.position = Vector3(0, 1.5, 18)
+    camera.rotation_degrees = Vector3(-4, 0, 0)
     camera.fov = 48.0
     _map_viewport.add_child(camera)
     camera.current = true
@@ -140,32 +141,25 @@ func _build_terrain_map() -> void:
     light.rotation_degrees = Vector3(-55, -25, 0)
     light.light_energy = 1.4
     _map_viewport.add_child(light)
-    var terrain := MeshInstance3D.new()
-    var terrain_mesh := PlaneMesh.new()
-    terrain_mesh.size = Vector2(24, 24)
-    terrain.mesh = terrain_mesh
-    var terrain_material := StandardMaterial3D.new()
-    terrain_material.albedo_color = Color(0.035, 0.16, 0.19, 1)
-    terrain_material.roughness = 0.92
-    terrain.material_override = terrain_material
-    _map_viewport.add_child(terrain)
-    for feature in [Vector3(-4, 0.22, 2), Vector3(3, 0.18, -2), Vector3(6, 0.28, 4), Vector3(-6, 0.2, -4)]:
-        var ridge := MeshInstance3D.new()
-        var ridge_mesh := BoxMesh.new()
-        ridge_mesh.size = Vector3(2.4, 0.45, 1.4)
-        ridge.mesh = ridge_mesh
-        ridge.position = feature
-        var ridge_material := StandardMaterial3D.new()
-        ridge_material.albedo_color = Color(0.06, 0.32, 0.34, 1)
-        ridge.material_override = ridge_material
-        _map_viewport.add_child(ridge)
+    _map_globe = MeshInstance3D.new()
+    var globe_mesh := SphereMesh.new()
+    globe_mesh.radius = 6.2
+    globe_mesh.height = 12.4
+    globe_mesh.radial_segments = 48
+    globe_mesh.rings = 24
+    _map_globe.mesh = globe_mesh
+    var globe_material := ShaderMaterial.new()
+    var globe_shader := Shader.new()
+    globe_shader.code = "shader_type spatial; render_mode diffuse_burley, specular_schlick_ggx; uniform float coverage = 0.0; void fragment(){ float band = fract(UV.x * 12.0); vec3 a = vec3(0.04,0.22,0.22); vec3 b = vec3(0.05,0.30,0.36); vec3 c = vec3(0.14,0.16,0.34); vec3 d = vec3(0.25,0.12,0.18); vec3 col = band < 0.25 ? mix(a,b,smoothstep(0.0,0.25,band)) : band < 0.5 ? mix(b,c,smoothstep(0.25,0.5,band)) : band < 0.75 ? mix(c,d,smoothstep(0.5,0.75,band)) : mix(d,a,smoothstep(0.75,1.0,band)); float ocean = smoothstep(0.48,0.52,abs(NORMAL.y)); col = mix(col, vec3(0.02,0.12,0.24), ocean * 0.35); ALBEDO = col; ROUGHNESS = 0.78; EMISSION = col * 0.22; }"
+    globe_material.shader = globe_shader
+    _map_globe.material_override = globe_material
+    _map_viewport.add_child(_map_globe)
     var beacon_marker := MeshInstance3D.new()
-    var beacon_mesh := CylinderMesh.new()
-    beacon_mesh.top_radius = 0.18
-    beacon_mesh.bottom_radius = 0.3
-    beacon_mesh.height = 1.1
+    var beacon_mesh := SphereMesh.new()
+    beacon_mesh.radius = 0.28
+    beacon_mesh.height = 0.56
     beacon_marker.mesh = beacon_mesh
-    beacon_marker.position = Vector3(0, 0.65, 0)
+    beacon_marker.position = Vector3(0, 0, 6.45)
     var beacon_material := StandardMaterial3D.new()
     beacon_material.albedo_color = Color(1, 0.58, 0.16, 1)
     beacon_material.emission_enabled = true
@@ -186,7 +180,7 @@ func _build_terrain_map() -> void:
     _map_player_marker.material_override = player_material
     _map_viewport.add_child(_map_player_marker)
     var title := _make_label(Vector2(22, 4), Vector2(260, 24), 16)
-    title.text = "3D TERRAIN MAP  [M]"
+    title.text = "3D PLANET GLOBE  [M]"
     title.reparent(_map_panel)
     _map_label = _make_label(Vector2(300, 4), Vector2(176, 24), 14)
     _map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -231,7 +225,10 @@ func _process(delta: float) -> void:
         notification_label.position.x = move_toward(notification_label.position.x, notification_target, delta * 1100.0)
         _notification_icon.position.x = move_toward(_notification_icon.position.x, notification_target - 36.0, delta * 1100.0)
     if _map_player_marker != null and player != null:
-        _map_player_marker.position = Vector3(player.global_position.x, 0.45, player.global_position.z)
+        var longitude := player.global_position.x / 18.0 * PI
+        var latitude := player.global_position.z / 18.0 * (PI * 0.5)
+        var radius := 6.45
+        _map_player_marker.position = Vector3(cos(latitude) * sin(longitude) * radius, sin(latitude) * radius, cos(latitude) * cos(longitude) * radius)
     if _map_label != null:
         _map_label.text = "CHARTED  %03d%%" % int(GameState.map_coverage)
     _refresh_camera_mode()

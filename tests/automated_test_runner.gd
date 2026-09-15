@@ -131,6 +131,8 @@ func _test_hud_presentation() -> void:
     var map_viewport: SubViewport = hud.get("_map_viewport")
     _check(map_panel != null, "terrain_map_panel", "3D terrain map panel was not created")
     _check(map_viewport != null and map_viewport.world_3d != null, "terrain_map_world", "3D terrain map world was not created")
+    var globe: MeshInstance3D = hud.get("_map_globe")
+    _check(globe != null and globe.mesh is SphereMesh, "planet_globe_mesh", "Map did not create a spherical globe mesh")
     var animated_icons: Array = hud.get("_animated_icons")
     _check(animated_icons.size() >= 10, "hud_animation_targets", "Expected animated HUD icons, found %d" % animated_icons.size())
     if not animated_icons.is_empty():
