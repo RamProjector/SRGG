@@ -64,7 +64,7 @@ func stream_at(coordinates: Vector2) -> void:
 func stream_surface(position: Vector3) -> void:
     if not playable_surface_mode:
         return
-    var focus := Vector2i(floor(position.x / surface_chunk_size), floor(position.z / surface_chunk_size))
+    var focus := Vector2i(floor((position.x + playable_extent) / surface_chunk_size), floor((position.z + playable_extent) / surface_chunk_size))
     if focus == _last_focus_chunk and not _chunks.is_empty():
         return
     _last_focus_chunk = focus
