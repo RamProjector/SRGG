@@ -112,8 +112,8 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
     return mesh
 
 func _sample_world(x: float, z: float) -> Dictionary:
-    var longitude := clamp(x / max(playable_extent, 0.001), -1.0, 1.0) * PI
-    var latitude := clamp(z / max(playable_extent, 0.001), -1.0, 1.0) * (PI * 0.5)
+    var longitude: float = clamp(x / max(playable_extent, 0.001), -1.0, 1.0) * PI
+    var latitude: float = clamp(z / max(playable_extent, 0.001), -1.0, 1.0) * (PI * 0.5)
     return sampler.sample(longitude, latitude)
 
 func get_ring_count() -> int:

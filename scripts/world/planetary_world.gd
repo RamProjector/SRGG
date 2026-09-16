@@ -84,8 +84,8 @@ func wrapped_distance(from_position: Vector3, to_position: Vector3) -> float:
     return delta.length()
 
 func world_to_planetary(position: Vector3) -> Vector2:
-    var longitude := clamp(position.x / max(world_half_extent, 0.001), -1.0, 1.0) * PI
-    var latitude := clamp(position.z / max(world_half_extent, 0.001), -1.0, 1.0) * (PI * 0.5)
+    var longitude: float = clamp(position.x / max(world_half_extent, 0.001), -1.0, 1.0) * PI
+    var latitude: float = clamp(position.z / max(world_half_extent, 0.001), -1.0, 1.0) * (PI * 0.5)
     return Vector2(longitude, latitude)
 
 func planetary_to_world(coordinates: Vector2, height: float = 0.0) -> Vector3:
