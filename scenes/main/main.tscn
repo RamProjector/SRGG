@@ -13,7 +13,7 @@
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="15_hud"]
 [ext_resource type="Script" path="res://scripts/creatures/lumen_moth.gd" id="16_moth"]
 [ext_resource type="Script" path="res://scripts/world/planetary_world.gd" id="17_planet"]
-[ext_resource type="Script" path="res://scripts/world/planet_terrain_streamer.gd" id="18_terrain_streamer"]
+[ext_resource type="Script" path="res://scripts/world/planetary_clipmap.gd" id="18_planetary_clipmap"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -172,11 +172,9 @@ disabled = true
 shape = SubResource("Shape_floor")
 
 [node name="PlayableTerrain" type="Node3D" parent="."]
-script = ExtResource("18_terrain_streamer")
-playable_surface_mode = true
+script = ExtResource("18_planetary_clipmap")
 playable_extent = 18.0
-stream_radius = 1
-surface_chunk_size = 6.0
+cell_size = 1.5
 elevation_scale = 0.32
 collision_enabled = true
 
