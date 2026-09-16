@@ -61,6 +61,7 @@ func _create_tile(face: int, level: int, tile_x: int, tile_y: int) -> MeshInstan
     var center := _tile_direction(face, level, tile_x, tile_y, 0.5, 0.5)
     var sample := _sample_direction(center)
     material.albedo_color = BIOME_COLORS[int(sample["biome_index"])]
+    material.vertex_color_use_as_albedo = true
     material.roughness = 0.88
     material.emission_enabled = true
     material.emission = material.albedo_color * 0.14
@@ -72,6 +73,7 @@ func _create_tile(face: int, level: int, tile_x: int, tile_y: int) -> MeshInstan
 func _build_tile_mesh(face: int, level: int, tile_x: int, tile_y: int) -> ArrayMesh:
     var vertices := PackedVector3Array()
     var normals := PackedVector3Array()
+    var colors := PackedColorArray()
     var uvs := PackedVector2Array()
     var indices := PackedInt32Array()
     var steps := tile_resolution
@@ -84,6 +86,9 @@ func _build_tile_mesh(face: int, level: int, tile_x: int, tile_y: int) -> ArrayM
             var vertex := direction * (planet_radius + float(sample["elevation"]) * detail_scale)
             vertices.append(vertex)
             normals.append(direction)
+            var biome_index: int = sample["biome_index"]
+            var next_biome := (biome_index + 1) % BIOME_COLORS.size()
+            colors.append(BIOME_COLORS[biome_index].lerp(BIOME_COLORS[next_biome], float(sample["biome_blend"])))
             uvs.append(Vector2(local_u, local_v))
     var row := steps + 1
     for y in range(steps):
@@ -97,6 +102,7 @@ func _build_tile_mesh(face: int, level: int, tile_x: int, tile_y: int) -> ArrayM
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = vertices
     arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_COLOR] = colors
     arrays[Mesh.ARRAY_TEX_UV] = uvs
     arrays[Mesh.ARRAY_INDEX] = indices
     var mesh := ArrayMesh.new()

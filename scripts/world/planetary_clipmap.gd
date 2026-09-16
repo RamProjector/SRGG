@@ -58,6 +58,7 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
     var center_sample := _sample_world(_last_focus.x, _last_focus.z)
     var material := StandardMaterial3D.new()
     material.albedo_color = BIOME_COLORS[int(center_sample["biome_index"])]
+    material.vertex_color_use_as_albedo = true
     material.roughness = 0.92
     material.emission_enabled = true
     material.emission = material.albedo_color * 0.1
@@ -77,6 +78,7 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
 func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
     var vertices := PackedVector3Array()
     var normals := PackedVector3Array()
+    var colors := PackedColorArray()
     var indices := PackedInt32Array()
     var half := outer
     var step := (outer * 2.0) / float(cells)
@@ -89,6 +91,11 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
             if distance >= inner - step * 0.8 and distance <= outer + step * 0.8:
                 var sample := _sample_world(_last_focus.x + local_x, _last_focus.z + local_z)
                 height = float(sample["elevation"]) * elevation_scale
+                var biome_index: int = sample["biome_index"]
+                var next_biome := (biome_index + 1) % BIOME_COLORS.size()
+                colors.append(BIOME_COLORS[biome_index].lerp(BIOME_COLORS[next_biome], float(sample["biome_blend"])))
+            else:
+                colors.append(Color(0.03, 0.09, 0.11, 1.0))
             vertices.append(Vector3(_last_focus.x + local_x, height - 0.12, _last_focus.z + local_z))
             normals.append(Vector3.UP)
     for z in range(cells):
@@ -106,6 +113,7 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = vertices
     arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_COLOR] = colors
     arrays[Mesh.ARRAY_INDEX] = indices
     var mesh := ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
