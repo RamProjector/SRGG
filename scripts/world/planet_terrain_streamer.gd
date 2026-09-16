@@ -8,6 +8,10 @@ extends Node3D
 @export var chunk_latitude_segments := 8
 @export var stream_radius := 1
 @export var elevation_scale := 0.32
+@export var playable_surface_mode := false
+@export var playable_extent := 18.0
+@export var collision_enabled := false
+@export var surface_chunk_size := 6.0
 
 const BIOME_COLORS := [
     Color(0.08, 0.22, 0.20), Color(0.06, 0.28, 0.31), Color(0.10, 0.18, 0.34),
@@ -23,9 +27,20 @@ var _last_focus_chunk := Vector2i(999999, 999999)
 
 func _ready() -> void:
     sampler = SeedriftPlanetSampler.new(planet_seed)
-    stream_at(_focus)
+    if playable_surface_mode:
+        stream_surface(Vector3.ZERO)
+    else:
+        stream_at(_focus)
+
+func _process(_delta: float) -> void:
+    if playable_surface_mode:
+        var player := get_tree().get_first_node_in_group("player") as Node3D
+        if player != null:
+            stream_surface(player.global_position)
 
 func stream_at(coordinates: Vector2) -> void:
+    if playable_surface_mode:
+        return
     _focus = Vector2(clamp(coordinates.x, -PI, PI), clamp(coordinates.y, -PI * 0.5, PI * 0.5))
     var focus_chunk := _chunk_for(_focus)
     if focus_chunk == _last_focus_chunk and not _chunks.is_empty():
@@ -41,6 +56,28 @@ func stream_at(coordinates: Vector2) -> void:
             required[chunk] = true
             if not _chunks.has(chunk):
                 _chunks[chunk] = _create_chunk(chunk)
+    for chunk in _chunks.keys():
+        if not required.has(chunk):
+            _chunks[chunk].queue_free()
+            _chunks.erase(chunk)
+
+func stream_surface(position: Vector3) -> void:
+    if not playable_surface_mode:
+        return
+    var focus := Vector2i(floor(position.x / surface_chunk_size), floor(position.z / surface_chunk_size))
+    if focus == _last_focus_chunk and not _chunks.is_empty():
+        return
+    _last_focus_chunk = focus
+    var required := {}
+    var chunk_count := int(ceil(playable_extent * 2.0 / surface_chunk_size))
+    for z_offset in range(-stream_radius, stream_radius + 1):
+        for x_offset in range(-stream_radius, stream_radius + 1):
+            var chunk := Vector2i(focus.x + x_offset, focus.y + z_offset)
+            if chunk.x < 0 or chunk.y < 0 or chunk.x >= chunk_count or chunk.y >= chunk_count:
+                continue
+            required[chunk] = true
+            if not _chunks.has(chunk):
+                _chunks[chunk] = _create_surface_chunk(chunk, chunk_count)
     for chunk in _chunks.keys():
         if not required.has(chunk):
             _chunks[chunk].queue_free()
@@ -76,6 +113,62 @@ func _create_chunk(chunk: Vector2i) -> MeshInstance3D:
     instance.material_override = material
     add_child(instance)
     return instance
+
+func _create_surface_chunk(chunk: Vector2i, chunk_count: int) -> MeshInstance3D:
+    var instance := MeshInstance3D.new()
+    instance.name = "SurfaceTerrainChunk_%d_%d" % [chunk.x, chunk.y]
+    var mesh := _build_surface_mesh(chunk, chunk_count)
+    instance.mesh = mesh
+    var material := StandardMaterial3D.new()
+    var center_x := (float(chunk.x) + 0.5) * surface_chunk_size - playable_extent
+    var center_z := (float(chunk.y) + 0.5) * surface_chunk_size - playable_extent
+    var sample := sampler.sample(center_x / playable_extent * PI, center_z / playable_extent * (PI * 0.5))
+    material.albedo_color = BIOME_COLORS[int(sample["biome_index"])]
+    material.roughness = 0.94
+    instance.material_override = material
+    add_child(instance)
+    if collision_enabled:
+        var body := StaticBody3D.new()
+        body.name = "Collision"
+        var collision := CollisionShape3D.new()
+        var shape := ConcavePolygonShape3D.new()
+        shape.set_faces(mesh.get_faces())
+        collision.shape = shape
+        body.add_child(collision)
+        instance.add_child(body)
+    return instance
+
+func _build_surface_mesh(chunk: Vector2i, chunk_count: int) -> ArrayMesh:
+    var vertices := PackedVector3Array()
+    var normals := PackedVector3Array()
+    var indices := PackedInt32Array()
+    var steps := 6
+    var origin_x := float(chunk.x) * surface_chunk_size - playable_extent
+    var origin_z := float(chunk.y) * surface_chunk_size - playable_extent
+    for z_step in range(steps + 1):
+        for x_step in range(steps + 1):
+            var x := origin_x + float(x_step) / float(steps) * surface_chunk_size
+            var z := origin_z + float(z_step) / float(steps) * surface_chunk_size
+            var sample := sampler.sample(x / playable_extent * PI, z / playable_extent * (PI * 0.5))
+            var height := float(sample["elevation"]) * elevation_scale * 0.35
+            vertices.append(Vector3(x, height - 0.12, z))
+            normals.append(Vector3.UP)
+    var row := steps + 1
+    for z_step in range(steps):
+        for x_step in range(steps):
+            var a := z_step * row + x_step
+            var b := a + 1
+            var c := a + row
+            var d := c + 1
+            indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    return mesh
 
 func _build_chunk_mesh(chunk: Vector2i) -> ArrayMesh:
     var vertices := PackedVector3Array()

@@ -108,6 +108,14 @@ func _test_planetary_world() -> void:
     _check(world != null and &"tidewater_expanse" in world.BIOME_NAMES, "ocean_biome_present", "Tidewater Expanse biome was missing")
     _check(world != null and &"hollowroot_caverns" in world.BIOME_NAMES, "cave_biome_present", "Hollowroot Caverns biome was missing")
     _check(GameState.current_biome != &"", "planetary_biome_state", "Current biome was not assigned")
+    var playable_terrain := _main.get_node_or_null("PlayableTerrain") as SeedriftPlanetTerrainStreamer
+    _check(playable_terrain != null, "playable_terrain_streamer", "Playable terrain streamer was not instantiated")
+    if playable_terrain != null:
+        _check(playable_terrain.playable_surface_mode and playable_terrain.collision_enabled, "playable_terrain_collision_mode", "Playable terrain collision mode was not enabled")
+        _check(playable_terrain.get_child_count() > 0, "playable_terrain_chunks", "Playable terrain did not stream initial chunks")
+        if playable_terrain.get_child_count() > 0:
+            var terrain_chunk := playable_terrain.get_child(0) as MeshInstance3D
+            _check(terrain_chunk.get_node_or_null("Collision/CollisionShape3D") != null, "playable_terrain_collision_mesh", "Playable terrain chunk has no collision shape")
     if world != null:
         var sampler_a := SeedriftPlanetSampler.new(424242)
         var sampler_b := SeedriftPlanetSampler.new(424242)
