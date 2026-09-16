@@ -38,7 +38,7 @@ var _map_player_marker: MeshInstance3D
 var _map_globe: MeshInstance3D
 var _map_label: Label
 var _planetary_world: SeedriftPlanetaryWorld
-var _map_terrain_streamer: SeedriftPlanetTerrainStreamer
+var _map_cube_sphere: SeedriftCubeSphereTerrain
 
 func _ready() -> void:
     _planetary_world = get_parent() as SeedriftPlanetaryWorld
@@ -157,10 +157,11 @@ func _build_terrain_map() -> void:
     globe_material.shader = globe_shader
     _map_globe.material_override = globe_material
     _map_viewport.add_child(_map_globe)
-    _map_terrain_streamer = SeedriftPlanetTerrainStreamer.new()
-    _map_terrain_streamer.planet_radius = 6.22
-    _map_terrain_streamer.stream_radius = 1
-    _map_viewport.add_child(_map_terrain_streamer)
+    _map_cube_sphere = SeedriftCubeSphereTerrain.new()
+    _map_cube_sphere.planet_radius = 6.22
+    _map_cube_sphere.max_level = 2
+    _map_cube_sphere.tile_resolution = 8
+    _map_viewport.add_child(_map_cube_sphere)
     var beacon_marker := MeshInstance3D.new()
     var beacon_mesh := SphereMesh.new()
     beacon_mesh.radius = 0.28
@@ -237,8 +238,9 @@ func _process(delta: float) -> void:
         var latitude := coordinates.y
         var radius := 6.45
         _map_player_marker.position = Vector3(cos(latitude) * sin(longitude) * radius, sin(latitude) * radius, cos(latitude) * cos(longitude) * radius)
-        if _map_terrain_streamer != null:
-            _map_terrain_streamer.stream_at(coordinates)
+        if _map_cube_sphere != null:
+            var direction := Vector3(cos(latitude) * sin(longitude), sin(latitude), cos(latitude) * cos(longitude))
+            _map_cube_sphere.stream_at(direction)
     if _map_label != null:
         _map_label.text = "CHARTED  %03d%%" % int(GameState.map_coverage)
     _refresh_camera_mode()

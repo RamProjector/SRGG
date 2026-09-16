@@ -152,12 +152,17 @@ func _test_hud_presentation() -> void:
     _check(map_viewport != null and map_viewport.world_3d != null, "terrain_map_world", "3D terrain map world was not created")
     var globe: MeshInstance3D = hud.get("_map_globe")
     _check(globe != null and globe.mesh is SphereMesh, "planet_globe_mesh", "Map did not create a spherical globe mesh")
-    var terrain_streamer: SeedriftPlanetTerrainStreamer = hud.get("_map_terrain_streamer")
-    _check(terrain_streamer != null, "planet_terrain_streamer", "Spherical terrain streamer was not created")
-    if terrain_streamer != null:
-        _check(terrain_streamer.get_child_count() > 0, "planet_terrain_chunks", "Terrain streamer did not create initial chunks")
-        var first_chunk := terrain_streamer.get_child(0) as MeshInstance3D
-        _check(first_chunk != null and first_chunk.mesh is ArrayMesh, "planet_terrain_chunk_mesh", "Streamed terrain chunk did not contain an ArrayMesh")
+    var cube_sphere: SeedriftCubeSphereTerrain = hud.get("_map_cube_sphere")
+    _check(cube_sphere != null, "cube_sphere_terrain", "Cube-sphere terrain system was not created")
+    if cube_sphere != null:
+        _check(cube_sphere.get_active_tile_count() > 6, "cube_sphere_tiles", "Cube-sphere did not create planetary tiles")
+        var tile_keys := cube_sphere.get_active_tile_keys()
+        var unique_tile_keys := {}
+        for tile_key in tile_keys:
+            unique_tile_keys[tile_key] = true
+        _check(tile_keys.size() == unique_tile_keys.size(), "cube_sphere_unique_tiles", "Cube-sphere tile keys were not unique")
+        var first_tile := cube_sphere.get_child(0) as MeshInstance3D
+        _check(first_tile != null and first_tile.mesh is ArrayMesh, "cube_sphere_tile_mesh", "Cube-sphere tile did not contain an ArrayMesh")
     var animated_icons: Array = hud.get("_animated_icons")
     _check(animated_icons.size() >= 10, "hud_animation_targets", "Expected animated HUD icons, found %d" % animated_icons.size())
     if not animated_icons.is_empty():
