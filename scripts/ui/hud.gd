@@ -37,8 +37,10 @@ var _map_viewport: SubViewport
 var _map_player_marker: MeshInstance3D
 var _map_globe: MeshInstance3D
 var _map_label: Label
+var _planetary_world: SeedriftPlanetaryWorld
 
 func _ready() -> void:
+    _planetary_world = get_parent() as SeedriftPlanetaryWorld
     _build_hud()
     player = get_tree().get_first_node_in_group("player")
     if player == null:
@@ -225,8 +227,9 @@ func _process(delta: float) -> void:
         notification_label.position.x = move_toward(notification_label.position.x, notification_target, delta * 1100.0)
         _notification_icon.position.x = move_toward(_notification_icon.position.x, notification_target - 36.0, delta * 1100.0)
     if _map_player_marker != null and player != null:
-        var longitude := player.global_position.x / 18.0 * PI
-        var latitude := player.global_position.z / 18.0 * (PI * 0.5)
+        var coordinates := _planetary_world.world_to_planetary(player.global_position) if _planetary_world != null else Vector2(player.global_position.x / 18.0 * PI, player.global_position.z / 18.0 * (PI * 0.5))
+        var longitude := coordinates.x
+        var latitude := coordinates.y
         var radius := 6.45
         _map_player_marker.position = Vector3(cos(latitude) * sin(longitude) * radius, sin(latitude) * radius, cos(latitude) * cos(longitude) * radius)
     if _map_label != null:

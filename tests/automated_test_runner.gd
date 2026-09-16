@@ -109,6 +109,11 @@ func _test_planetary_world() -> void:
     _check(world != null and &"hollowroot_caverns" in world.BIOME_NAMES, "cave_biome_present", "Hollowroot Caverns biome was missing")
     _check(GameState.current_biome != &"", "planetary_biome_state", "Current biome was not assigned")
     if world != null:
+        var sample_position := Vector3(8.0, 1.2, -6.0)
+        var planetary_coordinates := world.world_to_planetary(sample_position)
+        var restored_position := world.planetary_to_world(planetary_coordinates, sample_position.y)
+        _check(restored_position.distance_to(sample_position) < 0.05, "planetary_coordinate_round_trip", "Planetary coordinate conversion drifted: %s" % restored_position)
+        _check(world.wrapped_distance(Vector3(16.5, 0.0, 0.0), Vector3(-16.5, 0.0, 0.0)) < 3.0, "planetary_seam_distance", "Seam crossing was measured as a long traversal")
         _player.global_position.x = world.world_half_extent
         await _wait_frames(2)
         _check(_player.global_position.x < 0.0, "planetary_x_wrap", "Player did not wrap across the planetary x boundary")

@@ -16,11 +16,13 @@ extends CharacterBody3D
 @onready var splice_manager: SeedriftSpliceManager = $SpliceManager
 var respawn_transform := Transform3D.IDENTITY
 var _last_traversal_position := Vector3.ZERO
+var _planetary_world: SeedriftPlanetaryWorld
 
 func _ready() -> void:
     add_to_group("player")
     respawn_transform = global_transform
     _last_traversal_position = global_position
+    _planetary_world = get_parent() as SeedriftPlanetaryWorld
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     animation_driver.bind_state(animation_state)
     camera_rig.camera_mode_changed.connect(animation_driver.apply_camera_mode)
@@ -56,7 +58,10 @@ func _physics_process(delta: float) -> void:
     velocity.x = move_toward(velocity.x, target_velocity.x, blend * delta)
     velocity.z = move_toward(velocity.z, target_velocity.z, blend * delta)
     move_and_slide()
-    GameState.record_traversal(global_position.distance_to(_last_traversal_position))
+    var traversal_distance := global_position.distance_to(_last_traversal_position)
+    if _planetary_world != null:
+        traversal_distance = _planetary_world.wrapped_distance(_last_traversal_position, global_position)
+    GameState.record_traversal(traversal_distance)
     _last_traversal_position = global_position
     animation_state.update_from_player(self, walk_speed, sprint_speed, Input.is_action_pressed(&"sprint"))
 
@@ -69,6 +74,11 @@ func _physics_process(delta: float) -> void:
 
 func set_respawn_beacon(beacon_transform: Transform3D) -> void:
     respawn_transform = beacon_transform
+
+func get_planetary_coordinates() -> Vector2:
+    if _planetary_world != null:
+        return _planetary_world.world_to_planetary(global_position)
+    return Vector2.ZERO
 
 func _find_nearby_beacon() -> SeedriftBeacon:
     var nearest: SeedriftBeacon

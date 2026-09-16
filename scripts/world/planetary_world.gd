@@ -7,6 +7,7 @@ signal biome_changed(name: StringName, blend: float)
 @export var world_half_extent := 18.0
 @export var wrap_margin := 1.0
 @export var biome_cycle_offset := 0.0
+@export var planet_radius := 18.0
 
 const BIOME_NAMES: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge", &"crystal_canopy", &"ember_mire", &"saltwind_dunes", &"aurora_tundra", &"tidewater_expanse", &"deepsea_shelf", &"hollowroot_caverns", &"crystal_grotto"]
 const BIOME_COLORS := [
@@ -60,23 +61,47 @@ func _process(_delta: float) -> void:
 
 func _wrap_player(player: CharacterBody3D) -> void:
     var position := player.global_position
-    var limit := world_half_extent - wrap_margin
-    if position.x > limit:
-        position.x = -limit
-    elif position.x < -limit:
-        position.x = limit
-    if position.z > limit:
-        position.z = -limit
-    elif position.z < -limit:
-        position.z = limit
+    position.x = wrap_coordinate(position.x, world_half_extent - wrap_margin)
+    position.z = wrap_coordinate(position.z, world_half_extent - wrap_margin)
     player.global_position = position
 
-func _refresh_biome(position: Vector3) -> void:
+func wrap_coordinate(value: float, limit: float = -1.0) -> float:
+    var effective_limit := (world_half_extent - wrap_margin) if limit < 0.0 else limit
+    var span := effective_limit * 2.0
+    return fposmod(value + effective_limit, span) - effective_limit
+
+func wrapped_distance(from_position: Vector3, to_position: Vector3) -> float:
+    var limit := world_half_extent - wrap_margin
+    var span := limit * 2.0
+    var delta := to_position - from_position
+    if abs(delta.x) > limit:
+        delta.x -= sign(delta.x) * span
+    if abs(delta.z) > limit:
+        delta.z -= sign(delta.z) * span
+    return delta.length()
+
+func world_to_planetary(position: Vector3) -> Vector2:
+    var longitude := clamp(position.x / max(world_half_extent, 0.001), -1.0, 1.0) * PI
+    var latitude := clamp(position.z / max(world_half_extent, 0.001), -1.0, 1.0) * (PI * 0.5)
+    return Vector2(longitude, latitude)
+
+func planetary_to_world(coordinates: Vector2, height: float = 0.0) -> Vector3:
+    var x := sin(coordinates.x) * world_half_extent
+    var z := sin(coordinates.y) * world_half_extent
+    return Vector3(x, height, z)
+
+func sample_biome(position: Vector3) -> Dictionary:
     var angle := atan2(position.z, position.x) + biome_cycle_offset
     var cycle_position := fposmod((angle + PI) / TAU * float(BIOME_NAMES.size()), float(BIOME_NAMES.size()))
     var index := int(floor(cycle_position))
     var blend := cycle_position - float(index)
     blend = blend * blend * (3.0 - 2.0 * blend)
+    return {"name": BIOME_NAMES[index], "blend": blend, "index": index}
+
+func _refresh_biome(position: Vector3) -> void:
+    var sample := sample_biome(position)
+    var index: int = sample["index"]
+    var blend: float = sample["blend"]
     var next_index := (index + 1) % BIOME_NAMES.size()
     var biome_name := BIOME_NAMES[index]
     var floor_color: Color = BIOME_COLORS[index].lerp(BIOME_COLORS[next_index], blend)
