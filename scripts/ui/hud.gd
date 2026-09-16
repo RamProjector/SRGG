@@ -194,10 +194,13 @@ func _build_terrain_map() -> void:
     _map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     _map_label.reparent(_map_panel)
     _map_panel.visible = false
+    _map_cube_sphere.process_mode = Node.PROCESS_MODE_DISABLED
 
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed(&"map_toggle"):
         _map_panel.visible = not _map_panel.visible
+        if _map_cube_sphere != null:
+            _map_cube_sphere.process_mode = Node.PROCESS_MODE_INHERIT if _map_panel.visible else Node.PROCESS_MODE_DISABLED
         if _map_panel.visible:
             EventBus.notify("Terrain map opened  •  M to close")
 
@@ -238,7 +241,7 @@ func _process(delta: float) -> void:
         var latitude := coordinates.y
         var radius := 6.45
         _map_player_marker.position = Vector3(cos(latitude) * sin(longitude) * radius, sin(latitude) * radius, cos(latitude) * cos(longitude) * radius)
-        if _map_cube_sphere != null:
+        if _map_cube_sphere != null and _map_panel != null and _map_panel.visible:
             var direction := Vector3(cos(latitude) * sin(longitude), sin(latitude), cos(latitude) * cos(longitude))
             _map_cube_sphere.stream_at(direction)
     if _map_label != null:

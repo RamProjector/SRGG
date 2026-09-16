@@ -43,7 +43,7 @@ func _rebuild(focus_position: Vector3) -> void:
     _last_focus = Vector3(float(focus_cell.x) * cell_size, 0.0, float(focus_cell.y) * cell_size)
     for ring in _ring_nodes:
         if is_instance_valid(ring):
-            ring.queue_free()
+            ring.free()
     _ring_nodes.clear()
     for ring_definition in RINGS:
         var ring := _create_ring(ring_definition)
@@ -120,9 +120,15 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
     return mesh
 
 func _sample_world(x: float, z: float) -> Dictionary:
-    var longitude: float = clamp(x / max(playable_extent, 0.001), -1.0, 1.0) * PI
-    var latitude: float = clamp(z / max(playable_extent, 0.001), -1.0, 1.0) * (PI * 0.5)
+    var wrapped_x := _wrap_surface_coordinate(x)
+    var wrapped_z := _wrap_surface_coordinate(z)
+    var longitude: float = wrapped_x / max(playable_extent, 0.001) * PI
+    var latitude: float = wrapped_z / max(playable_extent, 0.001) * (PI * 0.5)
     return sampler.sample(longitude, latitude)
+
+func _wrap_surface_coordinate(value: float) -> float:
+    var span := playable_extent * 2.0
+    return fposmod(value + playable_extent, span) - playable_extent
 
 func get_ring_count() -> int:
     return _ring_nodes.size()
