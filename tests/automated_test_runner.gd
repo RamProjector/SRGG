@@ -109,6 +109,12 @@ func _test_planetary_world() -> void:
     _check(world != null and &"hollowroot_caverns" in world.BIOME_NAMES, "cave_biome_present", "Hollowroot Caverns biome was missing")
     _check(GameState.current_biome != &"", "planetary_biome_state", "Current biome was not assigned")
     if world != null:
+        var sampler_a := SeedriftPlanetSampler.new(424242)
+        var sampler_b := SeedriftPlanetSampler.new(424242)
+        var planet_sample_a := sampler_a.sample(0.8, -0.25)
+        var planet_sample_b := sampler_b.sample(0.8, -0.25)
+        _check(planet_sample_a == planet_sample_b, "planet_sampler_deterministic", "Identical planet seeds produced different samples")
+        _check(float(planet_sample_a["ocean_depth"]) >= 0.0 and float(planet_sample_a["cave_signal"]) >= 0.0 and float(planet_sample_a["cave_signal"]) <= 1.0, "planet_sampler_ranges", "Planet sampler returned invalid terrain signals")
         var sample_position := Vector3(8.0, 1.2, -6.0)
         var planetary_coordinates := world.world_to_planetary(sample_position)
         var restored_position := world.planetary_to_world(planetary_coordinates, sample_position.y)

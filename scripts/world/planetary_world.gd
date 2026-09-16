@@ -8,6 +8,7 @@ signal biome_changed(name: StringName, blend: float)
 @export var wrap_margin := 1.0
 @export var biome_cycle_offset := 0.0
 @export var planet_radius := 18.0
+@export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
 
 const BIOME_NAMES: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge", &"crystal_canopy", &"ember_mire", &"saltwind_dunes", &"aurora_tundra", &"tidewater_expanse", &"deepsea_shelf", &"hollowroot_caverns", &"crystal_grotto"]
 const BIOME_COLORS := [
@@ -42,8 +43,10 @@ const BIOME_AMBIENT := [
 var _last_biome: StringName = &""
 var _floor_material: StandardMaterial3D
 var _environment: Environment
+var _sampler: SeedriftPlanetSampler
 
 func _ready() -> void:
+    _sampler = SeedriftPlanetSampler.new(planet_seed)
     var floor_mesh := get_node_or_null("Floor/Mesh") as MeshInstance3D
     if floor_mesh != null:
         _floor_material = floor_mesh.material_override as StandardMaterial3D
@@ -91,12 +94,12 @@ func planetary_to_world(coordinates: Vector2, height: float = 0.0) -> Vector3:
     return Vector3(x, height, z)
 
 func sample_biome(position: Vector3) -> Dictionary:
-    var angle := atan2(position.z, position.x) + biome_cycle_offset
-    var cycle_position := fposmod((angle + PI) / TAU * float(BIOME_NAMES.size()), float(BIOME_NAMES.size()))
-    var index := int(floor(cycle_position))
-    var blend := cycle_position - float(index)
-    blend = blend * blend * (3.0 - 2.0 * blend)
-    return {"name": BIOME_NAMES[index], "blend": blend, "index": index}
+    if _sampler == null:
+        _sampler = SeedriftPlanetSampler.new(planet_seed)
+    var coordinates := world_to_planetary(position)
+    var sample := _sampler.sample(coordinates.x + biome_cycle_offset, coordinates.y)
+    var index: int = sample["biome_index"]
+    return {"name": BIOME_NAMES[index], "blend": float(sample["biome_blend"]), "index": index, "terrain": sample}
 
 func _refresh_biome(position: Vector3) -> void:
     var sample := sample_biome(position)
