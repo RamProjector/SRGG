@@ -14,6 +14,7 @@ var _player: SeedriftPlayer
 var _expedition: SeedriftExpeditionController
 var _inventory: SeedriftInventory
 var _splice_manager: SeedriftSpliceManager
+var _game_state: Node
 var _results: Array[Dictionary] = []
 var _physics_samples_ms: Array[float] = []
 var _frame_samples_ms: Array[float] = []
@@ -31,6 +32,7 @@ func _run_suite() -> void:
     _expedition = _player.get_node("ExpeditionController") as SeedriftExpeditionController
     _inventory = _player.get_node("Inventory") as SeedriftInventory
     _splice_manager = _player.get_node("SpliceManager") as SeedriftSpliceManager
+    _game_state = root.get_node_or_null("GameState")
     var grazer := _main.get_node_or_null("Grazer")
     if grazer != null:
         grazer.process_mode = Node.PROCESS_MODE_DISABLED
@@ -94,11 +96,14 @@ func _test_signal_shard_content() -> void:
         _check(shard.sample_item_id == &"signal_shard", "signal_shard_sample_item", "Unexpected sample item: %s" % shard.sample_item_id)
 
 func _test_map_progression() -> void:
-    GameState.resonance_map_crafted = false
-    GameState.map_coverage = 0.0
-    _check(GameState.craft_resonance_map(), "map_crafting", "Resonance Map could not be crafted")
-    GameState.record_traversal(10.0)
-    _check(GameState.map_coverage > 0.0, "map_traversal_progress", "Traversing did not increase map coverage")
+    _check(_game_state != null, "game_state_autoload", "GameState autoload was not available")
+    if _game_state == null:
+        return
+    _game_state.set("resonance_map_crafted", false)
+    _game_state.set("map_coverage", 0.0)
+    _check(_game_state.call("craft_resonance_map"), "map_crafting", "Resonance Map could not be crafted")
+    _game_state.call("record_traversal", 10.0)
+    _check(float(_game_state.get("map_coverage")) > 0.0, "map_traversal_progress", "Traversing did not increase map coverage")
 
 func _test_planetary_world() -> void:
     var world := _main as SeedriftPlanetaryWorld
@@ -107,7 +112,7 @@ func _test_planetary_world() -> void:
     _check(world != null and world.BIOME_NAMES.size() == 12, "planetary_biome_count", "Expected twelve blended planetary biomes")
     _check(world != null and &"tidewater_expanse" in world.BIOME_NAMES, "ocean_biome_present", "Tidewater Expanse biome was missing")
     _check(world != null and &"hollowroot_caverns" in world.BIOME_NAMES, "cave_biome_present", "Hollowroot Caverns biome was missing")
-    _check(GameState.current_biome != &"", "planetary_biome_state", "Current biome was not assigned")
+    _check(_game_state != null and _game_state.get("current_biome") != &"", "planetary_biome_state", "Current biome was not assigned")
     var playable_terrain := _main.get_node_or_null("PlayableTerrain") as SeedriftPlanetaryClipmap
     _check(playable_terrain != null, "planetary_clipmap", "Planetary clipmap was not instantiated")
     if playable_terrain != null:
@@ -245,7 +250,7 @@ func _test_save_and_load() -> void:
     var saved_position := Vector3(-1.5, 1.2, 4.0)
     _player.global_position = saved_position
     var save_manager: Node = root.get_node("SaveManager")
-    var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": GameState.get_map_snapshot()}, {})
+    var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
     _player.global_position = Vector3(5.0, 1.2, 5.0)
     var loaded: Dictionary = save_manager.call("load_game")
