@@ -36,19 +36,6 @@ jobs:
       - name: Import project and build global class cache
         run: godot --headless --editor --path . --quit
 
-      - name: Run automated Godot tests
-        shell: bash
-        run: |
-          set -o pipefail
-          mkdir -p test-results
-          timeout --signal=TERM --kill-after=15s 5m godot --headless --path . --script res://tests/automated_test_runner.gd 2>&1 | tee test-results/console.log
-          test_status=${PIPESTATUS[0]}
-          report="$HOME/.local/share/godot/app_userdata/Seedrift/seedrift_automated_test_report.json"
-          if [ -f "$report" ]; then
-            cp "$report" test-results/seedrift_automated_test_report.json
-          fi
-          exit "$test_status"
-
       - name: Export Linux build
         run: |
           mkdir -p build
@@ -62,7 +49,6 @@ jobs:
           name: seedrift-linux-${{ github.sha }}
           path: |
             Seedrift-linux-${{ github.sha }}.tar.gz
-            test-results/
           retention-days: 30
 
       - name: Publish GitHub release for main

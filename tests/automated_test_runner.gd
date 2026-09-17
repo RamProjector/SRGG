@@ -29,10 +29,15 @@ func _run_suite() -> void:
     root.add_child(_main)
     await _wait_frames(3)
     _player = _main.get_node("Player") as SeedriftPlayer
+    _check(_player != null, "player_instantiated", "Player node was not instantiated")
+    _game_state = root.get_node_or_null("GameState")
+    _check(_game_state != null, "game_state_autoload", "GameState autoload was not available")
+    if _player == null:
+        _finish_suite()
+        return
     _expedition = _player.get_node("ExpeditionController") as SeedriftExpeditionController
     _inventory = _player.get_node("Inventory") as SeedriftInventory
     _splice_manager = _player.get_node("SpliceManager") as SeedriftSpliceManager
-    _game_state = root.get_node_or_null("GameState")
     var grazer := _main.get_node_or_null("Grazer")
     if grazer != null:
         grazer.process_mode = Node.PROCESS_MODE_DISABLED
@@ -247,6 +252,9 @@ func _test_scan_and_sample() -> void:
     _check(resonance_definition.get("source", &"none") == &"resonant_signal_shard", "resonance_map_source", "Resonance Map source was not the signal shard")
 
 func _test_save_and_load() -> void:
+    if _game_state == null:
+        _check(false, "save_game_state_dependency", "Save test skipped because GameState was unavailable")
+        return
     var saved_position := Vector3(-1.5, 1.2, 4.0)
     _player.global_position = saved_position
     var save_manager: Node = root.get_node("SaveManager")

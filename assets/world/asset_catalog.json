@@ -2,45 +2,13 @@
   "pack": "Seedrift Bioluminescent Frontier",
   "style": "teal, cyan, amber, and violet sci-fi bioluminescence",
   "assets": [
-    {
-      "id": "aurora_ray",
-      "path": "res://assets/world/aurora_ray.png",
-      "category": "fauna",
-      "role": "gliding scan target",
-      "biomes": ["bloomfields", "tidewater_expanse"],
-      "recommended_scale": 1.4
-    },
-    {
-      "id": "chorus_stag",
-      "path": "res://assets/world/chorus_stag.png",
-      "category": "fauna",
-      "role": "large roaming herbivore",
-      "biomes": ["bloomfields", "relay_scar"],
-      "recommended_scale": 1.1
-    },
-    {
-      "id": "veil_reed",
-      "path": "res://assets/world/veil_reed.png",
-      "category": "flora",
-      "role": "ambient harvestable plant",
-      "biomes": ["fungal_wetland", "tidewater_expanse"],
-      "recommended_scale": 0.85
-    },
-    {
-      "id": "relay_obelisk",
-      "path": "res://assets/world/relay_obelisk.png",
-      "category": "structure",
-      "role": "scan beacon and navigation landmark",
-      "biomes": ["relay_scar", "hollowroot_caverns"],
-      "recommended_scale": 0.9
-    },
-    {
-      "id": "tideglass_cluster",
-      "path": "res://assets/world/tideglass_cluster.png",
-      "category": "resource",
-      "role": "collectible crystal resource",
-      "biomes": ["tidewater_expanse", "hollowroot_caverns"],
-      "recommended_scale": 0.7
-    }
+    {"id": "aurora_ray", "path": "res://assets/world/aurora_ray.png", "category": "fauna", "role": "gliding scan target", "biomes": ["bloomfields", "tidewater_expanse"], "recommended_scale": 1.4},
+    {"id": "chorus_stag", "path": "res://assets/world/chorus_stag.png", "category": "fauna", "role": "large roaming herbivore", "biomes": ["bloomfields", "relay_scar"], "recommended_scale": 1.1},
+    {"id": "veil_reed", "path": "res://assets/world/veil_reed.png", "category": "flora", "role": "ambient harvestable plant", "biomes": ["fungal_wetland", "tidewater_expanse"], "recommended_scale": 0.85},
+    {"id": "relay_obelisk", "path": "res://assets/world/relay_obelisk.png", "category": "structure", "role": "scan beacon and navigation landmark", "biomes": ["relay_scar", "hollowroot_caverns"], "recommended_scale": 0.9},
+    {"id": "tideglass_cluster", "path": "res://assets/world/tideglass_cluster.png", "category": "resource", "role": "collectible crystal resource", "biomes": ["tidewater_expanse", "hollowroot_caverns"], "recommended_scale": 0.7},
+    {"id": "bloomfields_environment", "path": "res://assets/world/bloomfields_environment.png", "category": "environment", "role": "Bloomfields backdrop and lighting reference", "biomes": ["bloomfields"], "recommended_scale": 1.0},
+    {"id": "fungal_wetland_environment", "path": "res://assets/world/fungal_wetland_environment.png", "category": "environment", "role": "Fungal Wetland backdrop and lighting reference", "biomes": ["fungal_wetland"], "recommended_scale": 1.0},
+    {"id": "relay_scar_environment", "path": "res://assets/world/relay_scar_environment.png", "category": "environment", "role": "Relay Scar backdrop and lighting reference", "biomes": ["relay_scar"], "recommended_scale": 1.0}
   ]
 }

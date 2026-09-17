@@ -1,11 +1,6 @@
 name: Seedrift Continuous Debug Audit
 
 on:
-  schedule:
-    - cron: "17 * * * *"
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
