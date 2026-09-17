@@ -125,6 +125,10 @@ func _test_planetary_world() -> void:
         _check(playable_terrain.get_ring_count() == 3, "clipmap_ring_count", "Expected three concentric terrain rings")
         var collision_ring := playable_terrain.get_collision_ring()
         _check(collision_ring != null and collision_ring.get_node_or_null("Collision/CollisionShape3D") != null, "clipmap_collision_mesh", "Inner clipmap ring has no collision shape")
+    var environment_props := _main.get_node_or_null("EnvironmentProps") as SeedriftEnvironmentPropField
+    _check(environment_props != null, "environment_prop_field", "3D environment prop field was not instantiated")
+    if environment_props != null:
+        _check(environment_props.get_created_prop_count() == 28, "environment_prop_count", "Expected 28 deterministic environment props")
     if world != null:
         var sampler_a := SeedriftPlanetSampler.new(424242)
         var sampler_b := SeedriftPlanetSampler.new(424242)

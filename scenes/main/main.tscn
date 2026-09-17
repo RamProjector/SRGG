@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scripts/creatures/lumen_moth.gd" id="16_moth"]
 [ext_resource type="Script" path="res://scripts/world/planetary_world.gd" id="17_planet"]
 [ext_resource type="Script" path="res://scripts/world/planetary_clipmap.gd" id="18_planetary_clipmap"]
+[ext_resource type="Script" path="res://scripts/world/environment_prop_field.gd" id="19_environment_props"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -184,6 +185,12 @@ playable_extent = 18.0
 cell_size = 1.5
 elevation_scale = 0.32
 collision_enabled = true
+
+[node name="EnvironmentProps" type="Node3D" parent="."]
+script = ExtResource("19_environment_props")
+prop_count = 28
+area_radius = 22.0
+ground_y = -0.05
 
 [node name="WestWall" type="StaticBody3D" parent="."]
 position = Vector3(-10, 1.5, 0)
