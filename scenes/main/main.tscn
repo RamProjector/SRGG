@@ -15,6 +15,8 @@
 [ext_resource type="Script" path="res://scripts/world/planetary_world.gd" id="17_planet"]
 [ext_resource type="Script" path="res://scripts/world/planetary_clipmap.gd" id="18_planetary_clipmap"]
 [ext_resource type="Script" path="res://scripts/world/environment_prop_field.gd" id="19_environment_props"]
+[ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="20_player_visual"]
+[ext_resource type="Script" path="res://scripts/creatures/grazer_visual.gd" id="21_grazer_visual"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -229,9 +231,8 @@ script = ExtResource("1_player")
 [node name="Collision" type="CollisionShape3D" parent="Player"]
 shape = SubResource("Shape_player")
 
-[node name="Visual" type="MeshInstance3D" parent="Player"]
-mesh = SubResource("Mesh_player")
-material_override = SubResource("Material_player")
+[node name="Visual" type="Node3D" parent="Player"]
+script = ExtResource("20_player_visual")
 
 [node name="FirstPersonArms" type="MeshInstance3D" parent="Player"]
 visible = false
@@ -287,9 +288,8 @@ script = ExtResource("12_grazer")
 [node name="Collision" type="CollisionShape3D" parent="Grazer"]
 shape = SubResource("Shape_grazer")
 
-[node name="Visual" type="MeshInstance3D" parent="Grazer"]
-mesh = SubResource("Mesh_grazer")
-material_override = SubResource("Material_grazer")
+[node name="Visual" type="Node3D" parent="Grazer"]
+script = ExtResource("21_grazer_visual")
 
 [node name="ScanTarget" type="StaticBody3D" parent="Grazer"]
 collision_layer = 4

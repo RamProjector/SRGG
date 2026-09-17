@@ -15,6 +15,7 @@ var _wing_phase := 0.0
 func _ready() -> void:
     _center = get_node_or_null(orbit_center_path) as Node3D
     add_to_group("creatures")
+    _build_detail_model()
     if _center != null:
         var offset := global_position - _center.global_position
         _orbit_angle = atan2(offset.z, offset.x)
@@ -31,3 +32,34 @@ func _physics_process(delta: float) -> void:
     var flap := 0.72 + sin(_wing_phase) * 0.18
     $LeftWing.scale.y = flap
     $RightWing.scale.y = flap
+
+func _build_detail_model() -> void:
+    var glow_material := StandardMaterial3D.new()
+    glow_material.albedo_color = Color(0.95, 0.65, 0.16, 1)
+    glow_material.emission_enabled = true
+    glow_material.emission = Color(1.0, 0.28, 0.04, 1)
+    glow_material.emission_energy_multiplier = 3.5
+    var wing_material := StandardMaterial3D.new()
+    wing_material.albedo_color = Color(0.18, 0.72, 0.82, 0.72)
+    wing_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    wing_material.emission_enabled = true
+    wing_material.emission = Color(0.08, 0.45, 0.9, 1)
+    wing_material.emission_energy_multiplier = 2.2
+    for side in [-1.0, 1.0]:
+        var antenna := MeshInstance3D.new()
+        antenna.name = "Antenna_%s" % side
+        var antenna_mesh := CylinderMesh.new()
+        antenna_mesh.top_radius = 0.018
+        antenna_mesh.bottom_radius = 0.025
+        antenna_mesh.height = 0.28
+        antenna.mesh = antenna_mesh
+        antenna.material_override = wing_material
+        antenna.position = Vector3(side * 0.08, 0.17, -0.12)
+        antenna.rotation_degrees = Vector3(0, 0, side * 22.0)
+        add_child(antenna)
+        var tip := OmniLight3D.new()
+        tip.light_color = Color(0.1, 0.75, 1.0, 1)
+        tip.light_energy = 0.18
+        tip.omni_range = 0.8
+        tip.position = Vector3(side * 0.14, 0.29, -0.12)
+        add_child(tip)

@@ -36,6 +36,8 @@ func _run_suite() -> void:
         _finish_suite()
         return
     _expedition = _player.get_node("ExpeditionController") as SeedriftExpeditionController
+    var player_visual := _player.get_node_or_null("Visual") as Node3D
+    _check(player_visual != null and player_visual.get_child_count() >= 10, "player_assembled_model", "Player visual did not build its assembled suit model")
     _inventory = _player.get_node("Inventory") as SeedriftInventory
     _splice_manager = _player.get_node("SpliceManager") as SeedriftSpliceManager
     var grazer := _main.get_node_or_null("Grazer")
@@ -83,6 +85,7 @@ func _test_lumen_moth_content() -> void:
     if target != null:
         _check(target.discovery_id == &"lumen_moth", "lumen_moth_discovery_id", "Unexpected discovery id: %s" % target.discovery_id)
         _check(target.sample_item_id == &"lumen_dust", "lumen_moth_sample_item", "Unexpected sample item: %s" % target.sample_item_id)
+    _check(moth != null and moth.get_child_count() >= 8, "lumen_moth_detail_model", "Lumen Moth detail model was not assembled")
 
 func _test_fungus_content() -> void:
     var fungus := _main.get_node_or_null("LowCyanFungus")
@@ -99,6 +102,8 @@ func _test_signal_shard_content() -> void:
     if shard != null:
         _check(shard.discovery_id == &"resonant_signal_shard", "signal_shard_discovery_id", "Unexpected discovery id: %s" % shard.discovery_id)
         _check(shard.sample_item_id == &"signal_shard", "signal_shard_sample_item", "Unexpected sample item: %s" % shard.sample_item_id)
+    var grazer_visual := _main.get_node_or_null("Grazer/Visual") as Node3D
+    _check(grazer_visual != null and grazer_visual.get_child_count() >= 10, "grazer_assembled_model", "Grazer visual did not build its assembled model")
 
 func _test_map_progression() -> void:
     _check(_game_state != null, "game_state_autoload", "GameState autoload was not available")
