@@ -1,6 +1,7 @@
 class_name SeedriftEnvironmentPropField
 extends Node3D
-## Reusable 3D environment dressing: rocks, crystals, reeds, and relay obelisks.
+## Reusable 3D environment dressing: rocks, crystals, reeds, relay obelisks,
+## giant fungi, root arches, luminous pools, and floating spore motes.
 ## These are real MeshInstance3D assets with materials and collision bodies, not backdrop images.
 
 @export var prop_seed: int = 731947
@@ -17,6 +18,12 @@ const REED_COLOR := Color(0.08, 0.46, 0.42, 1.0)
 const REED_GLOW := Color(0.18, 0.95, 0.76, 1.0)
 const RELAY_COLOR := Color(0.12, 0.16, 0.19, 1.0)
 const RELAY_GLOW := Color(1.0, 0.34, 0.08, 1.0)
+const FUNGUS_COLOR := Color(0.16, 0.34, 0.38, 1.0)
+const FUNGUS_GLOW := Color(0.25, 0.08, 0.85, 1.0)
+const ROOT_COLOR := Color(0.16, 0.22, 0.18, 1.0)
+const ROOT_GLOW := Color(0.05, 0.34, 0.28, 1.0)
+const POOL_COLOR := Color(0.04, 0.42, 0.5, 0.72)
+const POOL_GLOW := Color(0.02, 0.75, 0.85, 1.0)
 
 var _rng := RandomNumberGenerator.new()
 var _created_props: Array[Node3D] = []
@@ -24,10 +31,18 @@ var _rock_mesh: ArrayMesh
 var _crystal_mesh: ArrayMesh
 var _reed_mesh: ArrayMesh
 var _relay_mesh: ArrayMesh
+var _fungus_stalk_mesh: ArrayMesh
+var _fungus_cap_mesh: ArrayMesh
+var _root_mesh: ArrayMesh
+var _pool_mesh: ArrayMesh
+var _spore_mesh: ArrayMesh
 var _rock_material: StandardMaterial3D
 var _crystal_material: StandardMaterial3D
 var _reed_material: StandardMaterial3D
 var _relay_material: StandardMaterial3D
+var _fungus_material: StandardMaterial3D
+var _root_material: StandardMaterial3D
+var _pool_material: StandardMaterial3D
 
 func _ready() -> void:
     _rng.seed = prop_seed
@@ -39,10 +54,19 @@ func _build_resources() -> void:
     _crystal_mesh = _make_crystal_mesh()
     _reed_mesh = _make_reed_mesh()
     _relay_mesh = _make_relay_mesh()
+    _fungus_stalk_mesh = _make_fungus_stalk_mesh()
+    _fungus_cap_mesh = _make_fungus_cap_mesh()
+    _root_mesh = _make_root_mesh()
+    _pool_mesh = _make_pool_mesh()
+    _spore_mesh = _make_spore_mesh()
     _rock_material = _make_material(ROCK_COLOR, ROCK_EDGE, 0.9, 0.15)
     _crystal_material = _make_material(CRYSTAL_COLOR, CRYSTAL_GLOW, 0.35, 2.4)
     _reed_material = _make_material(REED_COLOR, REED_GLOW, 0.6, 1.0)
     _relay_material = _make_material(RELAY_COLOR, RELAY_GLOW, 0.5, 1.8)
+    _fungus_material = _make_material(FUNGUS_COLOR, FUNGUS_GLOW, 0.42, 2.0)
+    _root_material = _make_material(ROOT_COLOR, ROOT_GLOW, 0.8, 0.55)
+    _pool_material = _make_material(POOL_COLOR, POOL_GLOW, 0.18, 1.5)
+    _pool_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 func _populate_field() -> void:
     for child in _created_props:
@@ -53,7 +77,7 @@ func _populate_field() -> void:
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(5.0, area_radius)
         var position := Vector3(cos(angle) * distance, ground_y, sin(angle) * distance)
-        var kind := index % 4
+        var kind := index % 8
         var prop: Node3D
         if kind == 0:
             prop = _create_rock(position)
@@ -61,8 +85,16 @@ func _populate_field() -> void:
             prop = _create_crystals(position)
         elif kind == 2:
             prop = _create_reeds(position)
-        else:
+        elif kind == 3:
             prop = _create_relay(position)
+        elif kind == 4:
+            prop = _create_giant_fungus(position)
+        elif kind == 5:
+            prop = _create_root_arch(position)
+        elif kind == 6:
+            prop = _create_luminous_pool(position)
+        else:
+            prop = _create_spore_motes(position)
         _created_props.append(prop)
         add_child(prop)
 
@@ -141,6 +173,94 @@ func _create_relay(position: Vector3) -> Node3D:
     body.add_child(glow)
     return body
 
+func _create_giant_fungus(position: Vector3) -> Node3D:
+    var root := StaticBody3D.new()
+    root.name = "GiantFungus_%d" % _created_props.size()
+    root.position = position
+    root.scale = Vector3.ONE * _rng.randf_range(0.8, 1.35)
+    var stalk := MeshInstance3D.new()
+    stalk.mesh = _fungus_stalk_mesh
+    stalk.material_override = _fungus_material
+    stalk.position.y = 0.72
+    root.add_child(stalk)
+    var cap := MeshInstance3D.new()
+    cap.mesh = _fungus_cap_mesh
+    cap.material_override = _fungus_material
+    cap.position.y = 1.45
+    cap.scale = Vector3(1.35, 0.62, 1.35)
+    root.add_child(cap)
+    var collision := CollisionShape3D.new()
+    var shape := CylinderShape3D.new()
+    shape.radius = 0.65
+    shape.height = 1.7
+    collision.shape = shape
+    collision.position.y = 0.85
+    root.add_child(collision)
+    var glow := OmniLight3D.new()
+    glow.light_color = FUNGUS_GLOW
+    glow.light_energy = 0.75
+    glow.omni_range = 3.5
+    glow.position.y = 1.35
+    root.add_child(glow)
+    return root
+
+func _create_root_arch(position: Vector3) -> Node3D:
+    var root := StaticBody3D.new()
+    root.name = "RootArch_%d" % _created_props.size()
+    root.position = position
+    root.rotation.y = _rng.randf_range(0.0, TAU)
+    var left := MeshInstance3D.new()
+    left.mesh = _root_mesh
+    left.material_override = _root_material
+    left.position = Vector3(-0.8, 0.85, 0)
+    left.rotation.z = deg_to_rad(-25.0)
+    root.add_child(left)
+    var right := MeshInstance3D.new()
+    right.mesh = _root_mesh
+    right.material_override = _root_material
+    right.position = Vector3(0.8, 0.85, 0)
+    right.rotation.z = deg_to_rad(25.0)
+    root.add_child(right)
+    var crown := MeshInstance3D.new()
+    crown.mesh = _root_mesh
+    crown.material_override = _root_material
+    crown.position = Vector3(0, 1.6, 0)
+    crown.rotation.z = PI * 0.5
+    crown.scale = Vector3(0.8, 1.0, 0.8)
+    root.add_child(crown)
+    return root
+
+func _create_luminous_pool(position: Vector3) -> Node3D:
+    var root := Node3D.new()
+    root.name = "LuminousPool_%d" % _created_props.size()
+    root.position = position
+    var pool := MeshInstance3D.new()
+    pool.mesh = _pool_mesh
+    pool.material_override = _pool_material
+    pool.scale = Vector3(_rng.randf_range(1.2, 2.4), 1.0, _rng.randf_range(0.8, 1.5))
+    pool.position.y = 0.035
+    root.add_child(pool)
+    var glow := OmniLight3D.new()
+    glow.light_color = POOL_GLOW
+    glow.light_energy = 0.45
+    glow.omni_range = 2.6
+    glow.position.y = 0.1
+    root.add_child(glow)
+    return root
+
+func _create_spore_motes(position: Vector3) -> Node3D:
+    var root := Node3D.new()
+    root.name = "SporeMotes_%d" % _created_props.size()
+    root.position = position + Vector3.UP * 0.8
+    for mote_index in range(7):
+        var mote := MeshInstance3D.new()
+        mote.mesh = _spore_mesh
+        mote.material_override = _fungus_material
+        mote.position = Vector3(_rng.randf_range(-1.2, 1.2), _rng.randf_range(0.0, 1.6), _rng.randf_range(-1.2, 1.2))
+        mote.scale = Vector3.ONE * _rng.randf_range(0.35, 0.8)
+        root.add_child(mote)
+    return root
+
 func _make_material(base: Color, emission: Color, roughness: float, energy: float) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
     material.albedo_color = base
@@ -174,6 +294,46 @@ func _make_relay_mesh() -> ArrayMesh:
     var mesh := PrismMesh.new()
     mesh.size = Vector3(0.8, 2.0, 0.8)
     mesh.left_to_right = 0.5
+    return _mesh_resource(mesh)
+
+func _make_fungus_stalk_mesh() -> ArrayMesh:
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.28
+    mesh.bottom_radius = 0.5
+    mesh.height = 1.45
+    mesh.radial_segments = 12
+    return _mesh_resource(mesh)
+
+func _make_fungus_cap_mesh() -> ArrayMesh:
+    var mesh := SphereMesh.new()
+    mesh.radius = 1.0
+    mesh.height = 0.75
+    mesh.radial_segments = 16
+    mesh.rings = 6
+    return _mesh_resource(mesh)
+
+func _make_root_mesh() -> ArrayMesh:
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.18
+    mesh.bottom_radius = 0.42
+    mesh.height = 1.9
+    mesh.radial_segments = 9
+    return _mesh_resource(mesh)
+
+func _make_pool_mesh() -> ArrayMesh:
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 1.0
+    mesh.bottom_radius = 1.05
+    mesh.height = 0.06
+    mesh.radial_segments = 24
+    return _mesh_resource(mesh)
+
+func _make_spore_mesh() -> ArrayMesh:
+    var mesh := SphereMesh.new()
+    mesh.radius = 0.12
+    mesh.height = 0.24
+    mesh.radial_segments = 8
+    mesh.rings = 4
     return _mesh_resource(mesh)
 
 func _mesh_resource(mesh: PrimitiveMesh) -> ArrayMesh:

@@ -133,7 +133,15 @@ func _test_planetary_world() -> void:
     var environment_props := _main.get_node_or_null("EnvironmentProps") as SeedriftEnvironmentPropField
     _check(environment_props != null, "environment_prop_field", "3D environment prop field was not instantiated")
     if environment_props != null:
-        _check(environment_props.get_created_prop_count() == 28, "environment_prop_count", "Expected 28 deterministic environment props")
+        _check(environment_props.get_created_prop_count() == 40, "environment_prop_count", "Expected 40 deterministic environment props")
+        var required_prop_prefixes := ["GiantFungus_", "RootArch_", "LuminousPool_", "SporeMotes_"]
+        for prefix in required_prop_prefixes:
+            var found := false
+            for child in environment_props.get_children():
+                if String(child.name).begins_with(prefix):
+                    found = true
+                    break
+            _check(found, "environment_%s_present" % prefix.trim_suffix("_"), "Missing generated prop category: %s" % prefix)
     if world != null:
         var sampler_a := SeedriftPlanetSampler.new(424242)
         var sampler_b := SeedriftPlanetSampler.new(424242)

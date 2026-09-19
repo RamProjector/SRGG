@@ -190,7 +190,7 @@ collision_enabled = true
 
 [node name="EnvironmentProps" type="Node3D" parent="."]
 script = ExtResource("19_environment_props")
-prop_count = 28
+prop_count = 40
 area_radius = 22.0
 ground_y = -0.05
 
