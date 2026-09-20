@@ -296,14 +296,14 @@ func _refresh_status() -> void:
 func _refresh_objective() -> void:
     if objective_label == null:
         return
-    var next_step := _game_state.call("get_expedition_objective") if _game_state != null else "Scan the Bloomfields grazer"
+    var next_step: String = str(_game_state.call("get_expedition_objective")) if _game_state != null else "Scan the Bloomfields grazer"
     if not bool(_state_value("resonance_map_crafted", false)) and inventory != null and inventory.count(&"signal_shard") >= 2:
         next_step = "Return to a field beacon to craft the Resonance Map"
     elif bool(_state_value("resonance_map_crafted", false)) and float(_state_value("map_coverage", 0.0)) < 100.0:
         next_step = "Traverse the field to chart the Resonance Map  (%d%%)" % int(_state_value("map_coverage", 0.0))
     if inventory != null and inventory.count(&"organic_unit") > 0:
         next_step = "Return to the field beacon and press E"
-    var objective := "OBJECTIVE  •  " + next_step
+    var objective: String = "OBJECTIVE  •  " + next_step
     if objective == _last_objective:
         return
     _last_objective = objective
