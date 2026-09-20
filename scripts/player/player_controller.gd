@@ -58,6 +58,12 @@ func _physics_process(delta: float) -> void:
     velocity.x = move_toward(velocity.x, target_velocity.x, blend * delta)
     velocity.z = move_toward(velocity.z, target_velocity.z, blend * delta)
     move_and_slide()
+    if global_position.y < -8.0:
+        global_transform = respawn_transform
+        velocity = Vector3.ZERO
+        _last_traversal_position = global_position
+        EventBus.notify("Explorer recovered at the last safe beacon")
+        return
     var traversal_distance := global_position.distance_to(_last_traversal_position)
     if _planetary_world != null:
         traversal_distance = _planetary_world.wrapped_distance(_last_traversal_position, global_position)

@@ -9,6 +9,8 @@ extends Node3D
 @export var area_radius: float = 22.0
 @export var ground_y: float = 0.0
 @export var collision_for_large_props := true
+@export var protected_spawn_radius: float = 3.0
+@export var protected_spawn_position := Vector3(0.0, 0.0, 6.0)
 
 const ROCK_COLOR := Color(0.075, 0.13, 0.16, 1.0)
 const ROCK_EDGE := Color(0.12, 0.32, 0.34, 1.0)
@@ -74,9 +76,7 @@ func _populate_field() -> void:
             child.free()
     _created_props.clear()
     for index in range(prop_count):
-        var angle := _rng.randf_range(0.0, TAU)
-        var distance := _rng.randf_range(5.0, area_radius)
-        var position := Vector3(cos(angle) * distance, ground_y, sin(angle) * distance)
+        var position := _next_clear_position()
         var kind := index % 8
         var prop: Node3D
         if kind == 0:
@@ -97,6 +97,16 @@ func _populate_field() -> void:
             prop = _create_spore_motes(position)
         _created_props.append(prop)
         add_child(prop)
+
+func _next_clear_position() -> Vector3:
+    var candidate := Vector3.ZERO
+    for _attempt in range(24):
+        var angle := _rng.randf_range(0.0, TAU)
+        var distance := _rng.randf_range(5.0, area_radius)
+        candidate = Vector3(cos(angle) * distance, ground_y, sin(angle) * distance)
+        if candidate.distance_to(Vector3(protected_spawn_position.x, ground_y, protected_spawn_position.z)) >= protected_spawn_radius:
+            return candidate
+    return Vector3(area_radius, ground_y, area_radius)
 
 func _create_rock(position: Vector3) -> Node3D:
     var body := StaticBody3D.new()

@@ -134,6 +134,10 @@ func _test_planetary_world() -> void:
     _check(environment_props != null, "environment_prop_field", "3D environment prop field was not instantiated")
     if environment_props != null:
         _check(environment_props.get_created_prop_count() == 40, "environment_prop_count", "Expected 40 deterministic environment props")
+        _check(environment_props.protected_spawn_radius >= 3.0, "environment_spawn_clearance", "Environment prop field did not reserve a safe player spawn radius")
+        for child in environment_props.get_children():
+            var child_position := child.position
+            _check(child_position.distance_to(Vector3(0.0, child_position.y, 6.0)) >= environment_props.protected_spawn_radius, "environment_spawn_overlap_%s" % child.name, "Prop spawned inside the player clearance zone")
         var required_prop_prefixes := ["GiantFungus_", "RootArch_", "LuminousPool_", "SporeMotes_"]
         for prefix in required_prop_prefixes:
             var found := false
