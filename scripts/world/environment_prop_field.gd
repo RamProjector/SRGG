@@ -5,7 +5,7 @@ extends Node3D
 ## These are real MeshInstance3D assets with materials and collision bodies, not backdrop images.
 
 @export var prop_seed: int = 731947
-@export var prop_count: int = 28
+@export var prop_count: int = 40
 @export var area_radius: float = 22.0
 @export var ground_y: float = 0.0
 @export var collision_for_large_props := true
