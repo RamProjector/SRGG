@@ -39,9 +39,13 @@ var _map_globe: MeshInstance3D
 var _map_label: Label
 var _planetary_world: SeedriftPlanetaryWorld
 var _map_cube_sphere: SeedriftCubeSphereTerrain
+var _event_bus: Node
+var _game_state: Node
 
 func _ready() -> void:
     _planetary_world = get_parent() as SeedriftPlanetaryWorld
+    _event_bus = get_node_or_null("/root/EventBus")
+    _game_state = get_node_or_null("/root/GameState")
     _build_hud()
     player = get_tree().get_first_node_in_group("player")
     if player == null:
@@ -53,9 +57,10 @@ func _ready() -> void:
     expedition.progress_changed.connect(_on_progress_changed)
     inventory.changed.connect(_on_inventory_changed)
     splice_manager.changed.connect(_on_splice_changed)
-    EventBus.notification_requested.connect(_on_notification)
-    EventBus.sample_completed.connect(_on_sample_completed)
-    EventBus.target_scan_completed.connect(_on_scan_completed)
+    if _event_bus != null:
+        _event_bus.connect("notification_requested", Callable(self, "_on_notification"))
+        _event_bus.connect("sample_completed", Callable(self, "_on_sample_completed"))
+        _event_bus.connect("target_scan_completed", Callable(self, "_on_scan_completed"))
     _on_target_changed(expedition.current_target)
     _on_progress_changed(0.0, "")
     _refresh_status()
@@ -153,7 +158,7 @@ func _build_terrain_map() -> void:
     _map_globe.mesh = globe_mesh
     var globe_material := ShaderMaterial.new()
     var globe_shader := Shader.new()
-    globe_shader.code = "shader_type spatial; render_mode diffuse_burley, specular_schlick_ggx; uniform float coverage = 0.0; void fragment(){ float band = fract(UV.x * 12.0); vec3 a = vec3(0.04,0.22,0.22); vec3 b = vec3(0.05,0.30,0.36); vec3 c = vec3(0.14,0.16,0.34); vec3 d = vec3(0.25,0.12,0.18); vec3 col = band < 0.25 ? mix(a,b,smoothstep(0.0,0.25,band)) : band < 0.5 ? mix(b,c,smoothstep(0.25,0.5,band)) : band < 0.75 ? mix(c,d,smoothstep(0.5,0.75,band)) : mix(d,a,smoothstep(0.75,1.0,band)); float ocean = smoothstep(0.48,0.52,abs(NORMAL.y)); col = mix(col, vec3(0.02,0.12,0.24), ocean * 0.35); ALBEDO = col; ROUGHNESS = 0.78; EMISSION = col * 0.22; }"
+    globe_shader.code = "shader_type spatial; render_mode diffuse_burley, specular_schlick_ggx; uniform float coverage = 0.0; void fragment(){ float band = fract(UV.x * 12.0); vec3 a = vec3(0.04,0.22,0.22); vec3 b = vec3(0.05,0.30,0.36); vec3 c = vec3(0.14,0.16,0.34); vec3 d = vec3(0.25,0.12,0.18); vec3 col = a; if (band < 0.25) { col = mix(a,b,smoothstep(0.0,0.25,band)); } else if (band < 0.5) { col = mix(b,c,smoothstep(0.25,0.5,band)); } else if (band < 0.75) { col = mix(c,d,smoothstep(0.5,0.75,band)); } else { col = mix(d,a,smoothstep(0.75,1.0,band)); } float ocean = smoothstep(0.48,0.52,abs(NORMAL.y)); col = mix(col, vec3(0.02,0.12,0.24), ocean * 0.35); ALBEDO = col; ROUGHNESS = 0.78; EMISSION = col * 0.22; }"
     globe_material.shader = globe_shader
     _map_globe.material_override = globe_material
     _map_viewport.add_child(_map_globe)
@@ -202,7 +207,8 @@ func _unhandled_input(event: InputEvent) -> void:
         if _map_cube_sphere != null:
             _map_cube_sphere.process_mode = Node.PROCESS_MODE_INHERIT if _map_panel.visible else Node.PROCESS_MODE_DISABLED
         if _map_panel.visible:
-            EventBus.notify("Terrain map opened  •  M to close")
+            if _event_bus != null:
+                _event_bus.call("notify", "Terrain map opened  •  M to close")
 
 func _make_icon(texture: Texture2D, position: Vector2, size: Vector2) -> TextureRect:
     var icon := TextureRect.new()
@@ -245,7 +251,7 @@ func _process(delta: float) -> void:
             var direction := Vector3(cos(latitude) * sin(longitude), sin(latitude), cos(latitude) * cos(longitude))
             _map_cube_sphere.stream_at(direction)
     if _map_label != null:
-        _map_label.text = "CHARTED  %03d%%" % int(GameState.map_coverage)
+            _map_label.text = "CHARTED  %03d%%" % int(_state_value("map_coverage", 0.0))
     _refresh_camera_mode()
     _refresh_objective()
 
@@ -280,7 +286,7 @@ func _refresh_status() -> void:
     var lumen := inventory.count(&"lumen_dust")
     var spores := inventory.count(&"spore_cluster")
     var shards := inventory.count(&"signal_shard")
-    var map_status := "MAP %03d%%" % int(GameState.map_coverage) if GameState.resonance_map_crafted else "MAP --"
+    var map_status := "MAP %03d%%" % int(_state_value("map_coverage", 0.0)) if bool(_state_value("resonance_map_crafted", false)) else "MAP --"
     var next_status := "SAMPLES %02d   LUMEN %02d   SPORES %02d   SHARDS %02d   %s" % [organic, lumen, spores, shards, map_status]
     if next_status == _last_status:
         return
@@ -290,11 +296,11 @@ func _refresh_status() -> void:
 func _refresh_objective() -> void:
     if objective_label == null:
         return
-    var next_step := GameState.get_expedition_objective()
-    if not GameState.resonance_map_crafted and inventory != null and inventory.count(&"signal_shard") >= 2:
-        next_step = "Return to the field beacon and press E to craft the Resonance Map"
-    elif GameState.resonance_map_crafted and GameState.map_coverage < 100.0:
-        next_step = "Traverse the field to chart the Resonance Map  (%d%%)" % int(GameState.map_coverage)
+    var next_step := _game_state.call("get_expedition_objective") if _game_state != null else "Scan the Bloomfields grazer"
+    if not bool(_state_value("resonance_map_crafted", false)) and inventory != null and inventory.count(&"signal_shard") >= 2:
+        next_step = "Return to a field beacon to craft the Resonance Map"
+    elif bool(_state_value("resonance_map_crafted", false)) and float(_state_value("map_coverage", 0.0)) < 100.0:
+        next_step = "Traverse the field to chart the Resonance Map  (%d%%)" % int(_state_value("map_coverage", 0.0))
     if inventory != null and inventory.count(&"organic_unit") > 0:
         next_step = "Return to the field beacon and press E"
     var objective := "OBJECTIVE  •  " + next_step
@@ -305,8 +311,15 @@ func _refresh_objective() -> void:
 
 func _refresh_camera_mode() -> void:
     if mode_label != null:
-        var biome := str(GameState.current_biome).replace("_", " ").to_upper()
-        mode_label.text = "VIEW  %s\nBIOME  %s" % [str(GameState.camera_mode).to_upper(), biome]
+        var biome := str(_state_value("current_biome", &"bloomfields")).replace("_", " ").to_upper()
+        var camera_mode := str(_state_value("camera_mode", &"first_person")).to_upper()
+        mode_label.text = "VIEW  %s\nBIOME  %s" % [camera_mode, biome]
+
+func _state_value(property_name: String, fallback: Variant) -> Variant:
+    if _game_state == null:
+        return fallback
+    var value = _game_state.get(property_name)
+    return fallback if value == null else value
 
 func _on_notification(message: String, _severity: StringName) -> void:
     _notification_serial += 1

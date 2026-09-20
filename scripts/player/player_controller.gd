@@ -26,7 +26,9 @@ func _ready() -> void:
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     animation_driver.bind_state(animation_state)
     camera_rig.camera_mode_changed.connect(animation_driver.apply_camera_mode)
-    EventBus.sample_completed.connect(_on_sample_completed)
+    var event_bus := get_node_or_null("/root/EventBus")
+    if event_bus != null:
+        event_bus.connect("sample_completed", Callable(self, "_on_sample_completed"))
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -36,13 +38,16 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     elif event.is_action_pressed(&"save_game"):
-        SaveManager.save_game(self, inventory, {"discovered": $ExpeditionController.field_log, "splices": splice_manager.get_snapshot(), "map": GameState.get_map_snapshot()}, {})
-        EventBus.notify("Expedition saved")
+        var save_manager := get_node_or_null("/root/SaveManager")
+        if save_manager != null:
+            save_manager.call("save_game", self, inventory, {"discovered": $ExpeditionController.field_log, "splices": splice_manager.get_snapshot(), "map": _get_game_state_snapshot()}, {})
+        _notify("Expedition saved")
     elif event.is_action_pressed(&"load_game"):
-        var save_data := SaveManager.load_game()
+        var save_manager := get_node_or_null("/root/SaveManager")
+        var save_data: Dictionary = save_manager.call("load_game") if save_manager != null else {}
         if not save_data.is_empty():
             _restore_save(save_data)
-            EventBus.notify("Expedition reloaded")
+            _notify("Expedition reloaded")
 
 func _physics_process(delta: float) -> void:
     if not is_on_floor():
@@ -62,12 +67,14 @@ func _physics_process(delta: float) -> void:
         global_transform = respawn_transform
         velocity = Vector3.ZERO
         _last_traversal_position = global_position
-        EventBus.notify("Explorer recovered at the last safe beacon")
+        _notify("Explorer recovered at the last safe beacon")
         return
     var traversal_distance := global_position.distance_to(_last_traversal_position)
     if _planetary_world != null:
         traversal_distance = _planetary_world.wrapped_distance(_last_traversal_position, global_position)
-    GameState.record_traversal(traversal_distance)
+    var game_state := get_node_or_null("/root/GameState")
+    if game_state != null:
+        game_state.call("record_traversal", traversal_distance)
     _last_traversal_position = global_position
     animation_state.update_from_player(self, walk_speed, sprint_speed, Input.is_action_pressed(&"sprint"))
 
@@ -110,4 +117,15 @@ func _restore_save(save_data: Dictionary) -> void:
     inventory.restore(save_data.get("inventory", {}))
     var progression: Dictionary = save_data.get("progression", {})
     splice_manager.restore(progression.get("splices", {}))
-    GameState.restore_map(progression.get("map", {}))
+    var game_state := get_node_or_null("/root/GameState")
+    if game_state != null:
+        game_state.call("restore_map", progression.get("map", {}))
+
+func _get_game_state_snapshot() -> Dictionary:
+    var game_state := get_node_or_null("/root/GameState")
+    return game_state.call("get_map_snapshot") if game_state != null else {}
+
+func _notify(message: String) -> void:
+    var event_bus := get_node_or_null("/root/EventBus")
+    if event_bus != null:
+        event_bus.call("notify", message)

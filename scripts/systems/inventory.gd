@@ -68,4 +68,6 @@ func restore(snapshot: Dictionary) -> void:
 func _emit_changed() -> void:
     var snapshot := get_snapshot()
     changed.emit(snapshot)
-    EventBus.inventory_changed.emit(snapshot)
+    var event_bus := get_node_or_null("/root/EventBus")
+    if event_bus != null:
+        event_bus.emit_signal("inventory_changed", snapshot)

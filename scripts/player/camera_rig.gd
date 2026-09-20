@@ -27,7 +27,9 @@ func apply_look(relative: Vector2) -> void:
 
 func toggle_mode() -> void:
     mode = &"third_person" if mode == &"first_person" else &"first_person"
-    GameState.set_camera_mode(mode)
+    var game_state := get_node_or_null("/root/GameState")
+    if game_state != null:
+        game_state.call("set_camera_mode", mode)
     _apply_mode()
     camera_mode_changed.emit(mode)
 

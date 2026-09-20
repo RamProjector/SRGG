@@ -29,7 +29,9 @@ func craft_resonance_map() -> bool:
     if resonance_map_crafted:
         return false
     resonance_map_crafted = true
-    EventBus.notify("Resonance Map crafted  •  traverse the field to chart it")
+    var event_bus := get_node_or_null("/root/EventBus")
+    if event_bus != null:
+        event_bus.call("notify", "Resonance Map crafted  •  traverse the field to chart it")
     return true
 
 func record_traversal(distance: float) -> void:

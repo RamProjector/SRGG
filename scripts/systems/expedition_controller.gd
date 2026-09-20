@@ -11,7 +11,7 @@ signal field_log_changed(entries: Dictionary)
 @export var target_range := 8.0
 @export_flags_3d_physics var target_mask := 1 | 4
 @onready var player: CharacterBody3D = get_parent()
-@onready var camera_rig: Node3D = player.get_node("CameraRig")
+@onready var camera_rig: SeedriftCameraRig = player.get_node("CameraRig") as SeedriftCameraRig
 @onready var animation_state: SeedriftPlayerAnimationState = player.get_node("PlayerAnimationState")
 @onready var inventory: SeedriftInventory = player.get_node("Inventory")
 @onready var splice_manager: SeedriftSpliceManager = player.get_node("SpliceManager")
@@ -34,7 +34,7 @@ func _physics_process(delta: float) -> void:
             mode = &"scan" if not current_target.scanned else &"sample"
             progress = 0.0
             animation_state.begin_action(mode)
-            EventBus.target_scan_started.emit(current_target.discovery_id) if mode == &"scan" else EventBus.sample_started.emit(current_target.discovery_id)
+            _emit_event("target_scan_started" if mode == &"scan" else "sample_started", [current_target.discovery_id])
         var action_duration := scan_duration if mode == &"scan" else sample_duration
         if mode == &"scan" and splice_manager.has_equipped(&"lumen_sense"):
             action_duration *= 0.7
@@ -47,7 +47,7 @@ func _physics_process(delta: float) -> void:
         var cancelled_target := current_target.discovery_id if current_target != null else &"unknown_target"
         animation_state.cancel_action()
         if mode == &"sample":
-            EventBus.sample_cancelled.emit(cancelled_target)
+            _emit_event("sample_cancelled", [cancelled_target])
         mode = &"none"
         progress = 0.0
         progress_changed.emit(0.0, "")
@@ -84,19 +84,40 @@ func _complete_action() -> void:
     if mode == &"scan":
         current_target.scanned = true
         field_log[str(target_id)] = current_target.get_scan_profile()
-        GameState.record_discovery(target_id)
-        EventBus.target_scan_completed.emit(target_id, 1.0)
+        _call_game_state("record_discovery", [target_id])
+        _emit_event("target_scan_completed", [target_id, 1.0])
         field_log_changed.emit(field_log)
-        EventBus.notify("Discovered %s" % current_target.display_name)
+        _notify("Discovered %s" % current_target.display_name)
     else:
         var item_id := current_target.sample_item_id
         var added := inventory.add_item(item_id, 1, 1.0)
         if added > 0:
-            EventBus.sample_completed.emit(target_id, item_id, 1.0)
-            EventBus.notify("Collected high-quality sample: %s" % item_id)
+            _emit_event("sample_completed", [target_id, item_id, 1.0])
+            _notify("Collected high-quality sample: %s" % item_id)
         else:
-            EventBus.notify("Inventory full", &"warning")
+            _notify("Inventory full", &"warning")
     animation_state.complete_action()
     mode = &"none"
     progress = 0.0
     progress_changed.emit(0.0, "")
+
+func _emit_event(signal_name: String, arguments: Array) -> void:
+    var event_bus := get_node_or_null("/root/EventBus")
+    if event_bus == null:
+        return
+    if arguments.size() == 1:
+        event_bus.emit_signal(signal_name, arguments[0])
+    elif arguments.size() == 2:
+        event_bus.emit_signal(signal_name, arguments[0], arguments[1])
+    elif arguments.size() == 3:
+        event_bus.emit_signal(signal_name, arguments[0], arguments[1], arguments[2])
+
+func _call_game_state(method_name: String, arguments: Array) -> void:
+    var game_state := get_node_or_null("/root/GameState")
+    if game_state != null:
+        game_state.callv(method_name, arguments)
+
+func _notify(message: String, severity: StringName = &"info") -> void:
+    var event_bus := get_node_or_null("/root/EventBus")
+    if event_bus != null:
+        event_bus.call("notify", message, severity)

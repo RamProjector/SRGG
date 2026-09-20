@@ -15,22 +15,22 @@ var definitions := {
 func process_sample(item_id: StringName) -> StringName:
     if item_id == &"organic_unit" and not unlocked.has(&"glide_weave"):
         unlocked.append(&"glide_weave")
-        EventBus.notify("New splice processed: Glide Weave")
+        _notify("New splice processed: Glide Weave")
         changed.emit(unlocked, equipped)
         return &"glide_weave"
     if item_id == &"spore_cluster" and not unlocked.has(&"spore_filter"):
         unlocked.append(&"spore_filter")
-        EventBus.notify("New splice processed: Spore Filter")
+        _notify("New splice processed: Spore Filter")
         changed.emit(unlocked, equipped)
         return &"spore_filter"
     if item_id == &"signal_shard" and not unlocked.has(&"resonance_map"):
         unlocked.append(&"resonance_map")
-        EventBus.notify("New splice processed: Resonance Map")
+        _notify("New splice processed: Resonance Map")
         changed.emit(unlocked, equipped)
         return &"resonance_map"
     if item_id == &"lumen_dust" and not unlocked.has(&"lumen_sense"):
         unlocked.append(&"lumen_sense")
-        EventBus.notify("New splice processed: Lumen Sense")
+        _notify("New splice processed: Lumen Sense")
         changed.emit(unlocked, equipped)
         return &"lumen_sense"
     return &"none"
@@ -40,11 +40,11 @@ func equip(splice_id: StringName) -> bool:
         return false
     var cost := int(definitions.get(splice_id, {}).get("cost", 99))
     if get_equipped_capacity() + cost > capacity:
-        EventBus.notify("Not enough Weave capacity", &"warning")
+        _notify("Not enough Weave capacity", &"warning")
         return false
     equipped.append(splice_id)
     changed.emit(unlocked, equipped)
-    EventBus.notify("Equipped %s" % definitions[splice_id]["display_name"])
+    _notify("Equipped %s" % definitions[splice_id]["display_name"])
     return true
 
 func unequip(splice_id: StringName) -> void:
@@ -68,3 +68,8 @@ func restore(snapshot: Dictionary) -> void:
     equipped.assign(snapshot.get("equipped", []))
     capacity = int(snapshot.get("capacity", capacity))
     changed.emit(unlocked, equipped)
+
+func _notify(message: String, severity: StringName = &"info") -> void:
+    var event_bus := get_node_or_null("/root/EventBus")
+    if event_bus != null:
+        event_bus.call("notify", message, severity)

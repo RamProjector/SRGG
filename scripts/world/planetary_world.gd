@@ -120,5 +120,9 @@ func _refresh_biome(position: Vector3) -> void:
     if biome_name != _last_biome:
         _last_biome = biome_name
         biome_changed.emit(biome_name, blend)
-        EventBus.notify("Biome transition  •  %s" % str(biome_name).replace("_", " ").capitalize())
-    GameState.set_biome(biome_name, blend)
+        var event_bus := get_node_or_null("/root/EventBus")
+        if event_bus != null:
+            event_bus.call("notify", "Biome transition  •  %s" % str(biome_name).replace("_", " ").capitalize())
+    var game_state := get_node_or_null("/root/GameState")
+    if game_state != null:
+        game_state.call("set_biome", biome_name, blend)

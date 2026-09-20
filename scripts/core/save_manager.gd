@@ -18,31 +18,41 @@ func save_game(player: Node, inventory: Node, progression: Dictionary, world: Di
     var temp_path := SAVE_PATH + ".tmp"
     var file := FileAccess.open(temp_path, FileAccess.WRITE)
     if file == null:
-        EventBus.save_completed.emit(false)
+        _emit_save(false)
         return false
     file.store_string(encoded)
     file.close()
     if FileAccess.file_exists(SAVE_PATH):
         DirAccess.copy_absolute(SAVE_PATH, BACKUP_PATH)
     DirAccess.rename_absolute(temp_path, SAVE_PATH)
-    EventBus.save_completed.emit(true)
+    _emit_save(true)
     return true
 
 func load_game() -> Dictionary:
     if not FileAccess.file_exists(SAVE_PATH):
-        EventBus.load_completed.emit(false)
+        _emit_load(false)
         return {}
     var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
     if file == null:
-        EventBus.load_completed.emit(false)
+        _emit_load(false)
         return {}
     var parsed = JSON.parse_string(file.get_as_text())
     file.close()
     if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("save_version", 0)) > SAVE_VERSION:
-        EventBus.load_completed.emit(false)
+        _emit_load(false)
         return {}
-    EventBus.load_completed.emit(true)
+    _emit_load(true)
     return parsed
+
+func _emit_save(success: bool) -> void:
+    var event_bus := get_node_or_null("/root/EventBus")
+    if event_bus != null:
+        event_bus.emit_signal("save_completed", success)
+
+func _emit_load(success: bool) -> void:
+    var event_bus := get_node_or_null("/root/EventBus")
+    if event_bus != null:
+        event_bus.emit_signal("load_completed", success)
 
 func _sanitize(value):
     if value is Transform3D:
