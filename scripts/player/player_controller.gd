@@ -1,6 +1,8 @@
 class_name SeedriftPlayer
 extends CharacterBody3D
-## First playable player controller for the camera obstacle-course milestone.
+## First playable player controller. Handles movement, stamina, glide weave
+## (slow fall when glide_weave splice is equipped and jump is held in air),
+## camera toggle, save/load, and beacon respawn.
 
 @export var walk_speed := 4.5
 @export var sprint_speed := 7.0
@@ -8,15 +10,25 @@ extends CharacterBody3D
 @export var air_acceleration := 7.0
 @export var jump_velocity := 5.2
 @export var gravity := 14.0
+@export var glide_gravity := 3.5
+@export var glide_max_fall_speed := 1.6
+## Stamina drains per second while sprinting; regen per second otherwise.
+@export var stamina_drain_per_second := 22.0
+@export var stamina_regen_per_second := 14.0
+@export var min_stamina_to_sprint := 12.0
+@export var stamina_exhausted_penalty := 0.55 ## Speed multiplier while exhausted.
 
 @onready var camera_rig: SeedriftCameraRig = $CameraRig
 @onready var animation_state: SeedriftPlayerAnimationState = $PlayerAnimationState
 @onready var animation_driver: SeedriftPlayerAnimationDriver = $PlayerAnimationDriver
 @onready var inventory: SeedriftInventory = $Inventory
 @onready var splice_manager: SeedriftSpliceManager = $SpliceManager
+
 var respawn_transform := Transform3D.IDENTITY
 var _last_traversal_position := Vector3.ZERO
 var _planetary_world: SeedriftPlanetaryWorld
+var stamina := 100.0
+var _stamina_exhausted := false
 
 func _ready() -> void:
     add_to_group("player")
@@ -37,11 +49,17 @@ func _unhandled_input(event: InputEvent) -> void:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    elif event.is_action_pressed(&"toggle_camera"):
+        camera_rig.toggle_mode()
+    elif event.is_action_pressed(&"interact"):
+        var beacon := _find_nearby_beacon()
+        if beacon != null:
+            beacon.interact(self)
     elif event.is_action_pressed(&"save_game"):
         var save_manager := get_node_or_null("/root/SaveManager")
         if save_manager != null:
-            save_manager.call("save_game", self, inventory, {"discovered": $ExpeditionController.field_log, "splices": splice_manager.get_snapshot(), "map": _get_game_state_snapshot()}, {})
-        _notify("Expedition saved")
+            save_manager.call("save_game", self, inventory, {"discovered": $ExpeditionController.field_log, "splices": splice_manager.get_snapshot(), "map": _get_game_state_snapshot(), "stamina": stamina}, {})
+            _notify("Expedition saved")
     elif event.is_action_pressed(&"load_game"):
         var save_manager := get_node_or_null("/root/SaveManager")
         var save_data: Dictionary = save_manager.call("load_game") if save_manager != null else {}
@@ -50,25 +68,64 @@ func _unhandled_input(event: InputEvent) -> void:
             _notify("Expedition reloaded")
 
 func _physics_process(delta: float) -> void:
+    _apply_vertical_motion(delta)
+    _apply_horizontal_motion(delta)
+    _update_stamina(delta)
+    move_and_slide()
+    _handle_fall_recovery()
+    _handle_traversal()
+    animation_state.update_from_player(self, walk_speed, sprint_speed, Input.is_action_pressed(&"sprint"))
+
+func _apply_vertical_motion(delta: float) -> void:
     if not is_on_floor():
-        velocity.y -= gravity * delta
+        var active_gravity := gravity
+        # Glide Weave: hold jump in mid-air for a slow, controlled descent.
+        if splice_manager.has_equipped(&"glide_weave") and Input.is_action_pressed(&"jump"):
+            active_gravity = glide_gravity
+            if velocity.y < -glide_max_fall_speed:
+                velocity.y = -glide_max_fall_speed
+        velocity.y -= active_gravity * delta
     elif Input.is_action_just_pressed(&"jump"):
         velocity.y = jump_velocity
 
+func _apply_horizontal_motion(delta: float) -> void:
     var input_vector := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
     var direction := (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
-    var target_speed := sprint_speed if Input.is_action_pressed(&"sprint") else walk_speed
+    var sprinting := Input.is_action_pressed(&"sprint") and _can_sprint()
+    var target_speed := sprint_speed if sprinting else walk_speed
+    if _stamina_exhausted:
+        target_speed *= stamina_exhausted_penalty
     var target_velocity := direction * target_speed
     var blend := acceleration if is_on_floor() else air_acceleration
     velocity.x = move_toward(velocity.x, target_velocity.x, blend * delta)
     velocity.z = move_toward(velocity.z, target_velocity.z, blend * delta)
-    move_and_slide()
-    if global_position.y < -8.0:
-        global_transform = respawn_transform
-        velocity = Vector3.ZERO
-        _last_traversal_position = global_position
-        _notify("Explorer recovered at the last safe beacon")
+
+func _can_sprint() -> bool:
+    if _stamina_exhausted:
+        return false
+    return stamina >= min_stamina_to_sprint
+
+func _update_stamina(delta: float) -> void:
+    var sprinting := Input.is_action_pressed(&"sprint") and is_on_floor() and velocity.length() > walk_speed * 0.6
+    if sprinting:
+        stamina = max(stamina - stamina_drain_per_second * delta, 0.0)
+        if stamina <= 0.0:
+            _stamina_exhausted = true
+    else:
+        stamina = min(stamina + stamina_regen_per_second * delta, 100.0)
+        if _stamina_exhausted and stamina >= min_stamina_to_sprint * 2.0:
+            _stamina_exhausted = false
+
+func _handle_fall_recovery() -> void:
+    if global_position.y >= -8.0:
         return
+    global_transform = respawn_transform
+    velocity = Vector3.ZERO
+    _last_traversal_position = global_position
+    stamina = max(stamina, 60.0)
+    _notify("Explorer recovered at the last safe beacon")
+
+func _handle_traversal() -> void:
     var traversal_distance := global_position.distance_to(_last_traversal_position)
     if _planetary_world != null:
         traversal_distance = _planetary_world.wrapped_distance(_last_traversal_position, global_position)
@@ -76,14 +133,6 @@ func _physics_process(delta: float) -> void:
     if game_state != null:
         game_state.call("record_traversal", traversal_distance)
     _last_traversal_position = global_position
-    animation_state.update_from_player(self, walk_speed, sprint_speed, Input.is_action_pressed(&"sprint"))
-
-    if Input.is_action_just_pressed(&"toggle_camera"):
-        camera_rig.toggle_mode()
-    if Input.is_action_just_pressed(&"interact"):
-        var beacon := _find_nearby_beacon()
-        if beacon != null:
-            beacon.interact(self)
 
 func set_respawn_beacon(beacon_transform: Transform3D) -> void:
     respawn_transform = beacon_transform
@@ -117,6 +166,7 @@ func _restore_save(save_data: Dictionary) -> void:
     inventory.restore(save_data.get("inventory", {}))
     var progression: Dictionary = save_data.get("progression", {})
     splice_manager.restore(progression.get("splices", {}))
+    stamina = clamp(float(progression.get("stamina", 100.0)), 0.0, 100.0)
     var game_state := get_node_or_null("/root/GameState")
     if game_state != null:
         game_state.call("restore_map", progression.get("map", {}))

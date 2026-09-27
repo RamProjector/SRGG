@@ -8,6 +8,10 @@ var notification_label: Label
 var objective_label: Label
 var mode_label: Label
 var reticle: Label
+var stamina_bar: ColorRect
+var stamina_fill: ColorRect
+var stamina_label: Label
+var xp_label: Label
 var player: Node
 var expedition: SeedriftExpeditionController
 var inventory: SeedriftInventory
@@ -55,8 +59,12 @@ func _ready() -> void:
     splice_manager = player.get_node("SpliceManager") as SeedriftSpliceManager
     expedition.target_changed.connect(_on_target_changed)
     expedition.progress_changed.connect(_on_progress_changed)
+    expedition.scan_completed_with_quality.connect(_on_scan_quality)
     inventory.changed.connect(_on_inventory_changed)
     splice_manager.changed.connect(_on_splice_changed)
+    if _game_state != null:
+        _game_state.connect("xp_changed", Callable(self, "_on_xp_changed"))
+        _game_state.connect("time_of_day_changed", Callable(self, "_on_time_changed"))
     if _event_bus != null:
         _event_bus.connect("notification_requested", Callable(self, "_on_notification"))
         _event_bus.connect("sample_completed", Callable(self, "_on_sample_completed"))
@@ -108,6 +116,21 @@ func _build_hud() -> void:
     _make_icon(ICON_SCAN, Vector2(624, 336), Vector2(32, 32))
     reticle = _make_label(Vector2(632, 343), Vector2(16, 28), 24)
     reticle.text = ""
+    # Stamina bar (bottom center, above prompt).
+    stamina_bar = ColorRect.new()
+    stamina_bar.position = Vector2(520, 560)
+    stamina_bar.size = Vector2(240, 10)
+    stamina_bar.color = Color(0.02, 0.06, 0.08, 0.7)
+    add_child(stamina_bar)
+    stamina_fill = ColorRect.new()
+    stamina_fill.position = Vector2(2, 2)
+    stamina_fill.size = Vector2(236, 6)
+    stamina_fill.color = Color(0.35, 0.95, 0.8, 0.9)
+    stamina_bar.add_child(stamina_fill)
+    stamina_label = _make_label(Vector2(520, 572), Vector2(240, 18), 12)
+    stamina_label.text = "STAMINA"
+    xp_label = _make_label(Vector2(770, 572), Vector2(220, 18), 14)
+    xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     prompt_label = _make_label(Vector2(470, 606), Vector2(340, 34), 20)
     prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     progress_label = _make_label(Vector2(430, 644), Vector2(420, 34), 18)
@@ -252,6 +275,8 @@ func _process(delta: float) -> void:
             _map_cube_sphere.stream_at(direction)
     if _map_label != null:
             _map_label.text = "CHARTED  %03d%%" % int(_state_value("map_coverage", 0.0))
+    _refresh_stamina()
+    _refresh_xp_label()
     _refresh_camera_mode()
     _refresh_objective()
 
@@ -320,6 +345,40 @@ func _state_value(property_name: String, fallback: Variant) -> Variant:
         return fallback
     var value = _game_state.get(property_name)
     return fallback if value == null else value
+
+func _refresh_stamina() -> void:
+    if player == null or stamina_fill == null:
+        return
+    var value: float = float(player.get("stamina"))
+    var ratio: float = clamp(value / 100.0, 0.0, 1.0)
+    stamina_fill.size = Vector2(236.0 * ratio, 6.0)
+    # Color shifts from cyan to amber to red as stamina drains.
+    if ratio > 0.5:
+        stamina_fill.color = Color(0.35, 0.95, 0.8, 0.9)
+    elif ratio > 0.2:
+        stamina_fill.color = Color(0.95, 0.75, 0.3, 0.9)
+    else:
+        stamina_fill.color = Color(0.95, 0.3, 0.25, 0.95)
+
+func _refresh_xp_label() -> void:
+    if xp_label == null or _game_state == null:
+        return
+    var xp: int = int(_game_state.get("xp_total"))
+    var time_label: String = str(_game_state.call("get_time_label")) if _game_state.has_method("get_time_label") else ""
+    xp_label.text = "XP %d   %s" % [xp, time_label]
+
+func _on_xp_changed(total: int, _gained: int) -> void:
+    if xp_label == null:
+        return
+    xp_label.text = "XP %d" % total
+
+func _on_time_changed(_normalized: float, label: String) -> void:
+    if xp_label != null:
+        var xp: int = int(_game_state.get("xp_total"))
+        xp_label.text = "XP %d   %s" % [xp, label]
+
+func _on_scan_quality(_target_id: StringName, quality: float, xp_amount: int) -> void:
+    _on_notification("Scan quality %d%%  •  +%d XP" % [int(round(quality * 100.0)), xp_amount], &"success")
 
 func _on_notification(message: String, _severity: StringName) -> void:
     _notification_serial += 1

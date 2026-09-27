@@ -1,10 +1,13 @@
 class_name SeedriftSpliceManager
 extends Node
+## Splice (bio-ability) loadout. Equipped splices affect gameplay in player controller
+## and expedition controller; unlocking happens when a matching sample is processed.
 
 signal changed(unlocked: Array[StringName], equipped: Array[StringName])
+
+@export var capacity := 3
 var unlocked: Array[StringName] = []
 var equipped: Array[StringName] = []
-var capacity := 3
 var definitions := {
     &"glide_weave": {"display_name": "Glide Weave", "cost": 2, "source": &"bloomfields_grazer", "effect": "hold jump in air to slow fall"},
     &"spore_filter": {"display_name": "Spore Filter", "cost": 1, "source": &"low_cyan_fungus", "effect": "reduces fog exposure"},
@@ -12,28 +15,23 @@ var definitions := {
     &"resonance_map": {"display_name": "Resonance Map", "cost": 2, "source": &"resonant_signal_shard", "effect": "reveals relay signals at long range"},
 }
 
+## Maps a sample item to the splice it unlocks. Kept in sync with `process_sample`.
+const SAMPLE_TO_SPLICE := {
+    &"organic_unit": &"glide_weave",
+    &"spore_cluster": &"spore_filter",
+    &"lumen_dust": &"lumen_sense",
+    &"signal_shard": &"resonance_map",
+}
+
 func process_sample(item_id: StringName) -> StringName:
-    if item_id == &"organic_unit" and not unlocked.has(&"glide_weave"):
-        unlocked.append(&"glide_weave")
-        _notify("New splice processed: Glide Weave")
-        changed.emit(unlocked, equipped)
-        return &"glide_weave"
-    if item_id == &"spore_cluster" and not unlocked.has(&"spore_filter"):
-        unlocked.append(&"spore_filter")
-        _notify("New splice processed: Spore Filter")
-        changed.emit(unlocked, equipped)
-        return &"spore_filter"
-    if item_id == &"signal_shard" and not unlocked.has(&"resonance_map"):
-        unlocked.append(&"resonance_map")
-        _notify("New splice processed: Resonance Map")
-        changed.emit(unlocked, equipped)
-        return &"resonance_map"
-    if item_id == &"lumen_dust" and not unlocked.has(&"lumen_sense"):
-        unlocked.append(&"lumen_sense")
-        _notify("New splice processed: Lumen Sense")
-        changed.emit(unlocked, equipped)
-        return &"lumen_sense"
-    return &"none"
+    var splice_id: StringName = SAMPLE_TO_SPLICE.get(item_id, &"")
+    if splice_id == &"" or unlocked.has(splice_id):
+        return &"none"
+    unlocked.append(splice_id)
+    var display: String = String(definitions[splice_id].get("display_name", splice_id))
+    _notify("New splice processed: %s" % display)
+    changed.emit(unlocked, equipped)
+    return splice_id
 
 func equip(splice_id: StringName) -> bool:
     if not unlocked.has(splice_id) or equipped.has(splice_id):
@@ -48,8 +46,14 @@ func equip(splice_id: StringName) -> bool:
     return true
 
 func unequip(splice_id: StringName) -> void:
+    if not equipped.has(splice_id):
+        return
     equipped.erase(splice_id)
     changed.emit(unlocked, equipped)
+    _notify("Unequipped %s" % definitions[splice_id]["display_name"])
+
+func has_unlocked(splice_id: StringName) -> bool:
+    return unlocked.has(splice_id)
 
 func has_equipped(splice_id: StringName) -> bool:
     return equipped.has(splice_id)
@@ -61,7 +65,7 @@ func get_equipped_capacity() -> int:
     return result
 
 func get_snapshot() -> Dictionary:
-    return {"unlocked": unlocked, "equipped": equipped, "capacity": capacity}
+    return {"unlocked": unlocked.duplicate(), "equipped": equipped.duplicate(), "capacity": capacity}
 
 func restore(snapshot: Dictionary) -> void:
     unlocked.assign(snapshot.get("unlocked", []))

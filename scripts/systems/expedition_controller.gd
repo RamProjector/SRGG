@@ -1,15 +1,18 @@
 class_name SeedriftExpeditionController
 extends Node
-## Handles the first playable scan → sample loop without owning inventory rules.
+## Handles the scan → sample loop. Scan quality is based on distance
+## (farther is harder but more rewarding) and target state (fleeing reduces quality).
 
 signal target_changed(target: Node)
 signal progress_changed(progress: float, label: String)
 signal field_log_changed(entries: Dictionary)
+signal scan_completed_with_quality(target_id: StringName, quality: float, xp: int)
 
 @export var scan_duration := 1.5
 @export var sample_duration := 5.0
 @export var target_range := 8.0
 @export_flags_3d_physics var target_mask := 1 | 4
+
 @onready var player: CharacterBody3D = get_parent()
 @onready var camera_rig: SeedriftCameraRig = player.get_node("CameraRig") as SeedriftCameraRig
 @onready var animation_state: SeedriftPlayerAnimationState = player.get_node("PlayerAnimationState")
@@ -17,12 +20,14 @@ signal field_log_changed(entries: Dictionary)
 @onready var splice_manager: SeedriftSpliceManager = player.get_node("SpliceManager")
 @onready var first_person_camera: Camera3D = camera_rig.get_node("FirstPerson")
 @onready var third_person_camera: Camera3D = camera_rig.get_node("SpringArm3D/ThirdPerson")
+
 var current_target: SeedriftScannable
 var _ray_query := PhysicsRayQueryParameters3D.new()
 var _exclude: Array[RID] = []
 var progress := 0.0
 var mode: StringName = &"none"
 var field_log: Dictionary = {}
+var xp := 0
 
 func _physics_process(delta: float) -> void:
     var next_target := _find_target()
@@ -38,6 +43,9 @@ func _physics_process(delta: float) -> void:
         var action_duration := scan_duration if mode == &"scan" else sample_duration
         if mode == &"scan" and splice_manager.has_equipped(&"lumen_sense"):
             action_duration *= 0.7
+        # Sprinting during an action slows progress (harder to hold steady).
+        if Input.is_action_pressed(&"sprint"):
+            action_duration *= 1.25
         progress += delta / action_duration
         progress_changed.emit(progress, "Scanning" if mode == &"scan" else "Sampling")
         animation_state.set_action_progress(progress)
@@ -75,6 +83,29 @@ func _find_target() -> SeedriftScannable:
         node = node.get_parent()
     return null
 
+func get_scan_quality(target: SeedriftScannable) -> float:
+    ## Farther scans are harder but reward more XP; fleeing creatures are lower quality.
+    var distance: float = player.global_position.distance_to(target.global_position)
+    var distance_factor: float = clamp(distance / target_range, 0.2, 1.0)
+    var state_penalty: float = 0.35 if _is_target_fleeing(target) else 0.0
+    return clamp(distance_factor - state_penalty, 0.15, 1.0)
+
+func get_scan_xp(quality: float) -> int:
+    return int(round(quality * 25.0))
+
+func _is_target_fleeing(target: SeedriftScannable) -> bool:
+    if target == null:
+        return false
+    var grazer: Node = target as Node
+    var grazer_script: Node = grazer
+    var as_grazer: SeedriftGrazer = grazer_script as SeedriftGrazer
+    if as_grazer != null:
+        return as_grazer.state == &"flee"
+    # Fall back to checking the node's parent in case the scannable is a child of the creature.
+    var parent_node: Node = target.get_parent()
+    var parent_grazer: SeedriftGrazer = parent_node as SeedriftGrazer
+    return parent_grazer != null and parent_grazer.state == &"flee"
+
 func _complete_action() -> void:
     if current_target == null:
         animation_state.cancel_action()
@@ -83,23 +114,34 @@ func _complete_action() -> void:
     var target_id := current_target.discovery_id
     if mode == &"scan":
         current_target.scanned = true
+        var quality := get_scan_quality(current_target)
+        var earned_xp := get_scan_xp(quality)
+        xp += earned_xp
+        var game_state_node := get_node_or_null("/root/GameState")
+        if game_state_node != null:
+            game_state_node.call("add_xp", earned_xp)
         field_log[str(target_id)] = current_target.get_scan_profile()
+        field_log[str(target_id)]["scan_quality"] = quality
         _call_game_state("record_discovery", [target_id])
-        _emit_event("target_scan_completed", [target_id, 1.0])
+        _emit_event("target_scan_completed", [target_id, quality])
+        scan_completed_with_quality.emit(target_id, quality, earned_xp)
         field_log_changed.emit(field_log)
-        _notify("Discovered %s" % current_target.display_name)
+        _notify("Discovered %s  •  quality %d%%  •  +%d XP" % [current_target.display_name, int(round(quality * 100.0)), earned_xp])
     else:
         var item_id := current_target.sample_item_id
         var added := inventory.add_item(item_id, 1, 1.0)
         if added > 0:
             _emit_event("sample_completed", [target_id, item_id, 1.0])
-            _notify("Collected high-quality sample: %s" % item_id)
+            _notify("Collected sample: %s" % String(item_id).replace("_", " ").capitalize())
         else:
-            _notify("Inventory full", &"warning")
+            _notify("Inventory full or too heavy", &"warning")
     animation_state.complete_action()
     mode = &"none"
     progress = 0.0
     progress_changed.emit(0.0, "")
+
+func get_field_log_snapshot() -> Dictionary:
+    return field_log.duplicate(true)
 
 func _emit_event(signal_name: String, arguments: Array) -> void:
     var event_bus := get_node_or_null("/root/EventBus")

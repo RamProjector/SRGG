@@ -11,16 +11,25 @@ extends Node3D
 var _orbit_angle := 0.0
 var _center: Node3D
 var _wing_phase := 0.0
+var _visibility_notifier: VisibleOnScreenNotifier3D
+var _is_on_screen := true
 
 func _ready() -> void:
     _center = get_node_or_null(orbit_center_path) as Node3D
     add_to_group("creatures")
     _build_detail_model()
+    _visibility_notifier = VisibleOnScreenNotifier3D.new()
+    _visibility_notifier.aabb = AABB(Vector3(-1.0, -1.0, -1.0), Vector3(2.0, 2.0, 2.0))
+    _visibility_notifier.screen_entered.connect(func(): _is_on_screen = true)
+    _visibility_notifier.screen_exited.connect(func(): _is_on_screen = false)
+    add_child(_visibility_notifier)
     if _center != null:
         var offset := global_position - _center.global_position
         _orbit_angle = atan2(offset.z, offset.x)
 
 func _physics_process(delta: float) -> void:
+    if not _is_on_screen:
+        return
     if _center == null or not is_instance_valid(_center):
         _center = get_node_or_null(orbit_center_path) as Node3D
         return

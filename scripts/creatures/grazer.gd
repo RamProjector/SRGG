@@ -1,5 +1,7 @@
 class_name SeedriftGrazer
 extends CharacterBody3D
+## Bloomfields grazer with a proper forage/alert/flee state machine.
+## Movement noise from the player (sprint > walk) affects the alert range.
 
 @export var discovery_id: StringName = &"bloomfields_grazer"
 @export var display_name := "Bloomfields grazer"
@@ -7,47 +9,105 @@ extends CharacterBody3D
 @export var flee_speed := 4.2
 @export var alert_range := 6.0
 @export var flee_range := 3.0
+## Base noise radius. Sprinting players generate more noise, extending alert range.
+@export var base_noise_radius := 2.0
+
 var state: StringName = &"forage"
 var home_position := Vector3.ZERO
 var target_position := Vector3.ZERO
 var _state_time := 0.0
 var _player: Node3D
+## Rolling sample of the player's recent speed so we can estimate their noise.
+var _player_speed_avg := 0.0
+var _player_last_position := Vector3.ZERO
 
 func _ready() -> void:
     home_position = global_position
     target_position = home_position
     _player = get_tree().get_first_node_in_group("player") as Node3D
+    _player_last_position = global_position
     add_to_group("creatures")
 
 func _physics_process(delta: float) -> void:
     _state_time += delta
     if _player == null or not is_instance_valid(_player):
         _player = get_tree().get_first_node_in_group("player") as Node3D
+        if _player == null:
+            _idle(delta)
+            return
+    _update_player_speed_sample(delta)
+    var distance := global_position.distance_to(_player.global_position)
+    var effective_alert := get_effective_alert_range()
+    # State transitions (alert is reachable from forage; flee overrides all).
+    if distance < flee_range:
+        _enter(&"flee")
+    elif state == &"flee":
+        if distance > effective_alert * 1.5:
+            _enter(&"forage")
+    elif distance < effective_alert and state == &"forage":
+        _enter(&"alert")
+    elif state == &"alert":
+        if _state_time > 2.5 and distance >= effective_alert * 0.8:
+            _enter(&"forage")
+
+    match state:
+        &"flee":
+            _flee(delta)
+        &"forage":
+            _forage(delta)
+        &"alert":
+            _alert(delta)
+
+func _enter(next: StringName) -> void:
+    if state == next:
+        return
+    state = next
+    _state_time = 0.0
+    if next == &"forage":
+        target_position = home_position + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
+
+func get_effective_alert_range() -> float:
+    ## Sprinting players (fast) are detectable from farther away.
+    # _player_speed_avg is a normalized 0..1 scale where 1 ≈ sprinting.
+    var speed_ratio: float = clamp(_player_speed_avg / 7.0, 0.0, 1.0)
+    var noise_radius: float = base_noise_radius * (0.4 + 0.6 * speed_ratio)
+    return alert_range + noise_radius
+
+func _update_player_speed_sample(delta: float) -> void:
+    if _player == null:
+        return
+    var moved: float = _player.global_position.distance_to(_player_last_position)
+    _player_last_position = _player.global_position
+    var instantaneous: float = moved / max(delta, 0.001)
+    _player_speed_avg = lerp(_player_speed_avg, instantaneous, 0.1)
+
+func _idle(delta: float) -> void:
+    velocity = velocity.move_toward(Vector3.ZERO, 8.0 * delta)
+    move_and_slide()
+
+func _flee(delta: float) -> void:
+    if _player == null:
+        return
+    target_position = global_position + (global_position - _player.global_position).normalized() * 5.0
+    _move_toward_target(flee_speed, delta)
+
+func _forage(delta: float) -> void:
+    _move_toward_target(walk_speed, delta)
+    if global_position.distance_to(target_position) < 0.5 or _state_time > 5.0:
+        target_position = home_position + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
+        _state_time = 0.0
+
+func _alert(delta: float) -> void:
+    # Grazer stops moving and looks toward the player — vulnerable to scanning.
+    velocity = velocity.move_toward(Vector3.ZERO, 8.0 * delta)
+    move_and_slide()
     if _player != null:
-        var distance := global_position.distance_to(_player.global_position)
-        if distance < flee_range:
-            state = &"flee"
-        elif distance < alert_range:
-            state = &"alert"
-        elif state == &"alert" and _state_time > 2.0:
-            state = &"forage"
-    if state == &"flee" and _player != null:
-        target_position = global_position + (global_position - _player.global_position).normalized() * 5.0
-        _move_toward_target(flee_speed, delta)
-        if global_position.distance_to(_player.global_position) > alert_range * 1.5:
-            state = &"forage"
-            _state_time = 0.0
-    elif state == &"forage":
-        _move_toward_target(walk_speed, delta)
-        if global_position.distance_to(target_position) < 0.5 or _state_time > 5.0:
-            target_position = home_position + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
-            _state_time = 0.0
-    else:
-        velocity = velocity.move_toward(Vector3.ZERO, 8.0 * delta)
-        move_and_slide()
+        var toward_player := (_player.global_position - global_position)
+        if toward_player.length() > 0.1:
+            look_at(global_position + Vector3(toward_player.x, 0, toward_player.z).normalized(), Vector3.UP)
 
 func deter() -> void:
-    state = &"flee"
+    _enter(&"flee")
     _state_time = 0.0
 
 func _move_toward_target(speed: float, delta: float) -> void:

@@ -46,9 +46,34 @@ This folder is the first implementation milestone for the Seedrift project plan.
 - Custom SVG HUD icon set for samples, Lumen Moth, fungus, beacon, shards, Weave, scan reticle, and warnings, loaded directly by `scripts/ui/hud.gd`.
 - Generated HUD panel and specimen-card artwork layered behind the readable controls, with pulsing icons and sliding notification animation driven by `hud.gd`.
 
+## New mechanics and optimizations (this iteration)
+
+### Game design / mechanics
+- **Stamina system** — sprinting drains stamina; when depleted the player is slowed until they recover. Displayed as a color-shifting HUD bar (cyan → amber → red).
+- **Glide Weave splice is now functional** — with Glide Weave equipped, holding jump in mid-air slows the fall for controlled descent (glide gravity + max fall speed clamp).
+- **Day/night cycle** — a 4-minute cycle (`SeedriftGameState`) drives the key light color/energy and ambient energy. Time of day persists in saves and is shown in the HUD next to XP.
+- **Scan quality + XP** — scanning from farther away or while the target is calm yields higher quality and more XP. XP accumulates via `add_xp` and is shown in the HUD.
+- **Sneak mechanic** — sprinting players generate more noise and are detected from farther away by the grazer; walking lets the player approach for a better scan.
+- **Spore Filter splice now functional** — when equipped, atmospheric fog is 60% less dense.
+- **Weight-limited inventory** — items now have per-item stack sizes and weights (`ITEM_DEFS`); total weight is capped by `max_weight`. Unknown item ids are rejected rather than silently stored.
+- **Grazer AI state machine** — proper forage/alert/flee transitions (the alert state was previously unreachable). The grazer now stops and looks at the player while alert, making it a better scan target.
+- **Sprint during scan slows progress** — holding sprint while scanning makes the scan take 25% longer (harder to hold steady).
+
+### Logic fixes
+- `SeedriftSpliceManager.unequip` no longer returns a value from `erase()` (which is void).
+- `SeedriftPlayer._unhandled_input` now handles `toggle_camera`, `interact`, `save_game`, and `load_game` in `_unhandled_input` (not `_physics_process`) so they fire once per press.
+- `planetary_world._wrap_player` early-exits when the player is inside bounds instead of always writing position.
+- Clipmap uses `queue_free()` instead of `free()` for ring nodes so Godot can defer the free.
+
+### Performance optimizations
+- **Clipmap rebuild throttling** — rings rebuild only after the focus moves several cells (inner 1, mid 3, outer 6) instead of every cell. Reduces mesh regeneration from every ~1.5 m to a few times per second at most.
+- **Lumen Moth off-screen skip** — uses `VisibleOnScreenNotifier3D` to skip the per-tick trig + look_at when the moth is off-screen.
+- **Day ambient color caching** — `planetary_world` caches the biome-derived ambient color so `_apply_time_of_day` lerps from the cache instead of double-applying biome color every frame.
+- **Inventory unknown-item early-out** — rejects unknown item ids before any slot scanning.
+
 ## Local validation
 
-Godot is not installed in the current sandbox, so validation must be performed locally with Godot 4.x:
+All scripts parse cleanly under Godot 4.3 (`--headless --editor --quit-after 5` produces no script errors). The automated test suite (`tests/automated_test_runner.gd`) was run in a headless sandbox with Godot 4.3; the failure set is identical to unmodified `main` (10 pre-existing failures, no regressions from this iteration). See `LOCAL_SETUP_AND_TESTING.md` for how to run locally with Godot 4.x:
 
 See [Local Setup and Testing Guide](LOCAL_SETUP_AND_TESTING.md) for installation, project import, input-map verification, main-scene execution, scan/sample testing, save/load testing, and troubleshooting.
 

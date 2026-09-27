@@ -1,12 +1,20 @@
 class_name SeedriftPlanetaryClipmap
 extends Node3D
 ## Player-following concentric terrain rings for stable local detail and collision.
+## Rebuilds only when the player crosses into a new "coarse" focus cell, not every cell —
+## this dramatically reduces mesh regeneration cost for the same visual result.
 
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
 @export var playable_extent := 18.0
 @export var cell_size := 1.5
 @export var elevation_scale := 0.18
 @export var collision_enabled := true
+## How many focus-cell moves before the inner ring rebuilds.
+@export var inner_rebuild_every_cells := 1
+## How many focus-cell moves before the mid ring rebuilds (2 = every 2 cell moves).
+@export var mid_rebuild_every_cells := 3
+## How many focus-cell moves before the outer ring rebuilds.
+@export var outer_rebuild_every_cells := 6
 
 const RINGS := [
     {"inner": 0.0, "outer": 8.0, "cells": 16, "collision": true},
@@ -24,6 +32,8 @@ var sampler: SeedriftPlanetSampler
 var _ring_nodes: Array[MeshInstance3D] = []
 var _last_focus_cell := Vector2i(999999, 999999)
 var _last_focus := Vector3.ZERO
+var _cells_moved := 0
+var _ring_materials: Array[StandardMaterial3D] = []
 
 func _ready() -> void:
     sampler = SeedriftPlanetSampler.new(planet_seed)
@@ -34,16 +44,36 @@ func _process(_delta: float) -> void:
     if player == null:
         return
     var focus := Vector2i(floor(player.global_position.x / cell_size), floor(player.global_position.z / cell_size))
-    if focus != _last_focus_cell:
+    if focus == _last_focus_cell:
+        return
+    var dx: int = abs(focus.x - _last_focus_cell.x)
+    var dz: int = abs(focus.y - _last_focus_cell.y)
+    var moved: int = max(dx, dz)
+    if moved == 999999:
+        # First frame after _ready() already built — skip.
+        _last_focus_cell = focus
+        return
+    _cells_moved += moved
+    var needs_rebuild := false
+    if _cells_moved >= outer_rebuild_every_cells:
+        needs_rebuild = true
+    elif _cells_moved >= mid_rebuild_every_cells:
+        needs_rebuild = true
+    elif _cells_moved >= inner_rebuild_every_cells:
+        needs_rebuild = true
+    if needs_rebuild:
         _rebuild(player.global_position)
+        _cells_moved = 0
+    _last_focus_cell = focus
 
 func _rebuild(focus_position: Vector3) -> void:
     var focus_cell := Vector2i(floor(focus_position.x / cell_size), floor(focus_position.z / cell_size))
     _last_focus_cell = focus_cell
     _last_focus = Vector3(float(focus_cell.x) * cell_size, 0.0, float(focus_cell.y) * cell_size)
-    for ring in _ring_nodes:
+    for i in _ring_nodes.size():
+        var ring := _ring_nodes[i]
         if is_instance_valid(ring):
-            ring.free()
+            ring.queue_free()
     _ring_nodes.clear()
     for ring_definition in RINGS:
         var ring := _create_ring(ring_definition)

@@ -15,6 +15,12 @@ The project targets a stable 60 frames per second on a mid-range desktop in the 
 | HUD notifications | Uses a serial token instead of retaining stale timer messages | Prevents old timers from clearing newer notifications |
 | Animation state | Reuses the latest snapshot and emits only when values change | Reduces dictionary creation and downstream animation updates |
 | Grazer AI | Caches the player group reference and refreshes only if invalid | Avoids a tree-wide group search every physics tick |
+| Clipmap rebuild | Rebuilds rings only after the focus moves several cells (inner 1, mid 3, outer 6) | Reduces mesh regeneration from every ~1.5 m to a few times per second |
+| Lumen Moth | Uses `VisibleOnScreenNotifier3D` to skip physics when off-screen | Eliminates per-tick trig + look_at cost for off-screen creatures |
+| Player wrap | Early-exits when the player is inside bounds | Skips wrap math on most frames |
+| Time-of-day lighting | Caches the biome ambient color and lerps from the cache | Prevents ambient color from being double-applied every frame |
+| Splice manager | `SAMPLE_TO_SPLICE` const map replaces 4 if-chains in `process_sample` | Simpler hot path for sample processing |
+| Inventory | Rejects unknown item ids before any slot scanning | Avoids wasted slot iteration for invalid input |
 | Scene ownership | Uses focused nodes and explicit references | Keeps systems inspectable and reduces hidden work |
 
 ## Runtime profiling workflow
