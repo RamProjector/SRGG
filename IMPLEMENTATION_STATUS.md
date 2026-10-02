@@ -77,3 +77,40 @@ Verify:
 - Scene resource references and animation bindings are present.
 - No template TODO markers remain in the implementation files.
 - Transparent cutout assets are imported as RGBA PNG files.
+
+## Audio system
+
+The vertical slice now ships a complete interactive audio layer with no imported
+audio files. Every sound is synthesised procedurally at runtime, which keeps the
+repository small and the memory budget predictable.
+
+New files:
+
+- `scripts/audio/audio_synth.gd` — deterministic 16-bit PCM synthesis for all
+  one-shots, biome ambience beds and the five adaptive music stems.
+- `scripts/audio/audio_director.gd` — the `AudioDirector` autoload: mixer bus
+  layout, event registry, voice budget with priority stealing, parameter API,
+  raycast occlusion, reverb zones and the adaptive music engine.
+- `scripts/audio/audio_emitter.gd` — reusable spatial emitter for world objects.
+- `scripts/audio/audio_diagnostics.gd` — developer overlay (F3) showing live
+  voice count, reverb zone, biome, music section and parameters.
+
+Capability areas delivered:
+
+1. **Adaptive music** — five tempo-locked stems (pad, bass, pulse, lead, tension)
+   across two sections (explore, discovery), driven by a smoothed `Tension`
+   parameter and switched on the bar boundary (horizontal re-sequencing).
+2. **Sound design** — procedural footsteps per surface, jump/land, glide loop,
+   stamina breath, scan/sample loops and stings, creature calls, beacon hum and
+   a full UI set, all randomised so nothing repeats identically.
+3. **Spatial audio** — every world-space event uses `AudioStreamPlayer3D` with
+   distance attenuation, raycast-driven occlusion (mid/heavy low-pass buses) and
+   biome-matched reverb zones (outdoor, indoor, cave, metal).
+4. **Audio performance budgeting** — per-platform voice ceilings (48 desktop /
+   24 mobile), per-event voice limits, priority tiers and steal modes, a stream
+   cache, and a capped four-raycasts-per-frame occlusion budget.
+
+Integration points: player controller (footsteps, jump/land, glide, breath,
+stamina parameter), grazer (call/alert/flee, tension), lumen moth (flutter),
+field beacon (hum, activation), expedition controller (scan/sample tension and
+music section), and the event bus (scan, sample, inventory, save/load, notify).

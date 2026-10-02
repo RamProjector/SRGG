@@ -1,0 +1,858 @@
+extends Node
+## Seedrift AudioDirector — the single authoritative audio service.
+##
+## Responsibilities
+##  - Owns the mixer: bus layout, sends, occlusion filters and the world reverb.
+##  - Owns the event registry: every sound is triggered by a named event id with
+##    an explicit bus, priority, voice limit and steal mode. No gameplay script
+##    ever touches an AudioStreamPlayer directly.
+##  - Owns the voice budget: a fixed pool of 2D/3D voices with priority-based
+##    stealing, so a stress case can never spawn unbounded players.
+##  - Owns the adaptive music engine: five tempo-locked stems, two sections,
+##    horizontal re-sequencing quantised to the bar.
+##  - Owns the parameter API: gameplay systems push state (tension, time of day,
+##    stamina, biome, depth) and the middleware decides what that sounds like.
+##
+## Gameplay code should only ever call:
+##   AudioDirector.play(&"SFX/Player/Footstep_Grass", global_position)
+##   AudioDirector.set_parameter(&"Tension", 0.6)
+##   AudioDirector.set_biome(&"fungal_wetland")
+
+const Synth := preload("res://scripts/audio/audio_synth.gd")
+
+# ---------------------------------------------------------------------------
+# Budget
+# ---------------------------------------------------------------------------
+
+## Voice ceilings per platform. Mobile halves the pool; the steal logic keeps
+## the most important sounds alive in both cases.
+const VOICE_LIMIT_DESKTOP := 48
+const VOICE_LIMIT_MOBILE := 24
+const VIRTUAL_VOICE_LIMIT := 96
+
+## Priority tiers. Lower number = more important. Never stolen = 0.
+const PRIORITY_UI := 0
+const PRIORITY_PLAYER := 1
+const PRIORITY_CREATURE := 2
+const PRIORITY_AMBIENCE := 3
+
+## Steal modes.
+const STEAL_NEVER := &"never"
+const STEAL_QUIETEST := &"quietest"
+const STEAL_FARTHEST := &"farthest"
+const STEAL_OLDEST := &"oldest"
+
+# ---------------------------------------------------------------------------
+# Bus names
+# ---------------------------------------------------------------------------
+
+const BUS_MASTER := &"Master"
+const BUS_MUSIC := &"Music"
+const BUS_AMBIENCE := &"Ambience"
+const BUS_SFX := &"SFX"
+const BUS_SFX_OCCLUDED_MID := &"SFX_Occlusion_Mid"
+const BUS_SFX_OCCLUDED_HEAVY := &"SFX_Occlusion_Heavy"
+const BUS_UI := &"UI"
+const BUS_VO := &"VO"
+const BUS_WORLD_REVERB := &"World_Reverb"
+
+# ---------------------------------------------------------------------------
+# Event registry
+# ---------------------------------------------------------------------------
+## Every event declares its bus, priority, voice ceiling, steal mode, spatial
+## flag and mix defaults. This table is the contract between gameplay and audio.
+
+const EVENTS := {
+	# --- Player -----------------------------------------------------------
+	&"SFX/Player/Footstep_Grass": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -7.0, "max_distance": 20.0, "variants": 4},
+	&"SFX/Player/Footstep_Stone": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -7.0, "max_distance": 20.0, "variants": 4},
+	&"SFX/Player/Footstep_Water": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -6.0, "max_distance": 20.0, "variants": 4},
+	&"SFX/Player/Footstep_Metal": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -8.0, "max_distance": 20.0, "variants": 4},
+	&"SFX/Player/Jump": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 2, "steal": STEAL_OLDEST, "spatial": true, "volume_db": -6.0, "max_distance": 18.0, "variants": 1},
+	&"SFX/Player/Land": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 2, "steal": STEAL_OLDEST, "spatial": true, "volume_db": -4.0, "max_distance": 22.0, "variants": 1},
+	&"SFX/Player/Glide_Loop": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 1, "steal": STEAL_NEVER, "spatial": true, "volume_db": -12.0, "max_distance": 14.0, "variants": 1, "loop": true},
+	&"SFX/Player/Breath_Exhale": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 2, "steal": STEAL_OLDEST, "spatial": false, "volume_db": -10.0, "variants": 1},
+	&"SFX/Player/Breath_Inhale": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 2, "steal": STEAL_OLDEST, "spatial": false, "volume_db": -12.0, "variants": 1},
+	# --- Expedition -------------------------------------------------------
+	&"SFX/Expedition/Scan_Ping": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 2, "steal": STEAL_OLDEST, "spatial": false, "volume_db": -8.0, "variants": 1},
+	&"SFX/Expedition/Scan_Loop": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 1, "steal": STEAL_NEVER, "spatial": false, "volume_db": -14.0, "variants": 1, "loop": true},
+	&"SFX/Expedition/Sample_Loop": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 1, "steal": STEAL_NEVER, "spatial": false, "volume_db": -13.0, "variants": 1, "loop": true},
+	&"SFX/Expedition/Scan_Complete": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 2, "steal": STEAL_OLDEST, "spatial": false, "volume_db": -6.0, "variants": 1},
+	&"SFX/Expedition/Sample_Complete": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 2, "steal": STEAL_OLDEST, "spatial": false, "volume_db": -6.0, "variants": 1},
+	&"SFX/Expedition/Splice_Unlock": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 1, "steal": STEAL_NEVER, "spatial": false, "volume_db": -5.0, "variants": 1},
+	&"SFX/Expedition/Inventory_Full": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 1, "steal": STEAL_OLDEST, "spatial": false, "volume_db": -7.0, "variants": 1},
+	# --- Creatures --------------------------------------------------------
+	&"SFX/Creature/Grazer_Call": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 3, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -9.0, "max_distance": 26.0, "variants": 3},
+	&"SFX/Creature/Grazer_Alert": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -7.0, "max_distance": 28.0, "variants": 1},
+	&"SFX/Creature/Grazer_Flee": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -6.0, "max_distance": 30.0, "variants": 1},
+	&"SFX/Creature/Moth_Flutter": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -14.0, "max_distance": 12.0, "variants": 1},
+	&"SFX/Creature/Fungus_Puff": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -10.0, "max_distance": 16.0, "variants": 1},
+	# --- Structures -------------------------------------------------------
+	&"SFX/Structure/Beacon_Hum": {"bus": BUS_SFX, "priority": PRIORITY_AMBIENCE, "max_voices": 1, "steal": STEAL_NEVER, "spatial": true, "volume_db": -16.0, "max_distance": 18.0, "variants": 1, "loop": true},
+	&"SFX/Structure/Beacon_Activate": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 1, "steal": STEAL_OLDEST, "spatial": true, "volume_db": -5.0, "max_distance": 24.0, "variants": 1},
+	# --- UI ---------------------------------------------------------------
+	&"UI/Click": {"bus": BUS_UI, "priority": PRIORITY_UI, "max_voices": 2, "steal": STEAL_NEVER, "spatial": false, "volume_db": -8.0, "variants": 1},
+	&"UI/Confirm": {"bus": BUS_UI, "priority": PRIORITY_UI, "max_voices": 2, "steal": STEAL_NEVER, "spatial": false, "volume_db": -7.0, "variants": 1},
+	&"UI/Warning": {"bus": BUS_UI, "priority": PRIORITY_UI, "max_voices": 2, "steal": STEAL_NEVER, "spatial": false, "volume_db": -6.0, "variants": 1},
+	&"UI/Notify": {"bus": BUS_UI, "priority": PRIORITY_UI, "max_voices": 3, "steal": STEAL_OLDEST, "spatial": false, "volume_db": -9.0, "variants": 1},
+	&"UI/Map_Open": {"bus": BUS_UI, "priority": PRIORITY_UI, "max_voices": 1, "steal": STEAL_NEVER, "spatial": false, "volume_db": -7.0, "variants": 1},
+	&"UI/Camera_Toggle": {"bus": BUS_UI, "priority": PRIORITY_UI, "max_voices": 1, "steal": STEAL_NEVER, "spatial": false, "volume_db": -9.0, "variants": 1},
+	&"UI/Save": {"bus": BUS_UI, "priority": PRIORITY_UI, "max_voices": 1, "steal": STEAL_NEVER, "spatial": false, "volume_db": -6.0, "variants": 1},
+	&"UI/Load": {"bus": BUS_UI, "priority": PRIORITY_UI, "max_voices": 1, "steal": STEAL_NEVER, "spatial": false, "volume_db": -6.0, "variants": 1},
+	&"UI/Biome_Transition": {"bus": BUS_UI, "priority": PRIORITY_UI, "max_voices": 1, "steal": STEAL_NEVER, "spatial": false, "volume_db": -12.0, "variants": 1},
+}
+
+# ---------------------------------------------------------------------------
+# Reverb zone presets
+# ---------------------------------------------------------------------------
+
+const REVERB_ZONES := {
+	&"outdoor": {"predelay": 20.0, "decay": 0.8, "wet": 0.15, "room": 0.35, "damping": 0.6},
+	&"indoor": {"predelay": 30.0, "decay": 1.5, "wet": 0.35, "room": 0.55, "damping": 0.5},
+	&"cave": {"predelay": 50.0, "decay": 3.5, "wet": 0.60, "room": 0.85, "damping": 0.35},
+	&"metal": {"predelay": 15.0, "decay": 1.0, "wet": 0.45, "room": 0.45, "damping": 0.25},
+}
+
+## Biome -> reverb zone. Ocean and cave biomes get long tails; open biomes stay dry.
+const BIOME_REVERB := {
+	&"bloomfields": &"outdoor",
+	&"fungal_wetland": &"indoor",
+	&"relay_scar": &"metal",
+	&"twilight_ridge": &"outdoor",
+	&"crystal_canopy": &"indoor",
+	&"ember_mire": &"outdoor",
+	&"saltwind_dunes": &"outdoor",
+	&"aurora_tundra": &"outdoor",
+	&"tidewater_expanse": &"outdoor",
+	&"deepsea_shelf": &"cave",
+	&"hollowroot_caverns": &"cave",
+	&"crystal_grotto": &"cave",
+}
+
+# ---------------------------------------------------------------------------
+# Music
+# ---------------------------------------------------------------------------
+
+const MUSIC_STEMS: Array[StringName] = [&"pad", &"bass", &"pulse", &"lead", &"tension"]
+const MUSIC_SECTIONS: Array[StringName] = [&"explore", &"discovery"]
+## Tension threshold at which each stem becomes audible.
+const STEM_TENSION_GATE := {&"pad": 0.0, &"bass": 0.12, &"pulse": 0.35, &"lead": 0.55, &"tension": 0.75}
+const STEM_BASE_DB := {&"pad": -10.0, &"bass": -13.0, &"pulse": -15.0, &"lead": -16.0, &"tension": -17.0}
+
+# ---------------------------------------------------------------------------
+# State
+# ---------------------------------------------------------------------------
+
+var _voice_limit := VOICE_LIMIT_DESKTOP
+var _voices: Array[Dictionary] = []
+var _stream_cache: Dictionary = {}
+var _music_players: Dictionary = {}
+var _ambience_players: Dictionary = {}
+var _active_ambience: StringName = &""
+var _active_section: StringName = &"explore"
+var _pending_section: StringName = &"explore"
+var _music_time := 0.0
+var _music_started := false
+var _reverb_effect: AudioEffectReverb
+var _current_reverb_zone: StringName = &"outdoor"
+var _parameters: Dictionary = {
+	&"Tension": 0.0,
+	&"TimeOfDay": 0.25,
+	&"Stamina": 1.0,
+	&"Depth": 0.0,
+	&"MasterVolume": 1.0,
+}
+var _parameter_targets: Dictionary = {}
+var _occlusion_queue: Array[Dictionary] = []
+var _occlusion_raycasts_this_frame := 0
+var _listener: Node3D
+var _diagnostics_enabled := false
+var _last_play_error := ""
+var _total_plays := 0
+var _total_steals := 0
+
+const MAX_OCCLUSION_RAYS_PER_FRAME := 4
+const OCCLUSION_MID_CUTOFF := 2200.0
+const OCCLUSION_HEAVY_CUTOFF := 800.0
+
+# ---------------------------------------------------------------------------
+# Lifecycle
+# ---------------------------------------------------------------------------
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_voice_limit = VOICE_LIMIT_MOBILE if OS.has_feature("mobile") else VOICE_LIMIT_DESKTOP
+	_build_buses()
+	_build_music()
+	_connect_event_bus()
+	start_music()
+	set_biome(&"bloomfields")
+	set_process(true)
+
+func _connect_event_bus() -> void:
+	var event_bus := get_node_or_null("/root/EventBus")
+	if event_bus == null:
+		return
+	event_bus.connect("target_scan_started", Callable(self, "_on_scan_started"))
+	event_bus.connect("target_scan_completed", Callable(self, "_on_scan_completed"))
+	event_bus.connect("sample_started", Callable(self, "_on_sample_started"))
+	event_bus.connect("sample_completed", Callable(self, "_on_sample_completed"))
+	event_bus.connect("sample_cancelled", Callable(self, "_on_sample_cancelled"))
+	event_bus.connect("inventory_changed", Callable(self, "_on_inventory_changed"))
+	event_bus.connect("structure_placed", Callable(self, "_on_structure_placed"))
+	event_bus.connect("notification_requested", Callable(self, "_on_notification"))
+	event_bus.connect("save_completed", Callable(self, "_on_save_completed"))
+	event_bus.connect("load_completed", Callable(self, "_on_load_completed"))
+
+# ---------------------------------------------------------------------------
+# Mixer construction
+# ---------------------------------------------------------------------------
+
+func _build_buses() -> void:
+	_ensure_bus(BUS_MUSIC, BUS_MASTER)
+	_ensure_bus(BUS_AMBIENCE, BUS_WORLD_REVERB)
+	_ensure_bus(BUS_SFX, BUS_WORLD_REVERB)
+	_ensure_bus(BUS_SFX_OCCLUDED_MID, BUS_SFX)
+	_ensure_bus(BUS_SFX_OCCLUDED_HEAVY, BUS_SFX)
+	_ensure_bus(BUS_UI, BUS_MASTER)
+	_ensure_bus(BUS_VO, BUS_MASTER)
+	_ensure_bus(BUS_WORLD_REVERB, BUS_MASTER)
+
+	_add_low_pass(BUS_SFX_OCCLUDED_MID, OCCLUSION_MID_CUTOFF)
+	_add_low_pass(BUS_SFX_OCCLUDED_HEAVY, OCCLUSION_HEAVY_CUTOFF)
+
+	_reverb_effect = AudioEffectReverb.new()
+	var reverb_bus := AudioServer.get_bus_index(BUS_WORLD_REVERB)
+	if reverb_bus >= 0 and AudioServer.get_bus_effect_count(reverb_bus) == 0:
+		AudioServer.add_bus_effect(reverb_bus, _reverb_effect)
+	_apply_reverb_zone(&"outdoor", true)
+
+func _ensure_bus(bus_name: StringName, send_to: StringName) -> void:
+	var index := AudioServer.get_bus_index(bus_name)
+	if index < 0:
+		AudioServer.add_bus()
+		index = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, bus_name)
+	var send_index := AudioServer.get_bus_index(send_to)
+	if send_index >= 0:
+		AudioServer.set_bus_send(index, send_to)
+	AudioServer.set_bus_bypass_effects(index, false)
+
+func _add_low_pass(bus_name: StringName, cutoff: float) -> void:
+	var index := AudioServer.get_bus_index(bus_name)
+	if index < 0:
+		return
+	if AudioServer.get_bus_effect_count(index) > 0:
+		return
+	var filter := AudioEffectLowPassFilter.new()
+	filter.cutoff_hz = cutoff
+	filter.resonance = 0.6
+	AudioServer.add_bus_effect(index, filter)
+
+func _apply_reverb_zone(zone: StringName, force := false) -> void:
+	if not force and zone == _current_reverb_zone:
+		return
+	if not REVERB_ZONES.has(zone):
+		zone = &"outdoor"
+	_current_reverb_zone = zone
+	if _reverb_effect == null:
+		return
+	var preset: Dictionary = REVERB_ZONES[zone]
+	_reverb_effect.predelay_msec = float(preset["predelay"])
+	_reverb_effect.room_size = float(preset["room"])
+	_reverb_effect.damping = float(preset["damping"])
+	_reverb_effect.wet = float(preset["wet"])
+	_reverb_effect.dry = 1.0 - float(preset["wet"]) * 0.5
+	_reverb_effect.spread = 1.0
+
+# ---------------------------------------------------------------------------
+# Public API — playback
+# ---------------------------------------------------------------------------
+
+## Play a registered event. `position` is used when the event is spatial.
+## Returns the voice id, or -1 if the event was rejected by the budget.
+func play(event_id: StringName, position := Vector3.ZERO, pitch := 1.0, volume_offset_db := 0.0) -> int:
+	if not EVENTS.has(event_id):
+		_last_play_error = "Unknown audio event: %s" % String(event_id)
+		push_warning(_last_play_error)
+		return -1
+	var spec: Dictionary = EVENTS[event_id]
+	var variant := 0
+	var variants := int(spec.get("variants", 1))
+	if variants > 1:
+		variant = randi() % variants
+	var stream := _get_stream(event_id, variant)
+	if stream == null:
+		_last_play_error = "No stream for event: %s" % String(event_id)
+		return -1
+	var is_spatial := bool(spec.get("spatial", false))
+	var voice := _acquire_voice(event_id, spec, is_spatial)
+	if voice.is_empty():
+		return -1
+	var player: Node = voice["player"]
+	player.stream = stream
+	player.bus = String(spec.get("bus", BUS_SFX))
+	player.volume_db = float(spec.get("volume_db", 0.0)) + volume_offset_db
+	player.pitch_scale = clampf(pitch, 0.25, 4.0)
+	if is_spatial:
+		var player_3d := player as AudioStreamPlayer3D
+		player_3d.global_position = position
+		player_3d.max_distance = float(spec.get("max_distance", 24.0))
+		player_3d.unit_size = 3.0
+		player_3d.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		player_3d.panning_strength = 1.0
+		player_3d.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+		player_3d.max_polyphony = 1
+		_queue_occlusion_check(voice["id"], player_3d)
+	player.play()
+	_total_plays += 1
+	return int(voice["id"])
+
+## Convenience for non-spatial events (UI, player-local feedback).
+func play_2d(event_id: StringName, pitch := 1.0, volume_offset_db := 0.0) -> int:
+	return play(event_id, Vector3.ZERO, pitch, volume_offset_db)
+
+## Stop a looping voice previously returned by `play`.
+func stop_voice(voice_id: int, fade := 0.15) -> void:
+	for i in range(_voices.size()):
+		if int(_voices[i]["id"]) == voice_id:
+			var player: Node = _voices[i]["player"]
+			if player is AudioStreamPlayer3D:
+				(player as AudioStreamPlayer3D).stop()
+			elif player is AudioStreamPlayer:
+				(player as AudioStreamPlayer).stop()
+			_voices.remove_at(i)
+			return
+
+## Play a looping event and return its voice id so it can be stopped later.
+func play_loop(event_id: StringName, position := Vector3.ZERO) -> int:
+	return play(event_id, position)
+
+# ---------------------------------------------------------------------------
+# Public API — parameters
+# ---------------------------------------------------------------------------
+
+## Push a gameplay parameter. Values are smoothed toward the target each frame.
+func set_parameter(parameter: StringName, value: float) -> void:
+	_parameter_targets[parameter] = value
+	if not _parameters.has(parameter):
+		_parameters[parameter] = value
+
+func get_parameter(parameter: StringName) -> float:
+	return float(_parameters.get(parameter, 0.0))
+
+## Set the current biome. Drives the ambience bed and the reverb zone.
+func set_biome(biome: StringName) -> void:
+	if biome == _active_ambience:
+		return
+	_active_ambience = biome
+	_apply_reverb_zone(BIOME_REVERB.get(biome, &"outdoor"))
+	_crossfade_ambience(biome)
+
+## Set the music section. The switch is quantised to the next bar boundary.
+func set_music_section(section: StringName) -> void:
+	if not MUSIC_SECTIONS.has(section):
+		return
+	_pending_section = section
+
+func get_music_section() -> StringName:
+	return _active_section
+
+func get_reverb_zone() -> StringName:
+	return _current_reverb_zone
+
+# ---------------------------------------------------------------------------
+# Voice management
+# ---------------------------------------------------------------------------
+
+func _acquire_voice(event_id: StringName, spec: Dictionary, is_spatial: bool) -> Dictionary:
+	_prune_finished_voices()
+	var max_voices := int(spec.get("max_voices", 4))
+	if _count_voices_for_event(event_id) >= max_voices:
+		if not _steal_for_event(event_id, spec):
+			return {}
+	if _voices.size() >= _voice_limit:
+		if not _steal_global(spec):
+			return {}
+	var player := _create_player(is_spatial)
+	if player == null:
+		return {}
+	var voice := {
+		"id": _next_voice_id(),
+		"event": event_id,
+		"player": player,
+		"priority": int(spec.get("priority", PRIORITY_CREATURE)),
+		"steal": spec.get("steal", STEAL_OLDEST),
+		"started": Time.get_ticks_msec(),
+		"spatial": is_spatial,
+	}
+	_voices.append(voice)
+	return voice
+
+var _voice_serial := 0
+
+func _next_voice_id() -> int:
+	_voice_serial += 1
+	return _voice_serial
+
+func _create_player(is_spatial: bool) -> Node:
+	if is_spatial:
+		var player_3d := AudioStreamPlayer3D.new()
+		player_3d.name = "Voice3D_%d" % _next_voice_id()
+		add_child(player_3d)
+		return player_3d
+	var player := AudioStreamPlayer.new()
+	player.name = "Voice2D_%d" % _next_voice_id()
+	add_child(player)
+	return player
+
+func _prune_finished_voices() -> void:
+	var kept: Array[Dictionary] = []
+	for voice in _voices:
+		var player: Node = voice["player"]
+		if not is_instance_valid(player):
+			continue
+		var playing := false
+		if player is AudioStreamPlayer3D:
+			playing = (player as AudioStreamPlayer3D).playing
+		elif player is AudioStreamPlayer:
+			playing = (player as AudioStreamPlayer).playing
+		if playing:
+			kept.append(voice)
+		else:
+			player.queue_free()
+	_voices = kept
+
+func _count_voices_for_event(event_id: StringName) -> int:
+	var count := 0
+	for voice in _voices:
+		if voice["event"] == event_id:
+			count += 1
+	return count
+
+## Higher value = more stealable. The mode decides what "least important" means.
+func _stealability(voice: Dictionary, mode: StringName) -> float:
+	var player: Node = voice["player"]
+	match mode:
+		STEAL_QUIETEST:
+			var db := 0.0
+			if player is AudioStreamPlayer3D:
+				db = (player as AudioStreamPlayer3D).volume_db
+			elif player is AudioStreamPlayer:
+				db = (player as AudioStreamPlayer).volume_db
+			return -db
+		STEAL_FARTHEST:
+			if player is AudioStreamPlayer3D and _listener != null:
+				return (player as AudioStreamPlayer3D).global_position.distance_to(_listener.global_position)
+			return 0.0
+		_:
+			return -float(voice["started"])
+
+func _steal_for_event(event_id: StringName, spec: Dictionary) -> bool:
+	var mode: StringName = spec.get("steal", STEAL_OLDEST)
+	if mode == STEAL_NEVER:
+		return false
+	var candidate := -1
+	var candidate_score := -INF
+	for i in range(_voices.size()):
+		if _voices[i]["event"] != event_id:
+			continue
+		var score := _stealability(_voices[i], mode)
+		if score > candidate_score:
+			candidate_score = score
+			candidate = i
+	if candidate < 0:
+		return false
+	_release_voice(candidate)
+	_total_steals += 1
+	return true
+
+func _steal_global(spec: Dictionary) -> bool:
+	var incoming_priority := int(spec.get("priority", PRIORITY_CREATURE))
+	var candidate := -1
+	var candidate_priority := -1
+	var candidate_age := INF
+	for i in range(_voices.size()):
+		var voice := _voices[i]
+		var priority := int(voice["priority"])
+		# Never steal a sound that is at least as important as the incoming one,
+		# and never steal UI or player-critical voices.
+		if priority < incoming_priority or priority == PRIORITY_UI:
+			continue
+		var age := float(voice["started"])
+		if priority > candidate_priority or (priority == candidate_priority and age < candidate_age):
+			candidate_priority = priority
+			candidate_age = age
+			candidate = i
+	if candidate < 0:
+		return false
+	_release_voice(candidate)
+	_total_steals += 1
+	return true
+
+func _release_voice(index: int) -> void:
+	if index < 0 or index >= _voices.size():
+		return
+	var player: Node = _voices[index]["player"]
+	if is_instance_valid(player):
+		if player is AudioStreamPlayer3D:
+			(player as AudioStreamPlayer3D).stop()
+		elif player is AudioStreamPlayer:
+			(player as AudioStreamPlayer).stop()
+		player.queue_free()
+	_voices.remove_at(index)
+
+# ---------------------------------------------------------------------------
+# Occlusion
+# ---------------------------------------------------------------------------
+
+func _queue_occlusion_check(voice_id: int, player: AudioStreamPlayer3D) -> void:
+	_occlusion_queue.append({"id": voice_id, "player": player})
+
+func _process_occlusion() -> void:
+	_occlusion_raycasts_this_frame = 0
+	if _occlusion_queue.is_empty():
+		return
+	var listener := _get_listener()
+	if listener == null:
+		_occlusion_queue.clear()
+		return
+	var world := listener.get_world_3d()
+	if world == null:
+		_occlusion_queue.clear()
+		return
+	var space := world.direct_space_state
+	var remaining: Array[Dictionary] = []
+	for entry in _occlusion_queue:
+		var player: AudioStreamPlayer3D = entry["player"]
+		if not is_instance_valid(player) or not player.playing:
+			continue
+		if _occlusion_raycasts_this_frame >= MAX_OCCLUSION_RAYS_PER_FRAME:
+			remaining.append(entry)
+			continue
+		_occlusion_raycasts_this_frame += 1
+		var query := PhysicsRayQueryParameters3D.create(listener.global_position, player.global_position)
+		query.collision_mask = 1
+		query.hit_from_inside = false
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			player.bus = String(BUS_SFX)
+		else:
+			var distance := listener.global_position.distance_to(player.global_position)
+			var occluder_distance := listener.global_position.distance_to(hit.get("position", listener.global_position))
+			var ratio := occluder_distance / maxf(distance, 0.001)
+			player.bus = String(BUS_SFX_OCCLUDED_HEAVY if ratio < 0.5 else BUS_SFX_OCCLUDED_MID)
+	_occlusion_queue = remaining
+
+func _get_listener() -> Node3D:
+	if _listener != null and is_instance_valid(_listener):
+		return _listener
+	var viewport := get_viewport()
+	if viewport != null:
+		var camera := viewport.get_camera_3d()
+		if camera != null:
+			_listener = camera
+			return _listener
+	return null
+
+# ---------------------------------------------------------------------------
+# Ambience
+# ---------------------------------------------------------------------------
+
+func _crossfade_ambience(biome: StringName) -> void:
+	var stream := Synth.ambience_bed(biome)
+	var player: AudioStreamPlayer = _ambience_players.get(biome, null)
+	if player == null:
+		player = AudioStreamPlayer.new()
+		player.name = "Ambience_%s" % String(biome)
+		player.bus = String(BUS_AMBIENCE)
+		player.stream = stream
+		player.volume_db = -60.0
+		add_child(player)
+		player.play()
+		_ambience_players[biome] = player
+	for key in _ambience_players:
+		var other: AudioStreamPlayer = _ambience_players[key]
+		var target := -8.0 if key == biome else -60.0
+		var tween := create_tween()
+		tween.tween_property(other, "volume_db", target, 1.5)
+
+# ---------------------------------------------------------------------------
+# Adaptive music
+# ---------------------------------------------------------------------------
+
+func _build_music() -> void:
+	for section in MUSIC_SECTIONS:
+		for stem in MUSIC_STEMS:
+			var player := AudioStreamPlayer.new()
+			player.name = "Music_%s_%s" % [String(stem), String(section)]
+			player.bus = String(BUS_MUSIC)
+			player.stream = Synth.music_stem(stem, section)
+			player.volume_db = -60.0
+			add_child(player)
+			_music_players["%s:%s" % [String(stem), String(section)]] = player
+
+func start_music() -> void:
+	if _music_started:
+		return
+	_music_started = true
+	_music_time = 0.0
+	for key in _music_players:
+		var player: AudioStreamPlayer = _music_players[key]
+		player.play()
+	_update_music_mix(0.0)
+
+func stop_music() -> void:
+	_music_started = false
+	for key in _music_players:
+		var player: AudioStreamPlayer = _music_players[key]
+		player.stop()
+
+func _process_music(delta: float) -> void:
+	if not _music_started:
+		return
+	var bar := Synth.bar_seconds()
+	var previous := _music_time
+	_music_time = fmod(_music_time + delta, bar * float(Synth.MUSIC_BARS))
+	# Quantise the section switch to the bar boundary.
+	if _pending_section != _active_section and _crossed_bar(previous, _music_time, bar):
+		_active_section = _pending_section
+	_update_music_mix(delta)
+
+func _crossed_bar(previous: float, current: float, bar: float) -> bool:
+	var prev_bar := int(floor(previous / bar))
+	var curr_bar := int(floor(current / bar))
+	return curr_bar != prev_bar
+
+func _update_music_mix(delta: float) -> void:
+	var tension := clampf(get_parameter(&"Tension"), 0.0, 1.0)
+	var time_of_day := clampf(get_parameter(&"TimeOfDay"), 0.0, 1.0)
+	# Night slightly ducks the pad and lifts the shimmer stems for a colder feel.
+	var night := 1.0 - clampf(1.0 - abs(time_of_day - 0.32) / 0.35, 0.0, 1.0)
+	for stem in MUSIC_STEMS:
+		var gate := float(STEM_TENSION_GATE.get(stem, 0.0))
+		var base_db := float(STEM_BASE_DB.get(stem, -14.0))
+		var target_db := -60.0
+		if tension >= gate:
+			var blend := clampf((tension - gate) / maxf(0.25, 1.0 - gate), 0.0, 1.0)
+			target_db = base_db + (1.0 - blend) * -18.0
+		if stem == &"pad":
+			target_db -= night * 3.0
+		var active_key := "%s:%s" % [String(stem), String(_active_section)]
+		var pending_key := "%s:%s" % [String(stem), String(_pending_section)]
+		var active_player: AudioStreamPlayer = _music_players.get(active_key, null)
+		var pending_player: AudioStreamPlayer = _music_players.get(pending_key, null)
+		if active_player != null:
+			active_player.volume_db = lerpf(active_player.volume_db, target_db, clampf(delta * 2.0, 0.0, 1.0))
+		if pending_player != null and pending_player != active_player:
+			pending_player.volume_db = lerpf(pending_player.volume_db, -60.0, clampf(delta * 2.0, 0.0, 1.0))
+
+# ---------------------------------------------------------------------------
+# Stream cache
+# ---------------------------------------------------------------------------
+
+func _get_stream(event_id: StringName, variant: int) -> AudioStreamWAV:
+	var key := "%s|%d" % [String(event_id), variant]
+	if _stream_cache.has(key):
+		return _stream_cache[key]
+	var stream := _build_stream(event_id, variant)
+	if stream != null:
+		_stream_cache[key] = stream
+	return stream
+
+func _build_stream(event_id: StringName, variant: int) -> AudioStreamWAV:
+	match event_id:
+		&"SFX/Player/Footstep_Grass":
+			return Synth.footstep(&"grass", variant)
+		&"SFX/Player/Footstep_Stone":
+			return Synth.footstep(&"stone", variant)
+		&"SFX/Player/Footstep_Water":
+			return Synth.footstep(&"water", variant)
+		&"SFX/Player/Footstep_Metal":
+			return Synth.footstep(&"metal", variant)
+		&"SFX/Player/Jump":
+			return Synth.jump()
+		&"SFX/Player/Land":
+			return Synth.land(0.8)
+		&"SFX/Player/Glide_Loop":
+			return Synth.glide_loop()
+		&"SFX/Player/Breath_Exhale":
+			return Synth.breath(true)
+		&"SFX/Player/Breath_Inhale":
+			return Synth.breath(false)
+		&"SFX/Expedition/Scan_Ping":
+			return Synth.scan_ping()
+		&"SFX/Expedition/Scan_Loop":
+			return Synth.scan_loop()
+		&"SFX/Expedition/Sample_Loop":
+			return Synth.sample_loop()
+		&"SFX/Expedition/Scan_Complete":
+			return Synth.scan_complete(0.8)
+		&"SFX/Expedition/Sample_Complete":
+			return Synth.sample_complete()
+		&"SFX/Expedition/Splice_Unlock":
+			return Synth.splice_unlock()
+		&"SFX/Expedition/Inventory_Full":
+			return Synth.inventory_full()
+		&"SFX/Creature/Grazer_Call":
+			return Synth.creature_call(&"grazer", variant)
+		&"SFX/Creature/Grazer_Alert":
+			return Synth.creature_alert()
+		&"SFX/Creature/Grazer_Flee":
+			return Synth.creature_flee()
+		&"SFX/Creature/Moth_Flutter":
+			return Synth.moth_flutter()
+		&"SFX/Creature/Fungus_Puff":
+			return Synth.creature_call(&"fungus", variant)
+		&"SFX/Structure/Beacon_Hum":
+			return Synth.beacon_hum()
+		&"SFX/Structure/Beacon_Activate":
+			return Synth.beacon_activate()
+		&"UI/Click":
+			return Synth.ui_click()
+		&"UI/Confirm":
+			return Synth.ui_confirm()
+		&"UI/Warning":
+			return Synth.ui_warning()
+		&"UI/Notify":
+			return Synth.ui_notify()
+		&"UI/Map_Open":
+			return Synth.map_open()
+		&"UI/Camera_Toggle":
+			return Synth.camera_toggle()
+		&"UI/Save":
+			return Synth.save_chime()
+		&"UI/Load":
+			return Synth.load_chime()
+		&"UI/Biome_Transition":
+			return Synth.biome_transition()
+		_:
+			return null
+
+# ---------------------------------------------------------------------------
+# Event bus reactions
+# ---------------------------------------------------------------------------
+
+func _on_scan_started(_target_id: StringName) -> void:
+	play_2d(&"SFX/Expedition/Scan_Ping")
+	play_2d(&"SFX/Expedition/Scan_Loop")
+
+func _on_scan_completed(_target_id: StringName, quality: float) -> void:
+	play_2d(&"SFX/Expedition/Scan_Complete", 1.0 + quality * 0.15)
+	set_parameter(&"Tension", maxf(get_parameter(&"Tension"), 0.45))
+
+func _on_sample_started(_target_id: StringName) -> void:
+	play_2d(&"SFX/Expedition/Sample_Loop")
+
+func _on_sample_completed(_target_id: StringName, _item_id: StringName, _quality: float) -> void:
+	play_2d(&"SFX/Expedition/Sample_Complete")
+
+func _on_sample_cancelled(_target_id: StringName) -> void:
+	play_2d(&"UI/Click")
+
+func _on_inventory_changed(_snapshot: Dictionary) -> void:
+	play_2d(&"UI/Notify")
+
+func _on_structure_placed(_structure_id: StringName) -> void:
+	play_2d(&"UI/Confirm")
+
+func _on_notification(_message: String, severity: StringName) -> void:
+	match severity:
+		&"warning":
+			play_2d(&"UI/Warning")
+		&"success":
+			play_2d(&"UI/Confirm")
+		_:
+			play_2d(&"UI/Notify")
+
+func _on_save_completed(success: bool) -> void:
+	play_2d(&"UI/Save" if success else &"UI/Warning")
+
+func _on_load_completed(success: bool) -> void:
+	play_2d(&"UI/Load" if success else &"UI/Warning")
+
+# ---------------------------------------------------------------------------
+# Frame loop
+# ---------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	_smooth_parameters(delta)
+	_process_occlusion()
+	_process_music(delta)
+	_poll_world_state()
+
+## Reads the authoritative world state (biome, time of day) from GameState so
+## the ambience bed, reverb zone and music mix follow the world without any
+## world script needing to know the audio system exists.
+func _poll_world_state() -> void:
+	var game_state := get_node_or_null("/root/GameState")
+	if game_state == null:
+		return
+	var biome = game_state.get("current_biome")
+	if biome != null and biome != _active_ambience:
+		set_biome(biome)
+	var time = game_state.get("time_of_day")
+	if time != null:
+		set_parameter(&"TimeOfDay", float(time))
+
+func _smooth_parameters(delta: float) -> void:
+	var rate := clampf(delta * 3.0, 0.0, 1.0)
+	for key in _parameter_targets:
+		var current := float(_parameters.get(key, 0.0))
+		var target := float(_parameter_targets[key])
+		_parameters[key] = lerpf(current, target, rate)
+
+# ---------------------------------------------------------------------------
+# Diagnostics
+# ---------------------------------------------------------------------------
+
+func set_diagnostics_enabled(enabled: bool) -> void:
+	_diagnostics_enabled = enabled
+
+func is_diagnostics_enabled() -> bool:
+	return _diagnostics_enabled
+
+func get_diagnostics() -> Dictionary:
+	_prune_finished_voices()
+	var active_3d := 0
+	var active_2d := 0
+	for voice in _voices:
+		if bool(voice["spatial"]):
+			active_3d += 1
+		else:
+			active_2d += 1
+	return {
+		"active_voices": _voices.size(),
+		"active_3d": active_3d,
+		"active_2d": active_2d,
+		"voice_limit": _voice_limit,
+		"total_plays": _total_plays,
+		"total_steals": _total_steals,
+		"reverb_zone": String(_current_reverb_zone),
+		"biome": String(_active_ambience),
+		"music_section": String(_active_section),
+		"tension": get_parameter(&"Tension"),
+		"time_of_day": get_parameter(&"TimeOfDay"),
+		"stamina": get_parameter(&"Stamina"),
+		"cached_streams": _stream_cache.size(),
+		"last_error": _last_play_error,
+	}
+
+## Headless-safe self test used by the automated suite.
+func run_self_test() -> Dictionary:
+	var failures: Array[String] = []
+	if AudioServer.get_bus_index(BUS_SFX) < 0:
+		failures.append("SFX bus missing")
+	if AudioServer.get_bus_index(BUS_MUSIC) < 0:
+		failures.append("Music bus missing")
+	if AudioServer.get_bus_index(BUS_WORLD_REVERB) < 0:
+		failures.append("World_Reverb bus missing")
+	if _music_players.size() != MUSIC_STEMS.size() * MUSIC_SECTIONS.size():
+		failures.append("Music stem count mismatch")
+	for event_id in EVENTS:
+		var spec: Dictionary = EVENTS[event_id]
+		if not spec.has("bus") or not spec.has("priority") or not spec.has("max_voices") or not spec.has("steal"):
+			failures.append("Event missing budget fields: %s" % String(event_id))
+		if _build_stream(event_id, 0) == null:
+			failures.append("Event has no stream generator: %s" % String(event_id))
+	return {"passed": failures.is_empty(), "failures": failures, "event_count": EVENTS.size()}

@@ -1,0 +1,687 @@
+class_name SeedriftAudioSynth
+extends RefCounted
+## Deterministic procedural synthesis for Seedrift's zero-asset audio bed.
+##
+## Every buffer is generated as 16-bit mono PCM at runtime, so the vertical
+## slice ships with a complete soundscape without importing a single audio
+## file. This is deliberate: the project already generates its terrain, props,
+## creatures and UI art procedurally, and procedural audio keeps the repository
+## small, the mix deterministic, and the memory budget predictable.
+##
+## All generators are pure static functions so they can be unit-tested headless
+## without an audio device.
+
+const DEFAULT_RATE := 22050
+const AMBIENCE_RATE := 16000
+const MUSIC_RATE := 22050
+
+## Adaptive music grid. 84 BPM in 4/4 keeps the exploration bed calm while
+## still giving the percussion layer a clear pulse to lock transitions to.
+const BPM := 84.0
+const BEATS_PER_BAR := 4
+const MUSIC_BARS := 2
+
+# ---------------------------------------------------------------------------
+# Grid helpers
+# ---------------------------------------------------------------------------
+
+static func beat_seconds() -> float:
+	return 60.0 / BPM
+
+
+static func bar_seconds() -> float:
+	return beat_seconds() * float(BEATS_PER_BAR)
+
+
+static func music_loop_seconds() -> float:
+	return bar_seconds() * float(MUSIC_BARS)
+
+
+# ---------------------------------------------------------------------------
+# Buffer plumbing
+# ---------------------------------------------------------------------------
+
+static func _to_stream(samples: PackedFloat32Array, rate: int, loop: bool) -> AudioStreamWAV:
+	var count := samples.size()
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	for i in range(count):
+		var s: float = clampf(samples[i], -1.0, 1.0)
+		var v := int(round(s * 32767.0))
+		if v < 0:
+			v += 65536
+		bytes[i * 2] = v & 0xFF
+		bytes[i * 2 + 1] = (v >> 8) & 0xFF
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = rate
+	stream.stereo = false
+	stream.data = bytes
+	if loop:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_begin = 0
+		stream.loop_end = count
+	else:
+		stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	return stream
+
+
+static func _rng(seed_value: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	return rng
+
+
+static func _blank(count: int) -> PackedFloat32Array:
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	return samples
+
+
+## Soft-clip so layered procedural sources never hard-clip the bus.
+static func _soft_clip(x: float) -> float:
+	return tanh(x * 1.15) * 0.92
+
+
+# ---------------------------------------------------------------------------
+# One-shot SFX
+# ---------------------------------------------------------------------------
+
+static func footstep(surface: StringName, variant: int) -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.24
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(7000 + variant * 131 + String(surface).hash())
+	var tone_freq := 120.0
+	var noise_amt := 0.55
+	var decay := 26.0
+	var lp_amount := 0.35
+	match surface:
+		&"grass":
+			tone_freq = 88.0
+			noise_amt = 0.8
+			decay = 30.0
+			lp_amount = 0.28
+		&"stone":
+			tone_freq = 155.0
+			noise_amt = 0.42
+			decay = 42.0
+			lp_amount = 0.5
+		&"water":
+			tone_freq = 66.0
+			noise_amt = 0.9
+			decay = 17.0
+			lp_amount = 0.22
+		&"metal":
+			tone_freq = 235.0
+			noise_amt = 0.3
+			decay = 48.0
+			lp_amount = 0.6
+		_:
+			pass
+	var lp := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-decay * t)
+		var body: float = sin(TAU * tone_freq * t) * 0.5
+		var n: float = rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, n, lp_amount)
+		samples[i] = _soft_clip((body + lp * noise_amt) * env * 0.75)
+	return _to_stream(samples, rate, false)
+
+
+static func jump() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.3
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-9.0 * t)
+		var f: float = 180.0 + 260.0 * t
+		samples[i] = _soft_clip(sin(TAU * f * t) * env * 0.5)
+	return _to_stream(samples, rate, false)
+
+
+static func land(impact: float) -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.36
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(4242)
+	var lp := 0.0
+	var strength: float = clampf(impact, 0.2, 1.0)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-14.0 * t)
+		var thud: float = sin(TAU * (72.0 - 30.0 * t) * t) * 0.7
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.2)
+		samples[i] = _soft_clip((thud + lp * 0.5) * env * strength)
+	return _to_stream(samples, rate, false)
+
+
+static func glide_loop() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 1.6
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(909)
+	var lp := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var fade: float = sin(PI * (t / dur))
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.06)
+		var air: float = lp * 0.5 + sin(TAU * 320.0 * t) * 0.08
+		samples[i] = _soft_clip(air * fade * 0.5)
+	return _to_stream(samples, rate, true)
+
+
+static func breath(exhale: bool) -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.7 if exhale else 0.5
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(31337 if exhale else 31338)
+	var lp := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var p: float = t / dur
+		var env: float = sin(PI * p)
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.12 if exhale else 0.2)
+		samples[i] = _soft_clip(lp * env * (0.42 if exhale else 0.3))
+	return _to_stream(samples, rate, false)
+
+
+static func scan_ping() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.5
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-7.0 * t)
+		var a: float = sin(TAU * 1180.0 * t)
+		var b: float = sin(TAU * 1770.0 * t) * 0.4
+		samples[i] = _soft_clip((a + b) * env * 0.4)
+	return _to_stream(samples, rate, false)
+
+
+static func scan_loop() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 1.0
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var wobble: float = sin(TAU * 6.0 * t) * 0.5 + 0.5
+		var a: float = sin(TAU * 620.0 * t) * 0.3
+		var b: float = sin(TAU * 930.0 * t) * 0.2 * wobble
+		samples[i] = _soft_clip((a + b) * 0.5)
+	return _to_stream(samples, rate, true)
+
+
+static func sample_loop() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 1.0
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var a: float = sin(TAU * 220.0 * t) * 0.35
+		var b: float = sin(TAU * 330.0 * t) * 0.22
+		var trem: float = 0.7 + 0.3 * sin(TAU * 4.0 * t)
+		samples[i] = _soft_clip((a + b) * trem * 0.5)
+	return _to_stream(samples, rate, true)
+
+
+static func scan_complete(quality: float) -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.9
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var q: float = clampf(quality, 0.0, 1.0)
+	var notes := [523.25, 659.25, 783.99, 1046.5]
+	var note_count: int = 2 + int(round(q * 2.0))
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var value := 0.0
+		for n in range(note_count):
+			var start: float = float(n) * 0.11
+			if t < start:
+				continue
+			var lt: float = t - start
+			var env: float = exp(-6.0 * lt)
+			value += sin(TAU * float(notes[n]) * lt) * env
+		samples[i] = _soft_clip(value * 0.22)
+	return _to_stream(samples, rate, false)
+
+
+static func sample_complete() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.7
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-5.0 * t)
+		var a: float = sin(TAU * 392.0 * t)
+		var b: float = sin(TAU * 587.33 * t) * 0.5
+		samples[i] = _soft_clip((a + b) * env * 0.3)
+	return _to_stream(samples, rate, false)
+
+
+static func splice_unlock() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 1.4
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var notes := [261.63, 329.63, 392.0, 523.25, 659.25]
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var value := 0.0
+		for n in range(notes.size()):
+			var start: float = float(n) * 0.13
+			if t < start:
+				continue
+			var lt: float = t - start
+			var env: float = exp(-4.0 * lt)
+			value += sin(TAU * float(notes[n]) * lt) * env
+		samples[i] = _soft_clip(value * 0.2)
+	return _to_stream(samples, rate, false)
+
+
+static func ui_click() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.09
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-40.0 * t)
+		samples[i] = _soft_clip(sin(TAU * 1400.0 * t) * env * 0.35)
+	return _to_stream(samples, rate, false)
+
+
+static func ui_confirm() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.28
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-12.0 * t)
+		var f: float = 660.0 + 220.0 * t
+		samples[i] = _soft_clip(sin(TAU * f * t) * env * 0.32)
+	return _to_stream(samples, rate, false)
+
+
+static func ui_warning() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.5
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var gate: float = 1.0 if fmod(t, 0.16) < 0.09 else 0.0
+		var env: float = exp(-3.0 * t)
+		samples[i] = _soft_clip(sin(TAU * 300.0 * t) * gate * env * 0.34)
+	return _to_stream(samples, rate, false)
+
+
+static func ui_notify() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.22
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-16.0 * t)
+		samples[i] = _soft_clip(sin(TAU * 880.0 * t) * env * 0.28)
+	return _to_stream(samples, rate, false)
+
+
+static func beacon_hum() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 2.0
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var a: float = sin(TAU * 110.0 * t) * 0.4
+		var b: float = sin(TAU * 165.0 * t) * 0.2
+		var shimmer: float = sin(TAU * 3.0 * t) * 0.5 + 0.5
+		samples[i] = _soft_clip((a + b * shimmer) * 0.5)
+	return _to_stream(samples, rate, true)
+
+
+static func beacon_activate() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 1.1
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-3.5 * t)
+		var f: float = 220.0 + 440.0 * minf(t * 2.0, 1.0)
+		samples[i] = _soft_clip(sin(TAU * f * t) * env * 0.3)
+	return _to_stream(samples, rate, false)
+
+
+static func creature_call(kind: StringName, variant: int) -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.6
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(5150 + variant * 97 + String(kind).hash())
+	var base := 300.0
+	var warble := 5.0
+	match kind:
+		&"grazer":
+			base = 240.0
+			warble = 4.0
+		&"moth":
+			base = 900.0
+			warble = 11.0
+		&"fungus":
+			base = 150.0
+			warble = 2.0
+		_:
+			pass
+	var phase := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = sin(PI * (t / dur))
+		var f: float = base * (1.0 + 0.12 * sin(TAU * warble * t)) + rng.randf_range(-6.0, 6.0)
+		phase += TAU * f / float(rate)
+		samples[i] = _soft_clip(sin(phase) * env * 0.3)
+	return _to_stream(samples, rate, false)
+
+
+static func creature_alert() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.45
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-6.0 * t)
+		var f: float = 420.0 + 180.0 * sin(TAU * 9.0 * t)
+		samples[i] = _soft_clip(sin(TAU * f * t) * env * 0.32)
+	return _to_stream(samples, rate, false)
+
+
+static func creature_flee() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.5
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(777)
+	var lp := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-5.0 * t)
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.3)
+		var thump: float = sin(TAU * 90.0 * t) * 0.4
+		samples[i] = _soft_clip((thump + lp * 0.4) * env * 0.5)
+	return _to_stream(samples, rate, false)
+
+
+static func moth_flutter() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.35
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(2024)
+	var lp := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = sin(PI * (t / dur))
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.5)
+		samples[i] = _soft_clip(lp * env * 0.22)
+	return _to_stream(samples, rate, false)
+
+
+static func inventory_full() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.4
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-8.0 * t)
+		var f: float = 200.0 - 60.0 * t
+		samples[i] = _soft_clip(sin(TAU * f * t) * env * 0.35)
+	return _to_stream(samples, rate, false)
+
+
+static func save_chime() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.6
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var notes := [587.33, 880.0]
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var value := 0.0
+		for n in range(notes.size()):
+			var start: float = float(n) * 0.12
+			if t < start:
+				continue
+			var lt: float = t - start
+			value += sin(TAU * float(notes[n]) * lt) * exp(-7.0 * lt)
+		samples[i] = _soft_clip(value * 0.26)
+	return _to_stream(samples, rate, false)
+
+
+static func load_chime() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.6
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var notes := [880.0, 587.33]
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var value := 0.0
+		for n in range(notes.size()):
+			var start: float = float(n) * 0.12
+			if t < start:
+				continue
+			var lt: float = t - start
+			value += sin(TAU * float(notes[n]) * lt) * exp(-7.0 * lt)
+		samples[i] = _soft_clip(value * 0.26)
+	return _to_stream(samples, rate, false)
+
+
+static func camera_toggle() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.2
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-18.0 * t)
+		var f: float = 500.0 + 700.0 * t
+		samples[i] = _soft_clip(sin(TAU * f * t) * env * 0.25)
+	return _to_stream(samples, rate, false)
+
+
+static func map_open() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 0.45
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = exp(-6.0 * t)
+		var f: float = 300.0 + 500.0 * minf(t * 3.0, 1.0)
+		samples[i] = _soft_clip(sin(TAU * f * t) * env * 0.28)
+	return _to_stream(samples, rate, false)
+
+
+static func biome_transition() -> AudioStreamWAV:
+	var rate := DEFAULT_RATE
+	var dur := 1.6
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(6060)
+	var lp := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env: float = sin(PI * (t / dur))
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.05)
+		var swell: float = sin(TAU * 180.0 * t) * 0.2
+		samples[i] = _soft_clip((lp * 0.5 + swell) * env * 0.4)
+	return _to_stream(samples, rate, false)
+
+
+# ---------------------------------------------------------------------------
+# Ambience beds (looping, one per biome)
+# ---------------------------------------------------------------------------
+
+static func ambience_bed(biome: StringName) -> AudioStreamWAV:
+	var rate := AMBIENCE_RATE
+	var dur := 3.0
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(9000 + String(biome).hash())
+	var lp := 0.0
+	var lp2 := 0.0
+	var base_freq := 60.0
+	var noise_amt := 0.5
+	var shimmer_freq := 0.0
+	var shimmer_amt := 0.0
+	match biome:
+		&"bloomfields":
+			base_freq = 58.0
+			noise_amt = 0.45
+			shimmer_freq = 1400.0
+			shimmer_amt = 0.05
+		&"fungal_wetland":
+			base_freq = 48.0
+			noise_amt = 0.6
+			shimmer_freq = 700.0
+			shimmer_amt = 0.08
+		&"relay_scar":
+			base_freq = 72.0
+			noise_amt = 0.4
+			shimmer_freq = 2400.0
+			shimmer_amt = 0.1
+		&"twilight_ridge":
+			base_freq = 52.0
+			noise_amt = 0.5
+			shimmer_freq = 1100.0
+			shimmer_amt = 0.06
+		&"crystal_canopy":
+			base_freq = 66.0
+			noise_amt = 0.42
+			shimmer_freq = 3200.0
+			shimmer_amt = 0.12
+		&"ember_mire":
+			base_freq = 44.0
+			noise_amt = 0.7
+			shimmer_freq = 500.0
+			shimmer_amt = 0.05
+		&"saltwind_dunes":
+			base_freq = 62.0
+			noise_amt = 0.75
+			shimmer_freq = 1800.0
+			shimmer_amt = 0.04
+		&"aurora_tundra":
+			base_freq = 40.0
+			noise_amt = 0.55
+			shimmer_freq = 2600.0
+			shimmer_amt = 0.09
+		&"tidewater_expanse":
+			base_freq = 36.0
+			noise_amt = 0.8
+			shimmer_freq = 900.0
+			shimmer_amt = 0.05
+		&"deepsea_shelf":
+			base_freq = 30.0
+			noise_amt = 0.65
+			shimmer_freq = 400.0
+			shimmer_amt = 0.03
+		&"hollowroot_caverns":
+			base_freq = 34.0
+			noise_amt = 0.5
+			shimmer_freq = 300.0
+			shimmer_amt = 0.02
+		&"crystal_grotto":
+			base_freq = 46.0
+			noise_amt = 0.4
+			shimmer_freq = 2800.0
+			shimmer_amt = 0.11
+		_:
+			pass
+	for i in range(count):
+		var t := float(i) / float(rate)
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.02)
+		lp2 = lerpf(lp2, rng.randf_range(-1.0, 1.0), 0.004)
+		var drone: float = sin(TAU * base_freq * t) * 0.35
+		var wind: float = lp * noise_amt
+		var shimmer: float = sin(TAU * shimmer_freq * t) * shimmer_amt * (0.5 + 0.5 * sin(TAU * 0.3 * t))
+		samples[i] = _soft_clip((drone + wind + shimmer + lp2 * 0.2) * 0.5)
+	return _to_stream(samples, rate, true)
+
+
+# ---------------------------------------------------------------------------
+# Adaptive music stems
+# ---------------------------------------------------------------------------
+
+## Stem ids: pad, bass, pulse, lead, tension.
+## Section ids: "explore" (A) and "discovery" (B).
+static func music_stem(stem: StringName, section: StringName) -> AudioStreamWAV:
+	var rate := MUSIC_RATE
+	var dur := music_loop_seconds()
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var beat := beat_seconds()
+	var bar := bar_seconds()
+	# A minor pentatonic-ish palette keeps every stem consonant with the others.
+	var roots := [110.0, 130.81, 146.83, 98.0]
+	var explore_scale := [0.0, 3.0, 5.0, 7.0, 10.0]
+	var discovery_scale := [0.0, 2.0, 4.0, 7.0, 9.0]
+	var scale: Array = discovery_scale if section == &"discovery" else explore_scale
+	var rng := _rng(12000 + String(stem).hash() * 7 + String(section).hash())
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var beat_index := int(floor(t / beat))
+		var bar_index := int(floor(t / bar)) % MUSIC_BARS
+		var root: float = float(roots[bar_index % roots.size()])
+		var value := 0.0
+		match stem:
+			&"pad":
+				var p1: float = sin(TAU * root * 0.5 * t)
+				var p2: float = sin(TAU * root * 0.75 * t) * 0.6
+				var p3: float = sin(TAU * root * 1.5 * t) * 0.25
+				var swell: float = 0.6 + 0.4 * sin(TAU * (1.0 / (bar * 2.0)) * t)
+				value = (p1 + p2 + p3) * 0.22 * swell
+			&"bass":
+				var note: float = root * 0.5
+				var local: float = fmod(t, beat)
+				var env: float = exp(-3.5 * local)
+				value = sin(TAU * note * t) * env * 0.4
+			&"pulse":
+				var local: float = fmod(t, beat * 0.5)
+				var env: float = exp(-22.0 * local)
+				var n: float = rng.randf_range(-1.0, 1.0)
+				var body: float = sin(TAU * 180.0 * local) * 0.4
+				value = (n * 0.5 + body) * env * 0.3
+			&"lead":
+				var step: int = beat_index % scale.size()
+				var note: float = root * pow(2.0, float(scale[step]) / 12.0) * 2.0
+				var local: float = fmod(t, beat)
+				var env: float = exp(-4.5 * local)
+				value = sin(TAU * note * t) * env * 0.24
+			&"tension":
+				var step: int = (beat_index * 2) % scale.size()
+				var note: float = root * pow(2.0, float(scale[step]) / 12.0) * 4.0
+				var local: float = fmod(t, beat * 0.5)
+				var env: float = exp(-9.0 * local)
+				var detune: float = sin(TAU * (note + 3.0) * t) * 0.5
+				value = (sin(TAU * note * t) + detune) * env * 0.14
+			_:
+				pass
+		samples[i] = _soft_clip(value)
+	return _to_stream(samples, rate, true)
