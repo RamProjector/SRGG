@@ -1,0 +1,117 @@
+{
+  "id": "sable_relay_scar",
+  "start": "start",
+  "nodes": {
+    "start": {
+      "speaker": "SABLE",
+      "text": "Listen\u2014 you're standing in it. The Scar. Don't scan the socket yet. Just\u2014 look at it first. It's the only thing on this world that won't take light.",
+      "next": "sable_2"
+    },
+    "sable_2": {
+      "speaker": "SABLE",
+      "text": "Twelve years and I still can't say what it is. I've mapped every\u2014 no. No, that's not what you came for. You came because the Accord sent you, and you don't know yet what that means.",
+      "next": "hub"
+    },
+    "hub": {
+      "speaker": "SABLE",
+      "text": "Ask. I've had a long time to not answer.",
+      "choices": [
+        {
+          "text": "What happened to your team?",
+          "next": "team_1",
+          "condition": { "not": { "flag": "asked_team" } }
+        },
+        {
+          "text": "What is the Chorus?",
+          "next": "chorus_1",
+          "condition": { "not": { "flag": "asked_chorus" } }
+        },
+        {
+          "text": "Why did you stay?",
+          "next": "stay_1",
+          "condition": { "not": { "flag": "asked_stay" } }
+        },
+        {
+          "text": "[Say nothing. Sit with her.]",
+          "next": "silence_1",
+          "condition": { "not": { "flag": "sat_silent" } }
+        },
+        {
+          "text": "I should go.",
+          "next": "end_leave"
+        }
+      ]
+    },
+    "team_1": {
+      "speaker": "SABLE",
+      "text": "We split. Half of us wanted to report it. Half\u2014 I was in the half that wanted to keep it. We were both wrong, and the argument is the last thing I remember clearly.",
+      "next": "team_2"
+    },
+    "team_2": {
+      "speaker": "SABLE",
+      "text": "I don't say their names. Names are how you keep something. I stopped keeping. \u2026you see it too, don't you. The way the ground here leans away from the hole.",
+      "next": "hub",
+      "effects": {
+        "set_flag": { "asked_team": true },
+        "unlock_lore": "lost_expedition"
+      }
+    },
+    "chorus_1": {
+      "speaker": "SABLE",
+      "text": "The Chorus isn't a thing that talks. It's a thing that remembers. The obelisks aren't speaking\u2014 they're remembering out loud. There's a difference, and the difference is everything.",
+      "next": "chorus_2"
+    },
+    "chorus_2": {
+      "speaker": "SABLE",
+      "text": "You've been taking pieces of it. I know. I did too, at first. Every sample is a memory, Warden. You are not collecting biomass. You are collecting someone.",
+      "next": "chorus_3"
+    },
+    "chorus_3": {
+      "speaker": "SABLE",
+      "text": "The Accord has a word for what you're doing. 'Yield.' The Chorus has a word for it too. It doesn't translate. It means 'the ache of a thing that remembers being whole.'",
+      "next": "hub",
+      "effects": {
+        "set_flag": { "asked_chorus": true, "knows_samples_are_memory": true },
+        "unlock_lore": "samples_are_memory",
+        "notify": "You understand now: samples are memory"
+      }
+    },
+    "stay_1": {
+      "speaker": "SABLE",
+      "text": "Because I understood it twelve years ago and I said nothing. If I'd reported it, they'd have harvested this place before the year was out. So I stayed quiet. And the quiet cost me everyone I came with.",
+      "next": "stay_2"
+    },
+    "stay_2": {
+      "speaker": "SABLE",
+      "text": "I'm not guarding the socket. I'm waiting. For whatever took the obelisk to come back\u2014 or for someone to finally ask me why I stayed. You asked. That's\u2014 that's more than I expected.",
+      "next": "hub",
+      "effects": {
+        "set_flag": { "asked_stay": true, "sable_trusts": true },
+        "unlock_lore": "sable_silence"
+      }
+    },
+    "silence_1": {
+      "speaker": "SABLE",
+      "text": "(She looks at you for a long moment. Then she sits, and after a while you sit too, and the two of you watch the black hexagon not take the light.)",
+      "next": "silence_2"
+    },
+    "silence_2": {
+      "speaker": "SABLE",
+      "text": "Most people fill silences. You didn't. \u2026you see it too, don't you. The way it looks at you when you take from it.",
+      "next": "hub",
+      "effects": {
+        "set_flag": { "sat_silent": true, "sable_trusts": true },
+        "unlock_lore": "relay_scar"
+      }
+    },
+    "end_leave": {
+      "end": "sable_met",
+      "effects": {
+        "set_flag": { "sable_met": true },
+        "unlock_lore": "relay_scar",
+        "objective": "Decide what the Harvest means \u2014 the Relay is listening",
+        "notify": "SABLE found at the Relay Scar"
+      }
+    }
+  }
+}

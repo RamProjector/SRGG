@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://scripts/world/environment_prop_field.gd" id="19_environment_props"]
 [ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="20_player_visual"]
 [ext_resource type="Script" path="res://scripts/creatures/grazer_visual.gd" id="21_grazer_visual"]
+[ext_resource type="Script" path="res://scripts/ui/dialogue_box.gd" id="22_dialogue_box"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -401,6 +402,9 @@ shape = SubResource("Shape_signal_shard")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("15_hud")
+
+[node name="DialogueBox" type="CanvasLayer" parent="."]
+script = ExtResource("22_dialogue_box")
 
 [node name="Instructions" type="Label" parent="."]
 offset_left = 24.0

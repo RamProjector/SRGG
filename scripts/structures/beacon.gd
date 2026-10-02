@@ -25,7 +25,14 @@ func interact(actor: Node) -> void:
         game_state.call("craft_resonance_map")
     if actor.has_method("set_respawn_beacon"):
         actor.set_respawn_beacon(global_transform)
+    # Surface the structure to the narrative layer so a beat can respond to it.
+    _emit_structure_placed()
     _notify("Field beacon registered as recovery point")
+
+func _emit_structure_placed() -> void:
+    var event_bus := get_node_or_null("/root/EventBus")
+    if event_bus != null and event_bus.has_signal("structure_placed"):
+        event_bus.emit_signal("structure_placed", structure_id)
 
 func _notify(message: String, severity: StringName = &"info") -> void:
     var event_bus := get_node_or_null("/root/EventBus")

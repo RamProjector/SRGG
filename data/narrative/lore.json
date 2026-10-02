@@ -1,0 +1,102 @@
+{
+  "entries": [
+    {
+      "id": "kharon_surface",
+      "tier": 1,
+      "title": "Kharon",
+      "body": "A rogue planet with no sun, warmed from within by a still-active core. Its light is biological: every living thing glows, and the accumulated glow of the biosphere is bright enough to see by. It is a closed sphere. Walk far enough in any direction and you return to where you began.",
+      "unlock": null
+    },
+    {
+      "id": "bloomfields_grazer",
+      "tier": 1,
+      "title": "Bloomfields grazer",
+      "body": "A diurnal herbivore of the open flats. Peaceful unless crowded. It watches the Warden before it flees, which is not typical of prey. The Accord's field notes call this 'curiosity.' MIRA's notes call it 'attention.'",
+      "unlock": null
+    },
+    {
+      "id": "samples_are_memory",
+      "tier": 1,
+      "title": "What a sample is",
+      "body": "A sample is not biomass. It is a fragment of the Chorus's recollection. Taking one is taking a memory. The Accord's word for the process is 'yield.' The Chorus's word does not translate; it means 'the ache of a thing that remembers being whole.'",
+      "unlock": { "flag": "knows_samples_are_memory" }
+    },
+    {
+      "id": "relay_scar",
+      "tier": 1,
+      "title": "The Relay Scar",
+      "body": "A kilometres-long fissure where a Relay Obelisk was torn out of the ground millennia ago. The socket is a perfect hexagonal hole, its edges fused smooth by heat. The Relay routes around it; the obelisks on either side lean away, as if flinching. The Chorus will not speak of it.",
+      "unlock": { "flag": "sable_met" }
+    },
+    {
+      "id": "lost_expedition",
+      "tier": 2,
+      "title": "The Lost Expedition",
+      "body": "Twelve years ago a Warden team landed on Kharon. Their field logs are scattered across the biomes. The logs reveal, in fragments, that the team discovered the Chorus \u2014 and that the Accord buried the finding. The last log is from SABLE, the team's xenolinguist, who is still alive.",
+      "unlock": { "flag": "asked_team" }
+    },
+    {
+      "id": "sable_silence",
+      "tier": 2,
+      "title": "SABLE's Silence",
+      "body": "SABLE understood the Chorus twelve years ago and chose to stay silent, because the Accord would have harvested Kharon immediately. Her silence cost the rest of her team their lives. She has lived at the Relay Scar ever since, watching the socket, waiting for whatever took the obelisk to return.",
+      "unlock": { "flag": "asked_stay" }
+    },
+    {
+      "id": "vess_incident",
+      "tier": 2,
+      "title": "The Vess Incident",
+      "body": "The Accord's founding wound. Vess was a colony world that died because no one had recorded its biosphere in time \u2014 when its ecology collapsed, there was nothing left to restore it from. The Accord exists so that never happens again. It is also why the Accord is willing to take: a record, they believe, is worth a world.",
+      "unlock": { "all": [ { "flag": "asked_team" }, { "flag": "asked_chorus" } ] }
+    },
+    {
+      "id": "fungal_wetland",
+      "tier": 2,
+      "title": "Fungal Wetland",
+      "body": "Where the lost expedition made its last stand. A camp abandoned in a hurry: a collapsed tent torn from the inside, a stove twelve years cold, a data slate open to a half-written message addressed to 'whoever comes next.' The fungi have grown through the camp, not over it \u2014 as if the world is reclaiming the space molecule by molecule.",
+      "unlock": { "min_discoveries": 3 }
+    },
+    {
+      "id": "relay_origin",
+      "tier": 3,
+      "title": "The Relay's Origin",
+      "body": "The Relay was built by a civilisation that also harvested worlds \u2014 and then stopped. The Chorus is their descendant. The Accord did not build the Relay and does not know who did. The obelisks are not a technology the Chorus uses. They are what the Chorus is.",
+      "unlock": { "all": [ { "resonance_map": true }, { "min_coverage": 75.0 } ] }
+    },
+    {
+      "id": "chorus_first_memory",
+      "tier": 3,
+      "title": "The Chorus's First Memory",
+      "body": "The Chorus remembers being a person, once, before it became a world. It does not explain how. It says only: 'We were one, and then we were many, and the many is not worse. It is only lonelier in a way that has no word.'",
+      "unlock": { "all": [ { "min_discoveries": 4 }, { "is_night": true } ] }
+    },
+    {
+      "id": "accord_charter",
+      "tier": 3,
+      "title": "The Accord's True Charter",
+      "body": "The Accord knew about the Chorus twelve years ago and buried the finding. The classification of Kharon as 'viable yield' was not a discovery. It was a decision, made in a room, by people who had already read SABLE's report.",
+      "unlock": { "all": [ { "flag": "asked_chorus" }, { "flag": "asked_stay" } ] }
+    },
+    {
+      "id": "ending_record",
+      "tier": 3,
+      "title": "Ending \u2014 THE RECORD",
+      "body": "The catalogue is completed. Kharon is preserved as data; the Harvest proceeds. A perfect archive. A dead world.",
+      "unlock": { "flag": "ending_record" }
+    },
+    {
+      "id": "ending_answer",
+      "tier": 3,
+      "title": "Ending \u2014 THE ANSWER",
+      "body": "The Harvest is refused. The Chorus is answered. Kharon lives; the Accord loses its fuel. A living neighbour. A stranded fleet.",
+      "unlock": { "flag": "ending_answer" }
+    },
+    {
+      "id": "ending_seed",
+      "tier": 3,
+      "title": "Ending \u2014 THE SEED",
+      "body": "A single viable seed is taken and carried into the dark. Neither archive nor answer \u2014 continuation. A new Kharon, somewhere else. A gamble.",
+      "unlock": { "flag": "ending_seed" }
+    }
+  ]
+}

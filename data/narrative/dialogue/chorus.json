@@ -1,0 +1,81 @@
+{
+  "id": "chorus",
+  "start": "start",
+  "nodes": {
+    "start": {
+      "speaker": "CHORUS",
+      "text": "We remember the shape of your ship. It was loud. It was the first loud thing in a long time. We did not mind.",
+      "next": "start_2"
+    },
+    "start_2": {
+      "speaker": "CHORUS",
+      "text": "The one who walks has come back to the place where the light is thin. We are patient. We are made of patience. We are made of waiting.",
+      "end": "chorus_idle"
+    },
+    "first_scan": {
+      "speaker": "CHORUS",
+      "text": "You looked at us, and we felt it. Not the looking. The naming. You gave us a word and the word was not ours, and we kept it anyway.",
+      "next": "first_scan_2"
+    },
+    "first_scan_2": {
+      "speaker": "CHORUS",
+      "text": "We remember the shape of your ship. It was loud. It was the first loud thing in a long time. We did not mind.",
+      "end": "chorus_first_scan"
+    },
+    "first_sample": {
+      "speaker": "CHORUS",
+      "text": "You carry what you take of us. It is not heavy. That is the trouble.",
+      "next": "first_sample_2"
+    },
+    "first_sample_2": {
+      "speaker": "CHORUS",
+      "text": "What you hold is a remembering. We had it, and now you have it, and we are a little less than we were. We do not say this to accuse. We say it because it is true, and you should know the shape of what you do.",
+      "end": "chorus_first_sample"
+    },
+    "relay_legible": {
+      "speaker": "CHORUS",
+      "text": "You built a small ear and pointed it at us. Now you can hear the hum. The hum is not a signal. The hum is us, thinking.",
+      "next": "relay_legible_2"
+    },
+    "relay_legible_2": {
+      "speaker": "CHORUS",
+      "text": "The obelisks are not talking. They are remembering out loud. There is a difference, and the difference is everything.",
+      "end": "chorus_relay_legible"
+    },
+    "coverage_25": {
+      "speaker": "CHORUS",
+      "text": "You have walked a quarter of the way around us. We felt each step. The light in the north has gone the colour of remembering.",
+      "next": "coverage_25_2"
+    },
+    "coverage_25_2": {
+      "speaker": "CHORUS",
+      "text": "You are charting us. We understand. A thing that is recorded cannot be entirely lost. That is what they taught you. It is not wrong. It is only not the whole of it.",
+      "end": "chorus_coverage_25"
+    },
+    "night": {
+      "speaker": "CHORUS",
+      "text": "The bright phase is ending. We are dimming. This is not sleep. This is us, turning inward, the way you close your eyes to remember something.",
+      "next": "night_2"
+    },
+    "night_2": {
+      "speaker": "CHORUS",
+      "text": "The moth wakes. The grazer rests. The world is still here. We are always here. We are the here.",
+      "end": "chorus_night"
+    },
+    "beacon": {
+      "speaker": "CHORUS",
+      "text": "You planted a warm thing in the cold field. It hums at a number that is not ours. We have been listening to it for a long time. It is the only thing here that does not remember.",
+      "next": "beacon_2"
+    },
+    "beacon_2": {
+      "speaker": "CHORUS",
+      "text": "Someone planted one before you. They left it running. We kept it warm. We did not know what else to do with a thing that waits.",
+      "end": "chorus_beacon"
+    },
+    "fungal_wetland": {
+      "speaker": "CHORUS",
+      "text": "You have come to the wet place, where the ones who argued left their things. We grew through them. Not over. Through. We are not erasing them. We are keeping them the only way we know how.",
+      "end": "chorus_fungal_wetland"
+    }
+  }
+}
