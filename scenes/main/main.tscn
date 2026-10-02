@@ -193,39 +193,11 @@ script = ExtResource("19_environment_props")
 prop_count = 40
 area_radius = 22.0
 ground_y = -0.05
-
-[node name="WestWall" type="StaticBody3D" parent="."]
-position = Vector3(-10, 1.5, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="WestWall"]
-mesh = SubResource("Mesh_wall")
-material_override = SubResource("Material_wall")
-
-[node name="Collision" type="CollisionShape3D" parent="WestWall"]
-shape = SubResource("Shape_wall")
-
-[node name="EastWall" type="StaticBody3D" parent="."]
-position = Vector3(10, 1.5, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="EastWall"]
-mesh = SubResource("Mesh_wall")
-material_override = SubResource("Material_wall")
-
-[node name="Collision" type="CollisionShape3D" parent="EastWall"]
-shape = SubResource("Shape_wall")
-
-[node name="NorthPillar" type="StaticBody3D" parent="."]
-position = Vector3(0, 1.5, -8)
-
-[node name="Mesh" type="MeshInstance3D" parent="NorthPillar"]
-mesh = SubResource("Mesh_wall")
-material_override = SubResource("Material_wall")
-
-[node name="Collision" type="CollisionShape3D" parent="NorthPillar"]
-shape = SubResource("Shape_wall")
+use_authored_layout = true
+layout_path = "res://data/levels/bloomfields_layout.json"
 
 [node name="Player" type="CharacterBody3D" parent="."]
-position = Vector3(0, 1.2, 6)
+position = Vector3(0, 1.2, 14)
 script = ExtResource("1_player")
 
 [node name="Collision" type="CollisionShape3D" parent="Player"]
@@ -282,7 +254,7 @@ near = 0.05
 far = 120.0
 
 [node name="Grazer" type="CharacterBody3D" parent="."]
-position = Vector3(2, 0.9, 1)
+position = Vector3(0, 0.9, -9)
 script = ExtResource("12_grazer")
 
 [node name="Collision" type="CollisionShape3D" parent="Grazer"]
@@ -305,7 +277,7 @@ sample_item_id = &"organic_unit"
 shape = SubResource("Shape_grazer")
 
 [node name="FieldBeacon" type="StaticBody3D" parent="."]
-position = Vector3(-2, 0.7, 2)
+position = Vector3(0, 0.7, 0)
 collision_layer = 4
 script = ExtResource("14_beacon")
 
@@ -317,7 +289,7 @@ mesh = SubResource("Mesh_beacon")
 material_override = SubResource("Material_beacon")
 
 [node name="LumenMoth" type="Node3D" parent="."]
-position = Vector3(-2, 2.5, 2)
+position = Vector3(0, 2.5, 0)
 script = ExtResource("16_moth")
 
 [node name="Body" type="MeshInstance3D" parent="LumenMoth"]
@@ -355,7 +327,7 @@ sample_item_id = &"lumen_dust"
 shape = SubResource("Shape_moth")
 
 [node name="LowCyanFungus" type="StaticBody3D" parent="."]
-position = Vector3(-0.6, 0.35, 2.8)
+position = Vector3(-9.5, 0.35, 1.5)
 collision_layer = 4
 script = ExtResource("13_scannable")
 discovery_id = &"low_cyan_fungus"
@@ -377,7 +349,7 @@ light_energy = 0.7
 shape = SubResource("Shape_fungus")
 
 [node name="SignalShard" type="StaticBody3D" parent="."]
-position = Vector3(4.2, 0.6, -1.5)
+position = Vector3(9, 0.6, -2)
 rotation_degrees = Vector3(0, 22, 0)
 collision_layer = 4
 script = ExtResource("13_scannable")
@@ -409,4 +381,4 @@ offset_right = 700.0
 offset_bottom = 100.0
 theme_override_colors/font_color = Color(0.7, 0.95, 0.93, 1)
 theme_override_font_sizes/font_size = 18
-text = "SEEDRIFT BLOOMFIELDS SLICE\nWASD move   Mouse look   Space jump   Shift sprint   V camera   E scan/sample   F9 save   F10 load"
+text = "SEEDRIFT — BLOOMFIELDS LANDING\nFollow the lit beacon. Scan the moth, then approach the grazer.\nWASD move   Mouse look   Space jump   Shift sprint   V camera   E scan/sample   M map   F9 save   F10 load"
