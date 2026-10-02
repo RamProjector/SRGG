@@ -1,0 +1,194 @@
+{
+  "meta": {
+    "level_id": "bloomfields_landing",
+    "display_name": "Bloomfields Landing",
+    "biome": "bloomfields",
+    "seed": 731947,
+    "playable_extent": 18.0,
+    "shape_language": "hub_and_spoke",
+    "estimated_playtime_seconds": 300,
+    "critical_path_meters": 34.0,
+    "design_note": "Authored hub-and-spoke layout replacing the legacy random prop scatter. The Field Beacon is the hub; three colour-coded spokes radiate north (approach), east (scar), and west (basin)."
+  },
+
+  "spawn": {
+    "position": [0.0, 0.0, 14.0],
+    "facing_degrees": 0.0,
+    "note": "South edge of the hub apron, facing north so the lit beacon is the first read on frame one."
+  },
+
+  "hub": {
+    "position": [0.0, 0.0, 0.0],
+    "landmark": "field_beacon",
+    "safe_radius": 7.0,
+    "note": "The only tall warm-lit man-made silhouette. Visible from spawn and from every spoke mouth."
+  },
+
+  "beats": [
+    {"t": 0,    "activity": "Arrival",     "tension": "low",       "position": [0.0, 0.0, 14.0],  "note": "Spawn plateau; beacon lit ahead; no threat."},
+    {"t": 30,   "activity": "Orientation", "tension": "low",       "position": [0.0, 0.0, 7.0],   "note": "Walk the hub apron; the moth crosses the view."},
+    {"t": 60,   "activity": "Teach",       "tension": "low",       "position": [0.0, 0.0, 2.0],   "note": "Scan the Lumen Moth; zero-risk hold-E lesson."},
+    {"t": 105,  "activity": "Approach",    "tension": "medium",    "position": [0.0, 0.0, -5.0],  "note": "North spoke; reed cover; grazer alert range 6 m."},
+    {"t": 150,  "activity": "Discovery",   "tension": "low_high",  "position": [0.0, 0.0, -9.0],  "note": "Scan the grazer; quality scales with distance and calm."},
+    {"t": 195,  "activity": "Escalation",  "tension": "high",      "position": [0.0, 0.0, -9.0],  "note": "5 s sample hold; grazer may flee; sprint slows the hold."},
+    {"t": 240,  "activity": "Release",     "tension": "low",       "position": [0.0, 0.0, 0.0],   "note": "Return to beacon; craft the Resonance Map."},
+    {"t": 270,  "activity": "Exploration", "tension": "low",       "position": [9.0, 0.0, -2.0],  "note": "East spoke; optional signal shard."},
+    {"t": 300,  "activity": "Resolution",  "tension": "low",       "position": [-11.0, 0.0, 2.0], "note": "West spoke; luminous basin story payoff."}
+  ],
+
+  "landmarks": [
+    {"id": "field_beacon",   "position": [0.0, 0.0, 0.0],    "role": "hub",              "accent": "amber",  "light_energy": 0.7,  "note": "Primary navigation anchor."},
+    {"id": "root_arch_north","position": [0.0, 0.0, -4.0],   "role": "fallback",         "accent": "teal",   "light_energy": 0.55, "note": "Spoke-mouth fallback for the grazer encounter."},
+    {"id": "relay_line",     "position": [9.0, 0.0, -2.0],   "role": "resource_reward",  "accent": "amber",  "light_energy": 0.7,  "note": "Receding tilted obelisk line; the shard sits at the far end."},
+    {"id": "basin_rim",      "position": [-13.0, 0.0, 2.0],  "role": "story_vantage",    "accent": "teal",   "light_energy": 0.55, "note": "Root arch on the basin rim; looks back at the hub."}
+  ],
+
+  "encounters": [
+    {
+      "id": "E01",
+      "type": "tutorial_non_combat",
+      "actor": "lumen_moth",
+      "position": [0.0, 2.5, 0.0],
+      "orbit_radius": 3.5,
+      "tactical_options": ["scan from any distance", "lead the orbiting reticle"],
+      "fallback": "field_beacon",
+      "read_time_seconds": 3.0,
+      "note": "Harmless moving target that teaches hold-E before any risk exists."
+    },
+    {
+      "id": "E02",
+      "type": "stealth_approach",
+      "actor": "bloomfields_grazer",
+      "position": [0.0, 0.0, -9.0],
+      "alert_range": 6.0,
+      "flee_range": 3.0,
+      "tactical_options": ["walk slowly from reed cover", "circle wide and scan at range", "sprint-bait it away then scan the calm return"],
+      "fallback": "root_arch_north",
+      "read_time_seconds": 4.0,
+      "note": "Grazer is visible at ~9 m from the spoke mouth, outside its 6 m alert range."
+    },
+    {
+      "id": "E03",
+      "type": "timed_hold",
+      "actor": "bloomfields_grazer",
+      "position": [0.0, 0.0, -9.0],
+      "hold_seconds": 5.0,
+      "tactical_options": ["sample while it forages", "sample while it is alert (it stops and faces you)", "deter it then sample on the return"],
+      "fallback": "root_arch_north",
+      "read_time_seconds": 2.0,
+      "note": "The alert state stops and faces the player, which is a telegraph and the best sampling window."
+    },
+    {
+      "id": "E04",
+      "type": "resource_pickup",
+      "actor": "resonant_signal_shard",
+      "position": [9.0, 0.0, -2.0],
+      "tactical_options": ["scan from the obelisk line", "approach along the receding obelisks"],
+      "fallback": "relay_line",
+      "read_time_seconds": 3.0,
+      "note": "No threat; the shard is the brightest single point in the level."
+    },
+    {
+      "id": "E05",
+      "type": "story_beat",
+      "actor": "luminous_basin",
+      "position": [-11.0, 0.0, 2.0],
+      "tactical_options": ["observe from the basin rim"],
+      "fallback": "basin_rim",
+      "read_time_seconds": 5.0,
+      "note": "No combat. Safe vantage; the loop closes here."
+    }
+  ],
+
+  "story_clusters": [
+    {
+      "id": "abandoned_camp",
+      "position": [2.8, 0.0, 3.6],
+      "props": ["crate", "crate", "tripod", "vial"],
+      "narrative": "A survey camp packed in a hurry and never cleared. Gear left behind."
+    },
+    {
+      "id": "broken_relay_line",
+      "position": [7.0, 0.0, -1.5],
+      "props": ["relay", "relay", "relay"],
+      "narrative": "Obelisks tilt progressively further from the hub: the network failed from the outside in."
+    },
+    {
+      "id": "overgrown_basin",
+      "position": [-11.0, 0.0, 2.0],
+      "props": ["luminous_pool", "luminous_pool", "luminous_pool", "equipment_plate", "reeds"],
+      "narrative": "Reeds grow through a half-buried equipment plate. Nature is reclaiming the site."
+    },
+    {
+      "id": "grazing_ground",
+      "position": [0.0, 0.0, -9.5],
+      "props": ["reeds", "reeds", "reeds"],
+      "narrative": "A trampled reed ring: the grazer has grazed here undisturbed for a long time."
+    }
+  ],
+
+  "props": [
+    {"kind": "crate",         "position": [2.5, 0.0, 3.0],   "rotation_degrees": 15.0,  "scale": 1.0,  "biome": "bloomfields", "role": "story"},
+    {"kind": "crate",         "position": [3.2, 0.0, 3.8],   "rotation_degrees": -40.0, "scale": 0.85, "biome": "bloomfields", "role": "story"},
+    {"kind": "tripod",        "position": [1.8, 0.0, 4.2],   "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "story"},
+    {"kind": "vial",          "position": [2.9, 0.0, 4.6],   "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "story"},
+    {"kind": "rock",          "position": [-4.0, 0.0, 3.0],  "rotation_degrees": 0.0,   "scale": 1.1,  "biome": "bloomfields", "role": "dressing"},
+    {"kind": "rock",          "position": [4.5, 0.0, -3.0],  "rotation_degrees": 0.0,   "scale": 0.9,  "biome": "bloomfields", "role": "dressing"},
+    {"kind": "spore_motes",   "position": [0.0, 0.0, 5.0],   "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "ambient"},
+
+    {"kind": "root_arch",     "position": [0.0, 0.0, -4.0],  "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "landmark"},
+    {"kind": "reeds",         "position": [-1.5, 0.0, -5.5], "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "cover"},
+    {"kind": "reeds",         "position": [1.8, 0.0, -6.0],  "rotation_degrees": 0.0,   "scale": 1.1,  "biome": "bloomfields", "role": "cover"},
+    {"kind": "giant_fungus",  "position": [-2.5, 0.0, -7.5], "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "sightline_break"},
+    {"kind": "reeds",         "position": [2.2, 0.0, -8.0],  "rotation_degrees": 0.0,   "scale": 0.95, "biome": "bloomfields", "role": "cover"},
+    {"kind": "reeds",         "position": [-1.2, 0.0, -9.5], "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "cover"},
+    {"kind": "reeds",         "position": [1.5, 0.0, -10.5],"rotation_degrees": 0.0,   "scale": 1.05, "biome": "bloomfields", "role": "cover"},
+    {"kind": "rock",          "position": [-3.5, 0.0, -11.0],"rotation_degrees": 0.0,   "scale": 1.2,  "biome": "bloomfields", "role": "dressing"},
+    {"kind": "spore_motes",   "position": [0.0, 0.0, -12.0], "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "ambient"},
+
+    {"kind": "relay",         "position": [5.0, 0.0, -1.0],  "rotation_degrees": 5.0,   "scale": 1.0,  "biome": "relay_scar",  "role": "landmark"},
+    {"kind": "relay",         "position": [7.0, 0.0, -1.5],  "rotation_degrees": 12.0,  "scale": 1.0,  "biome": "relay_scar",  "role": "landmark"},
+    {"kind": "relay",         "position": [9.0, 0.0, -2.0],  "rotation_degrees": 22.0,  "scale": 1.0,  "biome": "relay_scar",  "role": "landmark"},
+    {"kind": "crystals",      "position": [6.0, 0.0, 1.5],   "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "relay_scar",  "role": "dressing"},
+    {"kind": "crystals",      "position": [8.5, 0.0, 0.5],   "rotation_degrees": 0.0,   "scale": 0.85, "biome": "relay_scar",  "role": "dressing"},
+    {"kind": "rock",          "position": [10.0, 0.0, -4.0], "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "relay_scar",  "role": "dressing"},
+    {"kind": "spore_motes",   "position": [7.0, 0.0, -3.0],  "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "relay_scar",  "role": "ambient"},
+
+    {"kind": "luminous_pool", "position": [-9.0, 0.0, 1.0],  "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "story"},
+    {"kind": "luminous_pool", "position": [-11.0, 0.0, 3.0], "rotation_degrees": 0.0,   "scale": 1.2,  "biome": "bloomfields", "role": "story"},
+    {"kind": "luminous_pool", "position": [-12.5, 0.0, 0.5], "rotation_degrees": 0.0,   "scale": 0.9,  "biome": "bloomfields", "role": "story"},
+    {"kind": "equipment_plate","position": [-11.0, 0.0, 2.0],"rotation_degrees": 8.0,   "scale": 1.0,  "biome": "bloomfields", "role": "story"},
+    {"kind": "reeds",         "position": [-10.0, 0.0, 2.2], "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "story"},
+    {"kind": "reeds",         "position": [-11.5, 0.0, 1.2], "rotation_degrees": 0.0,   "scale": 0.9,  "biome": "bloomfields", "role": "story"},
+    {"kind": "reeds",         "position": [-12.0, 0.0, 3.5], "rotation_degrees": 0.0,   "scale": 1.1,  "biome": "bloomfields", "role": "story"},
+    {"kind": "root_arch",     "position": [-13.0, 0.0, 2.0], "rotation_degrees": 90.0,  "scale": 1.0,  "biome": "bloomfields", "role": "landmark"},
+    {"kind": "rock",          "position": [-8.0, 0.0, -2.0], "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "dressing"},
+    {"kind": "spore_motes",   "position": [-11.0, 0.0, 4.0], "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "ambient"},
+
+    {"kind": "rock",          "position": [-6.0, 0.0, -8.0], "rotation_degrees": 0.0,   "scale": 1.3,  "biome": "bloomfields", "role": "perimeter"},
+    {"kind": "rock",          "position": [6.0, 0.0, 8.0],   "rotation_degrees": 0.0,   "scale": 1.1,  "biome": "bloomfields", "role": "perimeter"},
+    {"kind": "rock",          "position": [-7.0, 0.0, 7.0],  "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "perimeter"},
+    {"kind": "crystals",      "position": [3.0, 0.0, 9.0],   "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "perimeter"},
+    {"kind": "giant_fungus",  "position": [-5.0, 0.0, -12.0],"rotation_degrees": 0.0,   "scale": 1.2,  "biome": "bloomfields", "role": "perimeter"},
+    {"kind": "reeds",         "position": [5.0, 0.0, 6.0],   "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "perimeter"},
+    {"kind": "spore_motes",   "position": [-3.0, 0.0, 10.0], "rotation_degrees": 0.0,   "scale": 1.0,  "biome": "bloomfields", "role": "perimeter"}
+  ],
+
+  "readability": {
+    "critical_path": {
+      "exit_visible_within_3s": true,
+      "critical_path_brighter_than_optional": true,
+      "no_false_exits": true
+    },
+    "encounter": {
+      "actors_visible_before_engagement": true,
+      "min_two_tactical_options": true,
+      "fallback_spatially_obvious": true
+    },
+    "exploration": {
+      "optional_areas_colour_coded": true,
+      "reward_visible_from_choice_point": true,
+      "no_junction_ambiguity": true
+    }
+  }
+}
