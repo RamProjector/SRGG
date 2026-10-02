@@ -140,7 +140,8 @@ func _update_audio(delta: float, distance: float) -> void:
 			_call_timer = randf_range(4.0, 9.0)
 			if distance < 24.0:
 				AudioDirector.play(&"SFX/Creature/Grazer_Call", global_position, randf_range(0.9, 1.1))
-	# Nearby creature activity raises musical tension; fleeing raises it most.
+	# Nearby creature activity raises the aggregated threat; fleeing raises it
+	# most. GameState decays it, and the AudioDirector reads it as Tension.
 	var proximity := clampf(1.0 - distance / 18.0, 0.0, 1.0)
 	var state_weight := 0.0
 	match state:
@@ -150,4 +151,8 @@ func _update_audio(delta: float, distance: float) -> void:
 			state_weight = 0.85
 		_:
 			state_weight = 0.15
-	AudioDirector.set_parameter(&"Tension", maxf(AudioDirector.get_parameter(&"Tension"), proximity * state_weight))
+	var threat := proximity * state_weight
+	if threat > 0.05:
+		var game_state := get_node_or_null("/root/GameState")
+		if game_state != null:
+			game_state.call("report_threat", threat, 2.5 if state == &"flee" else 1.5)

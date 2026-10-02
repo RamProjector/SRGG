@@ -39,6 +39,7 @@ var _footstep_accumulator := 0.0
 var _glide_voice := -1
 var _was_on_floor := true
 var _breath_timer := 0.0
+var _breath_inhale := false
 
 func _ready() -> void:
 	add_to_group("player")
@@ -172,21 +173,25 @@ func _update_audio(delta: float, pre_move_vertical: float) -> void:
 		_breath_timer -= delta
 		if _breath_timer <= 0.0:
 			_breath_timer = 1.6
-			AudioDirector.play_2d(&"SFX/Player/Breath_Exhale")
+			# Alternate inhale/exhale so the exhausted breathing reads as a cycle.
+			_breath_inhale = not _breath_inhale
+			AudioDirector.play_2d(&"SFX/Player/Breath_Inhale" if _breath_inhale else &"SFX/Player/Breath_Exhale")
 
 	_was_on_floor = grounded
 
 func _footstep_event() -> StringName:
-	var biome: StringName = &"bloomfields"
-	var game_state := get_node_or_null("/root/GameState")
-	if game_state != null:
-		biome = game_state.get("current_biome")
-	match biome:
-		&"fungal_wetland", &"tidewater_expanse", &"deepsea_shelf":
+	# The habitat system owns the biome -> ground-surface mapping so footsteps,
+	# reverb and ambience all agree on what the player is standing on.
+	var surface: StringName = &"grass"
+	var habitat := get_node_or_null("/root/Habitat")
+	if habitat != null:
+		surface = habitat.call("get_surface")
+	match surface:
+		&"water":
 			return &"SFX/Player/Footstep_Water"
-		&"relay_scar", &"crystal_grotto", &"hollowroot_caverns":
+		&"metal":
 			return &"SFX/Player/Footstep_Metal"
-		&"saltwind_dunes", &"aurora_tundra", &"twilight_ridge":
+		&"stone":
 			return &"SFX/Player/Footstep_Stone"
 		_:
 			return &"SFX/Player/Footstep_Grass"

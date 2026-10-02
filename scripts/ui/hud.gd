@@ -229,6 +229,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _map_panel.visible = not _map_panel.visible
         if _map_cube_sphere != null:
             _map_cube_sphere.process_mode = Node.PROCESS_MODE_INHERIT if _map_panel.visible else Node.PROCESS_MODE_DISABLED
+        if _event_bus != null:
+            _event_bus.emit_signal("ui_sound_requested", &"UI/Map_Open" if _map_panel.visible else &"UI/Click")
         if _map_panel.visible:
             if _event_bus != null:
                 _event_bus.call("notify", "Terrain map opened  •  M to close")

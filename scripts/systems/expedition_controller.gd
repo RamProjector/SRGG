@@ -39,6 +39,7 @@ func _physics_process(delta: float) -> void:
             mode = &"scan" if not current_target.scanned else &"sample"
             progress = 0.0
             animation_state.begin_action(mode)
+            current_target.play_scan_sound()
             _emit_event("target_scan_started" if mode == &"scan" else "sample_started", [current_target.discovery_id])
         var action_duration := scan_duration if mode == &"scan" else sample_duration
         if mode == &"scan" and splice_manager.has_equipped(&"lumen_sense"):
@@ -136,9 +137,11 @@ func _complete_action() -> void:
         var item_id := current_target.sample_item_id
         var added := inventory.add_item(item_id, 1, 1.0)
         if added > 0:
+            current_target.play_sample_sound()
             _emit_event("sample_completed", [target_id, item_id, 1.0])
             _notify("Collected sample: %s" % String(item_id).replace("_", " ").capitalize())
         else:
+            AudioDirector.play_2d(&"SFX/Expedition/Inventory_Full")
             _notify("Inventory full or too heavy", &"warning")
     animation_state.complete_action()
     mode = &"none"
