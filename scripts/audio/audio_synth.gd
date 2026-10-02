@@ -612,6 +612,11 @@ static func ambience_bed(biome: StringName) -> AudioStreamWAV:
 			noise_amt = 0.4
 			shimmer_freq = 2800.0
 			shimmer_amt = 0.11
+		&"night":
+			base_freq = 38.0
+			noise_amt = 0.35
+			shimmer_freq = 520.0
+			shimmer_amt = 0.06
 		_:
 			pass
 	for i in range(count):
