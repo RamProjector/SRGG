@@ -1,12 +1,36 @@
 {
   "pack": "Seedrift Bioluminescent Frontier",
   "style": "teal, cyan, amber, and violet sci-fi bioluminescence",
+  "shaders": {
+    "library": "res://scripts/art/shader_library.gd",
+    "standards": "docs/ART_PIPELINE.md#3-shader-standards",
+    "entries": [
+      {"id": "terrain_biome", "path": "res://shaders/terrain_biome.gdshader", "role": "clipmap and cube-sphere terrain biome blend with distance detail fade", "mobile_safe": true},
+      {"id": "creature_emissive", "path": "res://shaders/creature_emissive.gdshader", "role": "bioluminescent creature and crystal parts", "mobile_safe": true},
+      {"id": "water_pool", "path": "res://shaders/water_pool.gdshader", "role": "luminous pools with vertex ripples", "mobile_safe": true},
+      {"id": "reed_wind", "path": "res://shaders/reed_wind.gdshader", "role": "wind-swayed veil reeds", "mobile_safe": true},
+      {"id": "spore_mote", "path": "res://shaders/spore_mote.gdshader", "role": "additive spore-mote billboards", "mobile_safe": true},
+      {"id": "dissolve", "path": "res://shaders/dissolve.gdshader", "role": "scan and sample materialisation", "mobile_safe": true},
+      {"id": "scan_reticle", "path": "res://shaders/scan_reticle.gdshader", "role": "additive scan reticle ring", "mobile_safe": true}
+    ]
+  },
+  "lod_budgets": {
+    "validator": "tools/validate_lod_chain.py",
+    "manifest": "tools/lod_manifest.example.json",
+    "types": {
+      "character": [15000, 8000, 3000, 800],
+      "creature": [9000, 4500, 1600, 500],
+      "hero_prop": [4000, 1500, 400],
+      "small_prop": [500, 200],
+      "foliage": [1200, 500, 150]
+    }
+  },
   "assets": [
-    {"id": "aurora_ray", "path": "res://assets/world/aurora_ray.png", "category": "fauna", "role": "gliding scan target", "biomes": ["bloomfields", "tidewater_expanse"], "recommended_scale": 1.4},
-    {"id": "chorus_stag", "path": "res://assets/world/chorus_stag.png", "category": "fauna", "role": "large roaming herbivore", "biomes": ["bloomfields", "relay_scar"], "recommended_scale": 1.1},
-    {"id": "veil_reed", "path": "res://assets/world/veil_reed.png", "category": "flora", "role": "ambient harvestable plant", "biomes": ["fungal_wetland", "tidewater_expanse"], "recommended_scale": 0.85},
-    {"id": "relay_obelisk", "path": "res://assets/world/relay_obelisk.png", "category": "structure", "role": "scan beacon and navigation landmark", "biomes": ["relay_scar", "hollowroot_caverns"], "recommended_scale": 0.9},
-    {"id": "tideglass_cluster", "path": "res://assets/world/tideglass_cluster.png", "category": "resource", "role": "collectible crystal resource", "biomes": ["tidewater_expanse", "hollowroot_caverns"], "recommended_scale": 0.7},
+    {"id": "aurora_ray", "path": "res://assets/world/aurora_ray.png", "category": "fauna", "role": "gliding scan target", "biomes": ["bloomfields", "tidewater_expanse"], "recommended_scale": 1.4, "lod_type": "creature"},
+    {"id": "chorus_stag", "path": "res://assets/world/chorus_stag.png", "category": "fauna", "role": "large roaming herbivore", "biomes": ["bloomfields", "relay_scar"], "recommended_scale": 1.1, "lod_type": "creature"},
+    {"id": "veil_reed", "path": "res://assets/world/veil_reed.png", "category": "flora", "role": "ambient harvestable plant", "biomes": ["fungal_wetland", "tidewater_expanse"], "recommended_scale": 0.85, "lod_type": "foliage", "shader": "reed_wind"},
+    {"id": "relay_obelisk", "path": "res://assets/world/relay_obelisk.png", "category": "structure", "role": "scan beacon and navigation landmark", "biomes": ["relay_scar", "hollowroot_caverns"], "recommended_scale": 0.9, "lod_type": "hero_prop"},
+    {"id": "tideglass_cluster", "path": "res://assets/world/tideglass_cluster.png", "category": "resource", "role": "collectible crystal resource", "biomes": ["tidewater_expanse", "hollowroot_caverns"], "recommended_scale": 0.7, "lod_type": "small_prop", "shader": "creature_emissive"},
     {"id": "bloomfields_environment", "path": "res://assets/world/bloomfields_environment.png", "category": "environment", "role": "Bloomfields backdrop and lighting reference", "biomes": ["bloomfields"], "recommended_scale": 1.0},
     {"id": "fungal_wetland_environment", "path": "res://assets/world/fungal_wetland_environment.png", "category": "environment", "role": "Fungal Wetland backdrop and lighting reference", "biomes": ["fungal_wetland"], "recommended_scale": 1.0},
     {"id": "relay_scar_environment", "path": "res://assets/world/relay_scar_environment.png", "category": "environment", "role": "Relay Scar backdrop and lighting reference", "biomes": ["relay_scar"], "recommended_scale": 1.0}

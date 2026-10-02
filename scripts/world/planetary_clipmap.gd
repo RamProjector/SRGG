@@ -3,6 +3,11 @@ extends Node3D
 ## Player-following concentric terrain rings for stable local detail and collision.
 ## Rebuilds only when the player crosses into a new "coarse" focus cell, not every cell —
 ## this dramatically reduces mesh regeneration cost for the same visual result.
+##
+## Art pipeline: rings use the shared SeedriftShaderLibrary terrain biome shader
+## instead of a per-ring StandardMaterial3D, so biome banding, distance detail fade
+## and night bioluminescence stay consistent with the cube-sphere terrain and can be
+## driven globally by time-of-day or SeedriftPerformanceDirector.
 
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
 @export var playable_extent := 18.0
@@ -33,7 +38,8 @@ var _ring_nodes: Array[MeshInstance3D] = []
 var _last_focus_cell := Vector2i(999999, 999999)
 var _last_focus := Vector3.ZERO
 var _cells_moved := 0
-var _ring_materials: Array[StandardMaterial3D] = []
+var _ring_materials: Array[ShaderMaterial] = []
+var _night_glow := 0.0
 
 func _ready() -> void:
     sampler = SeedriftPlanetSampler.new(planet_seed)
@@ -75,6 +81,7 @@ func _rebuild(focus_position: Vector3) -> void:
         if is_instance_valid(ring):
             ring.queue_free()
     _ring_nodes.clear()
+    _ring_materials.clear()
     for ring_definition in RINGS:
         var ring := _create_ring(ring_definition)
         _ring_nodes.append(ring)
@@ -86,14 +93,10 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
     var mesh := _build_ring_mesh(float(definition["inner"]), float(definition["outer"]), int(definition["cells"]))
     ring.mesh = mesh
     var center_sample := _sample_world(_last_focus.x, _last_focus.z)
-    var material := StandardMaterial3D.new()
-    material.albedo_color = BIOME_COLORS[int(center_sample["biome_index"])]
-    material.vertex_color_use_as_albedo = true
-    material.roughness = 0.92
-    material.emission_enabled = true
-    material.emission = material.albedo_color * 0.1
-    material.emission_energy_multiplier = 0.7
+    var material := SeedriftShaderLibrary.terrain_material(BIOME_COLORS[int(center_sample["biome_index"])])
+    material.set_shader_parameter("night_glow", _night_glow)
     ring.material_override = material
+    _ring_materials.append(material)
     if collision_enabled and bool(definition["collision"]):
         var body := StaticBody3D.new()
         body.name = "Collision"
@@ -159,6 +162,16 @@ func _sample_world(x: float, z: float) -> Dictionary:
 func _wrap_surface_coordinate(value: float) -> float:
     var span := playable_extent * 2.0
     return fposmod(value + playable_extent, span) - playable_extent
+
+## Drives the bioluminescent emissive term on every ring (0 = day, 1 = night).
+func set_night_glow(value: float) -> void:
+    _night_glow = clampf(value, 0.0, 1.0)
+    for material in _ring_materials:
+        if is_instance_valid(material):
+            material.set_shader_parameter("night_glow", _night_glow)
+
+func get_ring_materials() -> Array[ShaderMaterial]:
+    return _ring_materials
 
 func get_ring_count() -> int:
     return _ring_nodes.size()
