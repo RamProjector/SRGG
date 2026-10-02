@@ -1,8 +1,16 @@
 class_name SeedriftEnvironmentPropField
 extends Node3D
 ## Reusable 3D environment dressing: rocks, crystals, reeds, relay obelisks,
-## giant fungi, root arches, luminous pools, and floating spore motes.
+## giant fungi, root arches, luminous pools, floating spore motes, and the
+## survey-camp story props (crates, tripod, vial, equipment plate).
+##
 ## These are real MeshInstance3D assets with materials and collision bodies, not backdrop images.
+##
+## Placement is AUTHORED, not random. The field reads a hand-authored
+## hub-and-spoke layout (data/levels/bloomfields_layout.json via
+## SeedriftLevelLayout) so the level has a legible critical path, framed
+## encounters, and environmental-story clusters. Set `use_authored_layout`
+## to false to fall back to the legacy random scatter.
 
 @export var prop_seed: int = 731947
 @export var prop_count: int = 40
@@ -11,6 +19,9 @@ extends Node3D
 @export var collision_for_large_props := true
 @export var protected_spawn_radius: float = 3.0
 @export var protected_spawn_position := Vector3(0.0, 0.0, 6.0)
+## When true, props are placed from the authored level layout instead of a random scatter.
+@export var use_authored_layout := true
+@export var layout_path: String = "res://data/levels/bloomfields_layout.json"
 
 const ROCK_COLOR := Color(0.075, 0.13, 0.16, 1.0)
 const ROCK_EDGE := Color(0.12, 0.32, 0.34, 1.0)
@@ -26,9 +37,15 @@ const ROOT_COLOR := Color(0.16, 0.22, 0.18, 1.0)
 const ROOT_GLOW := Color(0.05, 0.34, 0.28, 1.0)
 const POOL_COLOR := Color(0.04, 0.42, 0.5, 0.72)
 const POOL_GLOW := Color(0.02, 0.75, 0.85, 1.0)
+const CRATE_COLOR := Color(0.22, 0.24, 0.26, 1.0)
+const CRATE_EDGE := Color(0.9, 0.55, 0.12, 1.0)
+const PLATE_COLOR := Color(0.14, 0.17, 0.2, 1.0)
+const PLATE_EDGE := Color(0.1, 0.5, 0.55, 1.0)
+const VIAL_GLOW := Color(0.35, 0.95, 0.85, 1.0)
 
 var _rng := RandomNumberGenerator.new()
 var _created_props: Array[Node3D] = []
+var _layout: SeedriftLevelLayout
 var _rock_mesh: ArrayMesh
 var _crystal_mesh: ArrayMesh
 var _reed_mesh: ArrayMesh
@@ -38,6 +55,10 @@ var _fungus_cap_mesh: ArrayMesh
 var _root_mesh: ArrayMesh
 var _pool_mesh: ArrayMesh
 var _spore_mesh: ArrayMesh
+var _crate_mesh: ArrayMesh
+var _tripod_mesh: ArrayMesh
+var _vial_mesh: ArrayMesh
+var _plate_mesh: ArrayMesh
 var _rock_material: StandardMaterial3D
 var _crystal_material: StandardMaterial3D
 var _reed_material: StandardMaterial3D
@@ -45,11 +66,17 @@ var _relay_material: StandardMaterial3D
 var _fungus_material: StandardMaterial3D
 var _root_material: StandardMaterial3D
 var _pool_material: StandardMaterial3D
+var _crate_material: StandardMaterial3D
+var _plate_material: StandardMaterial3D
+var _vial_material: StandardMaterial3D
 
 func _ready() -> void:
     _rng.seed = prop_seed
     _build_resources()
-    _populate_field()
+    if use_authored_layout:
+        _populate_from_layout()
+    else:
+        _populate_field()
 
 func _build_resources() -> void:
     _rock_mesh = _make_rock_mesh()
@@ -61,6 +88,10 @@ func _build_resources() -> void:
     _root_mesh = _make_root_mesh()
     _pool_mesh = _make_pool_mesh()
     _spore_mesh = _make_spore_mesh()
+    _crate_mesh = _make_crate_mesh()
+    _tripod_mesh = _make_tripod_mesh()
+    _vial_mesh = _make_vial_mesh()
+    _plate_mesh = _make_plate_mesh()
     _rock_material = _make_material(ROCK_COLOR, ROCK_EDGE, 0.9, 0.15)
     _crystal_material = _make_material(CRYSTAL_COLOR, CRYSTAL_GLOW, 0.35, 2.4)
     _reed_material = _make_material(REED_COLOR, REED_GLOW, 0.6, 1.0)
@@ -69,12 +100,37 @@ func _build_resources() -> void:
     _root_material = _make_material(ROOT_COLOR, ROOT_GLOW, 0.8, 0.55)
     _pool_material = _make_material(POOL_COLOR, POOL_GLOW, 0.18, 1.5)
     _pool_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    _crate_material = _make_material(CRATE_COLOR, CRATE_EDGE, 0.7, 0.35)
+    _plate_material = _make_material(PLATE_COLOR, PLATE_EDGE, 0.55, 0.4)
+    _vial_material = _make_material(Color(0.1, 0.3, 0.3, 0.85), VIAL_GLOW, 0.2, 2.2)
+    _vial_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
+## Authored placement: read the level layout and build each prop at its
+## hand-placed position, rotation, and scale. This is the level-design path.
+func _populate_from_layout() -> void:
+    _clear_props()
+    _layout = SeedriftLevelLayout.load_default()
+    var props: Array = _layout.get_props()
+    for index in range(props.size()):
+        var spec: Dictionary = props[index] as Dictionary
+        var kind := String(spec.get("kind", "rock"))
+        var position := _to_vector3(spec.get("position", [0.0, ground_y, 0.0]))
+        position.y = ground_y
+        var rotation_degrees := float(spec.get("rotation_degrees", 0.0))
+        var scale := float(spec.get("scale", 1.0))
+        # Deterministic per-prop variation so the authored layout still looks organic.
+        _rng.seed = prop_seed + index * 7919
+        var prop := _build_prop(kind, position, index)
+        if prop == null:
+            continue
+        prop.rotation_degrees.y += rotation_degrees
+        prop.scale *= Vector3.ONE * scale
+        _created_props.append(prop)
+        add_child(prop)
+
+## Legacy random scatter, retained as a fallback when authored layout is disabled.
 func _populate_field() -> void:
-    for child in _created_props:
-        if is_instance_valid(child):
-            child.free()
-    _created_props.clear()
+    _clear_props()
     for index in range(prop_count):
         var position := _next_clear_position()
         var kind := index % 8
@@ -97,6 +153,42 @@ func _populate_field() -> void:
             prop = _create_spore_motes(position)
         _created_props.append(prop)
         add_child(prop)
+
+func _clear_props() -> void:
+    for child in _created_props:
+        if is_instance_valid(child):
+            child.free()
+    _created_props.clear()
+
+func _build_prop(kind: String, position: Vector3, index: int) -> Node3D:
+    match kind:
+        "rock":
+            return _create_rock(position)
+        "crystals":
+            return _create_crystals(position)
+        "reeds":
+            return _create_reeds(position)
+        "relay":
+            return _create_relay(position)
+        "giant_fungus":
+            return _create_giant_fungus(position)
+        "root_arch":
+            return _create_root_arch(position)
+        "luminous_pool":
+            return _create_luminous_pool(position)
+        "spore_motes":
+            return _create_spore_motes(position)
+        "crate":
+            return _create_crate(position, index)
+        "tripod":
+            return _create_tripod(position)
+        "vial":
+            return _create_vial(position)
+        "equipment_plate":
+            return _create_equipment_plate(position)
+        _:
+            push_warning("SeedriftEnvironmentPropField: unknown prop kind '%s'" % kind)
+            return null
 
 func _next_clear_position() -> Vector3:
     var candidate := Vector3.ZERO
@@ -271,6 +363,74 @@ func _create_spore_motes(position: Vector3) -> Node3D:
         root.add_child(mote)
     return root
 
+## --- Survey-camp story props (environmental storytelling) ---
+
+func _create_crate(position: Vector3, index: int) -> Node3D:
+    ## A supply crate from the abandoned survey camp. Slight tilt reads as "dropped".
+    var body := StaticBody3D.new()
+    body.name = "SurveyCrate_%d" % index
+    body.position = position
+    body.rotation_degrees = Vector3(_rng.randf_range(-4.0, 4.0), _rng.randf_range(0.0, 360.0), _rng.randf_range(-6.0, 6.0))
+    var mesh := MeshInstance3D.new()
+    mesh.mesh = _crate_mesh
+    mesh.material_override = _crate_material
+    mesh.position.y = 0.3
+    body.add_child(mesh)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(0.7, 0.6, 0.7)
+    collision.shape = shape
+    collision.position.y = 0.3
+    body.add_child(collision)
+    return body
+
+func _create_tripod(position: Vector3) -> Node3D:
+    ## A fallen survey tripod: three legs splayed, the head resting on the ground.
+    var root := Node3D.new()
+    root.name = "SurveyTripod_%d" % _created_props.size()
+    root.position = position
+    root.rotation_degrees = Vector3(72.0, _rng.randf_range(0.0, 360.0), 0.0)
+    for leg_index in range(3):
+        var leg := MeshInstance3D.new()
+        leg.mesh = _tripod_mesh
+        leg.material_override = _crate_material
+        leg.rotation_degrees = Vector3(0.0, float(leg_index) * 120.0, 18.0)
+        leg.position = Vector3(0.0, 0.0, 0.0)
+        root.add_child(leg)
+    return root
+
+func _create_vial(position: Vector3) -> Node3D:
+    ## A dropped sample vial, still faintly glowing. The smallest story prop.
+    var root := Node3D.new()
+    root.name = "SampleVial_%d" % _created_props.size()
+    root.position = position
+    root.rotation_degrees = Vector3(88.0, _rng.randf_range(0.0, 360.0), 0.0)
+    var vial := MeshInstance3D.new()
+    vial.mesh = _vial_mesh
+    vial.material_override = _vial_material
+    vial.position.y = 0.12
+    root.add_child(vial)
+    var glow := OmniLight3D.new()
+    glow.light_color = VIAL_GLOW
+    glow.light_energy = 0.35
+    glow.omni_range = 1.4
+    glow.position.y = 0.15
+    root.add_child(glow)
+    return root
+
+func _create_equipment_plate(position: Vector3) -> Node3D:
+    ## A half-buried equipment plate the basin reeds grow through.
+    var root := Node3D.new()
+    root.name = "EquipmentPlate_%d" % _created_props.size()
+    root.position = position
+    root.rotation_degrees = Vector3(_rng.randf_range(-3.0, 3.0), _rng.randf_range(0.0, 360.0), _rng.randf_range(-3.0, 3.0))
+    var plate := MeshInstance3D.new()
+    plate.mesh = _plate_mesh
+    plate.material_override = _plate_material
+    plate.position.y = 0.06
+    root.add_child(plate)
+    return root
+
 func _make_material(base: Color, emission: Color, roughness: float, energy: float) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
     material.albedo_color = base
@@ -346,10 +506,51 @@ func _make_spore_mesh() -> ArrayMesh:
     mesh.rings = 4
     return _mesh_resource(mesh)
 
+func _make_crate_mesh() -> ArrayMesh:
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(0.7, 0.6, 0.7)
+    return _mesh_resource(mesh)
+
+func _make_tripod_mesh() -> ArrayMesh:
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.03
+    mesh.bottom_radius = 0.05
+    mesh.height = 1.1
+    mesh.radial_segments = 6
+    return _mesh_resource(mesh)
+
+func _make_vial_mesh() -> ArrayMesh:
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.05
+    mesh.bottom_radius = 0.07
+    mesh.height = 0.24
+    mesh.radial_segments = 8
+    return _mesh_resource(mesh)
+
+func _make_plate_mesh() -> ArrayMesh:
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(1.6, 0.12, 1.1)
+    return _mesh_resource(mesh)
+
 func _mesh_resource(mesh: PrimitiveMesh) -> ArrayMesh:
     var array_mesh := ArrayMesh.new()
     array_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.get_mesh_arrays())
     return array_mesh
 
+func _to_vector3(value: Variant) -> Vector3:
+    if value is Array and (value as Array).size() >= 3:
+        var arr := value as Array
+        return Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+    return Vector3.ZERO
+
 func get_created_prop_count() -> int:
     return _created_props.size()
+
+## Expose the loaded layout so tests and tooling can validate it.
+func get_layout() -> SeedriftLevelLayout:
+    return _layout
+
+func get_layout_report() -> Dictionary:
+    if _layout == null:
+        return {"ok": false, "errors": ["No layout loaded."], "warnings": []}
+    return _layout.validate()
