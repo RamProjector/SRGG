@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://scripts/world/environment_prop_field.gd" id="19_environment_props"]
 [ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="20_player_visual"]
 [ext_resource type="Script" path="res://scripts/creatures/grazer_visual.gd" id="21_grazer_visual"]
+[ext_resource type="Script" path="res://scripts/world/habitat_zones.gd" id="22_habitat_zones"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -193,6 +194,9 @@ script = ExtResource("19_environment_props")
 prop_count = 40
 area_radius = 22.0
 ground_y = -0.05
+
+[node name="HabitatZones" type="Node3D" parent="."]
+script = ExtResource("22_habitat_zones")
 
 [node name="WestWall" type="StaticBody3D" parent="."]
 position = Vector3(-10, 1.5, 0)
