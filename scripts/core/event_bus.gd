@@ -12,6 +12,7 @@ signal structure_placed(structure_id: StringName)
 signal notification_requested(message: String, severity: StringName)
 signal save_completed(success: bool)
 signal load_completed(success: bool)
+signal ui_sound_requested(event_id: StringName)
 
 func notify(message: String, severity: StringName = &"info") -> void:
     notification_requested.emit(message, severity)

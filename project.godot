@@ -10,6 +10,7 @@ config/features=PackedStringArray("4.3", "GL Compatibility")
 [autoload]
 InputRouter="*res://scripts/core/input_router.gd"
 GameState="*res://scripts/core/game_state.gd"
+Habitat="*res://scripts/systems/habitat.gd"
 EventBus="*res://scripts/core/event_bus.gd"
 SaveManager="*res://scripts/core/save_manager.gd"
 AudioDirector="*res://scripts/audio/audio_director.gd"

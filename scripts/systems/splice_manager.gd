@@ -29,6 +29,7 @@ func process_sample(item_id: StringName) -> StringName:
         return &"none"
     unlocked.append(splice_id)
     var display: String = String(definitions[splice_id].get("display_name", splice_id))
+    AudioDirector.play_2d(&"SFX/Expedition/Splice_Unlock")
     _notify("New splice processed: %s" % display)
     changed.emit(unlocked, equipped)
     return splice_id

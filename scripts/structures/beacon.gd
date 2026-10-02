@@ -29,6 +29,7 @@ func interact(actor: Node) -> void:
 			return
 		inventory.remove_item(&"signal_shard", 2)
 		game_state.call("craft_resonance_map")
+		AudioDirector.play_2d(&"UI/Confirm")
 	if actor.has_method("set_respawn_beacon"):
 		actor.set_respawn_beacon(global_transform)
 	AudioDirector.play(&"SFX/Structure/Beacon_Activate", global_position)
