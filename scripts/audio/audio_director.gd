@@ -134,7 +134,7 @@ const BIOME_REVERB := {
 # ---------------------------------------------------------------------------
 
 const MUSIC_STEMS: Array[StringName] = [&"pad", &"bass", &"pulse", &"lead", &"tension"]
-const MUSIC_SECTIONS: Array[StringName] = [&"explore", &"discovery"]
+const MUSIC_SECTIONS: Array[StringName] = [&"explore", &"discovery", &"combat"]
 ## Tension threshold at which each stem becomes audible.
 const STEM_TENSION_GATE := {&"pad": 0.0, &"bass": 0.12, &"pulse": 0.35, &"lead": 0.55, &"tension": 0.75}
 const STEM_BASE_DB := {&"pad": -10.0, &"bass": -13.0, &"pulse": -15.0, &"lead": -16.0, &"tension": -17.0}
@@ -151,6 +151,11 @@ var _ambience_players: Dictionary = {}
 var _active_ambience: StringName = &""
 var _active_section: StringName = &"explore"
 var _pending_section: StringName = &"explore"
+var _section_before_combat: StringName = &"explore"
+var _tension_floor := 0.0
+var _ambient_call_timer := 0.0
+var _biome_initialized := false
+var _night_player: AudioStreamPlayer
 var _music_time := 0.0
 var _music_started := false
 var _reverb_effect: AudioEffectReverb
@@ -185,6 +190,7 @@ func _ready() -> void:
 	_build_buses()
 	_build_music()
 	_connect_event_bus()
+	_connect_world_state()
 	start_music()
 	set_biome(&"bloomfields")
 	set_process(true)
@@ -203,6 +209,19 @@ func _connect_event_bus() -> void:
 	event_bus.connect("notification_requested", Callable(self, "_on_notification"))
 	event_bus.connect("save_completed", Callable(self, "_on_save_completed"))
 	event_bus.connect("load_completed", Callable(self, "_on_load_completed"))
+	event_bus.connect("ui_sound_requested", Callable(self, "_on_ui_sound_requested"))
+
+## Subscribe to the authoritative world state: combat/threat, time of day and
+## the habitat profile. Gameplay systems push state; the middleware decides how
+## that sounds, so no gameplay script needs to know the audio graph.
+func _connect_world_state() -> void:
+	var game_state := get_node_or_null("/root/GameState")
+	if game_state != null:
+		game_state.connect("threat_changed", Callable(self, "_on_threat_changed"))
+		game_state.connect("time_of_day_changed", Callable(self, "_on_time_of_day_changed"))
+	var habitat := get_node_or_null("/root/Habitat")
+	if habitat != null:
+		habitat.connect("habitat_changed", Callable(self, "_on_habitat_changed"))
 
 # ---------------------------------------------------------------------------
 # Mixer construction
@@ -337,6 +356,10 @@ func set_parameter(parameter: StringName, value: float) -> void:
 	_parameter_targets[parameter] = value
 	if not _parameters.has(parameter):
 		_parameters[parameter] = value
+	# A direct Tension push (scan focus, creature proximity) raises a decaying
+	# floor so the aggregated combat threat can never be undercut by it.
+	if parameter == &"Tension":
+		_tension_floor = maxf(_tension_floor, clampf(value, 0.0, 1.0))
 
 func get_parameter(parameter: StringName) -> float:
 	return float(_parameters.get(parameter, 0.0))
@@ -345,9 +368,14 @@ func get_parameter(parameter: StringName) -> float:
 func set_biome(biome: StringName) -> void:
 	if biome == _active_ambience:
 		return
+	var first := not _biome_initialized
+	_biome_initialized = true
 	_active_ambience = biome
 	_apply_reverb_zone(BIOME_REVERB.get(biome, &"outdoor"))
 	_crossfade_ambience(biome)
+	# A short sting confirms the transition; suppressed on the initial biome.
+	if not first:
+		play_2d(&"UI/Biome_Transition")
 
 ## Set the music section. The switch is quantised to the next bar boundary.
 func set_music_section(section: StringName) -> void:
@@ -582,6 +610,13 @@ func _crossfade_ambience(biome: StringName) -> void:
 # ---------------------------------------------------------------------------
 
 func _build_music() -> void:
+	_night_player = AudioStreamPlayer.new()
+	_night_player.name = "Ambience_Night"
+	_night_player.bus = String(BUS_AMBIENCE)
+	_night_player.stream = Synth.ambience_bed(&"night")
+	_night_player.volume_db = -60.0
+	add_child(_night_player)
+	_night_player.play()
 	for section in MUSIC_SECTIONS:
 		for stem in MUSIC_STEMS:
 			var player := AudioStreamPlayer.new()
@@ -771,6 +806,24 @@ func _on_save_completed(success: bool) -> void:
 func _on_load_completed(success: bool) -> void:
 	play_2d(&"UI/Load" if success else &"UI/Warning")
 
+func _on_ui_sound_requested(event_id: StringName) -> void:
+	play_2d(event_id)
+
+func _on_threat_changed(level: float, in_combat: bool) -> void:
+	set_parameter(&"Tension", clampf(level, 0.0, 1.0))
+	if in_combat:
+		if _pending_section != &"combat":
+			_section_before_combat = _pending_section
+		set_music_section(&"combat")
+	elif _pending_section == &"combat":
+		set_music_section(_section_before_combat)
+
+func _on_time_of_day_changed(normalized: float, _label: String) -> void:
+	set_parameter(&"TimeOfDay", clampf(normalized, 0.0, 1.0))
+
+func _on_habitat_changed(biome: StringName, _profile: Dictionary) -> void:
+	set_biome(biome)
+
 # ---------------------------------------------------------------------------
 # Frame loop
 # ---------------------------------------------------------------------------
@@ -779,12 +832,13 @@ func _process(delta: float) -> void:
 	_smooth_parameters(delta)
 	_process_occlusion()
 	_process_music(delta)
-	_poll_world_state()
+	_poll_world_state(delta)
+	_process_ambient_life(delta)
 
 ## Reads the authoritative world state (biome, time of day) from GameState so
 ## the ambience bed, reverb zone and music mix follow the world without any
 ## world script needing to know the audio system exists.
-func _poll_world_state() -> void:
+func _poll_world_state(delta: float) -> void:
 	var game_state := get_node_or_null("/root/GameState")
 	if game_state == null:
 		return
@@ -794,6 +848,53 @@ func _poll_world_state() -> void:
 	var time = game_state.get("time_of_day")
 	if time != null:
 		set_parameter(&"TimeOfDay", float(time))
+	# Aggregated combat threat is the authoritative Tension source; the decaying
+	# floor keeps short gameplay pushes (scan focus) from being stomped.
+	_tension_floor = maxf(_tension_floor - delta * 0.25, 0.0)
+	var threat := 0.0
+	var threat_value = game_state.get("threat_level")
+	if threat_value != null:
+		threat = float(threat_value)
+	_parameter_targets[&"Tension"] = maxf(threat, _tension_floor)
+	_update_night_ambience(float(time) if time != null else 0.25)
+
+## Fade a dedicated night bed in as the world darkens, independent of biome.
+func _update_night_ambience(time_of_day: float) -> void:
+	if _night_player == null:
+		return
+	var night := clampf(1.0 - abs(time_of_day - 0.32) / 0.35, 0.0, 1.0)
+	var target := -60.0 if night > 0.35 else lerpf(-60.0, -14.0, (0.35 - night) / 0.35)
+	_night_player.volume_db = lerpf(_night_player.volume_db, target, 0.05)
+
+## Occasional diegetic creature calls drawn from the active habitat palette, so
+## the field breathes with life without any creature node being present.
+func _process_ambient_life(delta: float) -> void:
+	var habitat := get_node_or_null("/root/Habitat")
+	if habitat == null:
+		return
+	_ambient_call_timer -= delta
+	if _ambient_call_timer > 0.0:
+		return
+	var density := float(habitat.call("get_creature_density", _active_ambience))
+	var interval: Vector2 = habitat.call("get_ambient_call_interval", _active_ambience)
+	_ambient_call_timer = randf_range(interval.x, interval.y) / maxf(density, 0.15)
+	var palette: Array = habitat.call("get_creature_palette", _active_ambience)
+	if palette.is_empty():
+		return
+	var listener := _get_listener()
+	if listener == null:
+		return
+	var kind: StringName = palette[randi() % palette.size()]
+	var angle := randf_range(0.0, TAU)
+	var distance := randf_range(8.0, 20.0)
+	var position := listener.global_position + Vector3(cos(angle) * distance, randf_range(0.5, 3.0), sin(angle) * distance)
+	match kind:
+		&"grazer":
+			play(&"SFX/Creature/Grazer_Call", position, randf_range(0.9, 1.1))
+		&"moth":
+			play(&"SFX/Creature/Moth_Flutter", position, randf_range(0.92, 1.12))
+		&"fungus":
+			play(&"SFX/Creature/Fungus_Puff", position, randf_range(0.9, 1.1))
 
 func _smooth_parameters(delta: float) -> void:
 	var rate := clampf(delta * 3.0, 0.0, 1.0)
@@ -831,6 +932,7 @@ func get_diagnostics() -> Dictionary:
 		"reverb_zone": String(_current_reverb_zone),
 		"biome": String(_active_ambience),
 		"music_section": String(_active_section),
+		"in_combat": _pending_section == &"combat",
 		"tension": get_parameter(&"Tension"),
 		"time_of_day": get_parameter(&"TimeOfDay"),
 		"stamina": get_parameter(&"Stamina"),
