@@ -1,0 +1,239 @@
+extends Node
+## Ecosystem — the living-world simulation (design doc 03, M6/M8/M10/M11).
+##
+## Responsibilities:
+##   * Derive the biome TIER from wrapped distance to the nearest active beacon
+##     (M6). Tier scales rewards, hazards and species rarity.
+##   * Spawn and despawn creatures around the player so the world is populated
+##     without an unbounded node count.
+##   * Gate nocturnal species on the day/night cycle (M11).
+##   * Track resource-node regrowth (handled by the nodes themselves).
+##
+## Creatures are built procedurally so the simulation needs no extra scene
+## files; each spawned creature is a real CharacterBody3D with collision, a
+## visual and a scannable child, exactly like the hand-placed ones.
+
+signal tier_changed(tier: int)
+signal creature_spawned(creature_id: StringName)
+
+const TIER_BANDS := [7.0, 13.0, 19.0]
+const SPAWN_MIN_DISTANCE := 16.0
+const SPAWN_MAX_DISTANCE := 30.0
+
+var spawn_interval := 6.0
+var population_cap := 14
+var despawn_distance := 55.0
+
+var _spawn_timer := 0.0
+var _world: Node3D
+var _current_tier := 1
+var _spawned: Array[Node3D] = []
+
+func _ready() -> void:
+	_load_balance()
+	call_deferred("_bind_world")
+
+func _load_balance() -> void:
+	var path := "res://balance_config.json"
+	if not FileAccess.file_exists(path):
+		return
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	if parsed.has("tier_distance_bands"):
+		TIER_BANDS.assign(parsed["tier_distance_bands"])
+	spawn_interval = float(parsed.get("spawn_interval", spawn_interval))
+	population_cap = int(parsed.get("population_cap", population_cap))
+	despawn_distance = float(parsed.get("despawn_distance", despawn_distance))
+
+func _bind_world() -> void:
+	_world = get_tree().get_first_node_in_group("planetary_world") as Node3D
+	if _world == null:
+		_world = get_tree().current_scene as Node3D
+
+func _process(delta: float) -> void:
+	if _world == null:
+		_bind_world()
+		return
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	_update_tier(player.global_position)
+	_spawn_timer -= delta
+	if _spawn_timer <= 0.0:
+		_spawn_timer = spawn_interval
+		_try_spawn(player.global_position)
+	_despawn_far(player.global_position)
+
+# ---------------------------------------------------------------------------
+# Biome tier (M6)
+# ---------------------------------------------------------------------------
+
+func distance_to_nearest_beacon(position: Vector3) -> float:
+	var nearest := INF
+	for node in get_tree().get_nodes_in_group("field_beacons"):
+		var beacon := node as Node3D
+		if beacon == null:
+			continue
+		var distance: float
+		if _world != null and _world.has_method("wrapped_distance"):
+			distance = _world.call("wrapped_distance", position, beacon.global_position)
+		else:
+			distance = position.distance_to(beacon.global_position)
+		nearest = minf(nearest, distance)
+	return nearest if nearest < INF else 0.0
+
+func tier_at(position: Vector3) -> int:
+	var distance := distance_to_nearest_beacon(position)
+	if distance < float(TIER_BANDS[0]):
+		return 1
+	if distance < float(TIER_BANDS[1]):
+		return 2
+	if distance < float(TIER_BANDS[2]):
+		return 3
+	return 4
+
+func current_tier() -> int:
+	return _current_tier
+
+func _update_tier(position: Vector3) -> void:
+	var tier := tier_at(position)
+	if tier == _current_tier:
+		return
+	_current_tier = tier
+	tier_changed.emit(tier)
+	var event_bus := get_node_or_null("/root/EventBus")
+	if event_bus != null:
+		event_bus.call("notify", "Frontier tier %d  •  rewards and hazards rise" % tier)
+
+# ---------------------------------------------------------------------------
+# Spawning
+# ---------------------------------------------------------------------------
+
+func _try_spawn(player_position: Vector3) -> void:
+	_prune()
+	if _spawned.size() >= population_cap:
+		return
+	var is_night := _is_night()
+	var roll := randf()
+	var kind: StringName
+	if _current_tier >= 2 and roll < 0.35:
+		kind = &"predator"
+	elif roll < 0.75:
+		kind = &"grazer"
+	else:
+		kind = &"moth" if is_night else &"grazer"
+	var position := _spawn_position(player_position)
+	match kind:
+		&"predator":
+			_spawn_predator(position)
+		&"moth":
+			_spawn_moth(position)
+		_:
+			_spawn_grazer(position)
+
+func _spawn_position(player_position: Vector3) -> Vector3:
+	var angle := randf_range(0.0, TAU)
+	var distance := randf_range(SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE)
+	var offset := Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
+	var position := player_position + offset
+	if _world != null and _world.has_method("wrap_coordinate"):
+		position.x = _world.call("wrap_coordinate", position.x)
+		position.z = _world.call("wrap_coordinate", position.z)
+	position.y = 1.0
+	return position
+
+func _spawn_grazer(position: Vector3) -> void:
+	var creature := SeedriftGrazer.new()
+	creature.name = "Grazer_%d" % _spawned.size()
+	creature.position = position
+	_attach_body(creature, 0.65)
+	_attach_visual(creature, "res://scripts/creatures/grazer_visual.gd")
+	_attach_scannable(creature, &"bloomfields_grazer", "Bloomfields grazer", "Open flats", "Peaceful unless crowded", &"organic_unit", 0.65)
+	_register(creature)
+
+func _spawn_predator(position: Vector3) -> void:
+	var creature := SeedriftPredator.new()
+	creature.name = "Predator_%d" % _spawned.size()
+	creature.position = position
+	_attach_body(creature, 0.62)
+	_attach_visual(creature, "res://scripts/creatures/predator_visual.gd")
+	_attach_scannable(creature, &"rift_stalker", "Rift stalker", "Relay Scar edge", "Predatory — keeps its distance", &"predator_core", 0.62)
+	_register(creature)
+
+func _spawn_moth(position: Vector3) -> void:
+	var creature := SeedriftLumenMoth.new()
+	creature.name = "Moth_%d" % _spawned.size()
+	creature.position = position + Vector3.UP * 1.6
+	_attach_scannable(creature, &"lumen_moth", "Lumen moth", "Night air", "Harmless, skittish pollinator", &"lumen_dust", 0.3)
+	_register(creature)
+
+func _attach_body(creature: CharacterBody3D, radius: float) -> void:
+	var collision := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = radius
+	shape.height = radius * 2.0
+	collision.shape = shape
+	creature.add_child(collision)
+
+func _attach_visual(creature: Node3D, script_path: String) -> void:
+	var visual := Node3D.new()
+	visual.name = "Visual"
+	visual.set_script(load(script_path))
+	creature.add_child(visual)
+
+func _attach_scannable(creature: Node3D, discovery_id: StringName, display_name: String, habitat: String, risk: String, sample_item: StringName, radius: float) -> void:
+	var target := StaticBody3D.new()
+	target.name = "ScanTarget"
+	target.collision_layer = 4
+	target.collision_mask = 0
+	target.set_script(load("res://scripts/systems/scannable.gd"))
+	target.set("discovery_id", discovery_id)
+	target.set("display_name", display_name)
+	target.set("habitat", habitat)
+	target.set("risk", risk)
+	target.set("sample_item_id", sample_item)
+	var collision := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = radius
+	collision.shape = shape
+	target.add_child(collision)
+	creature.add_child(target)
+
+func _register(creature: Node3D) -> void:
+	_world.add_child(creature)
+	_spawned.append(creature)
+	creature_spawned.emit(StringName(creature.name))
+
+func _prune() -> void:
+	var alive: Array[Node3D] = []
+	for creature in _spawned:
+		if is_instance_valid(creature):
+			alive.append(creature)
+	_spawned = alive
+
+func _despawn_far(player_position: Vector3) -> void:
+	var kept: Array[Node3D] = []
+	for creature in _spawned:
+		if not is_instance_valid(creature):
+			continue
+		var distance := player_position.distance_to(creature.global_position)
+		if distance > despawn_distance:
+			creature.queue_free()
+		else:
+			kept.append(creature)
+	_spawned = kept
+
+func _is_night() -> bool:
+	var game_state := get_node_or_null("/root/GameState")
+	if game_state != null and game_state.has_method("is_night"):
+		return bool(game_state.call("is_night"))
+	return false
+
+func get_population() -> int:
+	_prune()
+	return _spawned.size()

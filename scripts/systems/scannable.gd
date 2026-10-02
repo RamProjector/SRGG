@@ -7,11 +7,8 @@ extends SeedriftInteractable
 @export var risk := "Low"
 @export var sample_item_id: StringName = &"organic_unit"
 @export var scan_range := 8.0
-## Optional spatial sting played when this target is scanned / sampled. Lets a
-## fungus puff or a creature reaction fire without the expedition controller
-## knowing anything about the specific species.
-@export var scan_sound: StringName = &""
-@export var sample_sound: StringName = &""
+## Sample quality (0.15..1.0) scales the analysis payout at a beacon.
+@export var sample_quality := 0.7
 var scanned := false
 
 func _ready() -> void:
@@ -21,14 +18,11 @@ func _ready() -> void:
 func get_scan_profile() -> Dictionary:
     return {"id": discovery_id, "display_name": display_name, "habitat": habitat, "risk": risk, "sample_item_id": sample_item_id}
 
+func get_interaction_prompt() -> String:
+    if scanned:
+        return "Sample %s" % display_name
+    return "Scan %s" % display_name
+
 func interact(actor: Node) -> void:
     if actor.has_method("start_scan"):
         actor.start_scan(self)
-
-func play_scan_sound() -> void:
-    if scan_sound != &"":
-        AudioDirector.play(scan_sound, global_position)
-
-func play_sample_sound() -> void:
-    if sample_sound != &"":
-        AudioDirector.play(sample_sound, global_position)

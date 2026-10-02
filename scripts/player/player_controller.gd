@@ -2,7 +2,7 @@ class_name SeedriftPlayer
 extends CharacterBody3D
 ## First playable player controller. Handles movement, stamina, glide weave
 ## (slow fall when glide_weave splice is equipped and jump is held in air),
-## camera toggle, save/load, and beacon respawn.
+## camera toggle, health/fainting, save/load, and beacon respawn.
 ##
 ## Audio: the controller never owns an AudioStreamPlayer. It reports gameplay
 ## state to the AudioDirector (footsteps, jump/land, glide loop, breath) and
@@ -21,6 +21,9 @@ extends CharacterBody3D
 @export var stamina_regen_per_second := 14.0
 @export var min_stamina_to_sprint := 12.0
 @export var stamina_exhausted_penalty := 0.55 ## Speed multiplier while exhausted.
+@export var base_max_stamina := 100.0
+@export var stamina_per_core_tier := 15.0
+@export var carry_weight_per_tier := 5.0
 
 @onready var camera_rig: SeedriftCameraRig = $CameraRig
 @onready var animation_state: SeedriftPlayerAnimationState = $PlayerAnimationState
@@ -32,14 +35,15 @@ var respawn_transform := Transform3D.IDENTITY
 var _last_traversal_position := Vector3.ZERO
 var _planetary_world: SeedriftPlanetaryWorld
 var stamina := 100.0
+var max_stamina := 100.0
 var _stamina_exhausted := false
+var _fainting := false
 
 ## --- Audio state ---------------------------------------------------------
 var _footstep_accumulator := 0.0
 var _glide_voice := -1
 var _was_on_floor := true
 var _breath_timer := 0.0
-var _breath_inhale := false
 
 func _ready() -> void:
 	add_to_group("player")
@@ -52,6 +56,10 @@ func _ready() -> void:
 	var event_bus := get_node_or_null("/root/EventBus")
 	if event_bus != null:
 		event_bus.connect("sample_completed", Callable(self, "_on_sample_completed"))
+	var ledger := get_node_or_null("/root/ResearchLedger")
+	if ledger != null:
+		ledger.connect("upgrades_changed", Callable(self, "apply_upgrades"))
+	apply_upgrades()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -64,22 +72,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera_rig.toggle_mode()
 		AudioDirector.play_2d(&"UI/Camera_Toggle")
 	elif event.is_action_pressed(&"interact"):
-		var beacon := _find_nearby_beacon()
-		if beacon != null:
-			beacon.interact(self)
+		var target := _find_nearby_interactable()
+		if target != null:
+			target.interact(self)
 	elif event.is_action_pressed(&"save_game"):
-		var save_manager := get_node_or_null("/root/SaveManager")
-		if save_manager != null:
-			save_manager.call("save_game", self, inventory, {"discovered": $ExpeditionController.field_log, "splices": splice_manager.get_snapshot(), "map": _get_game_state_snapshot(), "stamina": stamina}, {})
-			_notify("Expedition saved")
+		_save_game()
 	elif event.is_action_pressed(&"load_game"):
-		var save_manager := get_node_or_null("/root/SaveManager")
-		var save_data: Dictionary = save_manager.call("load_game") if save_manager != null else {}
-		if not save_data.is_empty():
-			_restore_save(save_data)
-			_notify("Expedition reloaded")
+		_load_game()
 
 func _physics_process(delta: float) -> void:
+	if _fainting:
+		return
 	_apply_vertical_motion(delta)
 	_apply_horizontal_motion(delta)
 	_update_stamina(delta)
@@ -126,9 +129,67 @@ func _update_stamina(delta: float) -> void:
 		if stamina <= 0.0:
 			_stamina_exhausted = true
 	else:
-		stamina = min(stamina + stamina_regen_per_second * delta, 100.0)
+		stamina = min(stamina + stamina_regen_per_second * delta, max_stamina)
 		if _stamina_exhausted and stamina >= min_stamina_to_sprint * 2.0:
 			_stamina_exhausted = false
+
+# ---------------------------------------------------------------------------
+# Upgrades (Carry Weave / Stamina Core)
+# ---------------------------------------------------------------------------
+
+func apply_upgrades() -> void:
+	var ledger := get_node_or_null("/root/ResearchLedger")
+	if ledger == null:
+		return
+	var carry_tier := int(ledger.call("splice_tier", &"carry_weave"))
+	var stamina_tier := int(ledger.call("splice_tier", &"stamina_core"))
+	inventory.set_max_weight(25.0 + carry_tier * carry_weight_per_tier)
+	max_stamina = base_max_stamina + stamina_tier * stamina_per_core_tier
+	stamina = minf(stamina, max_stamina)
+
+# ---------------------------------------------------------------------------
+# Health / fainting (non-lethal pressure)
+# ---------------------------------------------------------------------------
+
+func take_damage(amount: float, _source_position := Vector3.ZERO) -> void:
+	var game_state := get_node_or_null("/root/GameState")
+	if game_state == null:
+		return
+	game_state.call("take_damage", amount)
+	AudioDirector.play_2d(&"SFX/Player/Breath_Exhale", 0.8)
+	if float(game_state.get("health")) <= 0.0:
+		faint("injury")
+
+## Fainting: drop every carried sample, recover at the last beacon, restore health.
+func faint(reason := "collapse") -> void:
+	if _fainting:
+		return
+	_fainting = true
+	var dropped := _drop_carried_samples()
+	global_transform = respawn_transform
+	velocity = Vector3.ZERO
+	_last_traversal_position = global_position
+	stamina = max_stamina
+	var game_state := get_node_or_null("/root/GameState")
+	if game_state != null:
+		game_state.call("restore_health")
+	AudioDirector.play(&"SFX/Player/Land", global_position, 0.7)
+	_notify("You collapsed (%s) — recovered at the beacon, lost %d samples" % [reason, dropped], &"warning")
+	_fainting = false
+
+func _drop_carried_samples() -> int:
+	var dropped := 0
+	for slot in inventory.slots:
+		var amount := int(slot.get("amount", 0))
+		if amount > 0 and str(slot.get("item_id", "")) != "":
+			dropped += amount
+			slot["item_id"] = ""
+			slot["amount"] = 0
+			slot["weight"] = 0.0
+			slot["quality"] = 1.0
+	if dropped > 0:
+		inventory._emit_changed()
+	return dropped
 
 # ---------------------------------------------------------------------------
 # Audio
@@ -167,31 +228,27 @@ func _update_audio(delta: float, pre_move_vertical: float) -> void:
 		_glide_voice = -1
 
 	# Stamina drives the music/mix parameter and the exhausted breathing.
-	AudioDirector.set_parameter(&"Stamina", stamina / 100.0)
+	AudioDirector.set_parameter(&"Stamina", stamina / maxf(max_stamina, 1.0))
 	AudioDirector.set_parameter(&"Depth", clampf(-global_position.y / 20.0, 0.0, 1.0))
 	if stamina < 25.0 and grounded:
 		_breath_timer -= delta
 		if _breath_timer <= 0.0:
 			_breath_timer = 1.6
-			# Alternate inhale/exhale so the exhausted breathing reads as a cycle.
-			_breath_inhale = not _breath_inhale
-			AudioDirector.play_2d(&"SFX/Player/Breath_Inhale" if _breath_inhale else &"SFX/Player/Breath_Exhale")
+			AudioDirector.play_2d(&"SFX/Player/Breath_Exhale")
 
 	_was_on_floor = grounded
 
 func _footstep_event() -> StringName:
-	# The habitat system owns the biome -> ground-surface mapping so footsteps,
-	# reverb and ambience all agree on what the player is standing on.
-	var surface: StringName = &"grass"
-	var habitat := get_node_or_null("/root/Habitat")
-	if habitat != null:
-		surface = habitat.call("get_surface")
-	match surface:
-		&"water":
+	var biome: StringName = &"bloomfields"
+	var game_state := get_node_or_null("/root/GameState")
+	if game_state != null:
+		biome = game_state.get("current_biome")
+	match biome:
+		&"fungal_wetland", &"tidewater_expanse", &"deepsea_shelf":
 			return &"SFX/Player/Footstep_Water"
-		&"metal":
+		&"relay_scar", &"crystal_grotto", &"hollowroot_caverns":
 			return &"SFX/Player/Footstep_Metal"
-		&"stone":
+		&"saltwind_dunes", &"aurora_tundra", &"twilight_ridge":
 			return &"SFX/Player/Footstep_Stone"
 		_:
 			return &"SFX/Player/Footstep_Grass"
@@ -223,21 +280,54 @@ func get_planetary_coordinates() -> Vector2:
 		return _planetary_world.world_to_planetary(global_position)
 	return Vector2.ZERO
 
-func _find_nearby_beacon() -> SeedriftBeacon:
-	var nearest: SeedriftBeacon
-	var nearest_distance := 3.0
-	for node in get_tree().get_nodes_in_group("field_beacons"):
-		var beacon := node as SeedriftBeacon
-		if beacon == null:
-			continue
-		var distance := global_position.distance_to(beacon.global_position)
-		if distance <= nearest_distance:
-			nearest = beacon
-			nearest_distance = distance
+func _find_nearby_interactable() -> Node:
+	var nearest: Node
+	var nearest_distance := 3.5
+	for group in ["field_beacons", "relay_obelisks"]:
+		for node in get_tree().get_nodes_in_group(group):
+			var target := node as Node3D
+			if target == null:
+				continue
+			var distance := global_position.distance_to(target.global_position)
+			if distance <= nearest_distance:
+				nearest = node
+				nearest_distance = distance
 	return nearest
 
 func _on_sample_completed(_target_id: StringName, item_id: StringName, _quality: float) -> void:
 	splice_manager.process_sample(item_id)
+
+# ---------------------------------------------------------------------------
+# Save / load
+# ---------------------------------------------------------------------------
+
+func _save_game() -> void:
+	var save_manager := get_node_or_null("/root/SaveManager")
+	if save_manager == null:
+		return
+	var ledger := get_node_or_null("/root/ResearchLedger")
+	var game_state := get_node_or_null("/root/GameState")
+	var progression := {
+		"discovered": $ExpeditionController.field_log,
+		"splices": splice_manager.get_snapshot(),
+		"map": game_state.call("get_map_snapshot") if game_state != null else {},
+		"stamina": stamina,
+		"ledger": ledger.call("get_snapshot") if ledger != null else {},
+		"game_state": game_state.call("get_snapshot") if game_state != null else {},
+	}
+	save_manager.call("save_game", self, inventory, progression, {})
+	_notify("Expedition saved")
+
+func _load_game() -> void:
+	var save_manager := get_node_or_null("/root/SaveManager")
+	if save_manager == null:
+		return
+	var save_data: Dictionary = save_manager.call("load_game")
+	if save_data.is_empty():
+		_notify("No save found", &"warning")
+		return
+	_restore_save(save_data)
+	_notify("Expedition reloaded")
 
 func _restore_save(save_data: Dictionary) -> void:
 	var player_data: Dictionary = save_data.get("player", {})
@@ -250,13 +340,17 @@ func _restore_save(save_data: Dictionary) -> void:
 	stamina = clamp(float(progression.get("stamina", 100.0)), 0.0, 100.0)
 	var game_state := get_node_or_null("/root/GameState")
 	if game_state != null:
+		game_state.call("restore", progression.get("game_state", {}))
 		game_state.call("restore_map", progression.get("map", {}))
+	var ledger := get_node_or_null("/root/ResearchLedger")
+	if ledger != null:
+		ledger.call("restore", progression.get("ledger", {}))
+	var expedition := get_node_or_null("ExpeditionController")
+	if expedition != null:
+		expedition.field_log = progression.get("discovered", {})
+	apply_upgrades()
 
-func _get_game_state_snapshot() -> Dictionary:
-	var game_state := get_node_or_null("/root/GameState")
-	return game_state.call("get_map_snapshot") if game_state != null else {}
-
-func _notify(message: String) -> void:
+func _notify(message: String, severity: StringName = &"info") -> void:
 	var event_bus := get_node_or_null("/root/EventBus")
 	if event_bus != null:
-		event_bus.call("notify", message)
+		event_bus.call("notify", message, severity)

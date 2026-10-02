@@ -1,0 +1,41 @@
+{
+  "_comment": "Seedrift authoritative tuning table. Every value is a hypothesis from design/02_economy_model.md and design/03_mechanics_spec.md. Edit here, not in code.",
+  "rank_base": 100,
+  "rank_exponent": 1.6,
+  "splice_tier_base": 120,
+  "splice_tier_growth": 2.6,
+  "rescan_multiplier": 0.4,
+  "first_scan_bonus": 2.0,
+  "base_scan_rd": 10,
+  "tier_reward_multipliers": [1.0, 1.6, 2.4, 3.5],
+  "sample_rd": {
+    "organic_unit": 15,
+    "spore_cluster": 12,
+    "lumen_dust": 8,
+    "signal_shard": 30,
+    "predator_core": 45
+  },
+  "tool_costs": {
+    "signal_array": 150,
+    "thermal_weave": 200,
+    "pressure_shell": 350
+  },
+  "beacon_base_cost": 100,
+  "beacon_cost_growth": 1.8,
+  "beacon_shard_cost": 2,
+  "tier_distance_bands": [7.0, 13.0, 19.0],
+  "hazard_rate_by_tier": [0.0, 1.1, 2.2, 3.4],
+  "hazard_counter_multiplier": 0.25,
+  "hazard_regen": 6.0,
+  "night_hazard_multiplier": 1.2,
+  "golden_hour_bonus": 0.05,
+  "predator_damage": 12.0,
+  "predator_attack_cooldown": 1.4,
+  "player_max_health": 100.0,
+  "faint_sample_loss_ratio": 1.0,
+  "carry_drain_multiplier": 1.3,
+  "spawn_interval": 6.0,
+  "population_cap": 14,
+  "despawn_distance": 55.0,
+  "resource_regrow_seconds": 45.0
+}

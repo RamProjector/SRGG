@@ -2,6 +2,10 @@ class_name SeedriftExpeditionController
 extends Node
 ## Handles the scan → sample loop. Scan quality is based on distance
 ## (farther is harder but more rewarding) and target state (fleeing reduces quality).
+##
+## Scans pay Research Data immediately (economy faucet S1); samples are carried
+## and only convert to RD when analyzed at a beacon (the sink that closes the
+## loop). Harvestable resource nodes deplete and regrow.
 
 signal target_changed(target: Node)
 signal progress_changed(progress: float, label: String)
@@ -39,7 +43,6 @@ func _physics_process(delta: float) -> void:
             mode = &"scan" if not current_target.scanned else &"sample"
             progress = 0.0
             animation_state.begin_action(mode)
-            current_target.play_scan_sound()
             _emit_event("target_scan_started" if mode == &"scan" else "sample_started", [current_target.discovery_id])
         var action_duration := scan_duration if mode == &"scan" else sample_duration
         if mode == &"scan" and splice_manager.has_equipped(&"lumen_sense"):
@@ -100,15 +103,14 @@ func get_scan_xp(quality: float) -> int:
 func _is_target_fleeing(target: SeedriftScannable) -> bool:
     if target == null:
         return false
-    var grazer: Node = target as Node
-    var grazer_script: Node = grazer
-    var as_grazer: SeedriftGrazer = grazer_script as SeedriftGrazer
+    var parent_node: Node = target.get_parent()
+    var as_grazer: SeedriftGrazer = parent_node as SeedriftGrazer
     if as_grazer != null:
         return as_grazer.state == &"flee"
-    # Fall back to checking the node's parent in case the scannable is a child of the creature.
-    var parent_node: Node = target.get_parent()
-    var parent_grazer: SeedriftGrazer = parent_node as SeedriftGrazer
-    return parent_grazer != null and parent_grazer.state == &"flee"
+    var as_predator: SeedriftPredator = parent_node as SeedriftPredator
+    if as_predator != null:
+        return as_predator.state == &"hunt" or as_predator.state == &"attack"
+    return false
 
 func _complete_action() -> void:
     if current_target == null:
@@ -117,6 +119,7 @@ func _complete_action() -> void:
         return
     var target_id := current_target.discovery_id
     if mode == &"scan":
+        var first_scan := not current_target.scanned
         current_target.scanned = true
         var quality := get_scan_quality(current_target)
         var earned_xp := get_scan_xp(quality)
@@ -130,23 +133,39 @@ func _complete_action() -> void:
         _emit_event("target_scan_completed", [target_id, quality])
         scan_completed_with_quality.emit(target_id, quality, earned_xp)
         field_log_changed.emit(field_log)
+        # Economy faucet S1: scanning pays Research Data immediately.
+        var rd := _award_scan_rd(quality, first_scan)
         # Audio: a completed discovery opens the brighter music section.
         AudioDirector.set_music_section(&"discovery")
-        _notify("Discovered %s  •  quality %d%%  •  +%d XP" % [current_target.display_name, int(round(quality * 100.0)), earned_xp])
+        _notify("Discovered %s  •  quality %d%%  •  +%d RD" % [current_target.display_name, int(round(quality * 100.0)), rd])
     else:
         var item_id := current_target.sample_item_id
-        var added := inventory.add_item(item_id, 1, 1.0)
+        var quality := current_target.sample_quality
+        var added := inventory.add_item(item_id, 1, 1.0, 20, quality)
         if added > 0:
-            current_target.play_sample_sound()
-            _emit_event("sample_completed", [target_id, item_id, 1.0])
-            _notify("Collected sample: %s" % String(item_id).replace("_", " ").capitalize())
+            _emit_event("sample_completed", [target_id, item_id, quality])
+            _notify("Collected sample: %s  •  quality %d%%" % [String(item_id).replace("_", " ").capitalize(), int(round(quality * 100.0))])
+            var node := current_target as SeedriftResourceNode
+            if node != null:
+                node.on_sampled()
         else:
-            AudioDirector.play_2d(&"SFX/Expedition/Inventory_Full")
             _notify("Inventory full or too heavy", &"warning")
     animation_state.complete_action()
     mode = &"none"
     progress = 0.0
     progress_changed.emit(0.0, "")
+
+func _award_scan_rd(quality: float, first_scan: bool) -> int:
+    var ledger := get_node_or_null("/root/ResearchLedger")
+    if ledger == null:
+        return 0
+    var tier := 1
+    var ecosystem := get_node_or_null("/root/Ecosystem")
+    if ecosystem != null and ecosystem.has_method("tier_at"):
+        tier = int(ecosystem.call("tier_at", current_target.global_position))
+    var rd := int(ledger.call("scan_payout", quality, tier, first_scan))
+    ledger.call("add_rd", rd, "scan")
+    return rd
 
 func get_field_log_snapshot() -> Dictionary:
     return field_log.duplicate(true)

@@ -1,0 +1,55 @@
+class_name SeedriftResourceNode
+extends SeedriftScannable
+## A harvestable flora/resource node. Each node holds a small number of
+## charges; sampling consumes one. When charges run out the node depletes
+## (hidden, collision off) and regrows after `regrow_seconds`.
+##
+## This is the resource-regrowth half of the ecosystem simulation: it keeps
+## the world from being strip-mined and gives the player a reason to move on
+## and come back.
+
+@export var charges := 2
+@export var regrow_seconds := 45.0
+
+var _depleted := false
+var _regrow_timer := 0.0
+var _max_charges := 2
+
+func _ready() -> void:
+	super._ready()
+	_max_charges = charges
+	add_to_group("resource_nodes")
+
+func _process(delta: float) -> void:
+	if not _depleted:
+		return
+	_regrow_timer -= delta
+	if _regrow_timer <= 0.0:
+		_regrow()
+
+## Called by the expedition controller after a successful sample.
+func on_sampled() -> void:
+	charges -= 1
+	if charges <= 0:
+		_deplete()
+
+func _deplete() -> void:
+	_depleted = true
+	_regrow_timer = regrow_seconds
+	visible = false
+	_set_collision_enabled(false)
+
+func _regrow() -> void:
+	_depleted = false
+	charges = _max_charges
+	scanned = false
+	visible = true
+	_set_collision_enabled(true)
+
+func _set_collision_enabled(enabled: bool) -> void:
+	for child in get_children():
+		if child is CollisionShape3D:
+			child.disabled = not enabled
+
+func is_depleted() -> bool:
+	return _depleted
