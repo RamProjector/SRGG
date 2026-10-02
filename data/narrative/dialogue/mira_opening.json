@@ -1,0 +1,68 @@
+{
+  "id": "mira_opening",
+  "start": "start",
+  "nodes": {
+    "start": {
+      "speaker": "ACCORD",
+      "text": "Warden. You are cleared for surface operations on Kharon. Your predecessor's final log is queued. Listen to it. Then do the work she could not finish.",
+      "next": "mira_1"
+    },
+    "mira_1": {
+      "speaker": "MIRA",
+      "text": "Day 41, 06:12. The grazer let me within two metres today. It has stopped running. I don't know what changed. Noted.",
+      "next": "mira_2"
+    },
+    "mira_2": {
+      "speaker": "MIRA",
+      "text": "The obelisk hums at 41 hertz. That's not a number the Accord gave us. That's a number the planet gave us.",
+      "next": "mira_3"
+    },
+    "mira_3": {
+      "speaker": "MIRA",
+      "text": "If you're reading this, you're my replacement. I'm sorry. Not for the work \u2014 for the part where you start to like it.",
+      "next": "accord_2"
+    },
+    "accord_2": {
+      "speaker": "ACCORD",
+      "text": "Warden-7's logs are archived. Your objectives: chart the biosphere, catalogue the species, and prepare the yield estimate. The Harvest is scheduled. Do not fall behind.",
+      "choices": [
+        {
+          "text": "Understood. Beginning the survey.",
+          "next": "end_accept",
+          "effects": { "set_flag": { "opening_acknowledged": true } }
+        },
+        {
+          "text": "What happened to Warden-7?",
+          "next": "accord_deflect",
+          "effects": { "set_flag": { "asked_about_mira": true } }
+        },
+        {
+          "text": "[Say nothing. Begin the survey.]",
+          "next": "end_silent",
+          "effects": { "set_flag": { "opening_silent": true } }
+        }
+      ]
+    },
+    "accord_deflect": {
+      "speaker": "ACCORD",
+      "text": "Warden-7 completed her catalogue. Her personal logs are not mission-relevant. Focus on the yield estimate, Warden.",
+      "next": "end_accept"
+    },
+    "end_accept": {
+      "end": "opening_done",
+      "effects": {
+        "unlock_lore": "kharon_surface",
+        "objective": "Chart the biosphere \u2014 scan your first species",
+        "notify": "Objective updated  \u2022  Chart the biosphere"
+      }
+    },
+    "end_silent": {
+      "end": "opening_done",
+      "effects": {
+        "unlock_lore": "kharon_surface",
+        "objective": "Chart the biosphere \u2014 scan your first species",
+        "notify": "Objective updated  \u2022  Chart the biosphere"
+      }
+    }
+  }
+}
