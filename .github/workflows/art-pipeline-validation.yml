@@ -1,0 +1,47 @@
+name: Art Pipeline Validation
+
+on:
+  push:
+    paths:
+      - "shaders/**"
+      - "scripts/art/**"
+      - "scripts/vfx/**"
+      - "scripts/world/lod_manager.gd"
+      - "scripts/perf/**"
+      - "tools/**"
+      - "docs/ART_PIPELINE.md"
+      - ".github/workflows/art-pipeline-validation.yml"
+  pull_request:
+    paths:
+      - "shaders/**"
+      - "scripts/art/**"
+      - "scripts/vfx/**"
+      - "scripts/world/lod_manager.gd"
+      - "scripts/perf/**"
+      - "tools/**"
+      - "docs/ART_PIPELINE.md"
+
+jobs:
+  validate:
+    name: Validate shaders, VFX budgets and LOD chains
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate LOD chain budgets
+        run: python3 tools/validate_lod_chain.py tools/lod_manifest.example.json
+
+      - name: Download Godot 4.3
+        run: |
+          curl -sL -o godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+
+      - name: Validate shaders, VFX budgets and LOD defaults
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tools/validate_art_pipeline.gd
