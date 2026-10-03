@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
         progress_changed.emit(progress, "Scanning" if mode == &"scan" else "Sampling")
         animation_state.set_action_progress(progress)
         # Audio: a held scan/sample ramps musical tension with progress.
-        AudioDirector.set_parameter(&"Tension", 0.3 + progress * 0.45)
+        SeedriftAudio.singleton.set_parameter(&"Tension", 0.3 + progress * 0.45)
         if progress >= 1.0:
             _complete_action()
     elif mode != &"none":
@@ -65,7 +65,7 @@ func _physics_process(delta: float) -> void:
         mode = &"none"
         progress = 0.0
         progress_changed.emit(0.0, "")
-        AudioDirector.set_parameter(&"Tension", 0.15)
+        SeedriftAudio.singleton.set_parameter(&"Tension", 0.15)
 
 func _find_target() -> SeedriftScannable:
     var camera: Camera3D = first_person_camera if camera_rig.mode == &"first_person" else third_person_camera
@@ -136,7 +136,7 @@ func _complete_action() -> void:
         # Economy faucet S1: scanning pays Research Data immediately.
         var rd := _award_scan_rd(quality, first_scan)
         # Audio: a completed discovery opens the brighter music section.
-        AudioDirector.set_music_section(&"discovery")
+        SeedriftAudio.singleton.set_music_section(&"discovery")
         _notify("Discovered %s  •  quality %d%%  •  +%d RD" % [current_target.display_name, int(round(quality * 100.0)), rd])
     else:
         var item_id := current_target.sample_item_id

@@ -11,6 +11,7 @@ signal xp_changed(total: int, gained: int)
 signal time_of_day_changed(normalized: float, label: String)
 signal health_changed(current: float, maximum: float)
 signal biome_changed(name: StringName)
+signal threat_changed(level: float, in_combat: bool)
 
 const DAY_LENGTH_SECONDS := 240.0
 const TIME_LABELS := [
@@ -44,6 +45,10 @@ var _last_tier := 1
 var max_health := 100.0
 var health := 100.0
 
+## --- Threat (aggregated creature pressure; drives adaptive audio) -----------
+var threat_level := 0.0
+var _threat_timer := 0.0
+
 func _process(delta: float) -> void:
     time_of_day = fposmod(time_of_day + delta / DAY_LENGTH_SECONDS, 1.0)
     var label := get_time_label()
@@ -51,6 +56,25 @@ func _process(delta: float) -> void:
         _last_time_label = label
         time_of_day_changed.emit(time_of_day, label)
     _refresh_biome()
+    _decay_threat(delta)
+
+## Creatures aggregate their pressure here (grazer/predator `report_threat`).
+## The value decays `duration` seconds after the last report so audio tension and
+## combat state fall away once the creature disengages.
+func report_threat(level: float, duration: float) -> void:
+    var previous := threat_level
+    threat_level = maxf(threat_level, clampf(level, 0.0, 1.0))
+    _threat_timer = maxf(_threat_timer, duration)
+    if not is_equal_approx(previous, threat_level):
+        threat_changed.emit(threat_level, threat_level > 0.5)
+
+func _decay_threat(delta: float) -> void:
+    if _threat_timer <= 0.0:
+        return
+    _threat_timer = maxf(_threat_timer - delta, 0.0)
+    if _threat_timer <= 0.0 and threat_level > 0.0:
+        threat_level = 0.0
+        threat_changed.emit(0.0, false)
 
 func get_time_label() -> String:
     for entry in TIME_LABELS:

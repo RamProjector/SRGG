@@ -42,7 +42,7 @@ func interact(actor: Node) -> void:
 		return
 	if bool(ledger.call("activate_relay")):
 		_activated = true
-		AudioDirector.play(&"SFX/Structure/Beacon_Activate", global_position)
+		SeedriftAudio.singleton.play(&"SFX/Structure/Beacon_Activate", global_position)
 		var event_bus := get_node_or_null("/root/EventBus")
 		if event_bus != null:
 			event_bus.emit_signal("game_won")

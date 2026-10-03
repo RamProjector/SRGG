@@ -34,14 +34,14 @@ func start() -> void:
 	if _active:
 		return
 	_active = true
-	_voice_id = AudioDirector.play_loop(event_id, global_position)
+	_voice_id = SeedriftAudio.singleton.play_loop(event_id, global_position)
 
 func stop() -> void:
 	if not _active:
 		return
 	_active = false
 	if _voice_id >= 0:
-		AudioDirector.stop_voice(_voice_id)
+		SeedriftAudio.singleton.stop_voice(_voice_id)
 		_voice_id = -1
 
 func _process(_delta: float) -> void:
@@ -49,11 +49,11 @@ func _process(_delta: float) -> void:
 		return
 	if cull_offscreen and not _on_screen:
 		if _voice_id >= 0:
-			AudioDirector.stop_voice(_voice_id)
+			SeedriftAudio.singleton.stop_voice(_voice_id)
 			_voice_id = -1
 		return
 	if _voice_id < 0:
-		_voice_id = AudioDirector.play_loop(event_id, global_position)
+		_voice_id = SeedriftAudio.singleton.play_loop(event_id, global_position)
 
 func _exit_tree() -> void:
 	stop()

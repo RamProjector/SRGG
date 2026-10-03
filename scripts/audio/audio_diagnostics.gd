@@ -22,12 +22,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		_visible = not _visible
 		_label.visible = _visible
-		AudioDirector.set_diagnostics_enabled(_visible)
+		SeedriftAudio.singleton.set_diagnostics_enabled(_visible)
 
 func _process(_delta: float) -> void:
 	if not _visible:
 		return
-	var d := AudioDirector.get_diagnostics()
+	var d := SeedriftAudio.singleton.get_diagnostics()
 	_label.text = "AUDIO  voices %d/%d  (3D %d  2D %d)\nreverb %s   biome %s   music %s\ntension %.2f   time %.2f   stamina %.2f\nplays %d   steals %d   cached %d" % [
 		int(d["active_voices"]), int(d["voice_limit"]), int(d["active_3d"]), int(d["active_2d"]),
 		String(d["reverb_zone"]), String(d["biome"]), String(d["music_section"]),

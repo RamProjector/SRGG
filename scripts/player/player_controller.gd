@@ -70,7 +70,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"toggle_camera"):
 		camera_rig.toggle_mode()
-		AudioDirector.play_2d(&"UI/Camera_Toggle")
+		SeedriftAudio.singleton.play_2d(&"UI/Camera_Toggle")
 	elif event.is_action_pressed(&"interact"):
 		var target := _find_nearby_interactable()
 		if target != null:
@@ -156,7 +156,7 @@ func take_damage(amount: float, _source_position := Vector3.ZERO) -> void:
 	if game_state == null:
 		return
 	game_state.call("take_damage", amount)
-	AudioDirector.play_2d(&"SFX/Player/Breath_Exhale", 0.8)
+	SeedriftAudio.singleton.play_2d(&"SFX/Player/Breath_Exhale", 0.8)
 	if float(game_state.get("health")) <= 0.0:
 		faint("injury")
 
@@ -173,7 +173,7 @@ func faint(reason := "collapse") -> void:
 	var game_state := get_node_or_null("/root/GameState")
 	if game_state != null:
 		game_state.call("restore_health")
-	AudioDirector.play(&"SFX/Player/Land", global_position, 0.7)
+	SeedriftAudio.singleton.play(&"SFX/Player/Land", global_position, 0.7)
 	_notify("You collapsed (%s) — recovered at the beacon, lost %d samples" % [reason, dropped], &"warning")
 	_fainting = false
 
@@ -202,11 +202,11 @@ func _update_audio(delta: float, pre_move_vertical: float) -> void:
 	# Landing: scale the impact by the fall speed captured before move_and_slide.
 	if grounded and not _was_on_floor:
 		var impact := clampf(absf(pre_move_vertical) / 12.0, 0.25, 1.0)
-		AudioDirector.play(&"SFX/Player/Land", global_position, 1.0, (impact - 0.5) * 6.0)
+		SeedriftAudio.singleton.play(&"SFX/Player/Land", global_position, 1.0, (impact - 0.5) * 6.0)
 
 	# Jump: only when we actually left the ground with upward velocity.
 	if not grounded and _was_on_floor and velocity.y > 0.0:
-		AudioDirector.play(&"SFX/Player/Jump", global_position)
+		SeedriftAudio.singleton.play(&"SFX/Player/Jump", global_position)
 
 	# Footsteps: cadence scales with planar speed; surface follows the biome.
 	if grounded and planar_speed > 0.6:
@@ -215,26 +215,26 @@ func _update_audio(delta: float, pre_move_vertical: float) -> void:
 		_footstep_accumulator += delta * clampf(planar_speed / walk_speed, 0.5, 2.0)
 		if _footstep_accumulator >= interval:
 			_footstep_accumulator = 0.0
-			AudioDirector.play(_footstep_event(), global_position, randf_range(0.94, 1.06))
+			SeedriftAudio.singleton.play(_footstep_event(), global_position, randf_range(0.94, 1.06))
 	else:
 		_footstep_accumulator = 0.0
 
 	# Glide Weave: a single looping air voice while the slow-fall is active.
 	var gliding := (not grounded) and splice_manager.has_equipped(&"glide_weave") and Input.is_action_pressed(&"jump")
 	if gliding and _glide_voice < 0:
-		_glide_voice = AudioDirector.play_loop(&"SFX/Player/Glide_Loop", global_position)
+		_glide_voice = SeedriftAudio.singleton.play_loop(&"SFX/Player/Glide_Loop", global_position)
 	elif not gliding and _glide_voice >= 0:
-		AudioDirector.stop_voice(_glide_voice)
+		SeedriftAudio.singleton.stop_voice(_glide_voice)
 		_glide_voice = -1
 
 	# Stamina drives the music/mix parameter and the exhausted breathing.
-	AudioDirector.set_parameter(&"Stamina", stamina / maxf(max_stamina, 1.0))
-	AudioDirector.set_parameter(&"Depth", clampf(-global_position.y / 20.0, 0.0, 1.0))
+	SeedriftAudio.singleton.set_parameter(&"Stamina", stamina / maxf(max_stamina, 1.0))
+	SeedriftAudio.singleton.set_parameter(&"Depth", clampf(-global_position.y / 20.0, 0.0, 1.0))
 	if stamina < 25.0 and grounded:
 		_breath_timer -= delta
 		if _breath_timer <= 0.0:
 			_breath_timer = 1.6
-			AudioDirector.play_2d(&"SFX/Player/Breath_Exhale")
+			SeedriftAudio.singleton.play_2d(&"SFX/Player/Breath_Exhale")
 
 	_was_on_floor = grounded
 
@@ -260,7 +260,7 @@ func _handle_fall_recovery() -> void:
 	velocity = Vector3.ZERO
 	_last_traversal_position = global_position
 	stamina = max(stamina, 60.0)
-	AudioDirector.play(&"SFX/Player/Land", global_position, 0.8)
+	SeedriftAudio.singleton.play(&"SFX/Player/Land", global_position, 0.8)
 	_notify("Explorer recovered at the last safe beacon")
 
 func _handle_traversal() -> void:

@@ -17,7 +17,7 @@ var _hum_voice := -1
 
 func _ready() -> void:
 	add_to_group("field_beacons")
-	_hum_voice = AudioDirector.play_loop(&"SFX/Structure/Beacon_Hum", global_position)
+	_hum_voice = SeedriftAudio.singleton.play_loop(&"SFX/Structure/Beacon_Hum", global_position)
 
 func get_interaction_prompt() -> String:
 	var inventory := _player_inventory()
@@ -37,7 +37,7 @@ func interact(actor: Node) -> void:
 			tier = int(ecosystem.call("tier_at", global_position))
 		var summary: Dictionary = ledger.call("analyze_samples", inventory, tier)
 		if int(summary.get("analyzed", 0)) > 0:
-			AudioDirector.play(&"SFX/Structure/Beacon_Activate", global_position)
+			SeedriftAudio.singleton.play(&"SFX/Structure/Beacon_Activate", global_position)
 			_notify("Analyzed %d samples  •  +%d RD" % [int(summary["analyzed"]), int(summary["rd"])], &"success")
 		else:
 			_notify("Field beacon registered as recovery point")
@@ -65,7 +65,7 @@ func _carried_sample_count(inventory: Node) -> int:
 
 func _exit_tree() -> void:
 	if _hum_voice >= 0:
-		AudioDirector.stop_voice(_hum_voice)
+		SeedriftAudio.singleton.stop_voice(_hum_voice)
 		_hum_voice = -1
 
 func _notify(message: String, severity: StringName = &"info") -> void:

@@ -1,4 +1,8 @@
 extends Node
+## Class handle for the AudioDirector autoload. `--script` (SceneTree) runs do
+## not register autoload identifiers, so gameplay scripts reach the singleton
+## through this stable class instead of the bare `AudioDirector` global.
+class_name SeedriftAudio
 ## Seedrift AudioDirector — the single authoritative audio service.
 ##
 ## Responsibilities
@@ -19,6 +23,9 @@ extends Node
 ##   AudioDirector.set_biome(&"fungal_wetland")
 
 const Synth := preload("res://scripts/audio/audio_synth.gd")
+
+## Set by _ready() so callers can do `SeedriftAudio.singleton.play(...)`.
+static var singleton: SeedriftAudio
 
 # ---------------------------------------------------------------------------
 # Budget
@@ -185,6 +192,7 @@ const OCCLUSION_HEAVY_CUTOFF := 800.0
 # ---------------------------------------------------------------------------
 
 func _ready() -> void:
+	singleton = self
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_voice_limit = VOICE_LIMIT_MOBILE if OS.has_feature("mobile") else VOICE_LIMIT_DESKTOP
 	_build_buses()

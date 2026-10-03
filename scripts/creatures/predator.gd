@@ -95,9 +95,9 @@ func _enter(next: StringName) -> void:
 	state = next
 	_state_time = 0.0
 	if next == &"hunt":
-		AudioDirector.play(&"SFX/Creature/Grazer_Alert", global_position)
+		SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Alert", global_position)
 	elif next == &"attack":
-		AudioDirector.play(&"SFX/Creature/Grazer_Flee", global_position)
+		SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Flee", global_position)
 
 func get_effective_detection_range() -> float:
 	var speed_ratio: float = clampf(_player_speed_avg / 7.0, 0.0, 1.0)
@@ -139,7 +139,7 @@ func _face_player(delta: float) -> void:
 
 func _strike() -> void:
 	_attack_timer = attack_cooldown
-	AudioDirector.play(&"SFX/Creature/Grazer_Flee", global_position)
+	SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Flee", global_position)
 	if _player != null and _player.has_method("take_damage"):
 		_player.call("take_damage", attack_damage, global_position)
 
@@ -152,7 +152,7 @@ func _update_audio(delta: float, distance: float) -> void:
 	if _growl_timer <= 0.0:
 		_growl_timer = randf_range(3.0, 7.0)
 		if distance < 26.0:
-			AudioDirector.play(&"SFX/Creature/Grazer_Call", global_position, randf_range(0.9, 1.1))
+			SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Call", global_position, randf_range(0.9, 1.1))
 	var proximity := clampf(1.0 - distance / 20.0, 0.0, 1.0)
 	var weight := 0.2
 	match state:
@@ -162,4 +162,4 @@ func _update_audio(delta: float, distance: float) -> void:
 			weight = 1.0
 		&"investigate":
 			weight = 0.55
-	AudioDirector.set_parameter(&"Tension", maxf(AudioDirector.get_parameter(&"Tension"), proximity * weight))
+	SeedriftAudio.singleton.set_parameter(&"Tension", maxf(SeedriftAudio.singleton.get_parameter(&"Tension"), proximity * weight))

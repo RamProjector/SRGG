@@ -133,7 +133,7 @@ func get_snapshot() -> Dictionary:
 func restore(snapshot: Dictionary) -> void:
     if snapshot.is_empty():
         return
-    slots = snapshot.get("slots", slots)
+    slots.assign(snapshot.get("slots", []))
     slot_count = int(snapshot.get("slot_count", slot_count))
     max_weight = float(snapshot.get("max_weight", max_weight))
     _emit_changed()

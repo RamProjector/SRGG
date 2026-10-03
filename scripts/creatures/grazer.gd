@@ -72,9 +72,9 @@ func _enter(next: StringName) -> void:
 	if next == &"forage":
 		target_position = home_position + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
 	elif next == &"alert":
-		AudioDirector.play(&"SFX/Creature/Grazer_Alert", global_position)
+		SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Alert", global_position)
 	elif next == &"flee":
-		AudioDirector.play(&"SFX/Creature/Grazer_Flee", global_position)
+		SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Flee", global_position)
 
 func get_effective_alert_range() -> float:
 	## Sprinting players (fast) are detectable from farther away.
@@ -139,7 +139,7 @@ func _update_audio(delta: float, distance: float) -> void:
 		if _call_timer <= 0.0:
 			_call_timer = randf_range(4.0, 9.0)
 			if distance < 24.0:
-				AudioDirector.play(&"SFX/Creature/Grazer_Call", global_position, randf_range(0.9, 1.1))
+				SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Call", global_position, randf_range(0.9, 1.1))
 	# Nearby creature activity raises the aggregated threat; fleeing raises it
 	# most. GameState decays it, and the AudioDirector reads it as Tension.
 	var proximity := clampf(1.0 - distance / 18.0, 0.0, 1.0)

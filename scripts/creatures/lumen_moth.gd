@@ -55,7 +55,7 @@ func _update_audio(delta: float) -> void:
 	var listener := get_viewport().get_camera_3d() if get_viewport() != null else null
 	if listener != null and global_position.distance_to(listener.global_position) > 12.0:
 		return
-	AudioDirector.play(&"SFX/Creature/Moth_Flutter", global_position, randf_range(0.92, 1.12))
+	SeedriftAudio.singleton.play(&"SFX/Creature/Moth_Flutter", global_position, randf_range(0.92, 1.12))
 
 func _build_detail_model() -> void:
 	var glow_material := StandardMaterial3D.new()
