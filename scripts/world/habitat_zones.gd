@@ -3,7 +3,7 @@ extends Node3D
 ## Authored level content for the three core Seedrift habitats.
 ##
 ## This node turns the procedural planetary surface into a designed space. It
-ows three things the finished systems need in order to have a home:
+## Shows three things the finished systems need in order to have a home:
 ##
 ##   1. Habitat zones  - Bloomfields, Fungal Wetland and Relay Scar, each with a
 ##      biome band, a playable footprint, a pacing role and a landmark.
