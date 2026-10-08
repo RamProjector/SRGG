@@ -122,7 +122,14 @@ func add_rd(amount: int, _reason := "") -> void:
 func scan_payout(quality: float, tier: int, first_scan: bool) -> int:
 	var tier_mult := _tier_multiplier(tier)
 	var bonus := first_scan_bonus if first_scan else rescan_multiplier
-	return int(round(float(base_scan_rd) * quality * tier_mult * bonus))
+	return int(round(float(base_scan_rd) * quality * tier_mult * bonus * _weather_rd_multiplier()))
+
+## Storms pay a risk/reward bonus on scans.
+func _weather_rd_multiplier() -> float:
+	var weather := get_node_or_null("/root/WeatherController")
+	if weather != null and weather.has_method("rd_multiplier"):
+		return float(weather.call("rd_multiplier"))
+	return 1.0
 
 ## Sample analysis payout (economy S2). Samples are consumed by the caller.
 func sample_payout(item_id: StringName, quality: float, tier: int) -> int:
