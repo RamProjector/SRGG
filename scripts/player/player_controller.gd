@@ -315,7 +315,9 @@ func _save_game() -> void:
 		"ledger": ledger.call("get_snapshot") if ledger != null else {},
 		"game_state": game_state.call("get_snapshot") if game_state != null else {},
 	}
-	save_manager.call("save_game", self, inventory, progression, {})
+	var weather := get_node_or_null("/root/WeatherController")
+	var world := {"weather": weather.call("get_snapshot") if weather != null else {}}
+	save_manager.call("save_game", self, inventory, progression, world)
 	_notify("Expedition saved")
 
 func _load_game() -> void:
@@ -348,6 +350,9 @@ func _restore_save(save_data: Dictionary) -> void:
 	var expedition := get_node_or_null("ExpeditionController")
 	if expedition != null:
 		expedition.field_log = progression.get("discovered", {})
+	var weather := get_node_or_null("/root/WeatherController")
+	if weather != null:
+		weather.call("restore", save_data.get("world", {}).get("weather", {}))
 	apply_upgrades()
 
 func _notify(message: String, severity: StringName = &"info") -> void:
