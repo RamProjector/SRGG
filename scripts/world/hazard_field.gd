@@ -54,6 +54,9 @@ func _process(delta: float) -> void:
 	var rate := float(hazard_rate_by_tier[clampi(tier - 1, 0, hazard_rate_by_tier.size() - 1)])
 	if _is_night() and tier >= 3:
 		rate *= night_multiplier
+	var weather := get_node_or_null("/root/WeatherController")
+	if weather != null and weather.has_method("hazard_multiplier"):
+		rate *= float(weather.call("hazard_multiplier", tier))
 	if _near_beacon(_player.global_position):
 		rate = 0.0
 	if rate > 0.0 and not _has_counter(tier):
