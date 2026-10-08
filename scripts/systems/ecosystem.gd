@@ -126,7 +126,7 @@ func _try_spawn(player_position: Vector3) -> void:
 	elif roll < 0.75:
 		kind = &"grazer"
 	else:
-		kind = &"moth" if is_night else &"grazer"
+		kind = &"moth" if is_night and not _is_storm() else &"grazer"
 	var position := _spawn_position(player_position)
 	match kind:
 		&"predator":
@@ -233,6 +233,11 @@ func _is_night() -> bool:
 	if game_state != null and game_state.has_method("is_night"):
 		return bool(game_state.call("is_night"))
 	return false
+
+## Lumen moths hide during storms.
+func _is_storm() -> bool:
+	var weather := get_node_or_null("/root/WeatherController")
+	return weather != null and weather.has_method("is_storm") and bool(weather.call("is_storm"))
 
 func get_population() -> int:
 	_prune()
