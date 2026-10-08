@@ -102,7 +102,15 @@ func _enter(next: StringName) -> void:
 func get_effective_detection_range() -> float:
 	var speed_ratio: float = clampf(_player_speed_avg / 7.0, 0.0, 1.0)
 	var noise_radius: float = base_noise_radius * (0.4 + 0.6 * speed_ratio)
+	noise_radius *= _weather_noise_multiplier()
 	return detection_range + noise_radius
+
+## Rain and storms muffle the player's footsteps.
+func _weather_noise_multiplier() -> float:
+	var weather := get_node_or_null("/root/WeatherController")
+	if weather != null and weather.has_method("noise_multiplier"):
+		return float(weather.call("noise_multiplier"))
+	return 1.0
 
 func _update_player_speed_sample(delta: float) -> void:
 	if _player == null:
