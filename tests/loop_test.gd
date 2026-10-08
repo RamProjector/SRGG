@@ -71,6 +71,28 @@ func _initialize() -> void:
 	var tier_near: int = ecosystem.tier_at(Vector3.ZERO)
 	_check(tier_near >= 1, "tier_at returns a valid tier (%d)" % tier_near)
 
+	# 8. Weather system.
+	var weather := root.get_node_or_null("WeatherController")
+	_check(weather != null, "WeatherController autoload present")
+	if weather != null:
+		weather.auto_cycle = false
+		weather.set_weather(&"storm", 30.0)
+		_check(weather.current_weather == &"storm", "weather set to storm")
+		_check(weather.hazard_multiplier(2) < 1.0, "storm slows thermal hazard (x%.2f)" % weather.hazard_multiplier(2))
+		_check(weather.hazard_multiplier(3) > 1.0, "storm speeds spore hazard (x%.2f)" % weather.hazard_multiplier(3))
+		_check(weather.rd_multiplier() > 1.0, "storm boosts scan RD (x%.2f)" % weather.rd_multiplier())
+		_check(weather.noise_multiplier() < 1.0, "storm muffles player noise")
+		var storm_rd: int = ledger.scan_payout(0.8, 1, true)
+		weather.set_weather(&"clear", 30.0)
+		_check(storm_rd > ledger.scan_payout(0.8, 1, true), "storm scan pays more than clear")
+		weather.set_weather(&"storm", 42.0)
+		var wsnap: Dictionary = weather.get_snapshot()
+		weather.set_weather(&"clear", 30.0)
+		weather.restore(wsnap)
+		_check(weather.current_weather == &"storm", "weather save/restore round-trip")
+		_check(absf(weather.time_remaining - 42.0) < 0.01, "weather timer restored")
+		weather.set_weather(&"clear", 30.0)
+
 	inventory.queue_free()
 	_finish()
 
