@@ -14,6 +14,7 @@ var scanned := false
 func _ready() -> void:
     interaction_id = discovery_id
     prompt = "Scan %s" % display_name
+    add_to_group("scannables")
 
 func get_scan_profile() -> Dictionary:
     return {"id": discovery_id, "display_name": display_name, "habitat": habitat, "risk": risk, "sample_item_id": sample_item_id}

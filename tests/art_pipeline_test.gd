@@ -4,13 +4,19 @@ extends SceneTree
 ##
 ## Run:
 ##   godot --headless --path <project> --script res://tests/art_pipeline_test.gd
+##
+## Exit code 0 = pass, 1 = at least one failure (mirrors the validator itself).
 
 func _initialize() -> void:
-	var validator := load("res://tools/validate_art_pipeline.gd")
-	if validator == null:
+	var validator_script := load("res://tools/validate_art_pipeline.gd")
+	if validator_script == null:
 		push_error("art_pipeline_test: could not load validator")
 		quit(1)
 		return
-	# The validator is itself a SceneTree script; run its checks directly.
-	var instance = validator.new()
-	instance._initialize()
+	# The validator extends SceneTree, so instantiating it creates a detached
+	# tree whose own quit() cannot end the running one. Run its checks, then
+	# propagate the result to THIS tree so the wrapper exits instead of hanging.
+	var validator = validator_script.new()
+	validator._initialize()
+	var failures: Array = validator._failures
+	quit(1 if not failures.is_empty() else 0)
