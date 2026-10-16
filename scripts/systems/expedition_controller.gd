@@ -14,7 +14,9 @@ signal scan_completed_with_quality(target_id: StringName, quality: float, xp: in
 
 @export var scan_duration := 1.5
 @export var sample_duration := 5.0
-@export var target_range := 8.0
+## Reach of the crosshair scan ray. Must stay inside the beacon radius (3.5 m)
+## so every scannable the player can walk up to is also resolvable by the reticle.
+@export var target_range := 3.0
 @export_flags_3d_physics var target_mask := 1 | 4
 
 @onready var player: CharacterBody3D = get_parent()
@@ -70,25 +72,44 @@ func _physics_process(delta: float) -> void:
 func _find_target() -> SeedriftScannable:
     var camera: Camera3D = first_person_camera if camera_rig.mode == &"first_person" else third_person_camera
     var origin := camera.global_position
+    var forward := -camera.global_transform.basis.z
     var effective_range := target_range
     if splice_manager.has_equipped(&"resonance_map"):
         effective_range = target_range * 1.5
-    var end := origin + -camera.global_transform.basis.z * effective_range
     _ray_query.from = origin
-    _ray_query.to = end
+    _ray_query.to = origin + forward * effective_range
     _ray_query.collision_mask = target_mask
     if _exclude.is_empty():
         _exclude.append(player.get_rid())
         _ray_query.exclude = _exclude
     var hit := player.get_world_3d().direct_space_state.intersect_ray(_ray_query)
-    if hit.is_empty():
-        return null
-    var node: Node = hit.get("collider")
-    while node != null:
-        if node is SeedriftScannable:
-            return node
-        node = node.get_parent()
-    return null
+    if not hit.is_empty():
+        var node: Node = hit.get("collider")
+        while node != null:
+            if node is SeedriftScannable:
+                return node
+            node = node.get_parent()
+    # Aim assist: the reticle sits above the hunter's eyeline, so a strict ray
+    # misses low-slung targets even when they are dead centre on screen. Fall
+    # back to the nearest scannable inside a narrow cone of the reticle, which
+    # keeps scanning precise at range but never unacquirable up close.
+    var cone_dot := 0.86
+    var best: SeedriftScannable = null
+    var best_distance := effective_range
+    for candidate in get_tree().get_nodes_in_group("scannables"):
+        var scannable := candidate as SeedriftScannable
+        if scannable == null:
+            continue
+        var to_target := scannable.global_position - origin
+        var distance := to_target.length()
+        if distance > effective_range or distance <= 0.0:
+            continue
+        if forward.dot(to_target / distance) < cone_dot:
+            continue
+        if best == null or distance < best_distance:
+            best = scannable
+            best_distance = distance
+    return best
 
 func get_scan_quality(target: SeedriftScannable) -> float:
     ## Farther scans are harder but reward more XP; fleeing creatures are lower quality.

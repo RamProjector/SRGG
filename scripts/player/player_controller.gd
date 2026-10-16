@@ -24,6 +24,8 @@ extends CharacterBody3D
 @export var base_max_stamina := 100.0
 @export var stamina_per_core_tier := 15.0
 @export var carry_weight_per_tier := 5.0
+## Jump buffering window (seconds). Pressing jump just before landing still jumps.
+@export var jump_buffer_window := 0.12
 
 @onready var camera_rig: SeedriftCameraRig = $CameraRig
 @onready var animation_state: SeedriftPlayerAnimationState = $PlayerAnimationState
@@ -44,6 +46,8 @@ var _footstep_accumulator := 0.0
 var _glide_voice := -1
 var _was_on_floor := true
 var _breath_timer := 0.0
+var _jump_buffer := 0.0
+var _jump_held := false
 
 func _ready() -> void:
 	add_to_group("player")
@@ -83,6 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _fainting:
 		return
+	_update_jump_buffer(delta)
 	_apply_vertical_motion(delta)
 	_apply_horizontal_motion(delta)
 	_update_stamina(delta)
@@ -93,6 +98,15 @@ func _physics_process(delta: float) -> void:
 	_update_audio(delta, pre_move_vertical)
 	animation_state.update_from_player(self, walk_speed, sprint_speed, Input.is_action_pressed(&"sprint"))
 
+func _update_jump_buffer(delta: float) -> void:
+	## Edge-detect the jump action so a press is never lost to frame ordering,
+	## then let it survive briefly so it also fires on landing (jump buffering).
+	var pressed := Input.is_action_pressed(&"jump")
+	if pressed and not _jump_held:
+		_jump_buffer = jump_buffer_window
+	_jump_held = pressed
+	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
+
 func _apply_vertical_motion(delta: float) -> void:
 	if not is_on_floor():
 		var active_gravity := gravity
@@ -102,8 +116,9 @@ func _apply_vertical_motion(delta: float) -> void:
 			if velocity.y < -glide_max_fall_speed:
 				velocity.y = -glide_max_fall_speed
 		velocity.y -= active_gravity * delta
-	elif Input.is_action_just_pressed(&"jump"):
+	elif _jump_buffer > 0.0:
 		velocity.y = jump_velocity
+		_jump_buffer = 0.0
 
 func _apply_horizontal_motion(delta: float) -> void:
 	var input_vector := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
