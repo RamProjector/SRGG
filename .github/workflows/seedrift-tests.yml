@@ -102,8 +102,12 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p test-results
+          # The "--" separator is required: the benchmark reads its options from
+          # OS.get_cmdline_user_args(), which only contains arguments after it.
+          # Without it the sweep silently fell back to defaults and ran 0 frames.
           godot --headless --path . \
             --script res://tests/npc_physics_benchmark.gd \
+            -- \
             --npc-counts=0,8,32,64,128 \
             --warmup-frames=60 \
             --sample-frames=240 \
