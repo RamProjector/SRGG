@@ -12,6 +12,9 @@ signal structure_placed(structure_id: StringName)
 signal notification_requested(message: String, severity: StringName)
 signal save_completed(success: bool)
 signal load_completed(success: bool)
+## One-shot UI sound cue request consumed by the AudioDirector middleware.
+## Any UI surface that wants a menu/confirm/warning cue emits this.
+signal ui_sound_requested(event_id: StringName)
 
 ## --- Economy / progression / world (Seedrift core loop) --------------------
 signal research_changed(current: int, lifetime: int)

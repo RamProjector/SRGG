@@ -108,6 +108,7 @@ func _build_hud() -> void:
     art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
     art.modulate = Color(0.35, 0.72, 0.9, 0.72)
     add_child(art)
+    _register_animated(art)
     var panel := ColorRect.new()
     panel.position = Vector2(18, 18)
     panel.size = Vector2(430, 184)
@@ -122,6 +123,7 @@ func _build_hud() -> void:
     specimen_card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
     specimen_card.modulate = Color(0.55, 0.85, 0.95, 0.62)
     add_child(specimen_card)
+    _register_animated(specimen_card)
 
     var title := _make_label(Vector2(36, 28), Vector2(350, 28), 22)
     title.text = "SEEDRIFT  /  BLOOMFIELDS"
@@ -354,8 +356,14 @@ func _make_icon(texture: Texture2D, position: Vector2, size: Vector2) -> Texture
     icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     add_child(icon)
-    _animated_icons.append(icon)
+    _register_animated(icon)
     return icon
+
+func _register_animated(icon: TextureRect) -> void:
+    ## Every textured HUD layer breathes. Record the authored tint first, because
+    ## the pulse modulates brightness and must not flatten the artwork's colour.
+    icon.set_meta("base_modulate", icon.modulate)
+    _animated_icons.append(icon)
 
 func _make_label(position: Vector2, size: Vector2, font_size: int) -> Label:
     var label := Label.new()
@@ -372,7 +380,10 @@ func _process(delta: float) -> void:
         var icon := _animated_icons[index]
         if is_instance_valid(icon):
             var pulse := 0.82 + sin(_pulse_time * 2.2 + float(index) * 0.7) * 0.12
-            icon.modulate = Color(pulse, pulse, pulse, 1.0)
+            var base: Color = icon.get_meta("base_modulate", Color.WHITE)
+            # Scale brightness around the authored tint so the artwork layers keep
+            # their colour and alpha while still reading as "alive".
+            icon.modulate = Color(base.r * pulse, base.g * pulse, base.b * pulse, base.a)
     if notification_label != null:
         var notification_target := 54.0 if _notification_visible else -720.0
         notification_label.position.x = move_toward(notification_label.position.x, notification_target, delta * 1100.0)
