@@ -1,0 +1,173 @@
+class_name SeedriftPredator
+extends CharacterBody3D
+## Rift stalker — the Bloomfields/Relay Scar predator.
+##
+## A non-lethal pressure source (design pillar P1): it hunts, strikes, and
+## drives the player back toward a beacon, but it never kills. Damage reduces
+## player health; at zero the player faints and loses carried samples (M3).
+##
+## State machine: patrol -> investigate -> hunt -> attack -> retreat.
+## Player noise (sprint) widens detection, so sneaking is the safe play.
+
+@export var discovery_id: StringName = &"rift_stalker"
+@export var display_name := "Rift stalker"
+@export var patrol_speed := 1.7
+@export var hunt_speed := 5.6
+@export var detection_range := 15.0
+@export var attack_range := 2.1
+@export var attack_damage := 12.0
+@export var attack_cooldown := 1.4
+@export var home_radius := 12.0
+@export var base_noise_radius := 3.0
+
+var state: StringName = &"patrol"
+var home_position := Vector3.ZERO
+var target_position := Vector3.ZERO
+var _state_time := 0.0
+var _attack_timer := 0.0
+var _player: Node3D
+var _player_speed_avg := 0.0
+var _player_last_position := Vector3.ZERO
+var _last_known_player := Vector3.ZERO
+var _growl_timer := 0.0
+
+func _ready() -> void:
+	home_position = global_position
+	target_position = home_position
+	_player = get_tree().get_first_node_in_group("player") as Node3D
+	_player_last_position = global_position
+	add_to_group("creatures")
+	add_to_group("predators")
+
+func _physics_process(delta: float) -> void:
+	_state_time += delta
+	_attack_timer = maxf(_attack_timer - delta, 0.0)
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node3D
+		if _player == null:
+			_patrol(delta)
+			return
+	_update_player_speed_sample(delta)
+	var distance := global_position.distance_to(_player.global_position)
+	var effective_detection := get_effective_detection_range()
+
+	match state:
+		&"patrol":
+			if distance < effective_detection:
+				_last_known_player = _player.global_position
+				_enter(&"investigate")
+			else:
+				_patrol(delta)
+		&"investigate":
+			_last_known_player = _player.global_position
+			if distance < attack_range:
+				_enter(&"attack")
+			elif distance < effective_detection * 0.6:
+				_enter(&"hunt")
+			elif _state_time > 6.0:
+				_enter(&"patrol")
+			else:
+				_move_toward(_last_known_player, hunt_speed * 0.7, delta)
+		&"hunt":
+			_last_known_player = _player.global_position
+			if distance < attack_range:
+				_enter(&"attack")
+			elif distance > effective_detection * 1.8:
+				_enter(&"patrol")
+			else:
+				_move_toward(_last_known_player, hunt_speed, delta)
+		&"attack":
+			_face_player(delta)
+			if distance > attack_range * 1.5:
+				_enter(&"hunt")
+			elif _attack_timer <= 0.0:
+				_strike()
+		&"retreat":
+			var away := global_position + (global_position - _player.global_position).normalized() * 8.0
+			_move_toward(away, hunt_speed, delta)
+			if _state_time > 5.0:
+				_enter(&"patrol")
+	_update_audio(delta, distance)
+
+func _enter(next: StringName) -> void:
+	if state == next:
+		return
+	state = next
+	_state_time = 0.0
+	if next == &"hunt":
+		SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Alert", global_position)
+	elif next == &"attack":
+		SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Flee", global_position)
+
+func get_effective_detection_range() -> float:
+	var speed_ratio: float = clampf(_player_speed_avg / 7.0, 0.0, 1.0)
+	var noise_radius: float = base_noise_radius * (0.4 + 0.6 * speed_ratio)
+	noise_radius *= _weather_noise_multiplier()
+	return detection_range + noise_radius
+
+## Rain and storms muffle the player's footsteps.
+func _weather_noise_multiplier() -> float:
+	var weather := get_node_or_null("/root/WeatherController")
+	if weather != null and weather.has_method("noise_multiplier"):
+		return float(weather.call("noise_multiplier"))
+	return 1.0
+
+func _update_player_speed_sample(delta: float) -> void:
+	if _player == null:
+		return
+	var moved: float = _player.global_position.distance_to(_player_last_position)
+	_player_last_position = _player.global_position
+	var instantaneous: float = moved / maxf(delta, 0.001)
+	_player_speed_avg = lerpf(_player_speed_avg, instantaneous, 0.1)
+
+func _patrol(delta: float) -> void:
+	_move_toward(target_position, patrol_speed, delta)
+	if global_position.distance_to(target_position) < 0.6 or _state_time > 6.0:
+		var angle := randf_range(0.0, TAU)
+		var radius := randf_range(2.0, home_radius)
+		target_position = home_position + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+		_state_time = 0.0
+
+func _move_toward(destination: Vector3, speed: float, delta: float) -> void:
+	var direction := global_position.direction_to(destination)
+	velocity.x = move_toward(velocity.x, direction.x * speed, 6.0 * delta)
+	velocity.z = move_toward(velocity.z, direction.z * speed, 6.0 * delta)
+	if direction.length() > 0.1:
+		look_at(global_position + Vector3(direction.x, 0.0, direction.z), Vector3.UP)
+	move_and_slide()
+
+func _face_player(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
+	velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
+	move_and_slide()
+	if _player != null:
+		var toward := _player.global_position - global_position
+		if toward.length() > 0.1:
+			look_at(global_position + Vector3(toward.x, 0.0, toward.z).normalized(), Vector3.UP)
+
+func _strike() -> void:
+	_attack_timer = attack_cooldown
+	SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Flee", global_position)
+	if _player != null and _player.has_method("take_damage"):
+		_player.call("take_damage", attack_damage, global_position)
+
+## Called when the player deters the predator (flare, loud noise, etc.).
+func deter() -> void:
+	_enter(&"retreat")
+
+func _update_audio(delta: float, distance: float) -> void:
+	_growl_timer -= delta
+	if _growl_timer <= 0.0:
+		_growl_timer = randf_range(3.0, 7.0)
+		if distance < 26.0:
+			SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Call", global_position, randf_range(0.9, 1.1))
+	var proximity := clampf(1.0 - distance / 20.0, 0.0, 1.0)
+	var weight := 0.2
+	match state:
+		&"hunt":
+			weight = 0.9
+		&"attack":
+			weight = 1.0
+		&"investigate":
+			weight = 0.55
+	SeedriftAudio.singleton.set_parameter(&"Tension", maxf(SeedriftAudio.singleton.get_parameter(&"Tension"), proximity * weight))

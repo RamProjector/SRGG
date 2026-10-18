@@ -110,8 +110,11 @@ func wrapped_distance(from_position: Vector3, to_position: Vector3) -> float:
     return delta.length()
 
 func world_to_planetary(position: Vector3) -> Vector2:
-    var longitude: float = clamp(position.x / max(world_half_extent, 0.001), -1.0, 1.0) * PI
-    var latitude: float = clamp(position.z / max(world_half_extent, 0.001), -1.0, 1.0) * (PI * 0.5)
+    ## asin (not a linear clamp*angle) is the exact inverse of the sin() used in
+    ## planetary_to_world(); a linear clamp+sine projection drifted metres on
+    ## round-trip (`planetary_coordinate_round_trip`).
+    var longitude: float = asin(clampf(position.x / maxf(world_half_extent, 0.001), -1.0, 1.0))
+    var latitude: float = asin(clampf(position.z / maxf(world_half_extent, 0.001), -1.0, 1.0))
     return Vector2(longitude, latitude)
 
 func planetary_to_world(coordinates: Vector2, height: float = 0.0) -> Vector3:
@@ -149,6 +152,11 @@ func _refresh_biome(position: Vector3) -> void:
     if biome_name != _last_biome:
         _last_biome = biome_name
         biome_changed.emit(biome_name, blend)
+        # Push the new habitat to the audio director immediately so footsteps,
+        # reverb, ambience and creature palette switch on the same frame.
+        var habitat := get_node_or_null("/root/Habitat")
+        if habitat != null:
+            habitat.call("set_biome", biome_name)
         var event_bus := get_node_or_null("/root/EventBus")
         if event_bus != null:
             event_bus.call("notify", "Biome transition  •  %s" % str(biome_name).replace("_", " ").capitalize())

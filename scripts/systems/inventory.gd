@@ -2,6 +2,10 @@ class_name SeedriftInventory
 extends Node
 ## Weight-limited inventory with per-item stacking. Items with the same id stack
 ## until their per-item max; weight is enforced against `max_weight`.
+##
+## Samples carry a `quality` (0.15..1.0) that scales their analysis payout, so
+## the inventory stores it per slot. `max_weight` is raised by the Carry Weave
+## upgrade (see ResearchLedger / SpliceManager).
 
 signal changed(snapshot: Dictionary)
 
@@ -14,6 +18,7 @@ const ITEM_DEFS := {
     &"spore_cluster": {"max_stack": 8, "weight_each": 0.5},
     &"lumen_dust": {"max_stack": 6, "weight_each": 0.2},
     &"signal_shard": {"max_stack": 4, "weight_each": 1.5},
+    &"predator_core": {"max_stack": 3, "weight_each": 2.0},
 }
 
 var slots: Array[Dictionary] = []
@@ -21,9 +26,9 @@ var slots: Array[Dictionary] = []
 func _ready() -> void:
     slots.resize(slot_count)
     for i in range(slot_count):
-        slots[i] = {"item_id": "", "amount": 0, "weight": 0.0}
+        slots[i] = {"item_id": "", "amount": 0, "weight": 0.0, "quality": 1.0}
 
-func add_item(item_id: StringName, amount: int, _weight_each := 1.0, _max_stack := 20) -> int:
+func add_item(item_id: StringName, amount: int, _weight_each := 1.0, _max_stack := 20, quality := 1.0) -> int:
     ## Adds `amount` of `item_id`. Returns how many were actually accepted
     ## (0 if the item is unknown or weight is already exhausted).
     var remaining: int = max(amount, 0)
@@ -70,6 +75,7 @@ func add_item(item_id: StringName, amount: int, _weight_each := 1.0, _max_stack 
             slot["item_id"] = id_str
             slot["amount"] = moved
             slot["weight"] = weight_each
+            slot["quality"] = clampf(quality, 0.15, 1.0)
             remaining -= moved
             weight_budget -= moved * weight_each
 
@@ -90,6 +96,7 @@ func remove_item(item_id: StringName, amount: int) -> bool:
             if int(slot["amount"]) <= 0:
                 slot["item_id"] = ""
                 slot["weight"] = 0.0
+                slot["quality"] = 1.0
             if remaining == 0:
                 break
     _emit_changed()
@@ -115,13 +122,18 @@ func get_free_slot_count() -> int:
             free += 1
     return free
 
+## Raises the carry limit (Carry Weave upgrade). Never lowers it below current use.
+func set_max_weight(value: float) -> void:
+    max_weight = maxf(value, get_total_weight())
+    _emit_changed()
+
 func get_snapshot() -> Dictionary:
     return {"slots": slots.duplicate(true), "slot_count": slot_count, "max_weight": max_weight, "total_weight": get_total_weight()}
 
 func restore(snapshot: Dictionary) -> void:
     if snapshot.is_empty():
         return
-    slots = snapshot.get("slots", slots)
+    slots.assign(snapshot.get("slots", []))
     slot_count = int(snapshot.get("slot_count", slot_count))
     max_weight = float(snapshot.get("max_weight", max_weight))
     _emit_changed()

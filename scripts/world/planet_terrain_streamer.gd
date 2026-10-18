@@ -160,7 +160,8 @@ func _build_surface_mesh(chunk: Vector2i, chunk_count: int) -> ArrayMesh:
             var b := a + 1
             var c := a + row
             var d := c + 1
-            indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+            # Clockwise winding so the collider's solid side faces +Y.
+            indices.append_array(PackedInt32Array([a, b, c, b, d, c]))
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = vertices

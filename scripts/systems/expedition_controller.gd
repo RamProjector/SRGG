@@ -2,6 +2,10 @@ class_name SeedriftExpeditionController
 extends Node
 ## Handles the scan → sample loop. Scan quality is based on distance
 ## (farther is harder but more rewarding) and target state (fleeing reduces quality).
+##
+## Scans pay Research Data immediately (economy faucet S1); samples are carried
+## and only convert to RD when analyzed at a beacon (the sink that closes the
+## loop). Harvestable resource nodes deplete and regrow.
 
 signal target_changed(target: Node)
 signal progress_changed(progress: float, label: String)
@@ -10,7 +14,9 @@ signal scan_completed_with_quality(target_id: StringName, quality: float, xp: in
 
 @export var scan_duration := 1.5
 @export var sample_duration := 5.0
-@export var target_range := 8.0
+## Reach of the crosshair scan ray. Must stay inside the beacon radius (3.5 m)
+## so every scannable the player can walk up to is also resolvable by the reticle.
+@export var target_range := 3.0
 @export_flags_3d_physics var target_mask := 1 | 4
 
 @onready var player: CharacterBody3D = get_parent()
@@ -49,6 +55,8 @@ func _physics_process(delta: float) -> void:
         progress += delta / action_duration
         progress_changed.emit(progress, "Scanning" if mode == &"scan" else "Sampling")
         animation_state.set_action_progress(progress)
+        # Audio: a held scan/sample ramps musical tension with progress.
+        SeedriftAudio.singleton.set_parameter(&"Tension", 0.3 + progress * 0.45)
         if progress >= 1.0:
             _complete_action()
     elif mode != &"none":
@@ -59,29 +67,49 @@ func _physics_process(delta: float) -> void:
         mode = &"none"
         progress = 0.0
         progress_changed.emit(0.0, "")
+        SeedriftAudio.singleton.set_parameter(&"Tension", 0.15)
 
 func _find_target() -> SeedriftScannable:
     var camera: Camera3D = first_person_camera if camera_rig.mode == &"first_person" else third_person_camera
     var origin := camera.global_position
+    var forward := -camera.global_transform.basis.z
     var effective_range := target_range
     if splice_manager.has_equipped(&"resonance_map"):
         effective_range = target_range * 1.5
-    var end := origin + -camera.global_transform.basis.z * effective_range
     _ray_query.from = origin
-    _ray_query.to = end
+    _ray_query.to = origin + forward * effective_range
     _ray_query.collision_mask = target_mask
     if _exclude.is_empty():
         _exclude.append(player.get_rid())
         _ray_query.exclude = _exclude
     var hit := player.get_world_3d().direct_space_state.intersect_ray(_ray_query)
-    if hit.is_empty():
-        return null
-    var node: Node = hit.get("collider")
-    while node != null:
-        if node is SeedriftScannable:
-            return node
-        node = node.get_parent()
-    return null
+    if not hit.is_empty():
+        var node: Node = hit.get("collider")
+        while node != null:
+            if node is SeedriftScannable:
+                return node
+            node = node.get_parent()
+    # Aim assist: the reticle sits above the hunter's eyeline, so a strict ray
+    # misses low-slung targets even when they are dead centre on screen. Fall
+    # back to the nearest scannable inside a narrow cone of the reticle, which
+    # keeps scanning precise at range but never unacquirable up close.
+    var cone_dot := 0.86
+    var best: SeedriftScannable = null
+    var best_distance := effective_range
+    for candidate in get_tree().get_nodes_in_group("scannables"):
+        var scannable := candidate as SeedriftScannable
+        if scannable == null:
+            continue
+        var to_target := scannable.global_position - origin
+        var distance := to_target.length()
+        if distance > effective_range or distance <= 0.0:
+            continue
+        if forward.dot(to_target / distance) < cone_dot:
+            continue
+        if best == null or distance < best_distance:
+            best = scannable
+            best_distance = distance
+    return best
 
 func get_scan_quality(target: SeedriftScannable) -> float:
     ## Farther scans are harder but reward more XP; fleeing creatures are lower quality.
@@ -96,15 +124,14 @@ func get_scan_xp(quality: float) -> int:
 func _is_target_fleeing(target: SeedriftScannable) -> bool:
     if target == null:
         return false
-    var grazer: Node = target as Node
-    var grazer_script: Node = grazer
-    var as_grazer: SeedriftGrazer = grazer_script as SeedriftGrazer
+    var parent_node: Node = target.get_parent()
+    var as_grazer: SeedriftGrazer = parent_node as SeedriftGrazer
     if as_grazer != null:
         return as_grazer.state == &"flee"
-    # Fall back to checking the node's parent in case the scannable is a child of the creature.
-    var parent_node: Node = target.get_parent()
-    var parent_grazer: SeedriftGrazer = parent_node as SeedriftGrazer
-    return parent_grazer != null and parent_grazer.state == &"flee"
+    var as_predator: SeedriftPredator = parent_node as SeedriftPredator
+    if as_predator != null:
+        return as_predator.state == &"hunt" or as_predator.state == &"attack"
+    return false
 
 func _complete_action() -> void:
     if current_target == null:
@@ -113,6 +140,7 @@ func _complete_action() -> void:
         return
     var target_id := current_target.discovery_id
     if mode == &"scan":
+        var first_scan := not current_target.scanned
         current_target.scanned = true
         var quality := get_scan_quality(current_target)
         var earned_xp := get_scan_xp(quality)
@@ -126,19 +154,39 @@ func _complete_action() -> void:
         _emit_event("target_scan_completed", [target_id, quality])
         scan_completed_with_quality.emit(target_id, quality, earned_xp)
         field_log_changed.emit(field_log)
-        _notify("Discovered %s  •  quality %d%%  •  +%d XP" % [current_target.display_name, int(round(quality * 100.0)), earned_xp])
+        # Economy faucet S1: scanning pays Research Data immediately.
+        var rd := _award_scan_rd(quality, first_scan)
+        # Audio: a completed discovery opens the brighter music section.
+        SeedriftAudio.singleton.set_music_section(&"discovery")
+        _notify("Discovered %s  •  quality %d%%  •  +%d RD" % [current_target.display_name, int(round(quality * 100.0)), rd])
     else:
         var item_id := current_target.sample_item_id
-        var added := inventory.add_item(item_id, 1, 1.0)
+        var quality := current_target.sample_quality
+        var added := inventory.add_item(item_id, 1, 1.0, 20, quality)
         if added > 0:
-            _emit_event("sample_completed", [target_id, item_id, 1.0])
-            _notify("Collected sample: %s" % String(item_id).replace("_", " ").capitalize())
+            _emit_event("sample_completed", [target_id, item_id, quality])
+            _notify("Collected sample: %s  •  quality %d%%" % [String(item_id).replace("_", " ").capitalize(), int(round(quality * 100.0))])
+            var node := current_target as SeedriftResourceNode
+            if node != null:
+                node.on_sampled()
         else:
             _notify("Inventory full or too heavy", &"warning")
     animation_state.complete_action()
     mode = &"none"
     progress = 0.0
     progress_changed.emit(0.0, "")
+
+func _award_scan_rd(quality: float, first_scan: bool) -> int:
+    var ledger := get_node_or_null("/root/ResearchLedger")
+    if ledger == null:
+        return 0
+    var tier := 1
+    var ecosystem := get_node_or_null("/root/Ecosystem")
+    if ecosystem != null and ecosystem.has_method("tier_at"):
+        tier = int(ecosystem.call("tier_at", current_target.global_position))
+    var rd := int(ledger.call("scan_payout", quality, tier, first_scan))
+    ledger.call("add_rd", rd, "scan")
+    return rd
 
 func get_field_log_snapshot() -> Dictionary:
     return field_log.duplicate(true)

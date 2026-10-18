@@ -22,10 +22,16 @@ The project targets a stable 60 frames per second on a mid-range desktop in the 
 | Splice manager | `SAMPLE_TO_SPLICE` const map replaces 4 if-chains in `process_sample` | Simpler hot path for sample processing |
 | Inventory | Rejects unknown item ids before any slot scanning | Avoids wasted slot iteration for invalid input |
 | Scene ownership | Uses focused nodes and explicit references | Keeps systems inspectable and reduces hidden work |
+| Terrain shading | Clipmap rings use the shared `terrain_biome` shader instead of per-ring `StandardMaterial3D` | One shader, consistent biome banding, distance detail fade, and a single global night-glow uniform |
+| VFX | All effects spawn through the pooled `SeedriftVfxManager` with hard particle/overdraw caps | No per-spawn allocation; a burst can never blow the frame budget |
+| LOD | `SeedriftLodManager` swaps prop/creature detail by distance with 2.5 m hysteresis | Cuts far-field draw cost without pop-in flicker |
+| Adaptive quality | `SeedriftPerformanceDirector` steps quality tiers from measured frame time | Holds the frame budget on the lowest target hardware automatically |
 
 ## Runtime profiling workflow
 
 Run the project from the editor and open **Debugger → Profiler**. Record a baseline before changing code. Profile at least thirty seconds of normal movement and another thirty seconds while looking directly at the grazer and HUD.
+
+Press **F3** in-game to toggle the `SeedriftPerfProbe` overlay, which shows frame time, FPS, draw calls, active VFX particles, overdraw layers, LOD group count and the current adaptive quality tier without opening the editor.
 
 Record the following values:
 
@@ -37,6 +43,8 @@ Record the following values:
 | Visible creature count | Capped for the slice |
 | Per-frame allocations | No sustained allocation spike during idle movement |
 | Save operation | No visible hitch longer than one frame in ordinary testing |
+| VFX particles on screen | ≤ 500 mobile / ≤ 2000 desktop |
+| VFX overdraw layers | ≤ 3 mobile / ≤ 6 desktop |
 
 A frame time above 16.7 ms indicates that the scene is below 60 FPS. A sustained physics or script spike should be investigated before adding more creatures, transparent flora, fog, or dynamic lights.
 
@@ -72,6 +80,15 @@ Run the profiler with one grazer, then with the intended slice population. Add a
 
 Every optimization should include a before-and-after measurement. Do not keep a complex optimization that does not improve the measured bottleneck or that makes the gameplay state harder to reason about.
 
+## Art pipeline performance (shaders, VFX, LOD)
+
+The art pipeline is documented in full in `docs/ART_PIPELINE.md`. The performance-relevant rules are:
+
+- **Shaders.** Every custom shader in `res://shaders/` is mobile-safe: no texture fetches, no per-pixel loops, and any motion that can be computed per-vertex is computed in `vertex()`. Billboard effects do their billboarding in the vertex stage because the GL Compatibility backend does not support the `billboard` render mode. All shaders are registered in `SeedriftShaderLibrary` so gameplay code never hand-builds a material.
+- **VFX.** All effects spawn through `SeedriftVfxManager`, which enforces per-tier particle and overdraw caps and drops low-priority effects instead of stalling the frame. Effects are pooled per id — no allocation at spawn time.
+- **LOD.** `SeedriftLodManager` swaps detail by distance with hysteresis bands to prevent pop-in. LOD chains are validated against triangle budgets by `tools/validate_lod_chain.py` before merge.
+- **Adaptive quality.** `SeedriftPerformanceDirector` measures frame time and steps the quality tier, which drives VFX density, LOD bias and terrain detail fade.
+
 ## Local command checks
 
 Use the editor for visual profiling. Use the command line for parser and startup checks:
@@ -85,6 +102,13 @@ Run the automated integration and budget suite with:
 
 ```bash
 godot --headless --path /path/to/seedrift-godot --script res://tests/automated_test_runner.gd
+```
+
+Run the art-pipeline validator (shader compilation, uniform coverage, VFX budgets, LOD defaults) with:
+
+```bash
+godot --headless --path /path/to/seedrift-godot --script res://tools/validate_art_pipeline.gd
+python3 tools/validate_lod_chain.py tools/lod_manifest.example.json
 ```
 
 The suite measures Godot’s process-time monitors, not fixed-timestep wall-clock intervals. It is a regression guard for physics and frame budgets; use the editor Profiler for full rendering, memory, draw-call, and worst-case-world analysis. See `tests/README.md` for coverage and report handling.

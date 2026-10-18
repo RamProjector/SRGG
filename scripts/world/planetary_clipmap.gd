@@ -3,18 +3,21 @@ extends Node3D
 ## Player-following concentric terrain rings for stable local detail and collision.
 ## Rebuilds only when the player crosses into a new "coarse" focus cell, not every cell —
 ## this dramatically reduces mesh regeneration cost for the same visual result.
+##
+## Art pipeline: rings use the shared SeedriftShaderLibrary terrain biome shader
+## instead of a per-ring StandardMaterial3D, so biome banding, distance detail fade
+## and night bioluminescence stay consistent with the cube-sphere terrain and can be
+## driven globally by time-of-day or SeedriftPerformanceDirector.
 
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
 @export var playable_extent := 18.0
 @export var cell_size := 1.5
 @export var elevation_scale := 0.18
 @export var collision_enabled := true
-## How many focus-cell moves before the inner ring rebuilds.
-@export var inner_rebuild_every_cells := 1
-## How many focus-cell moves before the mid ring rebuilds (2 = every 2 cell moves).
-@export var mid_rebuild_every_cells := 3
-## How many focus-cell moves before the outer ring rebuilds.
-@export var outer_rebuild_every_cells := 6
+## How many focus cells the player must cross before the ring set is rebuilt.
+## The inner ring spans 16 m, so a stride of 3 cells (4.5 m) keeps the player
+## deep inside the collision ring while avoiding per-step mesh regeneration.
+@export var rebuild_cell_stride := 3
 
 const RINGS := [
     {"inner": 0.0, "outer": 8.0, "cells": 16, "collision": true},
@@ -32,8 +35,8 @@ var sampler: SeedriftPlanetSampler
 var _ring_nodes: Array[MeshInstance3D] = []
 var _last_focus_cell := Vector2i(999999, 999999)
 var _last_focus := Vector3.ZERO
-var _cells_moved := 0
-var _ring_materials: Array[StandardMaterial3D] = []
+var _ring_materials: Array[ShaderMaterial] = []
+var _night_glow := 0.0
 
 func _ready() -> void:
     sampler = SeedriftPlanetSampler.new(planet_seed)
@@ -44,27 +47,16 @@ func _process(_delta: float) -> void:
     if player == null:
         return
     var focus := Vector2i(floor(player.global_position.x / cell_size), floor(player.global_position.z / cell_size))
-    if focus == _last_focus_cell:
-        return
+    # _last_focus_cell tracks the centre the live rings were built around, so the
+    # rings only regenerate once the player has walked a whole coarse stride away.
+    # Rebuilding on every cell step recreated and re-registered the concave
+    # collision body each frame, which left the player without a stable floor —
+    # is_on_floor() stayed false and mesh regeneration cost ~75 ms per frame.
     var dx: int = abs(focus.x - _last_focus_cell.x)
     var dz: int = abs(focus.y - _last_focus_cell.y)
-    var moved: int = max(dx, dz)
-    if moved == 999999:
-        # First frame after _ready() already built — skip.
-        _last_focus_cell = focus
+    if max(dx, dz) < rebuild_cell_stride:
         return
-    _cells_moved += moved
-    var needs_rebuild := false
-    if _cells_moved >= outer_rebuild_every_cells:
-        needs_rebuild = true
-    elif _cells_moved >= mid_rebuild_every_cells:
-        needs_rebuild = true
-    elif _cells_moved >= inner_rebuild_every_cells:
-        needs_rebuild = true
-    if needs_rebuild:
-        _rebuild(player.global_position)
-        _cells_moved = 0
-    _last_focus_cell = focus
+    _rebuild(player.global_position)
 
 func _rebuild(focus_position: Vector3) -> void:
     var focus_cell := Vector2i(floor(focus_position.x / cell_size), floor(focus_position.z / cell_size))
@@ -75,6 +67,7 @@ func _rebuild(focus_position: Vector3) -> void:
         if is_instance_valid(ring):
             ring.queue_free()
     _ring_nodes.clear()
+    _ring_materials.clear()
     for ring_definition in RINGS:
         var ring := _create_ring(ring_definition)
         _ring_nodes.append(ring)
@@ -86,20 +79,23 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
     var mesh := _build_ring_mesh(float(definition["inner"]), float(definition["outer"]), int(definition["cells"]))
     ring.mesh = mesh
     var center_sample := _sample_world(_last_focus.x, _last_focus.z)
-    var material := StandardMaterial3D.new()
-    material.albedo_color = BIOME_COLORS[int(center_sample["biome_index"])]
-    material.vertex_color_use_as_albedo = true
-    material.roughness = 0.92
-    material.emission_enabled = true
-    material.emission = material.albedo_color * 0.1
-    material.emission_energy_multiplier = 0.7
+    var material := SeedriftShaderLibrary.terrain_material(BIOME_COLORS[int(center_sample["biome_index"])])
+    material.set_shader_parameter("night_glow", _night_glow)
     ring.material_override = material
+    _ring_materials.append(material)
     if collision_enabled and bool(definition["collision"]):
         var body := StaticBody3D.new()
         body.name = "Collision"
         var shape := CollisionShape3D.new()
+        shape.name = "CollisionShape3D"
+        # The collider uses a coarser copy of the ring. The terrain has sub-metre
+        # relief across a 16 m ring, so halving the resolution is visually
+        # invisible while roughly quartering the concave collider's cost — the
+        # dominant physics expense of the clipmap (measured ~30 ms/frame at the
+        # full 1024-triangle resolution on a software renderer, ~2 ms coarse).
+        var collision_mesh := _build_ring_mesh(float(definition["inner"]), float(definition["outer"]), maxi(6, int(definition["cells"]) / 2))
         var concave := ConcavePolygonShape3D.new()
-        concave.set_faces(mesh.get_faces())
+        concave.set_faces(collision_mesh.get_faces())
         shape.shape = concave
         body.add_child(shape)
         ring.add_child(body)
@@ -138,7 +134,10 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
             var b := a + 1
             var c := a + row
             var d := c + 1
-            indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+            # Godot treats CLOCKWISE winding as the front face. Ordered a-b-c the
+            # triangle faces +Y, so the concave collider's solid side points up and
+            # a body standing on the terrain rests on it instead of sinking through.
+            indices.append_array(PackedInt32Array([a, b, c, b, d, c]))
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -159,6 +158,16 @@ func _sample_world(x: float, z: float) -> Dictionary:
 func _wrap_surface_coordinate(value: float) -> float:
     var span := playable_extent * 2.0
     return fposmod(value + playable_extent, span) - playable_extent
+
+## Drives the bioluminescent emissive term on every ring (0 = day, 1 = night).
+func set_night_glow(value: float) -> void:
+    _night_glow = clampf(value, 0.0, 1.0)
+    for material in _ring_materials:
+        if is_instance_valid(material):
+            material.set_shader_parameter("night_glow", _night_glow)
+
+func get_ring_materials() -> Array[ShaderMaterial]:
+    return _ring_materials
 
 func get_ring_count() -> int:
     return _ring_nodes.size()
