@@ -19,4 +19,8 @@ func _initialize() -> void:
 	var validator = validator_script.new()
 	validator._initialize()
 	var failures: Array = validator._failures
+	# Free the detached tree explicitly: it still owns the viewports, cull
+	# scenarios and fonts it created, and letting the process exit with them
+	# alive reports RID/resource leaks at shutdown.
+	validator.free()
 	quit(1 if not failures.is_empty() else 0)
