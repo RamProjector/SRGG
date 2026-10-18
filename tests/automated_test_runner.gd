@@ -68,7 +68,7 @@ func _test_input_map() -> void:
     for action in required:
         if not InputMap.has_action(action):
             missing.append(action)
-    _check(missing.is_empty(), "input_map_actions", "Missing actions: %s" % missing)
+    _check(missing.is_empty(), "input_map_actions", "Missing actions: %s" % [str(missing)])
 
 func _test_initial_physics() -> void:
     await _wait_frames(30)
