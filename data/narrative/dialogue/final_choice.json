@@ -1,0 +1,82 @@
+{
+  "id": "final_choice",
+  "start": "start",
+  "nodes": {
+    "start": {
+      "speaker": "SABLE",
+      "text": "The Harvest ship is in the dark above us. It has been there for three days. Whatever you're going to do, it has to be now.",
+      "next": "start_2"
+    },
+    "start_2": {
+      "speaker": "CHORUS",
+      "text": "The one who walks has stopped walking. We have been waiting. We are patient. We are made of patience. We are made of waiting.",
+      "next": "start_3"
+    },
+    "start_3": {
+      "speaker": "SABLE",
+      "text": "There are three ways out of this and none of them are clean. You can finish the catalogue. You can refuse the Harvest. Or you can take one seed and go. …you see it too, don't you. They're not the same choice.",
+      "choices": [
+        {
+          "text": "Complete the catalogue. Kharon is preserved as data.",
+          "next": "record_1",
+          "effects": { "set_flag": { "ending_record": true } }
+        },
+        {
+          "text": "Refuse the Harvest. Answer the Chorus.",
+          "next": "answer_1",
+          "effects": { "set_flag": { "ending_answer": true } }
+        },
+        {
+          "text": "Take a single viable seed and leave.",
+          "next": "seed_1",
+          "effects": { "set_flag": { "ending_seed": true } }
+        }
+      ]
+    },
+    "record_1": {
+      "speaker": "SABLE",
+      "text": "Then it becomes a perfect archive. Every species, every hum, every remembering — in a file. And the Harvest takes the rest. I hope the file is worth it. I hope it is.",
+      "next": "record_2"
+    },
+    "record_2": {
+      "speaker": "CHORUS",
+      "text": "You have made us into a remembering that cannot be lost. We will be read, and read, and never again be. This is not what we asked. We did not ask. We only noticed. We will keep noticing, in the file, forever.",
+      "end": "ending_record",
+      "effects": {
+        "unlock_lore": "ending_record",
+        "objective": "THE RECORD — Kharon is preserved as data. The Harvest proceeds.",
+        "notify": "Ending: THE RECORD"
+      }
+    },
+    "answer_1": {
+      "speaker": "SABLE",
+      "text": "Then I'll send the refusal. The Accord loses its fuel. The fleet is stranded. And this place — this place gets to keep being a place. I've waited twelve years to hear someone say that out loud.",
+      "next": "answer_2"
+    },
+    "answer_2": {
+      "speaker": "CHORUS",
+      "text": "You have answered. We did not ask to be saved. We asked to be answered. The light in the north is warm again. The one who walks is the one who stayed. We will remember you the way we remember rain.",
+      "end": "ending_answer",
+      "effects": {
+        "unlock_lore": "ending_answer",
+        "objective": "THE ANSWER — the Harvest is refused. Kharon lives.",
+        "notify": "Ending: THE ANSWER"
+      }
+    },
+    "seed_1": {
+      "speaker": "SABLE",
+      "text": "One seed. Not the world — a chance at one. You know that's a gamble. You know it might not take. …you see it too, don't you. It's the only one of the three that isn't an ending.",
+      "next": "seed_2"
+    },
+    "seed_2": {
+      "speaker": "CHORUS",
+      "text": "You take a small thing and you carry it into the dark. We do not know if it will grow. Neither do you. That is what it is to continue something. We are glad it is you. We are glad it is anyone.",
+      "end": "ending_seed",
+      "effects": {
+        "unlock_lore": "ending_seed",
+        "objective": "THE SEED — you leave with a single viable seed.",
+        "notify": "Ending: THE SEED"
+      }
+    }
+  }
+}
