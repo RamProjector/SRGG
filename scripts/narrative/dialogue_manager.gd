@@ -64,7 +64,9 @@ func _ready() -> void:
 func _load_graphs() -> void:
     for file_name in GRAPH_FILES:
         var path := "%s/%s" % [DIALOGUE_DIR, file_name]
-        var graph := _read_json(path)
+        # _read_json() returns Variant, so `:=` here infers Variant and the
+        # project's warnings-as-errors setting rejects it. Annotate explicitly.
+        var graph: Variant = _read_json(path)
         if graph is Dictionary and graph.has("id"):
             _graphs[String(graph["id"])] = graph
         else:
