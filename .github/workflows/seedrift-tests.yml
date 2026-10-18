@@ -1,6 +1,10 @@
 name: Seedrift Godot Tests
 
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +19,6 @@ concurrency:
 jobs:
   automated-tests:
     name: Godot automated tests
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -34,6 +37,15 @@ jobs:
 
       - name: Import project and build global class cache
         run: godot --headless --editor --path . --quit
+
+      - name: Validate Bloomfields level layout
+        id: level-layout
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p test-results
+          godot --headless --path . --script res://tests/validate_level_layout.gd 2>&1 | tee test-results/level_layout.log
+          exit ${PIPESTATUS[0]}
 
       - name: Run automated test suite
         id: godot-tests
@@ -76,7 +88,6 @@ jobs:
 
   npc-stress-benchmark:
     name: NPC physics stress benchmark
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
