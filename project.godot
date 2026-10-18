@@ -17,6 +17,9 @@ WeatherController="*res://scripts/systems/weather_controller.gd"
 SaveManager="*res://scripts/core/save_manager.gd"
 AudioDirector="*res://scripts/audio/audio_director.gd"
 AudioDiagnostics="*res://scripts/audio/audio_diagnostics.gd"
+DialogueManager="*res://scripts/narrative/dialogue_manager.gd"
+LoreCodex="*res://scripts/narrative/lore_codex.gd"
+NarrativeDirector="*res://scripts/narrative/narrative_director.gd"
 
 [display]
 window/size/viewport_width=1280
