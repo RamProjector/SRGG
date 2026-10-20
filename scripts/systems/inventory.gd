@@ -60,9 +60,21 @@ func get_snapshot() -> Dictionary:
 func restore(snapshot: Dictionary) -> void:
     if snapshot.is_empty():
         return
-    slots = snapshot.get("slots", slots)
     slot_count = int(snapshot.get("slot_count", slot_count))
     max_weight = float(snapshot.get("max_weight", max_weight))
+    var restored_slots: Array[Dictionary] = []
+    for raw_slot in snapshot.get("slots", []):
+        if raw_slot is Dictionary:
+            restored_slots.append({
+                "item_id": str(raw_slot.get("item_id", "")),
+                "amount": int(raw_slot.get("amount", 0)),
+                "weight": float(raw_slot.get("weight", 0.0)),
+            })
+    slots = restored_slots
+    slots.resize(slot_count)
+    for index in range(slots.size()):
+        if slots[index] == null or slots[index].is_empty():
+            slots[index] = {"item_id": "", "amount": 0, "weight": 0.0}
     _emit_changed()
 
 func _emit_changed() -> void:

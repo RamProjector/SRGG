@@ -89,8 +89,8 @@ func world_to_planetary(position: Vector3) -> Vector2:
     return Vector2(longitude, latitude)
 
 func planetary_to_world(coordinates: Vector2, height: float = 0.0) -> Vector3:
-    var x := sin(coordinates.x) * world_half_extent
-    var z := sin(coordinates.y) * world_half_extent
+    var x := coordinates.x / PI * world_half_extent
+    var z := coordinates.y / (PI * 0.5) * world_half_extent
     return Vector3(x, height, z)
 
 func sample_biome(position: Vector3) -> Dictionary:
