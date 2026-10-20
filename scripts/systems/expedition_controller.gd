@@ -9,7 +9,7 @@ signal field_log_changed(entries: Dictionary)
 @export var scan_duration := 1.5
 @export var sample_duration := 5.0
 @export var target_range := 8.0
-@export_flags_3d_physics var target_mask := 1 | 4
+@export_flags_3d_physics var target_mask := 4
 @onready var player: CharacterBody3D = get_parent()
 @onready var camera_rig: SeedriftCameraRig = player.get_node("CameraRig") as SeedriftCameraRig
 @onready var animation_state: SeedriftPlayerAnimationState = player.get_node("PlayerAnimationState")

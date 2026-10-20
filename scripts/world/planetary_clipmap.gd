@@ -68,6 +68,7 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
         var body := StaticBody3D.new()
         body.name = "Collision"
         var shape := CollisionShape3D.new()
+        shape.name = "CollisionShape3D"
         var floor_shape := BoxShape3D.new()
         floor_shape.size = Vector3(float(definition["outer"]) * 2.0, 0.2, float(definition["outer"]) * 2.0)
         shape.shape = floor_shape
