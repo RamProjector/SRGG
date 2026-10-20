@@ -302,6 +302,7 @@ risk = "Peaceful unless crowded"
 sample_item_id = &"organic_unit"
 
 [node name="Collision" type="CollisionShape3D" parent="Grazer/ScanTarget"]
+position = Vector3(0, 0.3, 0)
 shape = SubResource("Shape_grazer")
 
 [node name="FieldBeacon" type="StaticBody3D" parent="."]
