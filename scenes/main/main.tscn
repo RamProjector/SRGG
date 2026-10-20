@@ -1,4 +1,4 @@
-[gd_scene load_steps=45 format=3]
+[gd_scene load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -17,9 +17,6 @@
 [ext_resource type="Script" path="res://scripts/world/environment_prop_field.gd" id="19_environment_props"]
 [ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="20_player_visual"]
 [ext_resource type="Script" path="res://scripts/creatures/grazer_visual.gd" id="21_grazer_visual"]
-[ext_resource type="Script" path="res://scripts/world/hazard_field.gd" id="22_hazard"]
-[ext_resource type="Script" path="res://scripts/structures/relay_obelisk.gd" id="23_relay"]
-[ext_resource type="Script" path="res://scripts/world/resource_node.gd" id="24_resource"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -360,9 +357,7 @@ shape = SubResource("Shape_moth")
 [node name="LowCyanFungus" type="StaticBody3D" parent="."]
 position = Vector3(-0.6, 0.35, 2.8)
 collision_layer = 4
-script = ExtResource("24_resource")
-charges = 3
-regrow_seconds = 40.0
+script = ExtResource("13_scannable")
 discovery_id = &"low_cyan_fungus"
 display_name = "Low-cyan fungus"
 habitat = "Beacon-shadow wetland"
@@ -385,9 +380,7 @@ shape = SubResource("Shape_fungus")
 position = Vector3(4.2, 0.6, -1.5)
 rotation_degrees = Vector3(0, 22, 0)
 collision_layer = 4
-script = ExtResource("24_resource")
-charges = 2
-regrow_seconds = 60.0
+script = ExtResource("13_scannable")
 discovery_id = &"resonant_signal_shard"
 display_name = "Resonant signal shard"
 habitat = "Collapsed relay edge"
@@ -406,27 +399,6 @@ light_energy = 1.0
 [node name="Collision" type="CollisionShape3D" parent="SignalShard"]
 shape = SubResource("Shape_signal_shard")
 
-[node name="HazardField" type="Node3D" parent="."]
-script = ExtResource("22_hazard")
-
-[node name="RelayObelisk" type="StaticBody3D" parent="."]
-position = Vector3(0, 0.7, -16)
-collision_layer = 4
-script = ExtResource("23_relay")
-
-[node name="RelayCollision" type="CollisionShape3D" parent="RelayObelisk"]
-shape = SubResource("Shape_beacon")
-
-[node name="RelayVisual" type="MeshInstance3D" parent="RelayObelisk"]
-mesh = SubResource("Mesh_beacon")
-material_override = SubResource("Material_beacon")
-
-[node name="Glow" type="OmniLight3D" parent="RelayObelisk"]
-position = Vector3(0, 1.2, 0)
-omni_range = 9.0
-light_color = Color(0.4, 1, 0.85, 1)
-light_energy = 2.4
-
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("15_hud")
 
@@ -437,4 +409,4 @@ offset_right = 700.0
 offset_bottom = 100.0
 theme_override_colors/font_color = Color(0.7, 0.95, 0.93, 1)
 theme_override_font_sizes/font_size = 18
-text = "SEEDRIFT  •  BLOOMFIELDS EXPEDITION\nWASD move   Mouse look   Space jump   Shift sprint   V camera   E scan/sample/beacon   U upgrades   M map   F9 save   F10 load\nLOOP: scan lifeforms for Research Data  →  sample them  →  analyze samples at a beacon  →  upgrade  →  push outward to the Relay Obelisk"
+text = "SEEDRIFT BLOOMFIELDS SLICE\nWASD move   Mouse look   Space jump   Shift sprint   V camera   E scan/sample   F9 save   F10 load"

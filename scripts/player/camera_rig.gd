@@ -6,8 +6,6 @@ extends Node3D
 @export var pitch_min := deg_to_rad(-80.0)
 @export var pitch_max := deg_to_rad(70.0)
 @export var third_person_distance := 4.5
-## World geometry layer the spring arm resolves camera occlusion against.
-const WORLD_GEOMETRY_MASK := 1
 
 @onready var first_person: Camera3D = $FirstPerson
 @onready var third_person: Camera3D = $SpringArm3D/ThirdPerson
@@ -39,7 +37,3 @@ func _apply_mode() -> void:
     first_person.current = mode == &"first_person"
     third_person.current = mode == &"third_person"
     spring_arm.spring_length = third_person_distance
-    # The arm only needs to resolve occlusion while it is the active camera.
-    # In first-person its per-frame cast against the whole world was pure waste
-    # (measurably the largest single physics cost in the default view).
-    spring_arm.collision_mask = WORLD_GEOMETRY_MASK if mode == &"third_person" else 0

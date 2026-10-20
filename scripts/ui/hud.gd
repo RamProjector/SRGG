@@ -1,9 +1,5 @@
 extends CanvasLayer
-## Presentation-only HUD for the Seedrift expedition loop.
-##
-## Shows the closed core loop at a glance: objective, carried samples, Research
-## Data + Rank, health, hazard pressure, and the upgrade menu (U). A win panel
-## appears when the Relay Obelisk comes online.
+## Presentation-only HUD for the first Seedrift expedition loop.
 
 var prompt_label: Label
 var progress_label: Label
@@ -12,16 +8,6 @@ var notification_label: Label
 var objective_label: Label
 var mode_label: Label
 var reticle: Label
-var stamina_bar: ColorRect
-var stamina_fill: ColorRect
-var stamina_label: Label
-var xp_label: Label
-var research_label: Label
-var health_bar: ColorRect
-var health_fill: ColorRect
-var hazard_bar: ColorRect
-var hazard_fill: ColorRect
-var hazard_label: Label
 var player: Node
 var expedition: SeedriftExpeditionController
 var inventory: SeedriftInventory
@@ -55,16 +41,11 @@ var _planetary_world: SeedriftPlanetaryWorld
 var _map_cube_sphere: SeedriftCubeSphereTerrain
 var _event_bus: Node
 var _game_state: Node
-var _ledger: Node
-var _upgrade_panel: Control
-var _upgrade_rows: VBoxContainer
-var _win_panel: Control
 
 func _ready() -> void:
     _planetary_world = get_parent() as SeedriftPlanetaryWorld
     _event_bus = get_node_or_null("/root/EventBus")
     _game_state = get_node_or_null("/root/GameState")
-    _ledger = get_node_or_null("/root/ResearchLedger")
     _build_hud()
     player = get_tree().get_first_node_in_group("player")
     if player == null:
@@ -74,30 +55,17 @@ func _ready() -> void:
     splice_manager = player.get_node("SpliceManager") as SeedriftSpliceManager
     expedition.target_changed.connect(_on_target_changed)
     expedition.progress_changed.connect(_on_progress_changed)
-    expedition.scan_completed_with_quality.connect(_on_scan_quality)
     inventory.changed.connect(_on_inventory_changed)
     splice_manager.changed.connect(_on_splice_changed)
-    if _game_state != null:
-        _game_state.connect("xp_changed", Callable(self, "_on_xp_changed"))
-        _game_state.connect("time_of_day_changed", Callable(self, "_on_time_changed"))
-        _game_state.connect("health_changed", Callable(self, "_on_health_changed"))
-    if _ledger != null:
-        _ledger.connect("rd_changed", Callable(self, "_on_rd_changed"))
-        _ledger.connect("rank_changed", Callable(self, "_on_rank_changed"))
-        _ledger.connect("upgrades_changed", Callable(self, "_refresh_upgrade_panel"))
     if _event_bus != null:
         _event_bus.connect("notification_requested", Callable(self, "_on_notification"))
         _event_bus.connect("sample_completed", Callable(self, "_on_sample_completed"))
         _event_bus.connect("target_scan_completed", Callable(self, "_on_scan_completed"))
-        _event_bus.connect("game_won", Callable(self, "_on_game_won"))
     _on_target_changed(expedition.current_target)
     _on_progress_changed(0.0, "")
     _refresh_status()
     _refresh_objective()
     _refresh_camera_mode()
-    _refresh_research()
-    _refresh_health()
-    _refresh_upgrade_panel()
 
 func _build_hud() -> void:
     var art := TextureRect.new()
@@ -108,7 +76,6 @@ func _build_hud() -> void:
     art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
     art.modulate = Color(0.35, 0.72, 0.9, 0.72)
     add_child(art)
-    _register_animated(art)
     var panel := ColorRect.new()
     panel.position = Vector2(18, 18)
     panel.size = Vector2(430, 184)
@@ -123,7 +90,6 @@ func _build_hud() -> void:
     specimen_card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
     specimen_card.modulate = Color(0.55, 0.85, 0.95, 0.62)
     add_child(specimen_card)
-    _register_animated(specimen_card)
 
     var title := _make_label(Vector2(36, 28), Vector2(350, 28), 22)
     title.text = "SEEDRIFT  /  BLOOMFIELDS"
@@ -142,46 +108,6 @@ func _build_hud() -> void:
     _make_icon(ICON_SCAN, Vector2(624, 336), Vector2(32, 32))
     reticle = _make_label(Vector2(632, 343), Vector2(16, 28), 24)
     reticle.text = ""
-    # Stamina bar (bottom center, above prompt).
-    stamina_bar = ColorRect.new()
-    stamina_bar.position = Vector2(520, 560)
-    stamina_bar.size = Vector2(240, 10)
-    stamina_bar.color = Color(0.02, 0.06, 0.08, 0.7)
-    add_child(stamina_bar)
-    stamina_fill = ColorRect.new()
-    stamina_fill.position = Vector2(2, 2)
-    stamina_fill.size = Vector2(236, 6)
-    stamina_fill.color = Color(0.35, 0.95, 0.8, 0.9)
-    stamina_bar.add_child(stamina_fill)
-    stamina_label = _make_label(Vector2(520, 572), Vector2(240, 18), 12)
-    stamina_label.text = "STAMINA"
-    xp_label = _make_label(Vector2(770, 572), Vector2(220, 18), 14)
-    xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    # Health + hazard bars (top right, under the mode label).
-    health_bar = ColorRect.new()
-    health_bar.position = Vector2(1000, 84)
-    health_bar.size = Vector2(240, 10)
-    health_bar.color = Color(0.06, 0.02, 0.03, 0.7)
-    add_child(health_bar)
-    health_fill = ColorRect.new()
-    health_fill.position = Vector2(2, 2)
-    health_fill.size = Vector2(236, 6)
-    health_fill.color = Color(0.95, 0.35, 0.4, 0.95)
-    health_bar.add_child(health_fill)
-    hazard_bar = ColorRect.new()
-    hazard_bar.position = Vector2(1000, 100)
-    hazard_bar.size = Vector2(240, 10)
-    hazard_bar.color = Color(0.06, 0.05, 0.02, 0.7)
-    add_child(hazard_bar)
-    hazard_fill = ColorRect.new()
-    hazard_fill.position = Vector2(2, 2)
-    hazard_fill.size = Vector2(0, 6)
-    hazard_fill.color = Color(0.95, 0.7, 0.25, 0.95)
-    hazard_bar.add_child(hazard_fill)
-    hazard_label = _make_label(Vector2(1000, 112), Vector2(240, 18), 12)
-    hazard_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    research_label = _make_label(Vector2(1000, 130), Vector2(240, 20), 15)
-    research_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     prompt_label = _make_label(Vector2(470, 606), Vector2(340, 34), 20)
     prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     progress_label = _make_label(Vector2(430, 644), Vector2(420, 34), 18)
@@ -189,8 +115,6 @@ func _build_hud() -> void:
     _notification_icon = _make_icon(ICON_WARNING, Vector2(18, 560), Vector2(26, 26))
     notification_label = _make_label(Vector2(54, 560), Vector2(700, 36), 18)
     _build_terrain_map()
-    _build_upgrade_panel()
-    _build_win_panel()
 
 func _build_terrain_map() -> void:
     _map_panel = Control.new()
@@ -277,64 +201,6 @@ func _build_terrain_map() -> void:
     _map_panel.visible = false
     _map_cube_sphere.process_mode = Node.PROCESS_MODE_DISABLED
 
-func _build_upgrade_panel() -> void:
-    _upgrade_panel = Control.new()
-    _upgrade_panel.position = Vector2(300, 120)
-    _upgrade_panel.size = Vector2(680, 480)
-    add_child(_upgrade_panel)
-    var background := ColorRect.new()
-    background.position = Vector2.ZERO
-    background.size = _upgrade_panel.size
-    background.color = Color(0.012, 0.045, 0.06, 0.94)
-    _upgrade_panel.add_child(background)
-    var title := Label.new()
-    title.position = Vector2(24, 16)
-    title.size = Vector2(600, 30)
-    title.text = "RESEARCH  •  SPLICE & TOOL UPGRADES  [U to close]"
-    title.add_theme_font_size_override("font_size", 20)
-    title.add_theme_color_override("font_color", Color(0.45, 1.0, 0.86, 1))
-    _upgrade_panel.add_child(title)
-    _upgrade_rows = VBoxContainer.new()
-    _upgrade_rows.position = Vector2(24, 60)
-    _upgrade_rows.size = Vector2(632, 400)
-    _upgrade_rows.add_theme_constant_override("separation", 8)
-    _upgrade_panel.add_child(_upgrade_rows)
-    _upgrade_panel.visible = false
-
-func _build_win_panel() -> void:
-    _win_panel = Control.new()
-    _win_panel.size = Vector2(1280, 720)
-    add_child(_win_panel)
-    var background := ColorRect.new()
-    background.size = Vector2(1280, 720)
-    background.color = Color(0.01, 0.05, 0.07, 0.9)
-    _win_panel.add_child(background)
-    var title := Label.new()
-    title.position = Vector2(0, 250)
-    title.size = Vector2(1280, 60)
-    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.text = "RELAY ONLINE"
-    title.add_theme_font_size_override("font_size", 52)
-    title.add_theme_color_override("font_color", Color(0.45, 1.0, 0.86, 1))
-    _win_panel.add_child(title)
-    var subtitle := Label.new()
-    subtitle.position = Vector2(0, 330)
-    subtitle.size = Vector2(1280, 40)
-    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle.text = "The Seedrift is charted. Expedition complete."
-    subtitle.add_theme_font_size_override("font_size", 22)
-    subtitle.add_theme_color_override("font_color", Color(0.75, 0.98, 0.94, 1))
-    _win_panel.add_child(subtitle)
-    var hint := Label.new()
-    hint.position = Vector2(0, 400)
-    hint.size = Vector2(1280, 30)
-    hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    hint.text = "Keep exploring, or press F9 to save your expedition."
-    hint.add_theme_font_size_override("font_size", 16)
-    hint.add_theme_color_override("font_color", Color(0.6, 0.85, 0.85, 1))
-    _win_panel.add_child(hint)
-    _win_panel.visible = false
-
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed(&"map_toggle"):
         _map_panel.visible = not _map_panel.visible
@@ -343,10 +209,6 @@ func _unhandled_input(event: InputEvent) -> void:
         if _map_panel.visible:
             if _event_bus != null:
                 _event_bus.call("notify", "Terrain map opened  •  M to close")
-    elif event.is_action_pressed(&"upgrade_menu"):
-        _upgrade_panel.visible = not _upgrade_panel.visible
-        if _upgrade_panel.visible:
-            _refresh_upgrade_panel()
 
 func _make_icon(texture: Texture2D, position: Vector2, size: Vector2) -> TextureRect:
     var icon := TextureRect.new()
@@ -356,14 +218,8 @@ func _make_icon(texture: Texture2D, position: Vector2, size: Vector2) -> Texture
     icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     add_child(icon)
-    _register_animated(icon)
-    return icon
-
-func _register_animated(icon: TextureRect) -> void:
-    ## Every textured HUD layer breathes. Record the authored tint first, because
-    ## the pulse modulates brightness and must not flatten the artwork's colour.
-    icon.set_meta("base_modulate", icon.modulate)
     _animated_icons.append(icon)
+    return icon
 
 func _make_label(position: Vector2, size: Vector2, font_size: int) -> Label:
     var label := Label.new()
@@ -380,10 +236,7 @@ func _process(delta: float) -> void:
         var icon := _animated_icons[index]
         if is_instance_valid(icon):
             var pulse := 0.82 + sin(_pulse_time * 2.2 + float(index) * 0.7) * 0.12
-            var base: Color = icon.get_meta("base_modulate", Color.WHITE)
-            # Scale brightness around the authored tint so the artwork layers keep
-            # their colour and alpha while still reading as "alive".
-            icon.modulate = Color(base.r * pulse, base.g * pulse, base.b * pulse, base.a)
+            icon.modulate = Color(pulse, pulse, pulse, 1.0)
     if notification_label != null:
         var notification_target := 54.0 if _notification_visible else -720.0
         notification_label.position.x = move_toward(notification_label.position.x, notification_target, delta * 1100.0)
@@ -399,11 +252,8 @@ func _process(delta: float) -> void:
             _map_cube_sphere.stream_at(direction)
     if _map_label != null:
             _map_label.text = "CHARTED  %03d%%" % int(_state_value("map_coverage", 0.0))
-    _refresh_stamina()
-    _refresh_xp_label()
     _refresh_camera_mode()
     _refresh_objective()
-    _refresh_hazard()
 
 func _on_target_changed(target: Node) -> void:
     var next_prompt := "E  %s" % target.get_interaction_prompt() if target != null else ""
@@ -424,7 +274,6 @@ func _on_progress_changed(progress: float, label: String) -> void:
 
 func _on_inventory_changed(_snapshot: Dictionary) -> void:
     _refresh_status()
-    _refresh_objective()
 
 func _on_splice_changed(_unlocked: Array[StringName], _equipped: Array[StringName]) -> void:
     _refresh_status()
@@ -437,9 +286,8 @@ func _refresh_status() -> void:
     var lumen := inventory.count(&"lumen_dust")
     var spores := inventory.count(&"spore_cluster")
     var shards := inventory.count(&"signal_shard")
-    var cores := inventory.count(&"predator_core")
-    var weight := inventory.get_total_weight()
-    var next_status := "SAMPLES %02d  LUMEN %02d  SPORES %02d  SHARDS %02d  CORES %02d   CARRY %.1f/%.1f" % [organic, lumen, spores, shards, cores, weight, inventory.max_weight]
+    var map_status := "MAP %03d%%" % int(_state_value("map_coverage", 0.0)) if bool(_state_value("resonance_map_crafted", false)) else "MAP --"
+    var next_status := "SAMPLES %02d   LUMEN %02d   SPORES %02d   SHARDS %02d   %s" % [organic, lumen, spores, shards, map_status]
     if next_status == _last_status:
         return
     _last_status = next_status
@@ -449,6 +297,12 @@ func _refresh_objective() -> void:
     if objective_label == null:
         return
     var next_step: String = str(_game_state.call("get_expedition_objective")) if _game_state != null else "Scan the Bloomfields grazer"
+    if not bool(_state_value("resonance_map_crafted", false)) and inventory != null and inventory.count(&"signal_shard") >= 2:
+        next_step = "Return to a field beacon to craft the Resonance Map"
+    elif bool(_state_value("resonance_map_crafted", false)) and float(_state_value("map_coverage", 0.0)) < 100.0:
+        next_step = "Traverse the field to chart the Resonance Map  (%d%%)" % int(_state_value("map_coverage", 0.0))
+    if inventory != null and inventory.count(&"organic_unit") > 0:
+        next_step = "Return to the field beacon and press E"
     var objective: String = "OBJECTIVE  •  " + next_step
     if objective == _last_objective:
         return
@@ -466,77 +320,6 @@ func _state_value(property_name: String, fallback: Variant) -> Variant:
         return fallback
     var value = _game_state.get(property_name)
     return fallback if value == null else value
-
-func _refresh_stamina() -> void:
-    if player == null or stamina_fill == null:
-        return
-    var maximum: float = maxf(float(player.get("max_stamina")), 1.0)
-    var value: float = float(player.get("stamina"))
-    var ratio: float = clamp(value / maximum, 0.0, 1.0)
-    stamina_fill.size = Vector2(236.0 * ratio, 6.0)
-    # Color shifts from cyan to amber to red as stamina drains.
-    if ratio > 0.5:
-        stamina_fill.color = Color(0.35, 0.95, 0.8, 0.9)
-    elif ratio > 0.2:
-        stamina_fill.color = Color(0.95, 0.75, 0.3, 0.9)
-    else:
-        stamina_fill.color = Color(0.95, 0.3, 0.25, 0.95)
-
-func _refresh_health() -> void:
-    if health_fill == null or _game_state == null:
-        return
-    var maximum: float = maxf(float(_game_state.get("max_health")), 1.0)
-    var value: float = float(_game_state.get("health"))
-    health_fill.size = Vector2(236.0 * clamp(value / maximum, 0.0, 1.0), 6.0)
-
-func _refresh_hazard() -> void:
-    if hazard_fill == null:
-        return
-    var field := get_tree().get_first_node_in_group("hazard_fields")
-    if field == null:
-        hazard_fill.size = Vector2(0, 6)
-        hazard_label.text = ""
-        return
-    var ratio: float = float(field.call("hazard_ratio"))
-    hazard_fill.size = Vector2(236.0 * ratio, 6.0)
-    var label: String = str(field.call("hazard_label"))
-    hazard_label.text = ("HAZARD  %s  %d%%" % [label, int(ratio * 100.0)]) if not label.is_empty() else ""
-
-func _refresh_research() -> void:
-    if research_label == null or _ledger == null:
-        return
-    research_label.text = "RD %d   RANK %d" % [int(_ledger.get("research_data")), int(_ledger.get("rank"))]
-
-func _refresh_xp_label() -> void:
-    if xp_label == null or _game_state == null:
-        return
-    var xp: int = int(_game_state.get("xp_total"))
-    var time_label: String = str(_game_state.call("get_time_label")) if _game_state.has_method("get_time_label") else ""
-    xp_label.text = "XP %d   %s" % [xp, time_label]
-
-func _on_xp_changed(total: int, _gained: int) -> void:
-    if xp_label == null:
-        return
-    xp_label.text = "XP %d" % total
-
-func _on_time_changed(_normalized: float, label: String) -> void:
-    if xp_label != null:
-        var xp: int = int(_game_state.get("xp_total"))
-        xp_label.text = "XP %d   %s" % [xp, label]
-
-func _on_health_changed(_current: float, _maximum: float) -> void:
-    _refresh_health()
-
-func _on_rd_changed(_current: int, _lifetime: int) -> void:
-    _refresh_research()
-    _refresh_upgrade_panel()
-
-func _on_rank_changed(_rank: int, _reward: String) -> void:
-    _refresh_research()
-    _refresh_upgrade_panel()
-
-func _on_scan_quality(_target_id: StringName, quality: float, xp_amount: int) -> void:
-    _on_notification("Scan quality %d%%  •  +%d XP" % [int(round(quality * 100.0)), xp_amount], &"success")
 
 func _on_notification(message: String, _severity: StringName) -> void:
     _notification_serial += 1
@@ -557,52 +340,3 @@ func _on_scan_completed(_target_id: StringName, _quality: float) -> void:
 func _on_sample_completed(_target_id: StringName, item_id: StringName, _quality: float) -> void:
     _on_notification("Sample acquired  •  %s" % item_id, &"success")
     _refresh_objective()
-
-func _on_game_won() -> void:
-    if _win_panel != null:
-        _win_panel.visible = true
-
-# ---------------------------------------------------------------------------
-# Upgrade menu
-# ---------------------------------------------------------------------------
-
-func _refresh_upgrade_panel() -> void:
-    if _upgrade_rows == null or _ledger == null:
-        return
-    for child in _upgrade_rows.get_children():
-        child.queue_free()
-    var splices := [
-        {"id": &"carry_weave", "name": "Carry Weave", "desc": "+5 carry weight per tier"},
-        {"id": &"stamina_core", "name": "Stamina Core", "desc": "+15 max stamina per tier"},
-        {"id": &"scan_array", "name": "Scan Array", "desc": "faster, higher-quality scans"},
-        {"id": &"sample_rig", "name": "Sample Rig", "desc": "faster sampling"},
-    ]
-    for entry in splices:
-        _add_upgrade_row(entry["id"], entry["name"], entry["desc"], false)
-    for tool_id in [&"signal_array", &"thermal_weave", &"pressure_shell"]:
-        _add_upgrade_row(tool_id, String(tool_id).replace("_", " ").capitalize(), "tool blueprint", true)
-
-func _add_upgrade_row(id: StringName, display: String, description: String, is_tool: bool) -> void:
-    var button := Button.new()
-    button.custom_minimum_size = Vector2(632, 44)
-    button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-    var text := ""
-    if is_tool:
-        var owned := bool(_ledger.call("has_tool", id))
-        text = "%s  —  %s  •  %s" % [display, description, "OWNED" if owned else "%d RD" % int(_ledger.call("tool_cost", id))]
-        button.disabled = owned
-        button.pressed.connect(func() -> void:
-            _ledger.call("unlock_tool", id)
-            _refresh_upgrade_panel()
-        )
-    else:
-        var tier := int(_ledger.call("splice_tier", id))
-        var cost := int(_ledger.call("upgrade_cost", id))
-        text = "%s  —  %s  •  T%d/3  •  %s" % [display, description, tier, "MAX" if cost < 0 else "%d RD" % cost]
-        button.disabled = cost < 0
-        button.pressed.connect(func() -> void:
-            _ledger.call("upgrade_splice", id)
-            _refresh_upgrade_panel()
-        )
-    button.text = text
-    _upgrade_rows.add_child(button)

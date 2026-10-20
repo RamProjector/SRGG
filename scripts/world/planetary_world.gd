@@ -44,9 +44,6 @@ var _last_biome: StringName = &""
 var _floor_material: StandardMaterial3D
 var _environment: Environment
 var _sampler: SeedriftPlanetSampler
-var _key_light: DirectionalLight3D
-var _last_time_of_day := -1.0
-var _day_ambient_color := Color(0.25, 0.42, 0.55)
 
 func _ready() -> void:
     _sampler = SeedriftPlanetSampler.new(planet_seed)
@@ -56,42 +53,19 @@ func _ready() -> void:
     var world_environment := get_node_or_null("WorldEnvironment") as WorldEnvironment
     if world_environment != null:
         _environment = world_environment.environment
-    _key_light = get_node_or_null("KeyLight") as DirectionalLight3D
     _refresh_biome(Vector3.ZERO)
 
 func _process(_delta: float) -> void:
     var player := get_node_or_null("Player") as CharacterBody3D
-    if player != null:
-        _wrap_player(player)
-        _refresh_biome(player.global_position)
-    _apply_time_of_day()
-
-func _apply_time_of_day() -> void:
-    var game_state := get_node_or_null("/root/GameState")
-    if game_state == null:
+    if player == null:
         return
-    var time: float = float(game_state.get("time_of_day"))
-    if abs(time - _last_time_of_day) < 0.005:
-        return
-    _last_time_of_day = time
-    # Light intensity: peaks at noon, fades at night.
-    var daylight: float = clamp(1.0 - abs(time - 0.32) / 0.35, 0.0, 1.0)
-    daylight = pow(daylight, 0.8)
-    if _key_light != null:
-        _key_light.light_energy = 0.35 + daylight * 1.15
-        _key_light.light_color = Color(1.0, 0.92, 0.82).lerp(Color(0.5, 0.6, 0.95), 1.0 - daylight)
-    if _environment != null:
-        _environment.ambient_light_energy = 0.45 + daylight * 0.65
-        _environment.ambient_light_color = _day_ambient_color.lerp(Color(0.16, 0.2, 0.38), (1.0 - daylight) * 0.75)
+    _wrap_player(player)
+    _refresh_biome(player.global_position)
 
 func _wrap_player(player: CharacterBody3D) -> void:
     var position := player.global_position
-    var limit := world_half_extent - wrap_margin
-    var out_of_bounds: bool = abs(position.x) > limit or abs(position.z) > limit
-    if not out_of_bounds:
-        return
-    position.x = wrap_coordinate(position.x, limit)
-    position.z = wrap_coordinate(position.z, limit)
+    position.x = wrap_coordinate(position.x, world_half_extent - wrap_margin)
+    position.z = wrap_coordinate(position.z, world_half_extent - wrap_margin)
     player.global_position = position
 
 func wrap_coordinate(value: float, limit: float = -1.0) -> float:
@@ -110,11 +84,8 @@ func wrapped_distance(from_position: Vector3, to_position: Vector3) -> float:
     return delta.length()
 
 func world_to_planetary(position: Vector3) -> Vector2:
-    ## asin (not a linear clamp*angle) is the exact inverse of the sin() used in
-    ## planetary_to_world(); a linear clamp+sine projection drifted metres on
-    ## round-trip (`planetary_coordinate_round_trip`).
-    var longitude: float = asin(clampf(position.x / maxf(world_half_extent, 0.001), -1.0, 1.0))
-    var latitude: float = asin(clampf(position.z / maxf(world_half_extent, 0.001), -1.0, 1.0))
+    var longitude: float = clamp(position.x / max(world_half_extent, 0.001), -1.0, 1.0) * PI
+    var latitude: float = clamp(position.z / max(world_half_extent, 0.001), -1.0, 1.0) * (PI * 0.5)
     return Vector2(longitude, latitude)
 
 func planetary_to_world(coordinates: Vector2, height: float = 0.0) -> Vector3:
@@ -140,33 +111,18 @@ func _refresh_biome(position: Vector3) -> void:
     var ambient_color: Color = BIOME_AMBIENT[index].lerp(BIOME_AMBIENT[next_index], blend)
     if _floor_material != null:
         _floor_material.albedo_color = floor_color
-    _day_ambient_color = ambient_color
     if _environment != null:
         _environment.ambient_light_color = ambient_color
         var atmospheric_biome := biome_name == &"tidewater_expanse" or biome_name == &"deepsea_shelf" or biome_name == &"hollowroot_caverns" or biome_name == &"crystal_grotto"
         _environment.fog_enabled = atmospheric_biome
         _environment.fog_light_color = ambient_color
-        # Spore Filter equipped: fog is less dense (better visibility).
-        var base_density := 0.018 if biome_name == &"deepsea_shelf" or biome_name == &"hollowroot_caverns" else 0.008
-        _environment.fog_density = base_density * (0.4 if _player_has_spore_filter() else 1.0)
+        _environment.fog_density = 0.018 if biome_name == &"deepsea_shelf" or biome_name == &"hollowroot_caverns" else 0.008
     if biome_name != _last_biome:
         _last_biome = biome_name
         biome_changed.emit(biome_name, blend)
-        # Push the new habitat to the audio director immediately so footsteps,
-        # reverb, ambience and creature palette switch on the same frame.
-        var habitat := get_node_or_null("/root/Habitat")
-        if habitat != null:
-            habitat.call("set_biome", biome_name)
         var event_bus := get_node_or_null("/root/EventBus")
         if event_bus != null:
             event_bus.call("notify", "Biome transition  •  %s" % str(biome_name).replace("_", " ").capitalize())
     var game_state := get_node_or_null("/root/GameState")
     if game_state != null:
         game_state.call("set_biome", biome_name, blend)
-
-func _player_has_spore_filter() -> bool:
-    var player := get_node_or_null("Player")
-    if player == null:
-        return false
-    var splice_manager := player.get_node_or_null("SpliceManager")
-    return splice_manager != null and splice_manager.has_method("has_equipped") and splice_manager.call("has_equipped", &"spore_filter")

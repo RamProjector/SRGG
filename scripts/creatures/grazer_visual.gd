@@ -3,32 +3,35 @@ extends Node3D
 ## Assembled low-poly Bloomfields grazer visual with emissive crystal antlers.
 
 var _time := 0.0
+var _body: Node3D
 
 func _ready() -> void:
     _build_model()
 
 func _process(delta: float) -> void:
     _time += delta
-    # Idle sway on the assembled model root.
-    position.y = sin(_time * 2.2) * 0.035
-    rotation.z = sin(_time * 1.7) * 0.025
+    if _body != null:
+        _body.position.y = sin(_time * 2.2) * 0.035
+        _body.rotation.z = sin(_time * 1.7) * 0.025
 
 func _build_model() -> void:
     var hide := _material(Color(0.08, 0.25, 0.24, 1), Color(0.01, 0.18, 0.16, 1), 0.5)
     var moss := _material(Color(0.18, 0.47, 0.35, 1), Color(0.03, 0.32, 0.2, 1), 0.6)
     var crystal := _material(Color(0.34, 0.7, 0.78, 1), Color(0.18, 0.72, 0.95, 1), 2.4)
     var eye := _material(Color(0.9, 0.72, 0.2, 1), Color(1.0, 0.36, 0.04, 1), 3.2)
-    # Every part is a direct child so the visual node itself IS the assembled model.
-    _add_mesh(self, "MainBody", _sphere(0.7, 1.0), moss, Vector3(0, 0.7, 0))
-    _add_mesh(self, "ShoulderArmor", _sphere(0.5, 0.75), hide, Vector3(0, 0.82, -0.38))
-    _add_mesh(self, "Head", _sphere(0.36, 0.55), moss, Vector3(0, 1.22, -0.48))
+    _body = Node3D.new()
+    _body.name = "GrazerBody"
+    add_child(_body)
+    _add_mesh(_body, "MainBody", _sphere(0.7, 1.0), moss, Vector3(0, 0.7, 0))
+    _add_mesh(_body, "ShoulderArmor", _sphere(0.5, 0.75), hide, Vector3(0, 0.82, -0.38))
+    _add_mesh(_body, "Head", _sphere(0.36, 0.55), moss, Vector3(0, 1.22, -0.48))
     for side in [-1.0, 1.0]:
-        _add_mesh(self, "Leg_%s_front" % side, _capsule(0.1, 0.85), hide, Vector3(side * 0.38, 0.2, -0.28))
-        _add_mesh(self, "Leg_%s_back" % side, _capsule(0.1, 0.85), hide, Vector3(side * 0.38, 0.2, 0.28))
-        _add_mesh(self, "Eye_%s" % side, _sphere(0.065, 0.13), eye, Vector3(side * 0.17, 1.31, -0.78))
-        _add_mesh(self, "Antler_%s" % side, _crystal(0.09, 0.62), crystal, Vector3(side * 0.2, 1.62, -0.42))
+        _add_mesh(_body, "Leg_%s_front" % side, _capsule(0.1, 0.85), hide, Vector3(side * 0.38, 0.2, -0.28))
+        _add_mesh(_body, "Leg_%s_back" % side, _capsule(0.1, 0.85), hide, Vector3(side * 0.38, 0.2, 0.28))
+        _add_mesh(_body, "Eye_%s" % side, _sphere(0.065, 0.13), eye, Vector3(side * 0.17, 1.31, -0.78))
+        _add_mesh(_body, "Antler_%s" % side, _crystal(0.09, 0.62), crystal, Vector3(side * 0.2, 1.62, -0.42))
     for index in range(3):
-        _add_mesh(self, "SpineCrystal_%d" % index, _crystal(0.08, 0.34), crystal, Vector3(0, 1.18 + index * 0.13, 0.2 + index * 0.18))
+        _add_mesh(_body, "SpineCrystal_%d" % index, _crystal(0.08, 0.34), crystal, Vector3(0, 1.18 + index * 0.13, 0.2 + index * 0.18))
 
 func _add_mesh(parent: Node3D, node_name: String, mesh: PrimitiveMesh, material: Material, position: Vector3) -> MeshInstance3D:
     var instance := MeshInstance3D.new()
