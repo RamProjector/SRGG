@@ -1,0 +1,216 @@
+# Seedrift Master Implementation Plan
+
+**Repository:** `RamProjector/SRGG`  
+**Engine:** Godot 4.3, Compatibility renderer  
+**Current branch:** `main`  
+**Working rule:** one focused change, one validation pass, one published commit
+
+## 1. Mission
+
+Seedrift is a third-person/first-person sci-fi exploration sandbox on a seamless cyclic planet. The player explores, scans biological and environmental discoveries, collects samples, crafts splices, and progressively charts a spherical planetary map. The game should feel like one continuous living planet rather than a collection of disconnected levels.
+
+The immediate objective is **stability before expansion**. Do not add new biomes, creatures, quests, or visual systems until the current playable slice loads reliably, the player can stand and move on the generated surface, scanning works, save/load works, and the manual audit can report failures without parser or null-reference cascades.
+
+## 2. Current architecture
+
+### World and planet
+
+- `scripts/world/planetary_world.gd` is the authoritative cyclic-world controller.
+- `scripts/world/planet_sampler.gd` is the deterministic source for biome, elevation, ocean, and cave signals.
+- `scripts/world/cube_sphere_terrain.gd` supplies the spherical map’s six-face quadtree terrain.
+- `scripts/world/planetary_clipmap.gd` supplies player-following concentric local terrain rings.
+- `scripts/world/environment_prop_field.gd` creates deterministic procedural 3D environmental props.
+- The current surface is a gameplay slice, not a full planet-scale continuous terrain implementation. Preserve that distinction in documentation.
+
+### Player and creatures
+
+- `scripts/player/player_controller.gd` owns movement, gravity, jump, sprint, wrapping, and fall recovery.
+- `scripts/player/player_visual.gd` builds the assembled explorer suit from native Godot meshes.
+- `scripts/player/camera_rig.gd` owns first-person/third-person camera switching.
+- `scripts/systems/expedition_controller.gd` owns scan targeting, scan progress, and sample interaction.
+- `scripts/creatures/grazer.gd`, `scripts/creatures/grazer_visual.gd`, and `scripts/creatures/lumen_moth.gd` preserve the creature gameplay slice and visual detail.
+
+### State, persistence, and presentation
+
+- `scripts/core/game_state.gd` owns discoveries, map coverage, biome state, and splice progression.
+- `scripts/core/save_manager.gd` owns versioned save/load.
+- `scripts/systems/inventory.gd` owns typed inventory slots.
+- `scripts/systems/splice_manager.gd` owns sample-derived upgrades.
+- `scripts/ui/hud.gd` owns HUD presentation, animated icon layers, notifications, and the spherical map viewport.
+- `tests/automated_test_runner.gd` is a bounded integration audit. It is invoked deliberately through GitHub Actions; it is not a release gate.
+
+## 3. Non-negotiable invariants
+
+Every future change must preserve these invariants:
+
+1. **One source of planetary truth.** Gameplay, map markers, terrain, biome presentation, and traversal progression use the shared sampler and shared coordinate helpers. Never duplicate a second projection formula in the HUD or a test.
+2. **Seam safety.** Crossing the cyclic boundary must not create a large traversal distance or a map discontinuity. Use `wrapped_distance()` and `wrap_coordinate()` rather than raw Euclidean deltas for progression.
+3. **No hard biome seams.** Biome color and terrain transitions must be sampler-driven and blended. Do not add per-biome isolated generation code that produces visible cuts.
+4. **Playable collision is explicit.** Visual terrain may stream or rebuild, but the inner gameplay ring must always have a valid collision shape and a stable `Collision/CollisionShape3D` path.
+5. **Player recovery is safe.** The player must never remain lost below the world after a terrain rebuild. Keep the last safe transform and beacon recovery behavior.
+6. **Scan layers remain separated.** Scan targets use the dedicated collision layer. The expedition raycast must not be allowed to hit creature body geometry first.
+7. **Typed persistence.** Save data is untrusted input. Restore it into `Array[Dictionary]` and normalized dictionaries; never assign a raw `Variant` array directly to a typed field.
+8. **Visual scripts do not own gameplay collisions.** Player and creature visual rigs may be replaced independently of their `CharacterBody3D`, `StaticBody3D`, and scan-target collision nodes.
+9. **Audit is diagnostic, not authority.** Fix real game behavior; do not weaken assertions just to turn the audit green. If a check is stale, update its expectation and explain why in the plan and README.
+10. **One change at a time.** Avoid mixing new content, architecture rewrites, and unrelated cleanup in one commit.
+
+## 4. Current known state
+
+Latest published commit at the time this document was created:
+
+```text
+5785a3805fd0e96ac294c33a41c973dd37141198
+Fix scan collision layer and clipmap shape lookup
+```
+
+Latest manual debug audit:
+
+```text
+Run: 39370507849
+Commit: 5785a3805fd0e96ac294c33a41c973dd37141198
+Result: failure
+```
+
+The audit reached the gameplay suite. The last reported failures included:
+
+- `player_stands_on_floor`
+- `clipmap_collision_mesh` in the previous run; the latest correction explicitly names the generated shape and adds a local collision fallback, which must be confirmed by the next run
+- `jump_impulse`
+- `scan_target_resolves` in the previous run; the latest correction limits the scan mask to layer 4, which must be confirmed
+- `load_restores_inventory`
+- `frame_worst_budget`
+- an early `not enough arguments for format string` runtime diagnostic that still needs exact call-site tracing if it persists
+
+Do not assume a fix worked until a new audit artifact confirms it. The first next action is to download the latest audit artifact and compare the failure list with the list above.
+
+## 5. Foolproof implementation order
+
+### Phase A — establish a trustworthy baseline
+
+1. Download the newest `debug-audit` artifact.
+2. Record the first failure, exact file/line if available, and whether it is a parser error, runtime error, assertion failure, or performance regression.
+3. Reproduce locally only after importing the project and rebuilding the Godot class cache. A local parse failure caused by missing restored files or a stale cache is not evidence of a game regression.
+4. Confirm the repository contains the complete project tree before publishing. A publisher that uploads only a partial tree can create false CI failures.
+
+### Phase B — stabilize the playable loop
+
+Fix in this order, one commit per focused change:
+
+1. Player spawn and floor settlement.
+2. Inner clipmap collision existence and alignment.
+3. Jump impulse and gravity.
+4. Walk and sprint speed separation.
+5. Scan ray resolution and scan completion.
+6. Sample insertion, splice unlock, and inventory persistence.
+7. Camera toggling and player presentation.
+8. HUD/map loading and marker projection.
+9. Frame-time and terrain rebuild budget.
+
+After each fix, run static validation, publish, invoke the manual audit, and compare the new failure list. Do not fix later failures while an earlier parser or scene-load failure is still present.
+
+### Phase C — polish without destabilizing
+
+Only after the core loop is reliable:
+
+- Add environment props by biome category with deterministic seeds.
+- Add creature behavior and animation states behind stable gameplay interfaces.
+- Add ocean and cave traversal as explicit surface modes, not only color bands.
+- Add map fog-of-war and survey beacons using the shared planetary coordinate API.
+- Add streaming budgets and object pooling after measuring frame and physics time.
+- Replace procedural visual rigs with imported assets only when the collision and scan contracts remain unchanged.
+
+### Phase D — content expansion
+
+Content additions must include:
+
+- a discovery ID and sample item ID
+- a scannable collision target on the dedicated scan layer
+- deterministic placement or an explicit authored transform
+- a visual asset or procedural visual builder
+- an interaction/persistence path if the item affects progression
+- an audit assertion
+- README/catalog documentation
+
+## 6. Validation protocol
+
+### Before editing
+
+```bash
+cd /home/ubuntu/SRGG-remote
+git status --short || true
+find scripts scenes tests assets -type f | sort
+```
+
+Inspect the relevant script, scene binding, and existing audit assertion. Do not guess node paths.
+
+### Static validation
+
+```bash
+cd /home/ubuntu/SRGG-remote
+find scripts tests -name '*.gd' -print0 | while IFS= read -r -d '' f; do
+  expand -t 4 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+done
+git diff --check 2>/dev/null || true
+python3 -m py_compile /home/ubuntu/publish_pipeline.py
+```
+
+If the workspace has no `.git` directory, use the scripted publisher and validate file presence with explicit `test -s` checks. Never interpret the missing local Git metadata as a game failure.
+
+### Publish and audit
+
+The repository uses `/home/ubuntu/publish_pipeline.py`, which creates a Git tree and advances `main`. The temporary token file is created only for the command and removed immediately afterward:
+
+```bash
+mkdir -p /home/ubuntu/upload
+gh auth token > /home/ubuntu/upload/keys.txt
+chmod 600 /home/ubuntu/upload/keys.txt
+python3 /home/ubuntu/publish_pipeline.py
+rm -f /home/ubuntu/upload/keys.txt
+gh workflow run debug-audit.yml --repo RamProjector/SRGG --ref main
+```
+
+Never print or commit token contents. The debug audit is manual-only. A failed audit does not automatically block the build; it produces downloadable artifacts for diagnosis.
+
+### Artifact triage
+
+```bash
+gh run list --repo RamProjector/SRGG --workflow debug-audit.yml --limit 3 --json databaseId,status,conclusion,headSha
+gh run download RUN_ID --repo RamProjector/SRGG --dir /tmp/seedrift-audit-RUN_ID
+rg -n -i 'SCRIPT ERROR|Parse Error|ERROR: FAIL|FAIL:|Invalid|not enough arguments|Trying to assign' /tmp/seedrift-audit-RUN_ID
+```
+
+Classify each result:
+
+- **Parser/import:** fix the script or resource dependency first.
+- **Scene/runtime:** inspect node paths, initialization order, collision layers, and null resources.
+- **Gameplay assertion:** fix behavior or update a stale test with evidence.
+- **Performance:** profile and reduce rebuild/allocation cost; do not simply raise the budget.
+- **CI/auth:** separate infrastructure errors from game errors.
+
+## 7. Definition of done
+
+The vertical slice is stable when:
+
+- the main scene imports without parser errors;
+- the player remains on the local surface after spawn and terrain rebuild;
+- walk, sprint, jump, camera toggle, and seam wrapping work;
+- scan resolves the intended target, completes, collects a sample, and unlocks the expected splice;
+- save/load restores player position, inventory, splices, and map state;
+- the spherical map loads with terrain, biome colors, player marker, and beacon marker;
+- the manual audit completes with no unexplained failures;
+- the frame budget is measured and any exceptions are documented;
+- generated content remains deterministic for the same seed;
+- the build workflow can export independently of the diagnostic audit.
+
+## 8. Change log protocol
+
+For every published change, record in the final response and, when materially important, in this file:
+
+- commit SHA
+- concise purpose
+- files changed
+- validation performed
+- audit run ID and result
+- remaining failures and the single next priority
+
+Do not claim that a model is fully animated or production-ready unless the repository contains the required rig, animation resources, and runtime wiring. Procedural meshes are assembled 3D visuals, not authored character models.

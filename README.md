@@ -2,6 +2,10 @@
 
 This folder is the first implementation milestone for the Seedrift project plan. It currently contains a minimal Godot 4 project scaffold for the camera obstacle-course gate.
 
+## Current task plan and continuation guide
+
+Read [AGENTS.md](AGENTS.md) first when continuing this repository. It is the concise operating contract for future agents. Then read the [Seedrift Master Implementation Plan](docs/SEEDRIFT_MASTER_PLAN.md), which records the current architecture, non-negotiable invariants, audit state, implementation order, publishing workflow, and definition of done.
+
 ## Implemented
 
 - Godot 4 project configuration.
@@ -61,7 +65,7 @@ See [Automated Testing Guide](tests/README.md) for the headless physics, gamepla
 
 See [GitHub Actions CI Guide](.github/workflows/README.md) for the pull-request workflow that runs the suite automatically and uploads failure artifacts.
 
-The continuous debug audit also runs on every `main` push, pull request, manual run, and hourly schedule. It stores Godot console output and JSON test reports as downloadable artifacts and opens an `automation-ready` issue when a scheduled or main-branch audit fails.
+The continuous debug audit is manual-only through `workflow_dispatch`. It stores Godot console output and JSON test reports as downloadable artifacts. Run it deliberately after a focused change; it is diagnostic and is not an automatic build gate.
 
 The CI pipeline also exports a Linux build for pull requests and manual runs, publishes a versioned GitHub Release for every push to `main`, and provides a manual update-request form that records proposed game changes as reviewable issues. It does not auto-merge code.
 
