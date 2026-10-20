@@ -85,7 +85,7 @@ Do not assume a fix worked until a new audit artifact confirms it. The first nex
 
 ### Update 2026-10-20 — scan target alignment
 
-The latest audit continued to report `scan_target_resolves` and `load_restores_inventory`. The inventory result is downstream because the scan never completed and therefore never inserted the sample. The grazer scan sphere was centered at world Y 0.9 while the first-person camera ray passed at approximately the sphere's top tangent. The dedicated `Grazer/ScanTarget/Collision` shape was moved upward by 0.3 m; the visible grazer and its physical body were not changed. The next audit must confirm scan resolution before inventory persistence is evaluated again.
+The latest audit continued to report `scan_target_resolves` and `load_restores_inventory`. The inventory result is downstream because the scan never completed and therefore never inserted the sample. The first-person camera is at approximately world Y 2.1, while the grazer scan sphere originally ended below that ray. The dedicated `Grazer/ScanTarget/Collision` shape is now raised by 0.9 m relative to the grazer body; the visible grazer and its physical body are not changed. The next audit must confirm scan resolution before inventory persistence is evaluated again.
 
 ## 5. Foolproof implementation order
 
