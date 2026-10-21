@@ -226,6 +226,8 @@ shape = SubResource("Shape_wall")
 
 [node name="Player" type="CharacterBody3D" parent="."]
 position = Vector3(0, 1.2, 6)
+floor_snap_length = 0.6
+floor_max_angle = 0.872665
 script = ExtResource("1_player")
 
 [node name="Collision" type="CollisionShape3D" parent="Player"]

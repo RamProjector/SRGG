@@ -95,6 +95,10 @@ Audit `39377519968` still reported `scan_target_resolves`, so collider repositio
 
 Audit `39519396672` found a Godot 4.3 parser failure in the new fallback: `assist_origin` and `assist_end` could not be inferred. Those variables are now explicitly typed as `Vector3`. The HUD and scan-controller nil errors in that audit are treated as compile-cascade symptoms until the corrected script imports cleanly.
 
+### Update 2026-10-21 — bounded player floor snap
+
+Audit `39519743135` passed import and floor settlement but still failed `jump_impulse` with a negative sampled velocity. The player was being repositioned above the generated inner surface between checks, with no configured snap distance. The main player body now uses a bounded `floor_snap_length` of 0.6 m and the existing 50-degree floor angle limit, allowing reattachment to the clipmap without altering gravity or jump strength.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
