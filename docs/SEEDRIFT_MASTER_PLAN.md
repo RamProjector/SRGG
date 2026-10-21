@@ -99,6 +99,8 @@ Audit `39519396672` found a Godot 4.3 parser failure in the new fallback: `assis
 
 Audit `39519743135` passed import and floor settlement but still failed `jump_impulse` with a negative sampled velocity. The player was being repositioned above the generated inner surface between checks, with no configured snap distance. The main player body now uses a bounded `floor_snap_length` of 0.6 m and the existing 50-degree floor angle limit, allowing reattachment to the clipmap without altering gravity or jump strength.
 
+Audit `39520095855` changed the jump failure from `-2.333` to `0.000`, confirming the floor contact improved but the short synthetic press was still missed by the one-frame `is_action_just_pressed` check. The player controller now latches the jump button edge (`pressed && !was_down`) in addition to Godot's just-pressed query, preventing missed short presses without permitting held-button auto-repeat.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

@@ -17,6 +17,7 @@ extends CharacterBody3D
 var respawn_transform := Transform3D.IDENTITY
 var _last_traversal_position := Vector3.ZERO
 var _planetary_world: SeedriftPlanetaryWorld
+var _jump_was_down := false
 
 func _ready() -> void:
     add_to_group("player")
@@ -50,9 +51,12 @@ func _unhandled_input(event: InputEvent) -> void:
             _notify("Expedition reloaded")
 
 func _physics_process(delta: float) -> void:
+    var jump_down := Input.is_action_pressed(&"jump")
+    var jump_pressed := Input.is_action_just_pressed(&"jump") or (jump_down and not _jump_was_down)
+    _jump_was_down = jump_down
     if not is_on_floor():
         velocity.y -= gravity * delta
-    elif Input.is_action_just_pressed(&"jump"):
+    elif jump_pressed:
         velocity.y = jump_velocity
 
     var input_vector := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
