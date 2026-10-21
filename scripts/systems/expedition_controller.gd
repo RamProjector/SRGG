@@ -67,6 +67,8 @@ func _find_target() -> SeedriftScannable:
         _ray_query.exclude = _exclude
     var hit := player.get_world_3d().direct_space_state.intersect_ray(_ray_query)
     if hit.is_empty():
+        hit = _intersect_aim_assist(camera, origin, end, effective_range)
+    if hit.is_empty():
         return null
     var node: Node = hit.get("collider")
     while node != null:
@@ -74,6 +76,19 @@ func _find_target() -> SeedriftScannable:
             return node
         node = node.get_parent()
     return null
+
+func _intersect_aim_assist(camera: Camera3D, origin: Vector3, end: Vector3, effective_range: float) -> Dictionary:
+    var forward := -camera.global_transform.basis.z
+    var offsets := [-0.6, 0.6]
+    for vertical_offset in offsets:
+        var assist_origin := origin + Vector3.UP * vertical_offset
+        var assist_end := assist_origin + forward * effective_range
+        _ray_query.from = assist_origin
+        _ray_query.to = assist_end
+        var hit := player.get_world_3d().direct_space_state.intersect_ray(_ray_query)
+        if not hit.is_empty():
+            return hit
+    return {}
 
 func _complete_action() -> void:
     if current_target == null:

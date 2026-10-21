@@ -87,6 +87,10 @@ Do not assume a fix worked until a new audit artifact confirms it. The first nex
 
 The latest audit continued to report `scan_target_resolves` and `load_restores_inventory`. The inventory result is downstream because the scan never completed and therefore never inserted the sample. The first-person camera is at approximately world Y 2.1, while the grazer scan sphere originally ended below that ray. The dedicated `Grazer/ScanTarget/Collision` shape is now raised by 0.9 m relative to the grazer body; the visible grazer and its physical body are not changed. The next audit must confirm scan resolution before inventory persistence is evaluated again.
 
+### Update 2026-10-21 — scan aim-assist fallback
+
+Audit `39377519968` still reported `scan_target_resolves`, so collider repositioning alone was insufficient. The expedition controller now tries two small vertical aim-assist rays, offset by -0.6 m and +0.6 m, only after the primary camera ray misses. Both fallback rays preserve the dedicated scan collision mask, player exclusion, and target range. The next audit must confirm target resolution before treating inventory persistence as an independent defect.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
