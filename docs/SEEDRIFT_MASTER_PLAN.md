@@ -91,6 +91,10 @@ The latest audit continued to report `scan_target_resolves` and `load_restores_i
 
 Audit `39377519968` still reported `scan_target_resolves`, so collider repositioning alone was insufficient. The expedition controller now tries two small vertical aim-assist rays, offset by -0.6 m and +0.6 m, only after the primary camera ray misses. Both fallback rays preserve the dedicated scan collision mask, player exclusion, and target range. The next audit must confirm target resolution before treating inventory persistence as an independent defect.
 
+### Update 2026-10-21 — aim-assist parser correction
+
+Audit `39519396672` found a Godot 4.3 parser failure in the new fallback: `assist_origin` and `assist_end` could not be inferred. Those variables are now explicitly typed as `Vector3`. The HUD and scan-controller nil errors in that audit are treated as compile-cascade symptoms until the corrected script imports cleanly.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

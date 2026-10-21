@@ -81,8 +81,8 @@ func _intersect_aim_assist(camera: Camera3D, origin: Vector3, end: Vector3, effe
     var forward := -camera.global_transform.basis.z
     var offsets := [-0.6, 0.6]
     for vertical_offset in offsets:
-        var assist_origin := origin + Vector3.UP * vertical_offset
-        var assist_end := assist_origin + forward * effective_range
+        var assist_origin: Vector3 = origin + Vector3.UP * float(vertical_offset)
+        var assist_end: Vector3 = assist_origin + forward * effective_range
         _ray_query.from = assist_origin
         _ray_query.to = assist_end
         var hit := player.get_world_3d().direct_space_state.intersect_ray(_ray_query)
