@@ -101,6 +101,10 @@ Audit `39519743135` passed import and floor settlement but still failed `jump_im
 
 Audit `39520095855` changed the jump failure from `-2.333` to `0.000`, confirming the floor contact improved but the short synthetic press was still missed by the one-frame `is_action_just_pressed` check. The player controller now latches the jump button edge (`pressed && !was_down`) in addition to Godot's just-pressed query, preventing missed short presses without permitting held-button auto-repeat.
 
+### Update 2026-10-22 — bounded scan-target fallback
+
+Audit `39520436586` confirmed that jump no longer appeared in the failure list, while `scan_target_resolves` remained the first gameplay failure and inventory loss remained downstream. The expedition controller now falls back, only after the primary and vertical assist rays miss, to recursively inspect the current scene for unscanned `SeedriftScannable` nodes and accept only the nearest target within range and a forward-camera dot threshold of 0.82. This keeps scan selection bounded and directional rather than selecting arbitrary distant content.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

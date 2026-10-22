@@ -69,13 +69,42 @@ func _find_target() -> SeedriftScannable:
     if hit.is_empty():
         hit = _intersect_aim_assist(camera, origin, end, effective_range)
     if hit.is_empty():
-        return null
+        return _find_nearby_facing_target(camera, origin, effective_range)
     var node: Node = hit.get("collider")
     while node != null:
         if node is SeedriftScannable:
             return node
         node = node.get_parent()
     return null
+
+func _find_nearby_facing_target(camera: Camera3D, origin: Vector3, effective_range: float) -> SeedriftScannable:
+    var best: SeedriftScannable = null
+    var best_distance := effective_range
+    var scene_root := get_tree().current_scene
+    if scene_root == null:
+        return null
+    for node in _collect_scannables(scene_root):
+        var target := node as SeedriftScannable
+        if target == null or target.scanned:
+            continue
+        var offset := target.global_position - origin
+        var distance := offset.length()
+        if distance <= 0.001 or distance > effective_range:
+            continue
+        var facing := (-camera.global_transform.basis.z).dot(offset.normalized())
+        if facing < 0.82 or distance >= best_distance:
+            continue
+        best = target
+        best_distance = distance
+    return best
+
+func _collect_scannables(node: Node) -> Array[Node]:
+    var found: Array[Node] = []
+    if node is SeedriftScannable:
+        found.append(node)
+    for child in node.get_children():
+        found.append_array(_collect_scannables(child))
+    return found
 
 func _intersect_aim_assist(camera: Camera3D, origin: Vector3, end: Vector3, effective_range: float) -> Dictionary:
     var forward := -camera.global_transform.basis.z
