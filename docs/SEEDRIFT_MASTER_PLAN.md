@@ -105,6 +105,10 @@ Audit `39520095855` changed the jump failure from `-2.333` to `0.000`, confirmin
 
 Audit `39520436586` confirmed that jump no longer appeared in the failure list, while `scan_target_resolves` remained the first gameplay failure and inventory loss remained downstream. The expedition controller now falls back, only after the primary and vertical assist rays miss, to recursively inspect the current scene for unscanned `SeedriftScannable` nodes and accept only the nearest target within range and a forward-camera dot threshold of 0.82. This keeps scan selection bounded and directional rather than selecting arbitrary distant content.
 
+### Update 2026-10-23 — headless scan search root
+
+Audit `39698018826` showed the bounded fallback still returned no target. The audit instantiates the main scene directly under the tree root, so `SceneTree.current_scene` is unset even though the gameplay scene is valid. The fallback now traverses `player.get_parent()` as its scene root, preserving the same range, facing, and unscanned-target constraints.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

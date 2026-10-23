@@ -80,7 +80,7 @@ func _find_target() -> SeedriftScannable:
 func _find_nearby_facing_target(camera: Camera3D, origin: Vector3, effective_range: float) -> SeedriftScannable:
     var best: SeedriftScannable = null
     var best_distance := effective_range
-    var scene_root := get_tree().current_scene
+    var scene_root: Node = player.get_parent()
     if scene_root == null:
         return null
     for node in _collect_scannables(scene_root):
