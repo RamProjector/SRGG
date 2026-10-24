@@ -85,7 +85,7 @@ func _find_nearby_facing_target(camera: Camera3D, origin: Vector3, effective_ran
         return null
     for node in _collect_scannables(scene_root):
         var target := node as SeedriftScannable
-        if target == null or target.scanned:
+        if target == null:
             continue
         var offset := target.global_position - origin
         var distance := offset.length()

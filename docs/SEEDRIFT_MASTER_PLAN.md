@@ -109,6 +109,10 @@ Audit `39520436586` confirmed that jump no longer appeared in the failure list, 
 
 Audit `39698018826` showed the bounded fallback still returned no target. The audit instantiates the main scene directly under the tree root, so `SceneTree.current_scene` is unset even though the gameplay scene is valid. The fallback now traverses `player.get_parent()` as its scene root, preserving the same range, facing, and unscanned-target constraints.
 
+### Update 2026-10-24 — reacquire scanned targets for sampling
+
+Audit `39876587121` confirmed scan resolution passed, but `sample_enters_inventory` and `sample_unlocks_splice` failed. The fallback was filtering out `target.scanned` nodes, which is correct for discovery selection but prevents the second interaction phase from reacquiring the same target for sampling when the physics ray misses. The fallback now considers both unscanned and scanned targets; the interaction state still chooses scan versus sample from `current_target.scanned`.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
