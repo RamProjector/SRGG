@@ -113,6 +113,10 @@ Audit `39698018826` showed the bounded fallback still returned no target. The au
 
 Audit `39876587121` confirmed scan resolution passed, but `sample_enters_inventory` and `sample_unlocks_splice` failed. The fallback was filtering out `target.scanned` nodes, which is correct for discovery selection but prevents the second interaction phase from reacquiring the same target for sampling when the physics ray misses. The fallback now considers both unscanned and scanned targets; the interaction state still chooses scan versus sample from `current_target.scanned`.
 
+### Update 2026-10-25 — cache scan fallback targets
+
+Audit `40043892553` confirmed the scan, sample, splice, and inventory checks passed. The first remaining failure was `physics_worst_budget`: 10.899 ms exceeded the 8 ms diagnostic budget. The fallback target search recursively traversed the complete scene tree on every physics tick after ray misses. It now caches the scannable nodes for the current scene root and reuses that bounded list while retaining the same distance, facing, and validity checks. This reduces repeated tree traversal without weakening scan targeting.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

@@ -20,6 +20,8 @@ signal field_log_changed(entries: Dictionary)
 var current_target: SeedriftScannable
 var _ray_query := PhysicsRayQueryParameters3D.new()
 var _exclude: Array[RID] = []
+var _fallback_targets: Array[SeedriftScannable] = []
+var _fallback_root: Node
 var progress := 0.0
 var mode: StringName = &"none"
 var field_log: Dictionary = {}
@@ -83,9 +85,15 @@ func _find_nearby_facing_target(camera: Camera3D, origin: Vector3, effective_ran
     var scene_root: Node = player.get_parent()
     if scene_root == null:
         return null
-    for node in _collect_scannables(scene_root):
-        var target := node as SeedriftScannable
-        if target == null:
+    if _fallback_root != scene_root or _fallback_targets.is_empty():
+        _fallback_root = scene_root
+        _fallback_targets.clear()
+        for node in _collect_scannables(scene_root):
+            var target := node as SeedriftScannable
+            if target != null:
+                _fallback_targets.append(target)
+    for target in _fallback_targets:
+        if not is_instance_valid(target):
             continue
         var offset := target.global_position - origin
         var distance := offset.length()
