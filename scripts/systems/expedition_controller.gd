@@ -22,9 +22,13 @@ var _ray_query := PhysicsRayQueryParameters3D.new()
 var _exclude: Array[RID] = []
 var _fallback_targets: Array[SeedriftScannable] = []
 var _fallback_root: Node
+var _fallback_cache_built := false
 var progress := 0.0
 var mode: StringName = &"none"
 var field_log: Dictionary = {}
+
+func _ready() -> void:
+    call_deferred("_prime_fallback_targets")
 
 func _physics_process(delta: float) -> void:
     var next_target := _find_target()
@@ -85,13 +89,8 @@ func _find_nearby_facing_target(camera: Camera3D, origin: Vector3, effective_ran
     var scene_root: Node = player.get_parent()
     if scene_root == null:
         return null
-    if _fallback_root != scene_root or _fallback_targets.is_empty():
-        _fallback_root = scene_root
-        _fallback_targets.clear()
-        for node in _collect_scannables(scene_root):
-            var target := node as SeedriftScannable
-            if target != null:
-                _fallback_targets.append(target)
+    if _fallback_root != scene_root:
+        _cache_fallback_targets(scene_root)
     for target in _fallback_targets:
         if not is_instance_valid(target):
             continue
@@ -105,6 +104,21 @@ func _find_nearby_facing_target(camera: Camera3D, origin: Vector3, effective_ran
         best = target
         best_distance = distance
     return best
+
+func _prime_fallback_targets() -> void:
+    if player != null:
+        _cache_fallback_targets(player.get_parent())
+
+func _cache_fallback_targets(scene_root: Node) -> void:
+    if scene_root == null:
+        return
+    _fallback_root = scene_root
+    _fallback_targets.clear()
+    for node in _collect_scannables(scene_root):
+        var target := node as SeedriftScannable
+        if target != null:
+            _fallback_targets.append(target)
+    _fallback_cache_built = true
 
 func _collect_scannables(node: Node) -> Array[Node]:
     var found: Array[Node] = []

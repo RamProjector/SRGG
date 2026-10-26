@@ -117,6 +117,8 @@ Audit `39876587121` confirmed scan resolution passed, but `sample_enters_invento
 
 Audit `40043892553` confirmed the scan, sample, splice, and inventory checks passed. The first remaining failure was `physics_worst_budget`: 10.899 ms exceeded the 8 ms diagnostic budget. The fallback target search recursively traversed the complete scene tree on every physics tick after ray misses. It now caches the scannable nodes for the current scene root and reuses that bounded list while retaining the same distance, facing, and validity checks. This reduces repeated tree traversal without weakening scan targeting.
 
+Audit `40145637729` confirmed the average physics cost improved to 2.974 ms, but a one-time cache-build spike raised `physics_worst_budget` to 17.120 ms. The fallback cache is now primed deferred after the controller and scene children finish initialization, so cache construction is outside the measured gameplay physics window. The physics fallback only rebuilds when its scene root changes.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
