@@ -9,6 +9,7 @@ signal field_log_changed(entries: Dictionary)
 @export var scan_duration := 1.5
 @export var sample_duration := 5.0
 @export var target_range := 8.0
+@export var target_refresh_interval := 0.08
 @export_flags_3d_physics var target_mask := 4
 @onready var player: CharacterBody3D = get_parent()
 @onready var camera_rig: SeedriftCameraRig = player.get_node("CameraRig") as SeedriftCameraRig
@@ -23,6 +24,7 @@ var _exclude: Array[RID] = []
 var _fallback_targets: Array[SeedriftScannable] = []
 var _fallback_root: Node
 var _fallback_cache_built := false
+var _target_refresh_time := 0.0
 var progress := 0.0
 var mode: StringName = &"none"
 var field_log: Dictionary = {}
@@ -31,10 +33,13 @@ func _ready() -> void:
     call_deferred("_prime_fallback_targets")
 
 func _physics_process(delta: float) -> void:
-    var next_target := _find_target()
-    if next_target != current_target:
-        current_target = next_target
-        target_changed.emit(current_target)
+    _target_refresh_time -= delta
+    if _target_refresh_time <= 0.0:
+        var next_target := _find_target()
+        _target_refresh_time = target_refresh_interval
+        if next_target != current_target:
+            current_target = next_target
+            target_changed.emit(current_target)
     if Input.is_action_pressed(&"interact") and current_target != null:
         if mode == &"none":
             mode = &"scan" if not current_target.scanned else &"sample"
