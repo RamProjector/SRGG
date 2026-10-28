@@ -121,6 +121,8 @@ Audit `40145637729` confirmed the average physics cost improved to 2.974 ms, but
 
 Audit `40248096955` confirmed the cache change preserved all gameplay assertions, but `physics_worst_budget` remained the sole failure at 11.095 ms. The expedition controller now refreshes its raycast and bounded fallback target at most every 0.08 seconds instead of performing up to three physics queries every tick. The first refresh remains immediate, and interaction state continues using the last valid target between refreshes so scanning and sampling remain responsive without weakening range or facing checks.
 
+Audit `40425475724` showed the refresh cadence still allowed a 17.858 ms physics spike. Target acquisition is now performed only while the interact action is held; the first held frame refreshes immediately and subsequent refreshes remain capped at 0.08 seconds. Idle physics no longer performs scan raycasts, while the explicit scan test and active scan/sample loop retain the same target resolution and validation behavior.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

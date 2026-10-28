@@ -33,14 +33,18 @@ func _ready() -> void:
     call_deferred("_prime_fallback_targets")
 
 func _physics_process(delta: float) -> void:
-    _target_refresh_time -= delta
-    if _target_refresh_time <= 0.0:
-        var next_target := _find_target()
-        _target_refresh_time = target_refresh_interval
-        if next_target != current_target:
-            current_target = next_target
-            target_changed.emit(current_target)
-    if Input.is_action_pressed(&"interact") and current_target != null:
+    var interaction_pressed := Input.is_action_pressed(&"interact")
+    if interaction_pressed:
+        _target_refresh_time -= delta
+        if _target_refresh_time <= 0.0:
+            var next_target := _find_target()
+            _target_refresh_time = target_refresh_interval
+            if next_target != current_target:
+                current_target = next_target
+                target_changed.emit(current_target)
+    else:
+        _target_refresh_time = 0.0
+    if interaction_pressed and current_target != null:
         if mode == &"none":
             mode = &"scan" if not current_target.scanned else &"sample"
             progress = 0.0
