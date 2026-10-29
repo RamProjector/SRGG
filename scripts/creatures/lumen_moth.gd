@@ -20,7 +20,7 @@ func _ready() -> void:
         var offset := global_position - _center.global_position
         _orbit_angle = atan2(offset.z, offset.x)
 
-func _physics_process(delta: float) -> void:
+func _process(delta: float) -> void:
     if _center == null or not is_instance_valid(_center):
         _center = get_node_or_null(orbit_center_path) as Node3D
         return

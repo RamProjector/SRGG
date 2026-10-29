@@ -123,6 +123,8 @@ Audit `40248096955` confirmed the cache change preserved all gameplay assertions
 
 Audit `40425475724` showed the refresh cadence still allowed a 17.858 ms physics spike. Target acquisition is now performed only while the interact action is held; the first held frame refreshes immediately and subsequent refreshes remain capped at 0.08 seconds. Idle physics no longer performs scan raycasts, while the explicit scan test and active scan/sample loop retain the same target resolution and validation behavior.
 
+Audit `40606663662` still reported only `physics_worst_budget`, at 18.464 ms. The Lumen Moth's orbit, wing phase, transform placement, and `look_at()` were decorative work running in `_physics_process` even though the moth has no gameplay physics dependency. That callback now runs in `_process`, keeping visual animation responsive while removing it from the physics budget.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
