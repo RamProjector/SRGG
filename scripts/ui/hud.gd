@@ -251,7 +251,7 @@ func _process(delta: float) -> void:
             var direction := Vector3(cos(latitude) * sin(longitude), sin(latitude), cos(latitude) * cos(longitude))
             _map_cube_sphere.stream_at(direction)
     if _map_label != null:
-            _map_label.text = "CHARTED  %03d%%" % int(_state_value("map_coverage", 0.0))
+            _map_label.text = "CHARTED  %03d" % int(_state_value("map_coverage", 0.0)) + "%"
     _refresh_camera_mode()
     _refresh_objective()
 
@@ -266,7 +266,7 @@ func _on_progress_changed(progress: float, label: String) -> void:
     var bonus := "  • LUMEN SENSE" if label == "Scanning" and splice_manager != null and splice_manager.has_equipped(&"lumen_sense") else ""
     if label == "Scanning" and splice_manager != null and splice_manager.has_equipped(&"resonance_map"):
         bonus += "  • RESONANCE MAP"
-    var next_progress := "%s%s  %d%%" % [label, bonus, int(progress * 100.0)] if not label.is_empty() else ""
+    var next_progress := "%s%s  %d" % [label, bonus, int(progress * 100.0)] + "%" if not label.is_empty() else ""
     if next_progress == _last_progress:
         return
     _last_progress = next_progress
@@ -286,7 +286,7 @@ func _refresh_status() -> void:
     var lumen := inventory.count(&"lumen_dust")
     var spores := inventory.count(&"spore_cluster")
     var shards := inventory.count(&"signal_shard")
-    var map_status := "MAP %03d%%" % int(_state_value("map_coverage", 0.0)) if bool(_state_value("resonance_map_crafted", false)) else "MAP --"
+    var map_status := ("MAP %03d" % int(_state_value("map_coverage", 0.0))) + "%" if bool(_state_value("resonance_map_crafted", false)) else "MAP --"
     var next_status := "SAMPLES %02d   LUMEN %02d   SPORES %02d   SHARDS %02d   %s" % [organic, lumen, spores, shards, map_status]
     if next_status == _last_status:
         return
@@ -300,7 +300,7 @@ func _refresh_objective() -> void:
     if not bool(_state_value("resonance_map_crafted", false)) and inventory != null and inventory.count(&"signal_shard") >= 2:
         next_step = "Return to a field beacon to craft the Resonance Map"
     elif bool(_state_value("resonance_map_crafted", false)) and float(_state_value("map_coverage", 0.0)) < 100.0:
-        next_step = "Traverse the field to chart the Resonance Map  (%d%%)" % int(_state_value("map_coverage", 0.0))
+        next_step = "Traverse the field to chart the Resonance Map  (%d" % int(_state_value("map_coverage", 0.0)) + "%)"
     if inventory != null and inventory.count(&"organic_unit") > 0:
         next_step = "Return to the field beacon and press E"
     var objective: String = "OBJECTIVE  •  " + next_step

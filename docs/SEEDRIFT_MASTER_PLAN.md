@@ -125,6 +125,8 @@ Audit `40425475724` showed the refresh cadence still allowed a 17.858 ms physics
 
 Audit `40606663662` still reported only `physics_worst_budget`, at 18.464 ms. The Lumen Moth's orbit, wing phase, transform placement, and `look_at()` were decorative work running in `_physics_process` even though the moth has no gameplay physics dependency. That callback now runs in `_process`, keeping visual animation responsive while removing it from the physics budget.
 
+Audit `40791856478` continued to show the physics outlier and also emitted `not enough arguments for format string` before the test suite. The earliest diagnostic came from HUD percentage labels using `%%` in format expressions. HUD percentage values now format the numeric portion and concatenate the literal percent sign explicitly, removing the ambiguous escape while preserving the displayed text.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
