@@ -251,12 +251,12 @@ func _process(delta: float) -> void:
             var direction := Vector3(cos(latitude) * sin(longitude), sin(latitude), cos(latitude) * cos(longitude))
             _map_cube_sphere.stream_at(direction)
     if _map_label != null:
-            _map_label.text = "CHARTED  %03d" % int(_state_value("map_coverage", 0.0)) + "%"
+            _map_label.text = "CHARTED  " + str(int(_state_value("map_coverage", 0.0))).pad_zeros(3) + "%"
     _refresh_camera_mode()
     _refresh_objective()
 
 func _on_target_changed(target: Node) -> void:
-    var next_prompt := "E  %s" % target.get_interaction_prompt() if target != null else ""
+    var next_prompt := "E  " + target.get_interaction_prompt() if target != null else ""
     if next_prompt == _last_prompt:
         return
     _last_prompt = next_prompt
@@ -266,7 +266,7 @@ func _on_progress_changed(progress: float, label: String) -> void:
     var bonus := "  • LUMEN SENSE" if label == "Scanning" and splice_manager != null and splice_manager.has_equipped(&"lumen_sense") else ""
     if label == "Scanning" and splice_manager != null and splice_manager.has_equipped(&"resonance_map"):
         bonus += "  • RESONANCE MAP"
-    var next_progress := "%s%s  %d" % [label, bonus, int(progress * 100.0)] + "%" if not label.is_empty() else ""
+    var next_progress := label + bonus + "  " + str(int(progress * 100.0)) + "%" if not label.is_empty() else ""
     if next_progress == _last_progress:
         return
     _last_progress = next_progress
@@ -286,8 +286,8 @@ func _refresh_status() -> void:
     var lumen := inventory.count(&"lumen_dust")
     var spores := inventory.count(&"spore_cluster")
     var shards := inventory.count(&"signal_shard")
-    var map_status := ("MAP %03d" % int(_state_value("map_coverage", 0.0))) + "%" if bool(_state_value("resonance_map_crafted", false)) else "MAP --"
-    var next_status := "SAMPLES %02d   LUMEN %02d   SPORES %02d   SHARDS %02d   %s" % [organic, lumen, spores, shards, map_status]
+    var map_status := "MAP " + str(int(_state_value("map_coverage", 0.0))).pad_zeros(3) + "%" if bool(_state_value("resonance_map_crafted", false)) else "MAP --"
+    var next_status := "SAMPLES " + str(organic).pad_zeros(2) + "   LUMEN " + str(lumen).pad_zeros(2) + "   SPORES " + str(spores).pad_zeros(2) + "   SHARDS " + str(shards).pad_zeros(2) + "   " + map_status
     if next_status == _last_status:
         return
     _last_status = next_status
@@ -300,7 +300,7 @@ func _refresh_objective() -> void:
     if not bool(_state_value("resonance_map_crafted", false)) and inventory != null and inventory.count(&"signal_shard") >= 2:
         next_step = "Return to a field beacon to craft the Resonance Map"
     elif bool(_state_value("resonance_map_crafted", false)) and float(_state_value("map_coverage", 0.0)) < 100.0:
-        next_step = "Traverse the field to chart the Resonance Map  (%d" % int(_state_value("map_coverage", 0.0)) + "%)"
+        next_step = "Traverse the field to chart the Resonance Map  (" + str(int(_state_value("map_coverage", 0.0))) + "%)"
     if inventory != null and inventory.count(&"organic_unit") > 0:
         next_step = "Return to the field beacon and press E"
     var objective: String = "OBJECTIVE  •  " + next_step
@@ -313,7 +313,7 @@ func _refresh_camera_mode() -> void:
     if mode_label != null:
         var biome := str(_state_value("current_biome", &"bloomfields")).replace("_", " ").to_upper()
         var camera_mode := str(_state_value("camera_mode", &"first_person")).to_upper()
-        mode_label.text = "VIEW  %s\nBIOME  %s" % [camera_mode, biome]
+        mode_label.text = "VIEW  " + camera_mode + "\nBIOME  " + biome
 
 func _state_value(property_name: String, fallback: Variant) -> Variant:
     if _game_state == null:
@@ -338,5 +338,5 @@ func _on_scan_completed(_target_id: StringName, _quality: float) -> void:
     _on_notification("Field log updated  •  sample route unlocked", &"success")
 
 func _on_sample_completed(_target_id: StringName, item_id: StringName, _quality: float) -> void:
-    _on_notification("Sample acquired  •  %s" % item_id, &"success")
+    _on_notification("Sample acquired  •  " + str(item_id), &"success")
     _refresh_objective()

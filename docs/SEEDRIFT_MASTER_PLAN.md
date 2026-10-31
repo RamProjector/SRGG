@@ -127,6 +127,8 @@ Audit `40606663662` still reported only `physics_worst_budget`, at 18.464 ms. Th
 
 Audit `40791856478` continued to show the physics outlier and also emitted `not enough arguments for format string` before the test suite. The earliest diagnostic came from HUD percentage labels using `%%` in format expressions. HUD percentage values now format the numeric portion and concatenate the literal percent sign explicitly, removing the ambiguous escape while preserving the displayed text.
 
+Audit `40978158300` showed the format diagnostic persisted, so the correction is broadened within the same HUD startup path: all runtime HUD string formatting operators are removed, including prompt, progress, inventory status, objective, camera mode, and notification strings. These values now use explicit concatenation and zero-padding, eliminating any remaining format-operator ambiguity without changing presentation text.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
