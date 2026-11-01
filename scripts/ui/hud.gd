@@ -256,7 +256,7 @@ func _process(delta: float) -> void:
     _refresh_objective()
 
 func _on_target_changed(target: Node) -> void:
-    var next_prompt := "E  " + target.get_interaction_prompt() if target != null else ""
+    var next_prompt: String = "E  " + target.get_interaction_prompt() if target != null else ""
     if next_prompt == _last_prompt:
         return
     _last_prompt = next_prompt

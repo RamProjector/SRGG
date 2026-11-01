@@ -129,6 +129,8 @@ Audit `40791856478` continued to show the physics outlier and also emitted `not 
 
 Audit `40978158300` showed the format diagnostic persisted, so the correction is broadened within the same HUD startup path: all runtime HUD string formatting operators are removed, including prompt, progress, inventory status, objective, camera mode, and notification strings. These values now use explicit concatenation and zero-padding, eliminating any remaining format-operator ambiguity without changing presentation text.
 
+Audit `41148887445` found the first concrete regression from that change: Godot could not infer the type of the conditional `next_prompt` expression, causing the HUD script to fail import and cascading into HUD/map assertions. The prompt variable now has an explicit `String` type; downstream HUD failures are not treated as independent until the script imports cleanly.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
