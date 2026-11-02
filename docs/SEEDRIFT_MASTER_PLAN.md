@@ -131,6 +131,8 @@ Audit `40978158300` showed the format diagnostic persisted, so the correction is
 
 Audit `41148887445` found the first concrete regression from that change: Godot could not infer the type of the conditional `next_prompt` expression, causing the HUD script to fail import and cascading into HUD/map assertions. The prompt variable now has an explicit `String` type; downstream HUD failures are not treated as independent until the script imports cleanly.
 
+Audit `41255437567` confirmed the HUD imported, but the original `not enough arguments for format string` remained immediately after the first audit checks. The call site was `tests/automated_test_runner.gd`: formatting the empty `missing` Array directly makes Godot interpret it as a format-argument list of length zero. The diagnostic now converts the Array with `str()` before concatenation, keeping the empty success detail and any missing-action detail readable.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
