@@ -133,6 +133,8 @@ Audit `41148887445` found the first concrete regression from that change: Godot 
 
 Audit `41255437567` confirmed the HUD imported, but the original `not enough arguments for format string` remained immediately after the first audit checks. The call site was `tests/automated_test_runner.gd`: formatting the empty `missing` Array directly makes Godot interpret it as a format-argument list of length zero. The diagnostic now converts the Array with `str()` before concatenation, keeping the empty success detail and any missing-action detail readable.
 
+Audit `41365257186` cleared the format diagnostic. The first remaining issue was `physics_worst_budget` at 18.392 ms, accompanied by repeated dummy-renderer `mesh_get_surface_count` null warnings during movement. The local clipmap rebuilt all three rings immediately on every focus-cell change and synchronously freed the previous mesh nodes. Rebuilds now have a short coalescing interval, and old rings use `queue_free()` so physics and rendering do not observe synchronously destroyed mesh resources.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

@@ -7,6 +7,7 @@ extends Node3D
 @export var cell_size := 1.5
 @export var elevation_scale := 0.18
 @export var collision_enabled := true
+@export var rebuild_interval := 0.18
 
 const RINGS := [
     {"inner": 0.0, "outer": 8.0, "cells": 16, "collision": true},
@@ -24,18 +25,21 @@ var sampler: SeedriftPlanetSampler
 var _ring_nodes: Array[MeshInstance3D] = []
 var _last_focus_cell := Vector2i(999999, 999999)
 var _last_focus := Vector3.ZERO
+var _rebuild_cooldown := 0.0
 
 func _ready() -> void:
     sampler = SeedriftPlanetSampler.new(planet_seed)
     _rebuild(Vector3.ZERO)
 
 func _process(_delta: float) -> void:
+    _rebuild_cooldown = max(_rebuild_cooldown - _delta, 0.0)
     var player := get_tree().get_first_node_in_group("player") as Node3D
     if player == null:
         return
     var focus := Vector2i(floor(player.global_position.x / cell_size), floor(player.global_position.z / cell_size))
-    if focus != _last_focus_cell:
+    if focus != _last_focus_cell and _rebuild_cooldown <= 0.0:
         _rebuild(player.global_position)
+        _rebuild_cooldown = rebuild_interval
 
 func _rebuild(focus_position: Vector3) -> void:
     var focus_cell := Vector2i(floor(focus_position.x / cell_size), floor(focus_position.z / cell_size))
@@ -43,7 +47,7 @@ func _rebuild(focus_position: Vector3) -> void:
     _last_focus = Vector3(float(focus_cell.x) * cell_size, 0.0, float(focus_cell.y) * cell_size)
     for ring in _ring_nodes:
         if is_instance_valid(ring):
-            ring.free()
+            ring.queue_free()
     _ring_nodes.clear()
     for ring_definition in RINGS:
         var ring := _create_ring(ring_definition)
