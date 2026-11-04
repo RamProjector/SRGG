@@ -145,6 +145,10 @@ Research compared the remaining failure against Godot's fixed-vs-idle processing
 
 The playable loop now has a persistent planetary expedition layer rather than treating scanning, sampling, mapping, and traversal as disconnected checks. `GameState` tracks the current mission stage, expedition rank, total route distance, and discovered biome count. The stage advances from first contact, to sample return, to map crafting, and then to planetary survey. Biome discovery and map coverage contribute to rank milestones, and the HUD presents rank, charted biomes, and coverage alongside the current camera and biome. Save-map snapshots now preserve the expedition layer, and the audit asserts that rank, biome, and route tracking are available. This is additive: player movement, scan targeting, inventory, save/load, and the existing map remain authoritative.
 
+### Update 2026-11-04 — persistent collision proxy for red-main physics spike
+
+Audit `41819233177` verified the progression milestone and all core gameplay checks, but `physics_worst_budget` remained red at 22.828 ms while the average was only 3.703 ms. The spike was caused by replacing the inner clipmap's `StaticBody3D` collision hierarchy along with each visual ring refresh. The inner collision is now a persistent proxy that moves with the snapped focus; visual rings can stream independently without creating and freeing physics bodies. The existing `Collision/CollisionShape3D` path is preserved for diagnostics and gameplay compatibility.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

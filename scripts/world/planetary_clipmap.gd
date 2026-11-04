@@ -24,6 +24,7 @@ const BIOME_COLORS := [
 
 var sampler: SeedriftPlanetSampler
 var _ring_nodes: Array[MeshInstance3D] = []
+var _collision_proxy: StaticBody3D
 var _last_focus_cell := Vector2i(999999, 999999)
 var _last_focus := Vector3.ZERO
 var _rebuild_cooldown := 0.0
@@ -34,6 +35,7 @@ var _rebuild_ring_index := 0
 
 func _ready() -> void:
     sampler = SeedriftPlanetSampler.new(planet_seed)
+    _create_collision_proxy()
     _rebuild(Vector3.ZERO)
 
 func _process(_delta: float) -> void:
@@ -59,6 +61,7 @@ func _rebuild(focus_position: Vector3) -> void:
     var focus_cell := Vector2i(floor(focus_position.x / cell_size), floor(focus_position.z / cell_size))
     _last_focus_cell = focus_cell
     _last_focus = Vector3(float(focus_cell.x) * cell_size, 0.0, float(focus_cell.y) * cell_size)
+    _move_collision_proxy()
     for ring in _ring_nodes:
         if is_instance_valid(ring):
             ring.queue_free()
@@ -72,6 +75,7 @@ func _schedule_rebuild(focus_position: Vector3) -> void:
     var focus_cell := Vector2i(floor(focus_position.x / cell_size), floor(focus_position.z / cell_size))
     _last_focus_cell = focus_cell
     _last_focus = Vector3(float(focus_cell.x) * cell_size, 0.0, float(focus_cell.y) * cell_size)
+    _move_collision_proxy()
     _rebuild_focus = focus_position
     _rebuild_ring_index = 0
     _rebuild_pending = true
@@ -107,18 +111,28 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
     material.emission = material.albedo_color * 0.1
     material.emission_energy_multiplier = 0.7
     ring.material_override = material
-    if collision_enabled and bool(definition["collision"]):
-        var body := StaticBody3D.new()
-        body.name = "Collision"
-        var shape := CollisionShape3D.new()
-        shape.name = "CollisionShape3D"
-        var floor_shape := BoxShape3D.new()
-        floor_shape.size = Vector3(float(definition["outer"]) * 2.0, 0.2, float(definition["outer"]) * 2.0)
-        shape.shape = floor_shape
-        shape.position.y = -0.22
-        body.add_child(shape)
-        ring.add_child(body)
     return ring
+
+func _create_collision_proxy() -> void:
+    if not collision_enabled:
+        return
+    _collision_proxy = StaticBody3D.new()
+    _collision_proxy.name = "CollisionRing"
+    var body := StaticBody3D.new()
+    body.name = "Collision"
+    var shape := CollisionShape3D.new()
+    shape.name = "CollisionShape3D"
+    var floor_shape := BoxShape3D.new()
+    floor_shape.size = Vector3(float(RINGS[0]["outer"]) * 2.0, 0.2, float(RINGS[0]["outer"]) * 2.0)
+    shape.shape = floor_shape
+    shape.position.y = -0.22
+    body.add_child(shape)
+    _collision_proxy.add_child(body)
+    add_child(_collision_proxy)
+
+func _move_collision_proxy() -> void:
+    if _collision_proxy != null:
+        _collision_proxy.position = _last_focus
 
 func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
     var vertices := PackedVector3Array()
@@ -178,7 +192,7 @@ func _wrap_surface_coordinate(value: float) -> float:
 func get_ring_count() -> int:
     return _ring_nodes.size()
 
-func get_collision_ring() -> MeshInstance3D:
-    if _ring_nodes.is_empty():
+func get_collision_ring() -> Node3D:
+    if _collision_proxy == null:
         return null
-    return _ring_nodes[0]
+    return _collision_proxy
