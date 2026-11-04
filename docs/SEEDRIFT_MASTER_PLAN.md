@@ -149,6 +149,8 @@ The playable loop now has a persistent planetary expedition layer rather than tr
 
 Audit `41819233177` verified the progression milestone and all core gameplay checks, but `physics_worst_budget` remained red at 22.828 ms while the average was only 3.703 ms. The spike was caused by replacing the inner clipmap's `StaticBody3D` collision hierarchy along with each visual ring refresh. The inner collision is now a persistent proxy that moves with the snapped focus; visual rings can stream independently without creating and freeing physics bodies. The existing `Collision/CollisionShape3D` path is preserved for diagnostics and gameplay compatibility.
 
+The repository page continued to show an X because the separate `Seedrift Build and Release` workflow failed after the debug audit passed. Its log showed Godot 4.3 export templates were missing on the GitHub runner, so the Linux export never started. The workflow now sets `include-templates: true` on `chickensoft-games/setup-godot@v2`, matching the action's documented input and allowing the configured `Linux/X11` export to run.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
