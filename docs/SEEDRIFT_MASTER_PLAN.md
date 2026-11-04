@@ -135,6 +135,8 @@ Audit `41255437567` confirmed the HUD imported, but the original `not enough arg
 
 Audit `41365257186` cleared the format diagnostic. The first remaining issue was `physics_worst_budget` at 18.392 ms, accompanied by repeated dummy-renderer `mesh_get_surface_count` null warnings during movement. The local clipmap rebuilt all three rings immediately on every focus-cell change and synchronously freed the previous mesh nodes. Rebuilds now have a short coalescing interval, and old rings use `queue_free()` so physics and rendering do not observe synchronously destroyed mesh resources.
 
+Audit `41551131179` showed the same warnings and a 22.600 ms physics outlier, so cadence alone was insufficient. The clipmap now establishes its follow origin on the first observed player position and rebuilds only after a meaningful 4.5 m snapped-focus displacement, in addition to the existing cooldown. Short walk/sprint steps no longer recreate collision terrain; larger traversal still refreshes the local streamed surface.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

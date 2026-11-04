@@ -8,6 +8,7 @@ extends Node3D
 @export var elevation_scale := 0.18
 @export var collision_enabled := true
 @export var rebuild_interval := 0.18
+@export var rebuild_distance := 4.5
 
 const RINGS := [
     {"inner": 0.0, "outer": 8.0, "cells": 16, "collision": true},
@@ -26,6 +27,7 @@ var _ring_nodes: Array[MeshInstance3D] = []
 var _last_focus_cell := Vector2i(999999, 999999)
 var _last_focus := Vector3.ZERO
 var _rebuild_cooldown := 0.0
+var _follow_initialized := false
 
 func _ready() -> void:
     sampler = SeedriftPlanetSampler.new(planet_seed)
@@ -37,7 +39,13 @@ func _process(_delta: float) -> void:
     if player == null:
         return
     var focus := Vector2i(floor(player.global_position.x / cell_size), floor(player.global_position.z / cell_size))
-    if focus != _last_focus_cell and _rebuild_cooldown <= 0.0:
+    if not _follow_initialized:
+        _follow_initialized = true
+        _last_focus_cell = focus
+        _last_focus = Vector3(float(focus.x) * cell_size, 0.0, float(focus.y) * cell_size)
+        return
+    var focus_position := Vector3(float(focus.x) * cell_size, 0.0, float(focus.y) * cell_size)
+    if focus != _last_focus_cell and focus_position.distance_to(_last_focus) >= rebuild_distance and _rebuild_cooldown <= 0.0:
         _rebuild(player.global_position)
         _rebuild_cooldown = rebuild_interval
 
