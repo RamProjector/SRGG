@@ -28,6 +28,9 @@ var _last_focus_cell := Vector2i(999999, 999999)
 var _last_focus := Vector3.ZERO
 var _rebuild_cooldown := 0.0
 var _follow_initialized := false
+var _rebuild_pending := false
+var _rebuild_focus := Vector3.ZERO
+var _rebuild_ring_index := 0
 
 func _ready() -> void:
     sampler = SeedriftPlanetSampler.new(planet_seed)
@@ -35,6 +38,9 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
     _rebuild_cooldown = max(_rebuild_cooldown - _delta, 0.0)
+    if _rebuild_pending:
+        _rebuild_next_ring()
+        return
     var player := get_tree().get_first_node_in_group("player") as Node3D
     if player == null:
         return
@@ -46,7 +52,7 @@ func _process(_delta: float) -> void:
         return
     var focus_position := Vector3(float(focus.x) * cell_size, 0.0, float(focus.y) * cell_size)
     if focus != _last_focus_cell and focus_position.distance_to(_last_focus) >= rebuild_distance and _rebuild_cooldown <= 0.0:
-        _rebuild(player.global_position)
+        _schedule_rebuild(player.global_position)
         _rebuild_cooldown = rebuild_interval
 
 func _rebuild(focus_position: Vector3) -> void:
@@ -61,6 +67,31 @@ func _rebuild(focus_position: Vector3) -> void:
         var ring := _create_ring(ring_definition)
         _ring_nodes.append(ring)
         add_child(ring)
+
+func _schedule_rebuild(focus_position: Vector3) -> void:
+    var focus_cell := Vector2i(floor(focus_position.x / cell_size), floor(focus_position.z / cell_size))
+    _last_focus_cell = focus_cell
+    _last_focus = Vector3(float(focus_cell.x) * cell_size, 0.0, float(focus_cell.y) * cell_size)
+    _rebuild_focus = focus_position
+    _rebuild_ring_index = 0
+    _rebuild_pending = true
+
+func _rebuild_next_ring() -> void:
+    if _rebuild_ring_index >= RINGS.size():
+        _rebuild_pending = false
+        return
+    var ring_definition: Dictionary = RINGS[_rebuild_ring_index]
+    var replacement := _create_ring(ring_definition)
+    if _rebuild_ring_index < _ring_nodes.size():
+        var previous := _ring_nodes[_rebuild_ring_index]
+        _ring_nodes[_rebuild_ring_index] = replacement
+        add_child(replacement)
+        if is_instance_valid(previous):
+            previous.queue_free()
+    else:
+        _ring_nodes.append(replacement)
+        add_child(replacement)
+    _rebuild_ring_index += 1
 
 func _create_ring(definition: Dictionary) -> MeshInstance3D:
     var ring := MeshInstance3D.new()

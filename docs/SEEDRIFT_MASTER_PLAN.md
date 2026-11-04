@@ -137,6 +137,10 @@ Audit `41365257186` cleared the format diagnostic. The first remaining issue was
 
 Audit `41551131179` showed the same warnings and a 22.600 ms physics outlier, so cadence alone was insufficient. The clipmap now establishes its follow origin on the first observed player position and rebuilds only after a meaningful 4.5 m snapped-focus displacement, in addition to the existing cooldown. Short walk/sprint steps no longer recreate collision terrain; larger traversal still refreshes the local streamed surface.
 
+### Update 2026-11-04 — evidence-backed staggered clipmap streaming
+
+Research compared the remaining failure against Godot's fixed-vs-idle processing model and NVIDIA's geometry-clipmap design. Geometry clipmaps use nested grids that shift incrementally; they do not destroy and recreate every level in one burst. Seedrift's previous displacement guard still rebuilt all three rings together, so the update now schedules one ring replacement per idle frame. The current ring remains active until its replacement is attached, then the old node is queued for deletion. This preserves collision continuity while distributing procedural `ArrayMesh` construction across frames. Research sources and limitations are recorded in `docs/SEEDRIFT_RESEARCH_2026-11-04.md`; the next audit must validate the physics worst-case and null-mesh warning count.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
