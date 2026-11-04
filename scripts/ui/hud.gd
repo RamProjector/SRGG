@@ -61,6 +61,8 @@ func _ready() -> void:
         _event_bus.connect("notification_requested", Callable(self, "_on_notification"))
         _event_bus.connect("sample_completed", Callable(self, "_on_sample_completed"))
         _event_bus.connect("target_scan_completed", Callable(self, "_on_scan_completed"))
+    if _game_state != null and _game_state.has_signal("expedition_progress_changed"):
+        _game_state.expedition_progress_changed.connect(_on_expedition_progress_changed)
     _on_target_changed(expedition.current_target)
     _on_progress_changed(0.0, "")
     _refresh_status()
@@ -103,7 +105,7 @@ func _build_hud() -> void:
     _make_icon(ICON_SHARD, Vector2(264, 112), Vector2(22, 22))
     _make_icon(ICON_WEAVE, Vector2(340, 112), Vector2(22, 22))
     status_label = _make_label(Vector2(36, 142), Vector2(390, 28), 14)
-    mode_label = _make_label(Vector2(1030, 22), Vector2(220, 52), 15)
+    mode_label = _make_label(Vector2(1030, 22), Vector2(220, 86), 15)
     mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     _make_icon(ICON_SCAN, Vector2(624, 336), Vector2(32, 32))
     reticle = _make_label(Vector2(632, 343), Vector2(16, 28), 24)
@@ -313,7 +315,11 @@ func _refresh_camera_mode() -> void:
     if mode_label != null:
         var biome := str(_state_value("current_biome", &"bloomfields")).replace("_", " ").to_upper()
         var camera_mode := str(_state_value("camera_mode", &"first_person")).to_upper()
-        mode_label.text = "VIEW  " + camera_mode + "\nBIOME  " + biome
+        var status: Dictionary = _game_state.call("get_expedition_status") if _game_state != null and _game_state.has_method("get_expedition_status") else {}
+        var rank := int(status.get("rank", 1))
+        var biomes := int(status.get("biomes", 0))
+        var coverage := int(status.get("coverage", 0.0))
+        mode_label.text = "VIEW  " + camera_mode + "\nBIOME  " + biome + "\nRANK  " + str(rank) + "   BIOMES  " + str(biomes) + "\nCHARTED  " + str(coverage) + "%"
 
 func _state_value(property_name: String, fallback: Variant) -> Variant:
     if _game_state == null:
@@ -339,4 +345,8 @@ func _on_scan_completed(_target_id: StringName, _quality: float) -> void:
 
 func _on_sample_completed(_target_id: StringName, item_id: StringName, _quality: float) -> void:
     _on_notification("Sample acquired  •  " + str(item_id), &"success")
+    _refresh_objective()
+
+func _on_expedition_progress_changed(_stage: StringName, _rank: int) -> void:
+    _refresh_camera_mode()
     _refresh_objective()

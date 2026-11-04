@@ -167,6 +167,7 @@ func _complete_action() -> void:
         var item_id := current_target.sample_item_id
         var added := inventory.add_item(item_id, 1, 1.0)
         if added > 0:
+            _call_game_state("record_sample", [])
             _emit_event("sample_completed", [target_id, item_id, 1.0])
             _notify("Collected high-quality sample: %s" % item_id)
         else:

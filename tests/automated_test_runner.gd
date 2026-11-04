@@ -114,6 +114,10 @@ func _test_map_progression() -> void:
     _check(_game_state.call("craft_resonance_map"), "map_crafting", "Resonance Map could not be crafted")
     _game_state.call("record_traversal", 10.0)
     _check(float(_game_state.get("map_coverage")) > 0.0, "map_traversal_progress", "Traversing did not increase map coverage")
+    var expedition_status: Dictionary = _game_state.call("get_expedition_status")
+    _check(int(expedition_status.get("rank", 0)) >= 1, "expedition_rank_available", "Expedition rank was not available")
+    _check(int(expedition_status.get("biomes", 0)) >= 1, "expedition_biome_tracking", "Initial biome was not tracked")
+    _check(float(expedition_status.get("distance", 0.0)) >= 10.0, "expedition_route_tracking", "Traversal distance was not tracked")
 
 func _test_planetary_world() -> void:
     var world := _main as SeedriftPlanetaryWorld

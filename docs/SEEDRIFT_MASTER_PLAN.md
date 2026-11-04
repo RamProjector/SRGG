@@ -141,6 +141,10 @@ Audit `41551131179` showed the same warnings and a 22.600 ms physics outlier, so
 
 Research compared the remaining failure against Godot's fixed-vs-idle processing model and NVIDIA's geometry-clipmap design. Geometry clipmaps use nested grids that shift incrementally; they do not destroy and recreate every level in one burst. Seedrift's previous displacement guard still rebuilt all three rings together, so the update now schedules one ring replacement per idle frame. The current ring remains active until its replacement is attached, then the old node is queued for deletion. This preserves collision continuity while distributing procedural `ArrayMesh` construction across frames. Research sources and limitations are recorded in `docs/SEEDRIFT_RESEARCH_2026-11-04.md`; the next audit must validate the physics worst-case and null-mesh warning count.
 
+### Update 2026-11-04 — Expedition Progression 2.0
+
+The playable loop now has a persistent planetary expedition layer rather than treating scanning, sampling, mapping, and traversal as disconnected checks. `GameState` tracks the current mission stage, expedition rank, total route distance, and discovered biome count. The stage advances from first contact, to sample return, to map crafting, and then to planetary survey. Biome discovery and map coverage contribute to rank milestones, and the HUD presents rank, charted biomes, and coverage alongside the current camera and biome. Save-map snapshots now preserve the expedition layer, and the audit asserts that rank, biome, and route tracking are available. This is additive: player movement, scan targeting, inventory, save/load, and the existing map remain authoritative.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
