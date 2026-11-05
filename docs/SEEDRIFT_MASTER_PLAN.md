@@ -151,6 +151,14 @@ Audit `41819233177` verified the progression milestone and all core gameplay che
 
 The repository page continued to show an X because the separate `Seedrift Build and Release` workflow failed after the debug audit passed. Its log showed Godot 4.3 export templates were missing on the GitHub runner, so the Linux export never started. The workflow now sets `include-templates: true` on `chickensoft-games/setup-godot@v2`, matching the action's documented input and allowing the configured `Linux/X11` export to run.
 
+### Research 2026-11-05 — connected planetary environments
+
+Comparative research across No Man's Sky, Minecraft, Astroneer, Starbound, and Elite Dangerous supports a shared architecture: continuous sphere-space terrain/climate fields define geography; deterministic hierarchical seeds add formations; nearby-only streaming, collision, and simulation control cost. The exact commercial biome formulas and caches are not public and are not treated as facts. Seedrift's next environment milestone is **Climate Field Visualization and Connected Biome Scores**: extend the shared sampler with explicit temperature, moisture, and elevation bands; derive blended biome suitability with minimum region scale and boundary hysteresis; visualize the fields; and add golden-seed seam/revisit tests before adding more random props or creatures. Full findings, citations, invariants, and optimization recommendations are in `docs/SEEDRIFT_PLANET_GENERATION_RESEARCH_2026-11-05.md`.
+
+### Update 2026-11-05 — climate-driven starter asset corridor
+
+The first asset-backed implementation of that architecture is now in place without waiting for a large imported-asset library. `PlanetSampler` adds deterministic temperature, moisture, erosion, elevation-band, and twelve-biome suitability outputs. `BiomeAssetRegistry` maps those climate biomes to the existing procedural rock, crystal, reed, relay, fungus, root, pool, and spore assets; the environment field now chooses categories from the sampled biome while retaining a deterministic starter set for audit coverage. This keeps the current game visually playable and gives future GLB assets a registry replacement point rather than hard-coding meshes into climate logic. The audit now checks climate ranges, deterministic biome scores, and the shared asset-selection path.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

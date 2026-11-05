@@ -28,6 +28,7 @@ const POOL_COLOR := Color(0.04, 0.42, 0.5, 0.72)
 const POOL_GLOW := Color(0.02, 0.75, 0.85, 1.0)
 
 var _rng := RandomNumberGenerator.new()
+var _sampler: SeedriftPlanetSampler
 var _created_props: Array[Node3D] = []
 var _rock_mesh: ArrayMesh
 var _crystal_mesh: ArrayMesh
@@ -48,6 +49,7 @@ var _pool_material: StandardMaterial3D
 
 func _ready() -> void:
     _rng.seed = prop_seed
+    _sampler = SeedriftPlanetSampler.new(prop_seed)
     _build_resources()
     _populate_field()
 
@@ -78,8 +80,25 @@ func _populate_field() -> void:
     for index in range(prop_count):
         var position := _next_clear_position()
         var kind := index % 8
+        var category := _category_for_position(position, index)
         var prop: Node3D
-        if kind == 0:
+        if index >= 8 and category == &"rock":
+            prop = _create_rock(position)
+        elif index >= 8 and category == &"crystal":
+            prop = _create_crystals(position)
+        elif index >= 8 and category == &"reed":
+            prop = _create_reeds(position)
+        elif index >= 8 and category == &"relay":
+            prop = _create_relay(position)
+        elif index >= 8 and category == &"fungus":
+            prop = _create_giant_fungus(position)
+        elif index >= 8 and category == &"root_arch":
+            prop = _create_root_arch(position)
+        elif index >= 8 and category == &"pool":
+            prop = _create_luminous_pool(position)
+        elif index >= 8:
+            prop = _create_spore_motes(position)
+        elif kind == 0:
             prop = _create_rock(position)
         elif kind == 1:
             prop = _create_crystals(position)
@@ -97,6 +116,17 @@ func _populate_field() -> void:
             prop = _create_spore_motes(position)
         _created_props.append(prop)
         add_child(prop)
+
+func _category_for_position(position: Vector3, index: int) -> StringName:
+    if _sampler == null:
+        return &"rock"
+    var longitude: float = atan2(position.z, position.x)
+    var latitude: float = clamp(position.z / max(area_radius, 0.001), -1.0, 1.0) * (PI * 0.5)
+    var sample := _sampler.sample(longitude, latitude)
+    var biome_names: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge", &"crystal_canopy", &"ember_mire", &"saltwind_dunes", &"aurora_tundra", &"tidewater_expanse", &"deepsea_shelf", &"hollowroot_caverns", &"crystal_grotto"]
+    var biome := biome_names[int(sample["biome_index"])]
+    var random_value := fposmod(float(index) * 0.6180339 + float(sample["temperature"]) * 0.37, 1.0)
+    return SeedriftBiomeAssetRegistry.choose_category(biome, random_value, index % 5 == 0)
 
 func _next_clear_position() -> Vector3:
     var candidate := Vector3.ZERO

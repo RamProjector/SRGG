@@ -159,6 +159,9 @@ func _test_planetary_world() -> void:
         var planet_sample_a := sampler_a.sample(0.8, -0.25)
         var planet_sample_b := sampler_b.sample(0.8, -0.25)
         _check(planet_sample_a == planet_sample_b, "planet_sampler_deterministic", "Identical planet seeds produced different samples")
+        for field_name in ["temperature", "moisture", "erosion", "elevation_band"]:
+            _check(float(planet_sample_a.get(field_name, -1.0)) >= 0.0 and float(planet_sample_a.get(field_name, -1.0)) <= 1.0, "planet_climate_%s_range" % field_name, "Climate field %s was outside 0..1" % field_name)
+        _check(planet_sample_a.has("biome_scores") and planet_sample_a["biome_scores"].size() == 12, "planet_biome_scores", "Climate sampler did not return twelve biome scores")
         _check(float(planet_sample_a["ocean_depth"]) >= 0.0 and float(planet_sample_a["cave_signal"]) >= 0.0 and float(planet_sample_a["cave_signal"]) <= 1.0, "planet_sampler_ranges", "Planet sampler returned invalid terrain signals")
         var sample_position := Vector3(8.0, 1.2, -6.0)
         var planetary_coordinates := world.world_to_planetary(sample_position)
