@@ -14,7 +14,7 @@ relay_scar_environment.png::CompressedTexture2D::7620208454677203209::1792470304
 tideglass_cluster.png::CompressedTexture2D::6340016031956060770::1792470307::1792470845::1::::<><><>0<>0<>fde3940c2a49a54b20671fe3e0cafe3b<>res://.godot/imported/tideglass_cluster.png-a5d37596154160f3d6803141b57de8d5.ctex::
 veil_reed.png::CompressedTexture2D::7335726488345910539::1792470305::1792470845::1::::<><><>0<>0<>76eb8bba4c7c656333b3277d13c9825a<>res://.godot/imported/veil_reed.png-a2b7de52c3da27579b8c8b7900e22a4f.ctex::
 ::res://docs/::1793879882
-SEEDRIFT_MASTER_PLAN.md::TextFile::-1::1793880676::0::1::::<><><>0<>0<><>::
+SEEDRIFT_MASTER_PLAN.md::TextFile::-1::1793880966::0::1::::<><><>0<>0<><>::
 SEEDRIFT_PLANET_GENERATION_RESEARCH_2026-11-05.md::TextFile::-1::1793879882::0::1::::<><><>0<>0<><>::
 SEEDRIFT_RESEARCH_2026-11-04.md::TextFile::-1::1793790074::0::1::::<><><>0<>0<><>::
 ::res://scenes/::1792470302
@@ -45,10 +45,10 @@ hud.gd::GDScript::1505134470758738986::1793790543::0::1::::<>CanvasLayer<><>0<>0
 ::res://scripts/world/::1793880696
 biome_asset_registry.gd::GDScript::6257031326841556529::1793880661::0::1::::SeedriftBiomeAssetRegistry<>RefCounted<><>0<>0<><>::
 cube_sphere_terrain.gd::GDScript::8721003644488060809::1792714186::0::1::::SeedriftCubeSphereTerrain<>Node3D<><>0<>0<><>::
-environment_prop_field.gd::GDScript::1546814740528898941::1793880701::0::1::::SeedriftEnvironmentPropField<>Node3D<><>0<>0<><>::
+environment_prop_field.gd::GDScript::1546814740528898941::1793880956::0::1::::SeedriftEnvironmentPropField<>Node3D<><>0<>0<><>::
 planetary_clipmap.gd::GDScript::5729160852829276099::1793790998::0::1::::SeedriftPlanetaryClipmap<>Node3D<><>0<>0<><>::
 planetary_world.gd::GDScript::2570458352368790394::1792714186::0::1::::SeedriftPlanetaryWorld<>Node3D<><>0<>0<><>::
 planet_sampler.gd::GDScript::4089748182793720446::1793880683::0::1::::SeedriftPlanetSampler<>RefCounted<><>0<>0<><>::
 planet_terrain_streamer.gd::GDScript::3516186658067084296::1792714186::0::1::::SeedriftPlanetTerrainStreamer<>Node3D<><>0<>0<><>::
 ::res://tests/::1792714186
-automated_test_runner.gd::GDScript::1800894818052003826::1793880672::0::1::::<>SceneTree<><>0<>0<><>::
+automated_test_runner.gd::GDScript::1800894818052003826::1793880961::0::1::::<>SceneTree<><>0<>0<><>::

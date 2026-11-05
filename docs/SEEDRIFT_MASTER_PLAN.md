@@ -159,6 +159,10 @@ Comparative research across No Man's Sky, Minecraft, Astroneer, Starbound, and E
 
 The first asset-backed implementation of that architecture is now in place without waiting for a large imported-asset library. `PlanetSampler` adds deterministic temperature, moisture, erosion, elevation-band, and twelve-biome suitability outputs. `BiomeAssetRegistry` maps those climate biomes to the existing procedural rock, crystal, reed, relay, fungus, root, pool, and spore assets; the environment field now chooses categories from the sampled biome while retaining a deterministic starter set for audit coverage. This keeps the current game visually playable and gives future GLB assets a registry replacement point rather than hard-coding meshes into climate logic. The audit now checks climate ranges, deterministic biome scores, and the shared asset-selection path.
 
+### Update 2026-11-05 — Aurora Tundra to Crystal Canopy to Fungal Wetland corridor
+
+The environment field now builds a visible three-zone starter corridor from reusable procedural assets. Each zone has a biome identity, climate-tinted ground patch, emissive profile, floating biome label, and deterministic formation kit: cold rock/crystal/relay for Aurora Tundra, crystals/roots/spores for Crystal Canopy, and fungi/pools/reeds/spores for Fungal Wetland. The corridor is additive to the existing 40-prop field, so the previous count and spawn-clearance invariants remain intact. The audit now verifies all three corridor zones exist; future imported models can replace the registry categories without changing corridor layout or climate logic.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

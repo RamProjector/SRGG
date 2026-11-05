@@ -153,6 +153,8 @@ func _test_planetary_world() -> void:
                     found = true
                     break
             _check(found, "environment_%s_present" % prefix.trim_suffix("_"), "Missing generated prop category: %s" % prefix)
+        for corridor_name in ["BiomeCorridor_Aurora_tundra", "BiomeCorridor_Crystal_canopy", "BiomeCorridor_Fungal_wetland"]:
+            _check(environment_props.get_node_or_null(corridor_name) != null, "environment_corridor_%s" % corridor_name, "Missing corridor zone: %s" % corridor_name)
     if world != null:
         var sampler_a := SeedriftPlanetSampler.new(424242)
         var sampler_b := SeedriftPlanetSampler.new(424242)

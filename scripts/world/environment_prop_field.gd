@@ -30,6 +30,7 @@ const POOL_GLOW := Color(0.02, 0.75, 0.85, 1.0)
 var _rng := RandomNumberGenerator.new()
 var _sampler: SeedriftPlanetSampler
 var _created_props: Array[Node3D] = []
+var _corridor_nodes: Array[Node3D] = []
 var _rock_mesh: ArrayMesh
 var _crystal_mesh: ArrayMesh
 var _reed_mesh: ArrayMesh
@@ -116,6 +117,69 @@ func _populate_field() -> void:
             prop = _create_spore_motes(position)
         _created_props.append(prop)
         add_child(prop)
+    _build_biome_corridor()
+
+func _build_biome_corridor() -> void:
+    for node in _corridor_nodes:
+        if is_instance_valid(node):
+            node.queue_free()
+    _corridor_nodes.clear()
+    _create_corridor_zone(&"aurora_tundra", Vector3(-11.0, ground_y, -4.0), Color(0.16, 0.34, 0.52, 1.0), Color(0.35, 0.82, 1.0, 1.0), [&"rock", &"crystal", &"crystal", &"relay", &"rock"])
+    _create_corridor_zone(&"crystal_canopy", Vector3(0.0, ground_y, -4.0), Color(0.11, 0.28, 0.30, 1.0), Color(0.18, 0.85, 0.78, 1.0), [&"crystal", &"crystal", &"root_arch", &"spore_motes", &"crystal"])
+    _create_corridor_zone(&"fungal_wetland", Vector3(11.0, ground_y, -4.0), Color(0.14, 0.25, 0.24, 1.0), Color(0.55, 0.22, 0.86, 1.0), [&"fungus", &"pool", &"reed", &"fungus", &"spore_motes"])
+
+func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Color, glow_color: Color, categories: Array) -> void:
+    var zone := Node3D.new()
+    zone.name = "BiomeCorridor_%s" % String(biome).capitalize()
+    zone.position = center
+    zone.set_meta("biome", biome)
+    var patch := MeshInstance3D.new()
+    patch.name = "ClimatePatch"
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(8.0, 6.0)
+    patch.mesh = plane
+    var patch_material := StandardMaterial3D.new()
+    patch_material.albedo_color = ground_color
+    patch_material.roughness = 0.96
+    patch_material.emission_enabled = true
+    patch_material.emission = glow_color * 0.08
+    patch_material.emission_energy_multiplier = 0.7
+    patch.material_override = patch_material
+    patch.position.y = 0.015
+    zone.add_child(patch)
+    var title := Label3D.new()
+    title.name = "BiomeLabel"
+    title.text = String(biome).replace("_", " ").to_upper()
+    title.font_size = 32
+    title.outline_size = 8
+    title.modulate = glow_color
+    title.position = Vector3(0.0, 2.7, 0.0)
+    title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    zone.add_child(title)
+    for index in range(categories.size()):
+        var angle := TAU * float(index) / float(categories.size())
+        var local_position := Vector3(cos(angle) * 2.25, 0.0, sin(angle) * 1.35)
+        var prop := _create_corridor_prop(StringName(categories[index]), local_position)
+        zone.add_child(prop)
+    add_child(zone)
+    _corridor_nodes.append(zone)
+
+func _create_corridor_prop(category: StringName, local_position: Vector3) -> Node3D:
+    if category == &"crystal":
+        return _create_crystals(local_position)
+    if category == &"fungus":
+        return _create_giant_fungus(local_position)
+    if category == &"reed":
+        return _create_reeds(local_position)
+    if category == &"root_arch":
+        return _create_root_arch(local_position)
+    if category == &"pool":
+        return _create_luminous_pool(local_position)
+    if category == &"spore_motes":
+        return _create_spore_motes(local_position)
+    if category == &"relay":
+        return _create_relay(local_position)
+    return _create_rock(local_position)
 
 func _category_for_position(position: Vector3, index: int) -> StringName:
     if _sampler == null:
