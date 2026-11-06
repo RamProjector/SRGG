@@ -124,19 +124,22 @@ func _build_biome_corridor() -> void:
         if is_instance_valid(node):
             node.queue_free()
     _corridor_nodes.clear()
-    _create_corridor_zone(&"aurora_tundra", Vector3(-11.0, ground_y, -4.0), Color(0.16, 0.34, 0.52, 1.0), Color(0.35, 0.82, 1.0, 1.0), [&"rock", &"crystal", &"crystal", &"relay", &"rock"])
-    _create_corridor_zone(&"crystal_canopy", Vector3(0.0, ground_y, -4.0), Color(0.11, 0.28, 0.30, 1.0), Color(0.18, 0.85, 0.78, 1.0), [&"crystal", &"crystal", &"root_arch", &"spore_motes", &"crystal"])
-    _create_corridor_zone(&"fungal_wetland", Vector3(11.0, ground_y, -4.0), Color(0.14, 0.25, 0.24, 1.0), Color(0.55, 0.22, 0.86, 1.0), [&"fungus", &"pool", &"reed", &"fungus", &"spore_motes"])
+    _create_corridor_zone(&"aurora_tundra", Vector3(-15.0, ground_y, -4.0), Color(0.16, 0.34, 0.52, 1.0), Color(0.35, 0.82, 1.0, 1.0), [&"rock", &"crystal", &"crystal", &"relay", &"rock"])
+    _create_corridor_zone(&"crystal_canopy", Vector3(-9.0, ground_y, -4.0), Color(0.11, 0.28, 0.30, 1.0), Color(0.18, 0.85, 0.78, 1.0), [&"crystal", &"crystal", &"root_arch", &"spore_motes", &"crystal"])
+    _create_corridor_zone(&"fungal_wetland", Vector3(-3.0, ground_y, -4.0), Color(0.14, 0.25, 0.24, 1.0), Color(0.55, 0.22, 0.86, 1.0), [&"fungus", &"pool", &"reed", &"fungus", &"spore_motes"])
+    _create_corridor_zone(&"tidewater_expanse", Vector3(3.0, ground_y, -4.0), Color(0.04, 0.24, 0.34, 1.0), Color(0.12, 0.72, 0.94, 1.0), [&"pool", &"reed", &"pool", &"crystal", &"reed"])
+    _create_corridor_zone(&"saltwind_dunes", Vector3(9.0, ground_y, -4.0), Color(0.42, 0.30, 0.12, 1.0), Color(0.95, 0.48, 0.12, 1.0), [&"rock", &"rock", &"crystal", &"relay", &"rock"])
+    _create_corridor_zone(&"hollowroot_caverns", Vector3(15.0, ground_y, -4.0), Color(0.10, 0.08, 0.16, 1.0), Color(0.56, 0.18, 0.88, 1.0), [&"root_arch", &"fungus", &"spore_motes", &"root_arch", &"fungus"])
 
 func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Color, glow_color: Color, categories: Array) -> void:
     var zone := Node3D.new()
-    zone.name = "BiomeCorridor_%s" % String(biome).capitalize()
+    zone.name = "BiomeCorridor_%s" % String(biome)
     zone.position = center
     zone.set_meta("biome", biome)
     var patch := MeshInstance3D.new()
     patch.name = "ClimatePatch"
     var plane := PlaneMesh.new()
-    plane.size = Vector2(8.0, 6.0)
+    plane.size = Vector2(5.6, 6.0)
     patch.mesh = plane
     var patch_material := StandardMaterial3D.new()
     patch_material.albedo_color = ground_color

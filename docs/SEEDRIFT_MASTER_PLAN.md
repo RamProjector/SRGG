@@ -163,6 +163,10 @@ The first asset-backed implementation of that architecture is now in place witho
 
 The environment field now builds a visible three-zone starter corridor from reusable procedural assets. Each zone has a biome identity, climate-tinted ground patch, emissive profile, floating biome label, and deterministic formation kit: cold rock/crystal/relay for Aurora Tundra, crystals/roots/spores for Crystal Canopy, and fungi/pools/reeds/spores for Fungal Wetland. The corridor is additive to the existing 40-prop field, so the previous count and spawn-clearance invariants remain intact. The audit now verifies all three corridor zones exist; future imported models can replace the registry categories without changing corridor layout or climate logic.
 
+### Update 2026-11-06 — six-biome environment corridor
+
+The corridor is expanded to six connected starter zones: Aurora Tundra, Crystal Canopy, Fungal Wetland, Tidewater Expanse, Saltwind Dunes, and Hollowroot Caverns. The additional zones reuse the procedural starter library with distinct water/reed, dry rock/crystal, and root/fungus formation kits, palette, emission, and labels. The previous audit identified a naming mismatch caused by title-casing biome IDs (`Aurora Tundra` instead of the stable ID `aurora_tundra`); generated node names now preserve the canonical biome ID, and the audit checks all six exact IDs. The same audit still reported the independent physics worst-case spike at 13.104 ms, which remains a separate next fix rather than being hidden by the corridor expansion.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline
