@@ -177,6 +177,10 @@ The visible starter environment now exposes all twelve biome identities defined 
 
 All twelve zones now consume centralized `BiomeAssetRegistry` visual profiles instead of relying only on call-site colors. Each profile provides a display name, climate/ecology tagline, ground palette, and emission accent. Zone presentation now includes consistent emissive boundary strips, a larger biome title, and a secondary climate tagline while preserving visual-only corridor collision policy. The audit verifies every zone carries its profile metadata. This is presentation polish, not a claim that the procedural starter meshes are final production assets; imported models can still replace registry categories later.
 
+### Update 2026-11-07 — biome ecology stack foundation
+
+A biome is more than a color patch. `BiomeAssetRegistry` now defines fauna rosters, flora families, resource type, hazard, and landmark role for all twelve biomes. Each generated zone attaches that ecology contract as metadata and displays a lightweight in-world readout for its representative fauna, flora, and hazard. The current live fauna remains the existing Grazer and Lumen Moth; this update establishes the deterministic habitat contract that future fauna variants and spawn budgets will consume, rather than falsely claiming twelve finished animal ecosystems. The audit verifies complete ecology metadata on every zone.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

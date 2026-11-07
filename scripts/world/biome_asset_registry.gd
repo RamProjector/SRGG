@@ -33,11 +33,29 @@ const BIOME_PROFILES := {
     &"crystal_grotto": {"display": "Crystal Grotto", "tagline": "Cave pocket / refracted mineral light", "ground": Color(0.12, 0.10, 0.24, 1.0), "glow": Color(0.42, 0.20, 1.0, 1.0)},
 }
 
+const BIOME_ECOLOGY := {
+    &"bloomfields": {"fauna": ["Bloomfields grazer", "Lumen moth"], "flora": ["veil reeds", "seedgrass"], "resource": "Organic Unit", "hazard": "Seasonal pollen haze", "landmark": "Survey meadow"},
+    &"fungal_wetland": {"fauna": ["Sporeback grazer", "Lumen moth"], "flora": ["giant fungi", "glow reeds"], "resource": "Spore Cluster", "hazard": "Irritant spore clouds", "landmark": "Mycelial basin"},
+    &"relay_scar": {"fauna": ["Signal scavenger", "Relay mite"], "flora": ["iron lichen", "wire vine"], "resource": "Signal Shard", "hazard": "Unstable relay pulse", "landmark": "Broken relay"},
+    &"twilight_ridge": {"fauna": ["Ridge grazer", "Thermal moth"], "flora": ["wind roots", "ridge crystal"], "resource": "Signal Shard", "hazard": "Crosswind shear", "landmark": "Ridge overlook"},
+    &"crystal_canopy": {"fauna": ["Canopy grazer", "Lumen moth"], "flora": ["lumen crystal", "root arches"], "resource": "Lumen Dust", "hazard": "Resonant crystal burst", "landmark": "Canopy heart"},
+    &"ember_mire": {"fauna": ["Ember grazer", "Cinder moth"], "flora": ["thermal fungus", "ash reeds"], "resource": "Spore Cluster", "hazard": "Hot vent pockets", "landmark": "Ember vent"},
+    &"saltwind_dunes": {"fauna": ["Dune crawler", "Saltwing moth"], "flora": ["salt crystal", "drought reed"], "resource": "Signal Shard", "hazard": "Low-visibility saltwind", "landmark": "Buried relay"},
+    &"aurora_tundra": {"fauna": ["Frost grazer", "Aurora moth"], "flora": ["frost reed", "charged crystal"], "resource": "Lumen Dust", "hazard": "Cryogenic gust", "landmark": "Aurora spire"},
+    &"tidewater_expanse": {"fauna": ["Tide grazer", "Glow skimmer"], "flora": ["tidal reeds", "luminous algae"], "resource": "Lumen Dust", "hazard": "Rising tide", "landmark": "Tide pool"},
+    &"deepsea_shelf": {"fauna": ["Shelf crawler", "Pressure ray"], "flora": ["deep kelp", "blue crystal"], "resource": "Signal Shard", "hazard": "Pressure surge", "landmark": "Shelf trench"},
+    &"hollowroot_caverns": {"fauna": ["Root grazer", "Cave moth"], "flora": ["hollow roots", "spore caps"], "resource": "Spore Cluster", "hazard": "Cave-in resonance", "landmark": "Root cathedral"},
+    &"crystal_grotto": {"fauna": ["Crystal crawler", "Prism moth"], "flora": ["prism crystal", "cave fungus"], "resource": "Lumen Dust", "hazard": "Refracted flash", "landmark": "Prism chamber"},
+}
+
 static func categories_for(biome: StringName) -> Dictionary:
     return BIOME_ASSETS.get(biome, BIOME_ASSETS[&"bloomfields"])
 
 static func profile_for(biome: StringName) -> Dictionary:
     return BIOME_PROFILES.get(biome, BIOME_PROFILES[&"bloomfields"])
+
+static func ecology_for(biome: StringName) -> Dictionary:
+    return BIOME_ECOLOGY.get(biome, BIOME_ECOLOGY[&"bloomfields"])
 
 static func choose_category(biome: StringName, random_value: float, formation: bool = false) -> StringName:
     var definition: Dictionary = categories_for(biome)

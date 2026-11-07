@@ -139,6 +139,7 @@ func _build_biome_corridor() -> void:
 
 func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Color, glow_color: Color, categories: Array) -> void:
     var profile: Dictionary = SeedriftBiomeAssetRegistry.profile_for(biome)
+    var ecology: Dictionary = SeedriftBiomeAssetRegistry.ecology_for(biome)
     ground_color = profile["ground"]
     glow_color = profile["glow"]
     var zone := Node3D.new()
@@ -147,6 +148,11 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
     zone.set_meta("biome", biome)
     zone.set_meta("display_name", profile["display"])
     zone.set_meta("climate_tagline", profile["tagline"])
+    zone.set_meta("fauna_roster", ecology["fauna"])
+    zone.set_meta("flora_roster", ecology["flora"])
+    zone.set_meta("resource_type", ecology["resource"])
+    zone.set_meta("hazard", ecology["hazard"])
+    zone.set_meta("landmark_role", ecology["landmark"])
     var patch := MeshInstance3D.new()
     patch.name = "ClimatePatch"
     var plane := PlaneMesh.new()
@@ -181,6 +187,15 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
     subtitle.position = Vector3(0.0, 2.25, 0.0)
     subtitle.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     zone.add_child(subtitle)
+    var ecology_readout := Label3D.new()
+    ecology_readout.name = "EcologyReadout"
+    ecology_readout.text = "FAUNA  %s\nFLORA  %s\nHAZARD  %s" % [String(ecology["fauna"][0]), String(ecology["flora"][0]), String(ecology["hazard"])]
+    ecology_readout.font_size = 11
+    ecology_readout.outline_size = 4
+    ecology_readout.modulate = Color(glow_color, 0.70)
+    ecology_readout.position = Vector3(0.0, 1.72, 0.0)
+    ecology_readout.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    zone.add_child(ecology_readout)
     for index in range(categories.size()):
         var angle := TAU * float(index) / float(categories.size())
         var local_position := Vector3(cos(angle) * 2.25, 0.0, sin(angle) * 1.35)

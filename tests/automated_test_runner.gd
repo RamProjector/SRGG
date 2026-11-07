@@ -158,6 +158,7 @@ func _test_planetary_world() -> void:
             _check(corridor != null, "environment_corridor_%s" % corridor_name, "Missing corridor zone: %s" % corridor_name)
             if corridor != null:
                 _check(corridor.has_meta("display_name") and corridor.has_meta("climate_tagline"), "environment_profile_%s" % corridor_name, "Biome zone lacks a polished visual profile: %s" % corridor_name)
+                _check(corridor.has_meta("fauna_roster") and corridor.has_meta("flora_roster") and corridor.has_meta("resource_type") and corridor.has_meta("hazard") and corridor.has_meta("landmark_role"), "environment_ecology_%s" % corridor_name, "Biome zone lacks complete ecology metadata: %s" % corridor_name)
     if world != null:
         var sampler_a := SeedriftPlanetSampler.new(424242)
         var sampler_b := SeedriftPlanetSampler.new(424242)
