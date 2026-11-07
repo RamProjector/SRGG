@@ -167,6 +167,8 @@ The environment field now builds a visible three-zone starter corridor from reus
 
 The corridor is expanded to six connected starter zones: Aurora Tundra, Crystal Canopy, Fungal Wetland, Tidewater Expanse, Saltwind Dunes, and Hollowroot Caverns. The additional zones reuse the procedural starter library with distinct water/reed, dry rock/crystal, and root/fungus formation kits, palette, emission, and labels. The previous audit identified a naming mismatch caused by title-casing biome IDs (`Aurora Tundra` instead of the stable ID `aurora_tundra`); generated node names now preserve the canonical biome ID, and the audit checks all six exact IDs. The same audit still reported the independent physics worst-case spike at 13.104 ms, which remains a separate next fix rather than being hidden by the corridor expansion.
 
+The six-zone audit `42134576482` kept every gameplay assertion passing but measured a 15.806 ms physics worst case and repeated null-mesh warnings. Corridor formations are presentation assets, not gameplay obstacles, so their collision objects are now disabled recursively while the original deterministic field retains its gameplay collision policy. This keeps the richer environment visible without registering decorative corridor bodies in the physics world.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

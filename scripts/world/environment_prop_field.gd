@@ -163,6 +163,7 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
         var angle := TAU * float(index) / float(categories.size())
         var local_position := Vector3(cos(angle) * 2.25, 0.0, sin(angle) * 1.35)
         var prop := _create_corridor_prop(StringName(categories[index]), local_position)
+        _make_corridor_visual_only(prop)
         zone.add_child(prop)
     add_child(zone)
     _corridor_nodes.append(zone)
@@ -183,6 +184,16 @@ func _create_corridor_prop(category: StringName, local_position: Vector3) -> Nod
     if category == &"relay":
         return _create_relay(local_position)
     return _create_rock(local_position)
+
+func _make_corridor_visual_only(root: Node) -> void:
+    if root is CollisionObject3D:
+        var collision_object := root as CollisionObject3D
+        collision_object.collision_layer = 0
+        collision_object.collision_mask = 0
+    for child in root.get_children():
+        if child is CollisionShape3D:
+            (child as CollisionShape3D).disabled = true
+        _make_corridor_visual_only(child)
 
 func _category_for_position(position: Vector3, index: int) -> StringName:
     if _sampler == null:
