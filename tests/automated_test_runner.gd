@@ -153,7 +153,7 @@ func _test_planetary_world() -> void:
                     found = true
                     break
             _check(found, "environment_%s_present" % prefix.trim_suffix("_"), "Missing generated prop category: %s" % prefix)
-        for corridor_name in ["BiomeCorridor_aurora_tundra", "BiomeCorridor_crystal_canopy", "BiomeCorridor_fungal_wetland", "BiomeCorridor_tidewater_expanse", "BiomeCorridor_saltwind_dunes", "BiomeCorridor_hollowroot_caverns"]:
+        for corridor_name in ["BiomeCorridor_aurora_tundra", "BiomeCorridor_crystal_canopy", "BiomeCorridor_fungal_wetland", "BiomeCorridor_tidewater_expanse", "BiomeCorridor_saltwind_dunes", "BiomeCorridor_hollowroot_caverns", "BiomeCorridor_bloomfields", "BiomeCorridor_relay_scar", "BiomeCorridor_twilight_ridge", "BiomeCorridor_ember_mire", "BiomeCorridor_deepsea_shelf", "BiomeCorridor_crystal_grotto"]:
             _check(environment_props.get_node_or_null(corridor_name) != null, "environment_corridor_%s" % corridor_name, "Missing corridor zone: %s" % corridor_name)
     if world != null:
         var sampler_a := SeedriftPlanetSampler.new(424242)

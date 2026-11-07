@@ -169,6 +169,10 @@ The corridor is expanded to six connected starter zones: Aurora Tundra, Crystal 
 
 The six-zone audit `42134576482` kept every gameplay assertion passing but measured a 15.806 ms physics worst case and repeated null-mesh warnings. Corridor formations are presentation assets, not gameplay obstacles, so their collision objects are now disabled recursively while the original deterministic field retains its gameplay collision policy. This keeps the richer environment visible without registering decorative corridor bodies in the physics world.
 
+### Update 2026-11-07 — full twelve-biome starter atlas
+
+The visible starter environment now exposes all twelve biome identities defined by the shared planet sampler. The original six-zone north row remains intact, and a second deterministic row adds Bloomfields, Relay Scar, Twilight Ridge, Ember Mire, Deepsea Shelf, and Crystal Grotto with distinct palette, emission, and formation kits. The automated audit now checks all twelve canonical corridor node IDs. The latest physics optimization audit remains independently tracked: biome breadth is expanded without treating the unresolved physics worst-case budget as passed.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

@@ -130,6 +130,12 @@ func _build_biome_corridor() -> void:
     _create_corridor_zone(&"tidewater_expanse", Vector3(3.0, ground_y, -4.0), Color(0.04, 0.24, 0.34, 1.0), Color(0.12, 0.72, 0.94, 1.0), [&"pool", &"reed", &"pool", &"crystal", &"reed"])
     _create_corridor_zone(&"saltwind_dunes", Vector3(9.0, ground_y, -4.0), Color(0.42, 0.30, 0.12, 1.0), Color(0.95, 0.48, 0.12, 1.0), [&"rock", &"rock", &"crystal", &"relay", &"rock"])
     _create_corridor_zone(&"hollowroot_caverns", Vector3(15.0, ground_y, -4.0), Color(0.10, 0.08, 0.16, 1.0), Color(0.56, 0.18, 0.88, 1.0), [&"root_arch", &"fungus", &"spore_motes", &"root_arch", &"fungus"])
+    _create_corridor_zone(&"bloomfields", Vector3(-15.0, ground_y, 4.0), Color(0.16, 0.34, 0.20, 1.0), Color(0.35, 0.95, 0.52, 1.0), [&"reed", &"rock", &"spore_motes", &"root_arch", &"reed"])
+    _create_corridor_zone(&"relay_scar", Vector3(-9.0, ground_y, 4.0), Color(0.20, 0.18, 0.16, 1.0), Color(1.0, 0.32, 0.08, 1.0), [&"relay", &"rock", &"crystal", &"relay", &"rock"])
+    _create_corridor_zone(&"twilight_ridge", Vector3(-3.0, ground_y, 4.0), Color(0.20, 0.18, 0.30, 1.0), Color(0.56, 0.34, 0.95, 1.0), [&"rock", &"crystal", &"root_arch", &"rock", &"crystal"])
+    _create_corridor_zone(&"ember_mire", Vector3(3.0, ground_y, 4.0), Color(0.30, 0.14, 0.12, 1.0), Color(0.96, 0.20, 0.06, 1.0), [&"fungus", &"rock", &"pool", &"fungus", &"relay"])
+    _create_corridor_zone(&"deepsea_shelf", Vector3(9.0, ground_y, 4.0), Color(0.03, 0.13, 0.24, 1.0), Color(0.10, 0.48, 0.98, 1.0), [&"pool", &"crystal", &"pool", &"reed", &"crystal"])
+    _create_corridor_zone(&"crystal_grotto", Vector3(15.0, ground_y, 4.0), Color(0.12, 0.10, 0.24, 1.0), Color(0.42, 0.20, 1.0, 1.0), [&"crystal", &"fungus", &"root_arch", &"spore_motes", &"crystal"])
 
 func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Color, glow_color: Color, categories: Array) -> void:
     var zone := Node3D.new()
