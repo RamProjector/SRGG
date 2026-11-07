@@ -173,6 +173,10 @@ The six-zone audit `42134576482` kept every gameplay assertion passing but measu
 
 The visible starter environment now exposes all twelve biome identities defined by the shared planet sampler. The original six-zone north row remains intact, and a second deterministic row adds Bloomfields, Relay Scar, Twilight Ridge, Ember Mire, Deepsea Shelf, and Crystal Grotto with distinct palette, emission, and formation kits. The automated audit now checks all twelve canonical corridor node IDs. The latest physics optimization audit remains independently tracked: biome breadth is expanded without treating the unresolved physics worst-case budget as passed.
 
+### Update 2026-11-07 — twelve-biome visual polish pass
+
+All twelve zones now consume centralized `BiomeAssetRegistry` visual profiles instead of relying only on call-site colors. Each profile provides a display name, climate/ecology tagline, ground palette, and emission accent. Zone presentation now includes consistent emissive boundary strips, a larger biome title, and a secondary climate tagline while preserving visual-only corridor collision policy. The audit verifies every zone carries its profile metadata. This is presentation polish, not a claim that the procedural starter meshes are final production assets; imported models can still replace registry categories later.
+
 ## 5. Foolproof implementation order
 
 ### Phase A — establish a trustworthy baseline

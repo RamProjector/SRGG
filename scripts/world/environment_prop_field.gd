@@ -138,10 +138,15 @@ func _build_biome_corridor() -> void:
     _create_corridor_zone(&"crystal_grotto", Vector3(15.0, ground_y, 4.0), Color(0.12, 0.10, 0.24, 1.0), Color(0.42, 0.20, 1.0, 1.0), [&"crystal", &"fungus", &"root_arch", &"spore_motes", &"crystal"])
 
 func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Color, glow_color: Color, categories: Array) -> void:
+    var profile: Dictionary = SeedriftBiomeAssetRegistry.profile_for(biome)
+    ground_color = profile["ground"]
+    glow_color = profile["glow"]
     var zone := Node3D.new()
     zone.name = "BiomeCorridor_%s" % String(biome)
     zone.position = center
     zone.set_meta("biome", biome)
+    zone.set_meta("display_name", profile["display"])
+    zone.set_meta("climate_tagline", profile["tagline"])
     var patch := MeshInstance3D.new()
     patch.name = "ClimatePatch"
     var plane := PlaneMesh.new()
@@ -156,15 +161,26 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
     patch.material_override = patch_material
     patch.position.y = 0.015
     zone.add_child(patch)
+    _add_zone_edge(zone, Vector3(0.0, 0.04, -2.98), Vector3(5.45, 0.08, 0.06), glow_color)
+    _add_zone_edge(zone, Vector3(0.0, 0.04, 2.98), Vector3(5.45, 0.08, 0.06), glow_color)
     var title := Label3D.new()
     title.name = "BiomeLabel"
-    title.text = String(biome).replace("_", " ").to_upper()
+    title.text = String(profile["display"]).to_upper()
     title.font_size = 32
     title.outline_size = 8
     title.modulate = glow_color
     title.position = Vector3(0.0, 2.7, 0.0)
     title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     zone.add_child(title)
+    var subtitle := Label3D.new()
+    subtitle.name = "ClimateTagline"
+    subtitle.text = String(profile["tagline"])
+    subtitle.font_size = 16
+    subtitle.outline_size = 5
+    subtitle.modulate = Color(glow_color, 0.82)
+    subtitle.position = Vector3(0.0, 2.25, 0.0)
+    subtitle.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    zone.add_child(subtitle)
     for index in range(categories.size()):
         var angle := TAU * float(index) / float(categories.size())
         var local_position := Vector3(cos(angle) * 2.25, 0.0, sin(angle) * 1.35)
@@ -173,6 +189,22 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
         zone.add_child(prop)
     add_child(zone)
     _corridor_nodes.append(zone)
+
+func _add_zone_edge(zone: Node3D, position: Vector3, size: Vector3, color: Color) -> void:
+    var edge := MeshInstance3D.new()
+    edge.name = "ClimateEdge"
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    edge.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.emission_enabled = true
+    material.emission = color
+    material.emission_energy_multiplier = 1.2
+    material.roughness = 0.55
+    edge.material_override = material
+    edge.position = position
+    zone.add_child(edge)
 
 func _create_corridor_prop(category: StringName, local_position: Vector3) -> Node3D:
     if category == &"crystal":
