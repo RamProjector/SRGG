@@ -272,7 +272,7 @@ func _next_clear_position() -> Vector3:
     return Vector3(area_radius, ground_y, area_radius)
 
 func _create_rock(position: Vector3) -> Node3D:
-    var body := StaticBody3D.new()
+    var body: Node3D = StaticBody3D.new() if collision_for_large_props else Node3D.new()
     body.name = "Rock_%d" % _created_props.size()
     body.position = position
     body.rotation.y = _rng.randf_range(0.0, TAU)
@@ -324,7 +324,7 @@ func _create_reeds(position: Vector3) -> Node3D:
     return root
 
 func _create_relay(position: Vector3) -> Node3D:
-    var body := StaticBody3D.new()
+    var body: Node3D = StaticBody3D.new() if collision_for_large_props else Node3D.new()
     body.name = "RelayObelisk_%d" % _created_props.size()
     body.position = position
     body.scale = Vector3(0.85, 1.5, 0.85)
@@ -348,7 +348,7 @@ func _create_relay(position: Vector3) -> Node3D:
     return body
 
 func _create_giant_fungus(position: Vector3) -> Node3D:
-    var root := StaticBody3D.new()
+    var root: Node3D = StaticBody3D.new() if collision_for_large_props else Node3D.new()
     root.name = "GiantFungus_%d" % _created_props.size()
     root.position = position
     root.scale = Vector3.ONE * _rng.randf_range(0.8, 1.35)
@@ -380,7 +380,7 @@ func _create_giant_fungus(position: Vector3) -> Node3D:
     return root
 
 func _create_root_arch(position: Vector3) -> Node3D:
-    var root := StaticBody3D.new()
+    var root: Node3D = StaticBody3D.new() if collision_for_large_props else Node3D.new()
     root.name = "RootArch_%d" % _created_props.size()
     root.position = position
     root.rotation.y = _rng.randf_range(0.0, TAU)
