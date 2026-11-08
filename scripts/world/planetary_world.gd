@@ -47,6 +47,7 @@ var _sampler: SeedriftPlanetSampler
 
 func _ready() -> void:
     _sampler = SeedriftPlanetSampler.new(planet_seed)
+    _remove_legacy_obstacle_collisions()
     var floor_mesh := get_node_or_null("Floor/Mesh") as MeshInstance3D
     if floor_mesh != null:
         _floor_material = floor_mesh.material_override as StandardMaterial3D
@@ -54,6 +55,12 @@ func _ready() -> void:
     if world_environment != null:
         _environment = world_environment.environment
     _refresh_biome(Vector3.ZERO)
+
+func _remove_legacy_obstacle_collisions() -> void:
+    for body_name in ["Floor", "WestWall", "EastWall", "NorthPillar"]:
+        var collision := get_node_or_null("%s/Collision" % body_name)
+        if collision != null:
+            collision.queue_free()
 
 func _process(_delta: float) -> void:
     var player := get_node_or_null("Player") as CharacterBody3D
