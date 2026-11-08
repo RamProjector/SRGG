@@ -66,7 +66,12 @@ func _physics_process(delta: float) -> void:
     var blend := acceleration if is_on_floor() else air_acceleration
     velocity.x = move_toward(velocity.x, target_velocity.x, blend * delta)
     velocity.z = move_toward(velocity.z, target_velocity.z, blend * delta)
-    move_and_slide()
+    var grounded_idle := is_on_floor() and not jump_pressed and input_vector == Vector2.ZERO and absf(velocity.x) < 0.01 and absf(velocity.z) < 0.01
+    if grounded_idle:
+        velocity.x = 0.0
+        velocity.z = 0.0
+    else:
+        move_and_slide()
     if global_position.y < -8.0:
         global_transform = respawn_transform
         velocity = Vector3.ZERO
