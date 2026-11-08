@@ -85,14 +85,16 @@ func _rebuild_next_ring() -> void:
         _rebuild_pending = false
         return
     var ring_definition: Dictionary = RINGS[_rebuild_ring_index]
-    var replacement := _create_ring(ring_definition)
     if _rebuild_ring_index < _ring_nodes.size():
-        var previous := _ring_nodes[_rebuild_ring_index]
-        _ring_nodes[_rebuild_ring_index] = replacement
-        add_child(replacement)
-        if is_instance_valid(previous):
-            previous.queue_free()
+        var existing := _ring_nodes[_rebuild_ring_index]
+        if is_instance_valid(existing):
+            _apply_ring_content(existing, ring_definition)
+        else:
+            var replacement := _create_ring(ring_definition)
+            _ring_nodes[_rebuild_ring_index] = replacement
+            add_child(replacement)
     else:
+        var replacement := _create_ring(ring_definition)
         _ring_nodes.append(replacement)
         add_child(replacement)
     _rebuild_ring_index += 1
@@ -100,6 +102,10 @@ func _rebuild_next_ring() -> void:
 func _create_ring(definition: Dictionary) -> MeshInstance3D:
     var ring := MeshInstance3D.new()
     ring.name = "ClipmapRing_%d_%d" % [int(definition["inner"]), int(definition["outer"])]
+    _apply_ring_content(ring, definition)
+    return ring
+
+func _apply_ring_content(ring: MeshInstance3D, definition: Dictionary) -> void:
     var mesh := _build_ring_mesh(float(definition["inner"]), float(definition["outer"]), int(definition["cells"]))
     ring.mesh = mesh
     var center_sample := _sample_world(_last_focus.x, _last_focus.z)
@@ -111,7 +117,6 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
     material.emission = material.albedo_color * 0.1
     material.emission_energy_multiplier = 0.7
     ring.material_override = material
-    return ring
 
 func _create_collision_proxy() -> void:
     if not collision_enabled:
