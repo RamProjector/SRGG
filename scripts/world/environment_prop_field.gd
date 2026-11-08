@@ -8,7 +8,9 @@ extends Node3D
 @export var prop_count: int = 40
 @export var area_radius: float = 22.0
 @export var ground_y: float = 0.0
-@export var collision_for_large_props := true
+## Decorative formations stay visual-only by default; gameplay collision belongs
+## to authored interactables and the persistent clipmap proxy.
+@export var collision_for_large_props := false
 @export var protected_spawn_radius: float = 3.0
 @export var protected_spawn_position := Vector3(0.0, 0.0, 6.0)
 
@@ -330,12 +332,13 @@ func _create_relay(position: Vector3) -> Node3D:
     mesh.mesh = _relay_mesh
     mesh.material_override = _relay_material
     body.add_child(mesh)
-    var collision := CollisionShape3D.new()
-    var shape := CylinderShape3D.new()
-    shape.radius = 0.48
-    shape.height = 2.0
-    collision.shape = shape
-    body.add_child(collision)
+    if collision_for_large_props:
+        var collision := CollisionShape3D.new()
+        var shape := CylinderShape3D.new()
+        shape.radius = 0.48
+        shape.height = 2.0
+        collision.shape = shape
+        body.add_child(collision)
     var glow := OmniLight3D.new()
     glow.light_color = RELAY_GLOW
     glow.light_energy = 0.7
@@ -360,13 +363,14 @@ func _create_giant_fungus(position: Vector3) -> Node3D:
     cap.position.y = 1.45
     cap.scale = Vector3(1.35, 0.62, 1.35)
     root.add_child(cap)
-    var collision := CollisionShape3D.new()
-    var shape := CylinderShape3D.new()
-    shape.radius = 0.65
-    shape.height = 1.7
-    collision.shape = shape
-    collision.position.y = 0.85
-    root.add_child(collision)
+    if collision_for_large_props:
+        var collision := CollisionShape3D.new()
+        var shape := CylinderShape3D.new()
+        shape.radius = 0.65
+        shape.height = 1.7
+        collision.shape = shape
+        collision.position.y = 0.85
+        root.add_child(collision)
     var glow := OmniLight3D.new()
     glow.light_color = FUNGUS_GLOW
     glow.light_energy = 0.75
