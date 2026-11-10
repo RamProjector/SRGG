@@ -32,6 +32,12 @@ var _follow_initialized := false
 var _rebuild_pending := false
 var _rebuild_focus := Vector3.ZERO
 var _rebuild_ring_index := 0
+var _rebuild_count := 0
+var _ring_build_count := 0
+var _queued_ring_free_count := 0
+var _total_ring_build_ms := 0.0
+var _max_ring_build_ms := 0.0
+var _last_ring_build_ms := 0.0
 
 func _ready() -> void:
     sampler = SeedriftPlanetSampler.new(planet_seed)
@@ -79,6 +85,7 @@ func _schedule_rebuild(focus_position: Vector3) -> void:
     _rebuild_focus = focus_position
     _rebuild_ring_index = 0
     _rebuild_pending = true
+    _rebuild_count += 1
 
 func _rebuild_next_ring() -> void:
     if _rebuild_ring_index >= RINGS.size():
@@ -92,12 +99,14 @@ func _rebuild_next_ring() -> void:
         add_child(replacement)
         if is_instance_valid(previous):
             previous.queue_free()
+            _queued_ring_free_count += 1
     else:
         _ring_nodes.append(replacement)
         add_child(replacement)
     _rebuild_ring_index += 1
 
 func _create_ring(definition: Dictionary) -> MeshInstance3D:
+    var started_usec := Time.get_ticks_usec()
     var ring := MeshInstance3D.new()
     ring.name = "ClipmapRing_%d_%d" % [int(definition["inner"]), int(definition["outer"])]
     var mesh := _build_ring_mesh(float(definition["inner"]), float(definition["outer"]), int(definition["cells"]))
@@ -111,6 +120,11 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
     material.emission = material.albedo_color * 0.1
     material.emission_energy_multiplier = 0.7
     ring.material_override = material
+    var build_ms := float(Time.get_ticks_usec() - started_usec) / 1000.0
+    _ring_build_count += 1
+    _total_ring_build_ms += build_ms
+    _max_ring_build_ms = max(_max_ring_build_ms, build_ms)
+    _last_ring_build_ms = build_ms
     return ring
 
 func _create_collision_proxy() -> void:
@@ -196,3 +210,15 @@ func get_collision_ring() -> Node3D:
     if _collision_proxy == null:
         return null
     return _collision_proxy
+
+func get_streaming_metrics() -> Dictionary:
+    return {
+        "rebuild_count": _rebuild_count,
+        "ring_build_count": _ring_build_count,
+        "queued_ring_free_count": _queued_ring_free_count,
+        "rebuild_pending": _rebuild_pending,
+        "rebuild_ring_index": _rebuild_ring_index,
+        "total_ring_build_ms": _total_ring_build_ms,
+        "max_ring_build_ms": _max_ring_build_ms,
+        "last_ring_build_ms": _last_ring_build_ms,
+    }

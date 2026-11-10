@@ -17,6 +17,10 @@ The immediate objective is **stability before expansion**. Do not add new biomes
 
 The first and only active priority is **targeted performance diagnosis of the clipmap streaming path**. Do not add ViewRelevanceManager, new creatures, new assets, or additional biome content until the manual audit can attribute the worst physics sample to a named subsystem and the measured path is back under the strict 8 ms budget. The working sequence is: instrument clipmap rebuild scheduling and resource lifetime; correlate those timings with `mesh_get_surface_count` warnings and player movement; apply one isolated lifecycle change; run the debug audit; retain the change only if gameplay remains green and worst physics improves. The current evidence is not sufficient to claim that player movement or authored collision geometry is the cause, so both remain unchanged while clipmap evidence is collected.
 
+### Update 2026-11-10 — clipmap lifecycle instrumentation
+
+The clipmap now exposes low-overhead diagnostic counters for rebuild requests, ring mesh builds, queued ring frees, pending ring index, total ring-build time, maximum ring-build time, and the last ring-build time. The bounded audit records these metrics immediately after the forced planetary wrap without turning them into a pass/fail loophole. This is an evidence-only change: it does not alter rebuild cadence, mesh construction, collision, or node lifetime. The next audit must correlate these values with the strict physics sample and the remaining dummy-renderer `mesh_get_surface_count` warnings before any lifecycle optimization is selected.
+
 ### World and planet
 
 - `scripts/world/planetary_world.gd` is the authoritative cyclic-world controller.

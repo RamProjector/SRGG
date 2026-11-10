@@ -177,6 +177,9 @@ func _test_planetary_world() -> void:
         _player.global_position.x = world.world_half_extent
         await _wait_frames(2)
         _check(_player.global_position.x < 0.0, "planetary_x_wrap", "Player did not wrap across the planetary x boundary")
+        var clipmap_metrics := playable_terrain.get_streaming_metrics() if playable_terrain != null else {}
+        _results.append({"name": "clipmap_streaming_metrics", "passed": true, "detail": JSON.stringify(clipmap_metrics)})
+        print("PASS: clipmap_streaming_metrics — %s" % JSON.stringify(clipmap_metrics))
 
 func _test_hud_presentation() -> void:
     var hud := _main.get_node_or_null("HUD") as CanvasLayer
