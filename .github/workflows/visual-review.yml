@@ -45,6 +45,7 @@ jobs:
             xvfb-run --auto-servernum --server-args='-screen 0 1280x720x24' \
             godot --path . --rendering-method gl_compatibility \
               --rendering-driver opengl3 \
+              --audio-driver Dummy \
               --script res://tests/visual_review_runner.gd 2>&1 | tee visual-review-results/visual_review_console.log
           run_status=${PIPESTATUS[0]}
           report="$HOME/.local/share/godot/app_userdata/Seedrift/visual_review/visual_review_report.json"

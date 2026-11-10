@@ -14,6 +14,9 @@ func _initialize() -> void:
     call_deferred("_run_review")
 
 func _run_review() -> void:
+    var user_dir := DirAccess.open("user://")
+    if user_dir != null:
+        user_dir.make_dir_recursive("visual_review")
     get_root().size = VIEWPORT_SIZE
     _main = load(MAIN_SCENE).instantiate()
     root.add_child(_main)
