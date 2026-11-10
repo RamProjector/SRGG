@@ -23,6 +23,8 @@ The clipmap now exposes low-overhead diagnostic counters for rebuild requests, r
 
 Audit `42725621751` established the first measurable lifecycle correlation: one forced wrap produced six ring builds, three queued frees, a maximum ring-build time of 10.221 ms, total ring-build time of 35.454 ms, and a 9.255 ms physics worst sample. Three early `mesh_get_surface_count` warnings appeared during the streaming window. The first isolated hypothesis is that outgoing visible rings remain renderer-queryable while their mesh resources are entering deferred deletion. Outgoing rings are now hidden before `queue_free()`; geometry, cadence, collision, and replacement ordering remain unchanged. Keep this change only if the next audit reduces warnings or worst physics without breaking gameplay.
 
+Audit `42726088828` validated the visibility change: every gameplay and reference check passed, worst physics fell to 7.457 ms, maximum ring-build time fell to 8.875 ms, and total ring-build time fell to 27.749 ms. The strict 8 ms physics gate is green again. The dummy renderer still emitted 104 `mesh_get_surface_count` log occurrences, so warning cleanup is not yet solved and must be treated as a separate experiment. The current retained baseline is therefore performance-green but diagnostically noisy; do not combine warning cleanup with ViewRelevanceManager or new content.
+
 ### World and planet
 
 - `scripts/world/planetary_world.gd` is the authoritative cyclic-world controller.
