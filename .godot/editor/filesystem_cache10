@@ -15,7 +15,7 @@ tideglass_cluster.png::CompressedTexture2D::6340016031956060770::1792470307::179
 veil_reed.png::CompressedTexture2D::7335726488345910539::1792470305::1792470845::1::::<><><>0<>0<>76eb8bba4c7c656333b3277d13c9825a<>res://.godot/imported/veil_reed.png-a2b7de52c3da27579b8c8b7900e22a4f.ctex::
 ::res://docs/::1794042122
 SEEDRIFT_ENVIRONMENT_SYSTEMS_RESEARCH_2026-11-07.md::TextFile::-1::1794041950::0::1::::<><><>0<>0<><>::
-SEEDRIFT_MASTER_PLAN.md::TextFile::-1::1794097290::0::1::::<><><>0<>0<><>::
+SEEDRIFT_MASTER_PLAN.md::TextFile::-1::1794312813::0::1::::<><><>0<>0<><>::
 SEEDRIFT_PLANET_GENERATION_RESEARCH_2026-11-05.md::TextFile::-1::1793879882::0::1::::<><><>0<>0<><>::
 SEEDRIFT_PLAYER_VIEW_SIMULATION_RESEARCH_2026-11-07.md::TextFile::-1::1794042122::0::1::::<><><>0<>0<><>::
 SEEDRIFT_RESEARCH_2026-11-04.md::TextFile::-1::1793790074::0::1::::<><><>0<>0<><>::
@@ -34,7 +34,7 @@ lumen_moth.gd::GDScript::8296527003604727011::1793232272::0::1::::SeedriftLumenM
 ::res://scripts/player/::1792714186
 camera_rig.gd::GDScript::8948442189362031579::1792714186::0::1::::SeedriftCameraRig<>Node3D<><>0<>0<><>::
 player_animation_driver.gd::GDScript::102515638764717325::1792714186::0::1::::SeedriftPlayerAnimationDriver<>Node<><>0<>0<><>::
-player_controller.gd::GDScript::6152091321988338129::1792714186::0::1::::SeedriftPlayer<>CharacterBody3D<><>0<>0<><>::
+player_controller.gd::GDScript::6152091321988338129::1794097908::0::1::::SeedriftPlayer<>CharacterBody3D<><>0<>0<><>::
 player_visual.gd::GDScript::1299378210877597758::1792714186::0::1::::SeedriftPlayerVisual<>Node3D<><>0<>0<><>::
 ::res://scripts/structures/::1792714186
 beacon.gd::GDScript::2203990319313285657::1792714186::0::1::::SeedriftBeacon<>StaticBody3D<><>0<>0<><>::
@@ -48,9 +48,10 @@ hud.gd::GDScript::1505134470758738986::1793790543::0::1::::<>CanvasLayer<><>0<>0
 biome_asset_registry.gd::GDScript::6257031326841556529::1794041616::0::1::::SeedriftBiomeAssetRegistry<>RefCounted<><>0<>0<><>::
 cube_sphere_terrain.gd::GDScript::8721003644488060809::1792714186::0::1::::SeedriftCubeSphereTerrain<>Node3D<><>0<>0<><>::
 environment_prop_field.gd::GDScript::1546814740528898941::1794097278::0::1::::SeedriftEnvironmentPropField<>Node3D<><>0<>0<><>::
-planetary_clipmap.gd::GDScript::5729160852829276099::1794096918::0::1::::SeedriftPlanetaryClipmap<>Node3D<><>0<>0<><>::
-planetary_world.gd::GDScript::2570458352368790394::1792714186::0::1::::SeedriftPlanetaryWorld<>Node3D<><>0<>0<><>::
+planetary_clipmap.gd::GDScript::5729160852829276099::1794269236::0::1::::SeedriftPlanetaryClipmap<>Node3D<><>0<>0<><>::
+planetary_world.gd::GDScript::2570458352368790394::1794097913::0::1::::SeedriftPlanetaryWorld<>Node3D<><>0<>0<><>::
 planet_sampler.gd::GDScript::4089748182793720446::1793880683::0::1::::SeedriftPlanetSampler<>RefCounted<><>0<>0<><>::
 planet_terrain_streamer.gd::GDScript::3516186658067084296::1792714186::0::1::::SeedriftPlanetTerrainStreamer<>Node3D<><>0<>0<><>::
-::res://tests/::1792714186
-automated_test_runner.gd::GDScript::1800894818052003826::1794041629::0::1::::<>SceneTree<><>0<>0<><>::
+::res://tests/::1794312775
+automated_test_runner.gd::GDScript::1800894818052003826::1794269021::0::1::::<>SceneTree<><>0<>0<><>::
+visual_review_runner.gd::GDScript::2599086623696604908::1794312775::0::1::::<>SceneTree<><>0<>0<><>::

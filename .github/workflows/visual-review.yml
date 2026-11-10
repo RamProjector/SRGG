@@ -1,0 +1,68 @@
+name: Seedrift Rendered Visual Review
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seedrift-visual-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual-review:
+    name: Rendered visual smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Install virtual display
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends xvfb
+
+      - name: Verify Godot installation
+        run: godot --version
+
+      - name: Import project and build global class cache
+        run: godot --headless --editor --path . --quit
+
+      - name: Capture rendered visual review states
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p visual-review-results
+          timeout --signal=TERM --kill-after=15s 5m \
+            xvfb-run --auto-servernum --server-args='-screen 0 1280x720x24' \
+            godot --path . --rendering-method gl_compatibility \
+              --rendering-driver opengl3 \
+              --script res://tests/visual_review_runner.gd 2>&1 | tee visual-review-results/visual_review_console.log
+          run_status=${PIPESTATUS[0]}
+          report="$HOME/.local/share/godot/app_userdata/Seedrift/visual_review/visual_review_report.json"
+          if [ -f "$report" ]; then cp "$report" visual-review-results/visual_review_report.json; fi
+          if [ -d "$HOME/.local/share/godot/app_userdata/Seedrift/visual_review" ]; then
+            find "$HOME/.local/share/godot/app_userdata/Seedrift/visual_review" -maxdepth 1 -type f -name '*.png' -exec cp {} visual-review-results/ \;
+          fi
+          test -f visual-review-results/visual_review_report.json
+          test -f visual-review-results/startup.png
+          test -f visual-review-results/planetary_wrap.png
+          test -f visual-review-results/movement.png
+          exit "$run_status"
+
+      - name: Upload rendered review artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedrift-visual-review-${{ github.run_id }}
+          path: visual-review-results/
+          if-no-files-found: error
+          retention-days: 30

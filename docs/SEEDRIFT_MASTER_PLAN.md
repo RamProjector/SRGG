@@ -161,6 +161,10 @@ Audit `42429792536` showed the idle shortcut was behaviorally safe but did not r
 
 Audit `42430048512` invalidated both follow-up experiments: removing legacy collision shapes raised worst physics to 11.488 ms, and the grounded-idle shortcut had already shown no improvement. Both changes are reverted. The current baseline retains only the measured decorative-body reduction, and the next optimization must target the clipmap mesh lifecycle/null-mesh diagnostics rather than altering player movement or authored scene collisions.
 
+### Update 2026-11-10 — rendered visual review lane
+
+CLI assertions validate loading, gameplay behavior, and timing but cannot prove that the rendered scene is visible, framed correctly, or free of black-screen and missing-asset regressions. A separate `.github/workflows/visual-review.yml` workflow now launches the real main scene under `Xvfb` at 1280×720 with Godot's Compatibility renderer and runs `tests/visual_review_runner.gd`. The runner captures deterministic `startup`, `planetary_wrap`, and `movement` PNGs plus a JSON manifest, and GitHub Actions uploads them as a 30-day artifact. This lane is observational and does not replace the strict CLI audit; it adds human-reviewable rendered evidence before visual polish or asset expansion is accepted.
+
 ### Update 2026-11-04 — Expedition Progression 2.0
 
 The playable loop now has a persistent planetary expedition layer rather than treating scanning, sampling, mapping, and traversal as disconnected checks. `GameState` tracks the current mission stage, expedition rank, total route distance, and discovered biome count. The stage advances from first contact, to sample return, to map crafting, and then to planetary survey. Biome discovery and map coverage contribute to rank milestones, and the HUD presents rank, charted biomes, and coverage alongside the current camera and biome. Save-map snapshots now preserve the expedition layer, and the audit asserts that rank, biome, and route tracking are available. This is additive: player movement, scan targeting, inventory, save/load, and the existing map remain authoritative.
