@@ -98,6 +98,7 @@ func _rebuild_next_ring() -> void:
         _ring_nodes[_rebuild_ring_index] = replacement
         add_child(replacement)
         if is_instance_valid(previous):
+            previous.visible = false
             previous.queue_free()
             _queued_ring_free_count += 1
     else:
