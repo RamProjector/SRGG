@@ -138,3 +138,8 @@ Each benchmark report must contain:
 ## Status
 
 No hardware benchmark was run for this documentation update. The first implementation task is to create a deterministic benchmark scene/harness and collect baseline measurements.
+
+
+## Patent-derived scalability hypotheses
+
+Doc [36](36_PATENT_LANDSCAPE_AND_ENGINEERING_INSPIRATION.md) adds importance-based per-object LOD, region-scoped procedural generation, and particle/grid locality as candidates. These are hypotheses to benchmark, not guaranteed optimizations. Add measurements for LOD transition churn, cache hit rate, region invalidation scope, particle sorting/mapping cost and simulation error. GPU-heavy MPM and voxel-lighting candidates require a renderer/API feasibility spike because the project currently uses Godot 4.3 Compatibility.
