@@ -67,7 +67,7 @@ These are existing identities, not proof that each has a complete simulated ecos
 | Ecology | Food webs, population, disturbance, recovery, eco-evolution, species interactions and natural populations | 09, 18, 43–45, 47 |
 | Material cycles | Carbon, nitrogen, water, sulfur, phosphorus, iron and microbial primary production | 10, 18, 45 |
 | Player | Observe, scan, sample, intervene, restore | 11 |
-| Runtime | Individual/proxy/aggregate/persistent state, clipmap lifecycle, creature controller limits and engine diagnostics | 12–13, 23, 25–27, 30, 38–39, 43–47 |
+| Runtime | Multiscale causal simulation, individual/proxy/aggregate/persistent state, clipmap lifecycle, creature controller limits and engine diagnostics | 12–13, 23–27, 30, 38–39, 43–48 |
 | Lighting | Celestial illumination, material response, indirect light, particle/media scattering, atmospheric and underwater rendering, peer-reviewed research | 31–35 |
 | Patent landscape | Procedural terrain, population rules, multiscale LOD, GPU particle-grid simulation, ecosystem graphs and lighting prior art | 36 |
 | Modder engineering | Community renderer optimization, paging, asynchronous builds, region ownership, event-driven simulation and practical prototypes | 37 |
@@ -87,3 +87,4 @@ Narrative canon belongs to the narrative world bible, lore architecture, dialogu
 - [Kharon microbial foundations and biome resource networks](45_KHARON_MICROBIAL_FOUNDATIONS_AND_BIOME_RESOURCE_NETWORKS.md)
 - [Organism development, physiology, and morphogenesis](46_ORGANISM_DEVELOPMENT_PHYSIOLOGY_AND_MORPHOGENESIS.md)
 - [Fauna functional morphology and sensory ecology audit](47_FAUNA_FUNCTIONAL_MORPHOLOGY_AND_BIOLOGY_AUDIT.md)
+- [Multiscale reality simulation architecture](48_MULTISCALE_REALITY_SIMULATION_ARCHITECTURE.md)\n
