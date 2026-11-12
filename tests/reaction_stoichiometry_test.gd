@@ -22,6 +22,7 @@ func _run_suite() -> void:
     _test_extent_limited_by_each_reactant()
     _test_apply_extent_updates_products_and_consumes_reactants()
     _test_apply_rejects_insufficient_inventory()
+    _test_apply_rejects_invalid_existing_product_stock()
     _test_inputs_are_not_mutated()
     _test_species_on_both_sides_cancel()
     _test_invalid_extent_and_inventory_rejected()
@@ -88,6 +89,15 @@ func _test_invalid_coefficients_rejected() -> void:
     var non_finite_result: Dictionary = Reaction.validate_reaction(_methane_combustion(), nan_species)
     _check(not bool(non_finite_result.get("ok", false)), "non-finite elemental composition must be rejected")
 
+    var empty_species_reaction := {
+        "reactants": {"GHOST": 1.0},
+        "products": {"CO2": 1.0},
+    }
+    var empty_catalog := _catalog()
+    empty_catalog["GHOST"] = {"elements": {}, "charge": 0.0}
+    var empty_species_result: Dictionary = Reaction.validate_reaction(empty_species_reaction, empty_catalog)
+    _check(not bool(empty_species_result.get("ok", false)), "neutral species with no elemental composition must be rejected")
+
 
 func _test_extent_limited_by_each_reactant() -> void:
     var inventories := {"CH4": 10.0, "O2": 4.0}
@@ -132,6 +142,20 @@ func _test_apply_rejects_insufficient_inventory() -> void:
     )
     _check(not bool(result.get("ok", false)), "reaction must reject an extent that exceeds oxygen inventory")
     _check(str(result.get("error", "")).contains("O2"), "insufficient-inventory error should name oxygen")
+
+
+func _test_apply_rejects_invalid_existing_product_stock() -> void:
+    var negative_product_stock: Dictionary = Reaction.apply_extent(
+        _methane_combustion(), _catalog(),
+        {"CH4": 3.0, "O2": 8.0, "CO2": -0.5}, 1.0
+    )
+    _check(not bool(negative_product_stock.get("ok", false)), "negative existing product stock must be rejected")
+
+    var non_numeric_product_stock: Dictionary = Reaction.apply_extent(
+        _methane_combustion(), _catalog(),
+        {"CH4": 3.0, "O2": 8.0, "CO2": "unknown"}, 1.0
+    )
+    _check(not bool(non_numeric_product_stock.get("ok", false)), "non-numeric existing product stock must be rejected")
 
 
 func _test_inputs_are_not_mutated() -> void:
