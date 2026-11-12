@@ -314,10 +314,10 @@ Next research passes should search:
 10. *Chemistry informed machine learning for reactive transport simulations of subsurface systems*. US20260331232A1, application 19/640,010. https://patents.justia.com/patent/20260331232
 
 ### Peer-reviewed and scientific literature
-9. Gao, M. et al. (2018). *GPU Optimization of Material Point Methods*. ACM Transactions on Graphics 37(6). https://doi.org/10.1145/3272127.3275044
-10. Buckland, E., Nguyen, V.P. & de Vaucorbeil, A. (2024). *Easily porting material point methods codes to GPU*. Computational Particle Mechanics 11, 2127–2142. https://doi.org/10.1007/s40571-024-00768-1
-11. DeAngelis, D.L. & Yurek, S. (2017). *Spatially explicit modeling in ecology: A review*. Ecosystems 20, 284–300. https://doi.org/10.1007/s10021-016-0066-z
-12. *Spatial simulation: A spatial perspective on individual-based ecology—a review* (2017). Ecological Modelling 350, 30–41. https://doi.org/10.1016/j.ecolmodel.2017.01.017
+11. Gao, M. et al. (2018). *GPU Optimization of Material Point Methods*. ACM Transactions on Graphics 37(6). https://doi.org/10.1145/3272127.3275044
+12. Buckland, E., Nguyen, V.P. & de Vaucorbeil, A. (2024). *Easily porting material point methods codes to GPU*. Computational Particle Mechanics 11, 2127–2142. https://doi.org/10.1007/s40571-024-00768-1
+13. DeAngelis, D.L. & Yurek, S. (2017). *Spatially explicit modeling in ecology: A review*. Ecosystems 20, 284–300. https://doi.org/10.1007/s10021-016-0066-z
+14. *Spatial simulation: A spatial perspective on individual-based ecology—a review* (2017). Ecological Modelling 350, 30–41. https://doi.org/10.1016/j.ecolmodel.2017.01.017
 
 ### Patent search resources
 - Google Patents: https://patents.google.com/
