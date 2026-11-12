@@ -139,7 +139,7 @@ It currently creates required chunks synchronously inside the stream call. It ha
 
 However, `Ecosystem` is not in the inspected `project.godot` autoload list and no `Ecosystem` node appears in `scenes/main/main.tscn`. This means the inspected playable scene does not currently run this director.
 
-**Concrete bug if/when activated:** `distance_to_nearest_beacon()` correctly delegates to the world's `wrapped_distance()`, but `_despawn_far()` uses `player_position.distance_to(creature.global_position)`. A creature near the opposite side of the cyclic seam can be incorrectly treated as far away and despawned. Reuse the authoritative wrapped-distance method for this path and add a test with player and creature on opposite sides of the seam.
+**Concrete semantic inconsistency if/when activated:** `distance_to_nearest_beacon()` uses the world's `wrapped_distance()`, while `_despawn_far()` uses ordinary Euclidean distance. This is incorrect for a cyclic world in principle. However, with the inspected defaults (world half-extent 18 m, wrap margin 1 m, despawn threshold 55 m), the maximum horizontal wrapped separation is about 24.0 m, so the mismatch alone cannot trigger despawn at the current default threshold for ground-level creatures. It becomes observable if the despawn threshold is lowered or the world scale changes. The follow-up fix routes both paths through one distance helper and adds a regression script for near-seam retention and genuinely distant removal in [PR #87](https://github.com/RamProjector/SRGG/pull/87); Godot 4.3 execution is still pending, so the fix is not yet runtime-verified.
 
 Other follow-up issues:
 - `_spawn_position()` uses the global random stream, so spawn results depend on unrelated random calls and load order.
