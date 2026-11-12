@@ -289,6 +289,12 @@ Research basis:
 
 **Full project build/export on the same implementation commit:** repository workflow [43241622676](https://github.com/RamProjector/SRGG/actions/runs/43241622676) completed successfully, including its full project import/global-class-cache step and Linux export. Its import log still reports the pre-existing `tests/loop_test.gd:31-32` parse errors (two five-argument `add_item()` calls rejected by Godot 4.3) and eight Dummy RenderingServer `mesh_get_surface_count` warnings. These diagnostics did not prevent the workflow from completing or the Linux export from succeeding, but they remain unresolved repository issues and are not fixed by this prototype.
 
+### 6.1 Empty-patch and abiogenesis boundary
+
+The prototype treats catabolism as biologically catalysed. If the initial community biomass is zero, the patch does not run the modeled metabolism and does not grow a first organism from stored energy or dissolved resources. This prevents an empty habitat cell from behaving as though a viable microbial catalyst has appeared by itself.
+
+This is a scope boundary, not a claim that abiogenesis is impossible. Origin-of-life chemistry is a separate research problem and is not represented by this ecosystem-growth prototype. A later origin-of-life simulation would need its own reaction networks, environmental boundary conditions, prebiotic feedstocks, replication/compartment criteria, and evidence labels; it must not reuse the biomass-growth shortcut as an abiogenesis model.
+
 ## 7. Deliberate omissions
 
 This first model does not include:
