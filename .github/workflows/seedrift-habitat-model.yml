@@ -4,7 +4,9 @@ on:
   pull_request:
     paths:
       - "scripts/simulation/chemotrophic_habitat_patch_model.gd"
+      - "scripts/simulation/reaction_stoichiometry.gd"
       - "tests/chemotrophic_habitat_patch_model_test.gd"
+      - "tests/reaction_stoichiometry_test.gd"
       - ".github/workflows/seedrift-habitat-model.yml"
       - "project.godot"
   workflow_dispatch:
@@ -45,11 +47,17 @@ jobs:
           mkdir -p test-results
           godot --headless --path . --script res://tests/chemotrophic_habitat_patch_model_test.gd 2>&1 | tee test-results/chemotrophic_habitat_model.log
 
+      - name: Run reaction stoichiometry tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/reaction_stoichiometry_test.gd 2>&1 | tee test-results/reaction_stoichiometry.log
+
       - name: Upload model test log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: seedrift-chemotrophic-habitat-model-${{ github.run_id }}
+          name: seedrift-simulation-reference-tests-${{ github.run_id }}
           path: test-results/
           if-no-files-found: warn
           retention-days: 14
