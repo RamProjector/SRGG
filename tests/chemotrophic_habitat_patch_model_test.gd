@@ -19,6 +19,7 @@ func _run_suite() -> void:
     _test_unfavorable_reaction_does_not_run()
     _test_carbon_and_nutrient_limit_growth()
     _test_maintenance_precedes_growth()
+    _test_specific_rates_scale_with_biomass()
     _test_stored_energy_supports_temporary_activity()
     _test_empty_patch_cannot_self_start()
     _test_starvation_recycles_tracked_material()
@@ -100,7 +101,7 @@ func _test_carbon_and_nutrient_limit_growth() -> void:
 func _test_maintenance_precedes_growth() -> void:
     var state := _base_state({"stored_energy_kj": 0.0, "biomass_c_mol": 1.0})
     var config := _base_config({
-        "max_catabolic_extent_mol_per_day": 0.0,
+        "max_catabolic_extent_mol_per_biomass_c_mol_day": 0.0,
         "maintenance_kj_per_biomass_c_mol_day": 10.0,
         "starvation_decay_rate_per_day": 0.0,
     })
@@ -114,6 +115,44 @@ func _test_maintenance_precedes_growth() -> void:
     _check_ledgers(result, "maintenance limited")
 
 
+func _test_specific_rates_scale_with_biomass() -> void:
+    var config := _base_config({
+        "max_catabolic_extent_mol_per_biomass_c_mol_day": 1.0,
+        "max_specific_growth_rate_per_day": 1.0,
+        "reaction_delta_g_kj_per_mol": -10.0,
+        "energy_capture_efficiency": 0.5,
+        "maintenance_kj_per_biomass_c_mol_day": 0.1,
+        "biosynthesis_energy_cost_kj_per_biomass_c_mol": 2.0,
+        "biomass_energy_kj_per_c_mol": 1.0,
+        "nutrient_mol_per_biomass_c_mol": 0.2,
+        "starvation_decay_rate_per_day": 0.0,
+        "max_stored_energy_kj": 100.0,
+    })
+    var full_biomass := _base_state({"biomass_c_mol": 1.0})
+    var half_biomass := _base_state({"biomass_c_mol": 0.5})
+    var full_result: Dictionary = Model.advance(full_biomass, config, 1.0)
+    var half_result: Dictionary = Model.advance(half_biomass, config, 1.0)
+    _check(bool(full_result.get("ok", false)), "full-biomass rate case should run")
+    _check(bool(half_result.get("ok", false)), "half-biomass rate case should run")
+    if not bool(full_result.get("ok", false)) or not bool(half_result.get("ok", false)):
+        return
+
+    _check_close(
+        float(half_result["flux"]["catabolic_extent_mol"]),
+        float(full_result["flux"]["catabolic_extent_mol"]) * 0.5,
+        LEDGER_TOLERANCE,
+        "specific catabolic capacity should scale with starting biomass"
+    )
+    _check_close(
+        float(half_result["flux"]["growth_c_mol"]),
+        float(full_result["flux"]["growth_c_mol"]) * 0.5,
+        LEDGER_TOLERANCE,
+        "specific growth capacity should scale with viable biomass"
+    )
+    _check_ledgers(full_result, "full-biomass rate case")
+    _check_ledgers(half_result, "half-biomass rate case")
+
+
 func _test_stored_energy_supports_temporary_activity() -> void:
     var state := _base_state({
         "electron_donor_mol": 0.0,
@@ -121,7 +160,7 @@ func _test_stored_energy_supports_temporary_activity() -> void:
         "stored_energy_kj": 25.0,
     })
     var config := _base_config({
-        "max_catabolic_extent_mol_per_day": 5.0,
+        "max_catabolic_extent_mol_per_biomass_c_mol_day": 5.0,
         "maintenance_kj_per_biomass_c_mol_day": 2.0,
         "starvation_decay_rate_per_day": 0.0,
     })
@@ -165,7 +204,7 @@ func _test_starvation_recycles_tracked_material() -> void:
         "stored_energy_kj": 0.0,
     })
     var config := _base_config({
-        "max_catabolic_extent_mol_per_day": 0.0,
+        "max_catabolic_extent_mol_per_biomass_c_mol_day": 0.0,
         "maintenance_kj_per_biomass_c_mol_day": 10.0,
         "starvation_decay_rate_per_day": 0.2,
         "carbon_recycling_fraction": 0.3,
@@ -207,7 +246,7 @@ func _test_repeated_intervals_conserve_ledgers() -> void:
         "stored_energy_kj": 4.0,
     })
     var config := _base_config({
-        "max_catabolic_extent_mol_per_day": 0.15,
+        "max_catabolic_extent_mol_per_biomass_c_mol_day": 0.15,
         "donor_mol_per_extent": 1.0,
         "acceptor_mol_per_extent": 1.0,
         "reaction_delta_g_kj_per_mol": -35.0,
@@ -216,7 +255,7 @@ func _test_repeated_intervals_conserve_ledgers() -> void:
         "biosynthesis_energy_cost_kj_per_biomass_c_mol": 18.0,
         "biomass_energy_kj_per_c_mol": 9.0,
         "nutrient_mol_per_biomass_c_mol": 0.15,
-        "max_growth_c_mol_per_day": 0.03,
+        "max_specific_growth_rate_per_day": 0.03,
         "starvation_decay_rate_per_day": 0.08,
         "max_stored_energy_kj": 20.0,
     })
@@ -250,7 +289,7 @@ func _test_randomized_ledger_closure() -> void:
         })
         var synthesis_cost := rng.randf_range(5.0, 30.0)
         var config := _base_config({
-            "max_catabolic_extent_mol_per_day": rng.randf_range(0.0, 1.0),
+            "max_catabolic_extent_mol_per_biomass_c_mol_day": rng.randf_range(0.0, 1.0),
             "donor_mol_per_extent": rng.randf_range(0.1, 2.0),
             "acceptor_mol_per_extent": rng.randf_range(0.1, 2.0),
             "reaction_delta_g_kj_per_mol": rng.randf_range(-200.0, 10.0),
@@ -260,7 +299,7 @@ func _test_randomized_ledger_closure() -> void:
             "biosynthesis_energy_cost_kj_per_biomass_c_mol": synthesis_cost,
             "biomass_energy_kj_per_c_mol": synthesis_cost * rng.randf_range(0.0, 1.0),
             "nutrient_mol_per_biomass_c_mol": rng.randf_range(0.0, 1.0),
-            "max_growth_c_mol_per_day": rng.randf_range(0.0, 1.0),
+            "max_specific_growth_rate_per_day": rng.randf_range(0.0, 1.0),
             "starvation_decay_rate_per_day": rng.randf_range(0.0, 0.5),
             "carbon_recycling_fraction": rng.randf_range(0.0, 1.0),
             "nutrient_recycling_fraction": rng.randf_range(0.0, 1.0),
@@ -324,7 +363,7 @@ func _base_state(overrides: Dictionary = {}) -> Dictionary:
 
 func _base_config(overrides: Dictionary = {}) -> Dictionary:
     var result := {
-        "max_catabolic_extent_mol_per_day": 5.0,
+        "max_catabolic_extent_mol_per_biomass_c_mol_day": 5.0,
         "donor_mol_per_extent": 1.0,
         "acceptor_mol_per_extent": 1.0,
         "reaction_delta_g_kj_per_mol": -100.0,
@@ -334,7 +373,7 @@ func _base_config(overrides: Dictionary = {}) -> Dictionary:
         "biosynthesis_energy_cost_kj_per_biomass_c_mol": 20.0,
         "biomass_energy_kj_per_c_mol": 10.0,
         "nutrient_mol_per_biomass_c_mol": 0.2,
-        "max_growth_c_mol_per_day": 2.0,
+        "max_specific_growth_rate_per_day": 2.0,
         "starvation_decay_rate_per_day": 0.2,
         "carbon_recycling_fraction": 0.3,
         "nutrient_recycling_fraction": 0.4,
