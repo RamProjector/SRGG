@@ -160,3 +160,8 @@ The patent review in [36](36_PATENT_LANDSCAPE_AND_ENGINEERING_INSPIRATION.md) id
 ## Modder implementation evidence cross-check
 
 Doc [37](37_MODDER_ENGINEERING_FIELD_NOTES.md) studies Sodium's asynchronous chunk-build pipeline and frame-budgeted publication, OpenMW's paging/merge-cost heuristics, Distant Horizons' far-terrain representation reduction, Lithium's stable-fact caches, and Folia's region ownership. These are architecture patterns from different engines, not Godot performance results. For Seedrift, budget simulation updates, worker tasks and GPU/resource publication separately. A bounded worker queue is not sufficient if completed work creates a main-thread upload spike. See the prototype and instrumentation requirements in doc 37.
+
+
+## Runtime source mapping cross-check
+
+Doc [38](38_RUNTIME_CODEBASE_MAPPING_AND_MODDER_TECHNIQUE_FIT.md) maps the current Godot 4.3 source to the proposed workload model. It distinguishes the active player-following clipmap, HUD cube-sphere map, and currently unwired longitude/latitude streamer; it also records that the ecosystem and weather scripts are not wired by the inspected main scene/autoload configuration. Use those source facts before assigning simulation or streaming budgets. The clipmap's one-ring-per-frame replacement is frame-sliced synchronous work, not a measured millisecond budget or worker-thread build pipeline.
