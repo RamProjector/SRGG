@@ -68,10 +68,9 @@ These are existing identities, not proof that each has a complete simulated ecos
 | Player | Observe, scan, sample, intervene, restore | 11 |
 | Runtime | Individual/proxy/aggregate/persistent state | 12–13, 23, 25–27, 30 |
 | Lighting | Celestial illumination, material response, indirect light, particle/media scattering, atmospheric and underwater rendering, peer-reviewed research | 31–35 |
-| Evidence | Research, canon, validation, traceability | 14, 23–30, policy and validation docs |
+| Patent landscape | Procedural terrain, population rules, multiscale LOD, GPU particle-grid simulation, ecosystem graphs and lighting prior art | 36 |
+| Evidence | Research, canon, validation, traceability | 14, 23–30, 36, policy and validation docs |
 
 ## Change control
 Narrative canon belongs to the narrative world bible, lore architecture, dialogue, and beats. Scientific corrections may update research interpretation but must not silently rewrite canon. Implementation status changes only after source inspection and validation.
 
-
-| Patent landscape | Procedural terrain, population rules, multiscale LOD, GPU particle-grid simulation, ecosystem graphs and lighting prior art | 36 |
