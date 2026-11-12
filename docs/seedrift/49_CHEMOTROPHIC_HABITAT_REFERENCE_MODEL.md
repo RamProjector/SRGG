@@ -1,0 +1,289 @@
+# 49. Chemotrophic Habitat Reference Model: Thermodynamics, Resource Limits, and Ledgers
+
+**Status:** Research-backed prototype specification and code-review record. The companion GDScript implementation is an isolated engineering prototype, not an active Kharon ecosystem.  
+**Research date:** 2026-11-12.  
+**Engine baseline:** Godot 4.3.  
+**Canon boundary:** No new Kharon planetary parameters, electron acceptors, geothermal fluxes, microbial lineages, or pulse explanation are approved here.
+
+## 1. Purpose
+
+The first multiscale-simulation proof should be small enough to validate mathematically and isolated enough not to regress the playable slice.
+
+Prototype A asks:
+
+> Can one bounded habitat patch convert a finite chemical disequilibrium into usable energy and biomass while respecting the modeled carbon, limiting-nutrient, and energy budgets?
+
+This is deliberately narrower than a complete hydrothermal ecosystem. It does not simulate a full reaction network, cell-level biochemistry, fluid transport, planetary heat flow, or predator-prey dynamics.
+
+The reference code is:
+
+- `scripts/simulation/chemotrophic_habitat_patch_model.gd`
+- `tests/chemotrophic_habitat_patch_model_test.gd`
+
+The model has no Node, scene, rendering, physics, SaveManager, PlanetSampler, or live Ecosystem dependency. It must remain isolated until its assumptions and test behavior are reviewed.
+
+## 2. Scientific basis
+
+### 2.1 Chemical energy comes from disequilibrium, not temperature alone
+
+Hydrothermal vent ecosystems demonstrate that chemical energy can support primary production without photosynthesis. Reduced hydrothermal fluids mix with more oxidizing seawater; microorganisms exploit the resulting chemical disequilibria, and local geology and fluid chemistry shape the microbial community and its wider food web.
+
+Key sources:
+- McCollom, T.M. & Shock, E.L. (1997). *Geochemical constraints on chemolithoautotrophic metabolism by microorganisms in seafloor hydrothermal systems*. Geochimica et Cosmochimica Acta 61(20):4375–4391. DOI: https://doi.org/10.1016/S0016-7037(97)00241-X
+- Dick, G.J. (2019). *The microbiomes of deep-sea hydrothermal vents: distributed globally, shaped locally*. Nature Reviews Microbiology 17:271–283. DOI: https://doi.org/10.1038/s41579-019-0160-2
+
+The Kharon implication is conditional: internal heat may drive circulation and maintain gradients, but the biosphere still needs suitable electron donors, electron acceptors, carbon feedstock, nutrients, and transport that brings reactants together. A warm cave, glowing mineral, or geothermal vent is not automatically a food source.
+
+### 2.2 Use actual reaction Gibbs energy, not standard Gibbs energy alone
+
+For a reaction under specified conditions:
+
+[
+\Delta G_r = \Delta G_r^\circ + RT\ln Q
+]
+
+where (Q) is the reaction quotient expressed using activities, (R) is the gas constant, and (T) is absolute temperature. The standard-state term itself depends on thermodynamic conditions; pressure, temperature, composition, and non-ideal activity behavior matter.
+
+Amend and LaRowe specifically warn that the sign and value of standard Gibbs energy alone do not determine the actual reaction direction or harvestable energy under environmental conditions.
+
+Source:
+- Amend, J.P. & LaRowe, D.E. (2019). *Minireview: demystifying microbial reaction energetics*. Environmental Microbiology 21(10):3539–3547. DOI: https://doi.org/10.1111/1462-2920.14778
+
+**Prototype decision:** the model accepts a caller-supplied signed `reaction_delta_g_kj_per_mol`, representing the actual local ΔG for the defined reaction extent. Negative values are exergonic. The prototype does not calculate (Q), activities, speciation, activity coefficients, temperature corrections, pressure corrections, pH effects, or standard transformed Gibbs energies. A future chemistry layer must calculate or look up local ΔG from a versioned reaction/thermodynamic dataset.
+
+This avoids the dangerous shortcut of assigning a fixed energy yield to a reaction regardless of its actual environment.
+
+### 2.3 Energy-limited microbes need distinct rates and states
+
+Deep subsurface microbial communities can function at energy fluxes far below those typical of laboratory cultures. Hoehler and Jørgensen review estimates in which cell-biomass turnover in some subseafloor settings spans hundreds to thousands of years. Lever et al. synthesize active, maintenance-limited, survival, and dormant states, and discuss energy availability per cell and the limits of simple maintenance extrapolations.
+
+Sources:
+- Hoehler, T.M. & Jørgensen, B.B. (2013). *Microbial life under extreme energy limitation*. Nature Reviews Microbiology 11:83–94. DOI: https://doi.org/10.1038/nrmicro2939
+- Lever, M.A. et al. (2015). *Life under extreme energy limitation: a synthesis of laboratory- and field-based investigations*. FEMS Microbiology Reviews 39(5):688–728. DOI: https://doi.org/10.1093/femsre/fuv020
+
+These are Earth examples, not Kharon-specific clock values. The design implication is that species-specific generation time and maintenance strategy matter. A short-lived surface organism, a slow-growing subsurface microbe, and a dormant propagule should not share one universal simulation tick or growth multiplier.
+
+Do not hard-code a universal biological energy quantum. The minimum recoverable free-energy threshold is uncertain and metabolism-specific; any threshold in Seedrift must be explicitly assigned to a modeled pathway and validated against its assumptions.
+
+### 2.4 Biomass growth is jointly constrained by energy and elements
+
+Energy availability does not remove elemental requirements. Carbon fixation, nitrogen/phosphorus/sulfur/iron demands, consumer body composition, and nutrient recycling can constrain production and food-web structure.
+
+Source:
+- Sterner, R.W. & colleagues (2009). *Stoichiometrically Explicit Food Webs: Feedbacks between Resource Supply, Elemental Constraints, and Species Diversity*. Annual Review of Ecology, Evolution, and Systematics 39:479–506. DOI: https://doi.org/10.1146/annurev.ecolsys.39.110707.173518
+
+Calabrese et al. analyze how microbial mass and energy balances are coupled through reaction stoichiometry, growth yield, and energy dissipation:
+- Calabrese, S. et al. (2021). *Energetic scaling in microbial growth*. Proceedings of the National Academy of Sciences 118(47):e2107668118. DOI: https://doi.org/10.1073/pnas.2107668118
+
+**Prototype decision:** growth is independently limited by available energy after maintenance, inorganic carbon, one selected limiting nutrient, and maximum growth capacity. This is a deliberate reduced-order model, not a complete stoichiometric food web.
+
+## 3. Model boundary and units
+
+The current reference model tracks:
+
+| State | Unit | Meaning |
+|---|---|---|
+| electron_donor_mol | mol per patch | Available donor inventory |
+| electron_acceptor_mol | mol per patch | Available acceptor inventory |
+| inorganic_carbon_mol | mol C per patch | Dissolved/available inorganic carbon pool |
+| limiting_nutrient_mol | mol nutrient per patch | One modeled limiting element |
+| biomass_c_mol | mol C in biomass | Biomass represented in carbon-moles |
+| detrital_carbon_mol | mol C per patch | Carbon transferred from biomass loss |
+| detrital_nutrient_mol | mol nutrient per patch | Nutrient transferred from biomass loss |
+| stored_energy_kj | kJ | Usable energy reserve |
+
+Rates use simulation days and per-day units. The reaction extent is measured in moles of the defined reaction extent, not necessarily moles of any single species unless the reaction normalization says so.
+
+### 3.1 Required parameters
+
+- maximum catabolic reaction extent per day;
+- donor and acceptor consumption per unit reaction extent;
+- signed actual ΔG per reaction extent;
+- optional minimum recoverable ΔG magnitude;
+- energy capture efficiency;
+- maintenance energy per biomass C-mol per day;
+- biosynthesis energy cost per biomass C-mol;
+- chemical energy content stored per biomass C-mol;
+- nutrient demand per biomass C-mol;
+- maximum growth rate;
+- starvation decay rate;
+- carbon, nutrient, and starvation-energy recovery fractions;
+- maximum free-energy reserve.
+
+The values are caller-supplied and require pathway-specific research/calibration. The synthetic values in the automated test fixture are test data only. They are not Kharon constants, a proposed canonical organism, or measured biological rates.
+
+## 4. Interval calculations
+
+For interval (Delta t), a coarse reaction extent is bounded by kinetic capacity and available reactants:
+
+[
+\xi = \min\left(r_{max}\Delta t,\frac{D}{\nu_D},\frac{A}{\nu_A}\right)
+]
+
+where (D) and (A) are donor and acceptor inventories, and (
+u_D) and (
+u_A) are their consumption coefficients per unit extent.
+
+The reaction only proceeds when the supplied actual Gibbs energy is more negative than the pathway's configured recoverability threshold. Otherwise the extent is zero. Gross chemical free energy released is:
+
+[
+E_{gross}=\xi\max(0,-\Delta G_r)
+]
+
+Captured energy is a model parameter:
+
+[
+E_{captured}=\eta E_{gross},\qquad 0\leq\eta\leq1
+]
+
+Here (eta) is an abstract effective capture fraction. It is not a universal microbial efficiency and is not inferred from the thermodynamic paper without pathway calibration.
+
+### 4.1 Maintenance before growth
+
+Maintenance demand is calculated from current biomass and the interval:
+
+[
+E_{maint,demand}=B\,m\,\Delta t
+]
+
+The model pays the lesser of available stored plus captured energy and maintenance demand. Unmet maintenance drives a bounded exponential biomass-loss approximation:
+
+[
+B_{after}=B_{before}\exp(-k_s f_{unmet}\Delta t)
+]
+
+This is a gameplay/reference-model approximation, not a universal microbial starvation law. It exists to make the no-energy limit observable and testable.
+
+### 4.2 Growth is the minimum of independent constraints
+
+Potential biomass-carbon growth is limited by:
+- energy left after maintenance divided by biosynthesis energy cost;
+- available inorganic carbon;
+- available limiting nutrient divided by its biomass quota;
+- the configured maximum growth rate over the interval.
+
+Thus an abundant chemical energy source cannot create biomass without carbon and nutrient. Conversely, carbon and nutrients do not permit growth without an energy budget.
+
+### 4.3 Biomass loss and recycling
+
+Starvation loss transfers tracked carbon and nutrient into:
+- a recycled dissolved pool; and
+- a detrital pool for the portion not immediately recycled.
+
+A configurable portion of biomass chemical energy may return to the patch's free-energy reserve; the remainder is dissipated. In this prototype, recovered energy is made available to the next interval rather than retroactively financing growth during the interval that caused starvation.
+
+This ordering is explicit and deterministic. A future detrital/decomposer system can consume the detrital pools and return nutrients through its own validated process.
+
+## 5. Ledger invariants
+
+The current model checks three explicit budgets.
+
+### 5.1 Carbon
+
+[
+C_{total}=C_{inorganic}+B_{C}+C_{detritus}
+]
+
+Carbon removed from inorganic carbon becomes biomass carbon. Carbon lost from biomass becomes recycled inorganic carbon or detritus. The total tracked carbon pool should not drift.
+
+### 5.2 Limiting nutrient
+
+[
+N_{total}=N_{available}+B_C q_N+N_{detritus}
+]
+
+where (q_N) is the configured molar nutrient quota per biomass C-mol. The name (N) represents the selected nutrient pool in the current prototype; the implementation does not assume it must always be nitrogen.
+
+### 5.3 Usable-energy and biomass-energy allocation
+
+[
+E_{before}=E_{reserve}+E_{biomass}+E_{gross}
+]
+
+[
+E_{after}=E_{reserve,new}+E_{biomass,new}+E_{capture,loss}
++E_{maintenance}+E_{synthesis,dissipation}
++E_{starvation,dissipation}+E_{reserve,overflow}
+]
+
+The model defines biomass chemical-energy content explicitly so growth transfers energy into biomass rather than silently destroying it. The remaining residual should be near floating-point tolerance.
+
+**Important limitation:** these are ledgers for the variables represented by this reduced model. Donor/acceptor reaction coproducts and the full element-by-element balance of the redox reaction are not yet represented. The prototype must not be described as a complete geochemical solver or complete chemical mass-balance engine. A future reaction-network layer must provide atom-balanced stoichiometry and track all modeled products.
+
+## 6. Tests included
+
+The isolated headless suite covers:
+1. A favorable reaction yields captured energy and allows constrained growth.
+2. Donor inventory limits reaction extent.
+3. Acceptor inventory limits reaction extent.
+4. An endergonic reaction does not proceed or generate energy.
+5. No inorganic carbon prevents biomass growth.
+6. No limiting nutrient prevents biomass growth.
+7. Maintenance is paid before new biomass synthesis.
+8. Starvation transfers lost biomass carbon/nutrient into recycled and detrital pools.
+9. Starvation energy recovery is accounted for.
+10. Zero elapsed time leaves state unchanged.
+11. Caller-provided state/config dictionaries are not mutated.
+12. Negative stocks, invalid efficiencies, and negative time are rejected.
+13. Carbon, nutrient, and modeled energy ledgers close in growth, maintenance-limited, and starvation cases.
+
+The dedicated workflow `.github/workflows/seedrift-habitat-model.yml` runs the model test with Godot 4.3 headless on relevant pull requests and can also be manually dispatched. A source file being committed is not proof the tests passed; the workflow result must be checked before treating the prototype as validated.
+
+## 7. Deliberate omissions
+
+This first model does not include:
+- reaction products or full atom-balanced donor/acceptor stoichiometry;
+- chemical activities, equilibrium quotients, aqueous speciation, pH, ionic strength, or non-ideal activity coefficients;
+- pressure/temperature-dependent standard-state thermodynamic datasets;
+- actual fluid transport, diffusion, advection, precipitation, or geological renewal;
+- multiple nutrient elements or explicit microbial elemental quotas beyond one limiting pool;
+- dormancy, active/maintenance/survival state transitions as distinct physiological modes;
+- species populations, reproduction, mortality, trophic transfers, or evolution;
+- a link to Kharon's four-minute pulse;
+- a world clock, save schema, or player-facing visuals.
+
+These omissions are intentional. Add them only when each layer has a defined scientific question, an input data contract, a bounded implementation, and tests.
+
+## 8. Kharon-specific guardrails
+
+1. Kharon's rogue-planet status remains unchanged; no nearby Sun or solar day/night is implied.
+2. A generic electron acceptor parameter does not assert oxygen exists on Kharon.
+3. Internal heat is not interchangeable with chemical free energy.
+4. Heat can drive fluid motion and help maintain gradients, but a productive metabolism needs reactants and enough actual ΔG under local conditions.
+5. Bioluminescence is an energy-consuming display/communication output, not a primary energy source.
+6. No global surface biomass level is inferred from a local hydrothermal analogue.
+7. The four-minute pulse remains unexplained.
+8. The test fixture is a mathematical stress case, not an in-world species or canonical metabolic pathway.
+
+## 9. Integration plan
+
+Do not wire this prototype into `Ecosystem`, `PlanetSampler`, or the main scene yet.
+
+Next validated steps:
+1. Review the CI test log and correct any Godot 4.3 syntax/runtime failures.
+2. Add a complete species reaction definition with atom-balanced stoichiometry and explicitly represented products.
+3. Add the chemistry calculation layer for actual ΔG from species activities and conditions, or use a small precomputed/versioned lookup for a narrow validated regime.
+4. Add multiple nutrient pools and element-balance tests.
+5. Couple one habitat patch to a resource/chemical-field boundary condition with bounded transport.
+6. Compare model output against a reference calculation for a documented pathway.
+7. Only then add a tiny patch graph and population cohort abstraction.
+8. Integrate with gameplay only after deterministic re-entry, save/load ownership, and bounded workload tests exist.
+
+The next milestone is not “populate all biomes.” It is a repeatable patch whose inputs, outputs, uncertainty, and failure modes can be audited.
+
+## 10. References
+
+1. McCollom, T.M. & Shock, E.L. (1997). *Geochemical constraints on chemolithoautotrophic metabolism by microorganisms in seafloor hydrothermal systems*. https://doi.org/10.1016/S0016-7037(97)00241-X
+2. Dick, G.J. (2019). *The microbiomes of deep-sea hydrothermal vents: distributed globally, shaped locally*. https://doi.org/10.1038/s41579-019-0160-2
+3. Amend, J.P. & LaRowe, D.E. (2019). *Minireview: demystifying microbial reaction energetics*. https://doi.org/10.1111/1462-2920.14778
+4. Hoehler, T.M. & Jørgensen, B.B. (2013). *Microbial life under extreme energy limitation*. https://doi.org/10.1038/nrmicro2939
+5. Lever, M.A. et al. (2015). *Life under extreme energy limitation: a synthesis of laboratory- and field-based investigations*. https://doi.org/10.1093/femsre/fuv020
+6. Sterner, R.W. & colleagues (2009). *Stoichiometrically Explicit Food Webs: Feedbacks between Resource Supply, Elemental Constraints, and Species Diversity*. https://doi.org/10.1146/annurev.ecolsys.39.110707.173518
+7. Calabrese, S. et al. (2021). *Energetic scaling in microbial growth*. https://doi.org/10.1073/pnas.2107668118
+
+## 11. Evidence boundary
+
+- **Research-supported:** chemical disequilibrium can support primary production; actual reaction energetics depend on local composition and conditions; energy limitation affects microbial maintenance and growth; biomass production is constrained by matter as well as energy.
+- **Game abstraction:** patch pools, one limiting nutrient, configured growth/maintenance rates, exponential starvation loss, and an effective energy-capture fraction.
+- **Code present on prototype branch:** data-only interval model and dedicated headless test script.
+- **Not yet established:** successful Godot 4.3 execution, a Kharon-specific reaction network, actual Kharon energy fluxes, population/ecosystem behavior, or player-facing integration.
