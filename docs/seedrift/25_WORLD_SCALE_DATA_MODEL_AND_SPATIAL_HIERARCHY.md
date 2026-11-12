@@ -141,3 +141,8 @@ Treat malformed or out-of-range data as a recoverable load error, not a reason t
 ## Implementation gate
 
 Before introducing a new spatial manager or save format, inspect and map the existing cube-sphere IDs, sampler, world wraparound, clipmap, save manager, and ecosystem director. Reuse current ownership where possible; do not create parallel authorities.
+
+
+## Patent-informed hierarchy review
+
+Doc [36](36_PATENT_LANDSCAPE_AND_ENGINEERING_INSPIRATION.md) adds a sparse ecological connectivity graph as a possible layer over the existing planetary spatial authority. This graph must not replace cube-sphere coordinates, PlanetSampler or PlanetaryClipmap. It should represent habitat/resource connectivity and migration links only. Patent disclosure WO2024028252A1 provides a digital-twin plus virtual-population design lead; peer-reviewed spatial ecology literature is the scientific basis for evaluating whether spatially explicit modeling is warranted. Preserve individual/cohort/aggregate state transitions and conservation checks.
