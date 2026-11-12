@@ -42,24 +42,33 @@ func sample(longitude: float, latitude: float) -> Dictionary:
     var moisture: float = clamp(0.52 + moisture_field * 0.28 + ocean_depth * 0.65 - elevation_band * 0.12, 0.0, 1.0)
     var erosion: float = clamp((1.0 - abs(climate)) * 0.5 + abs(detail) * 0.25, 0.0, 1.0)
     var biome_scores := _biome_scores(temperature, moisture, elevation_band, ocean_depth, cave_signal)
-    # Select the two highest-scoring biomes in one deterministic pass.
-    # Strict comparisons make lower biome indices win exact ties.
-    var biome_index := -1
-    var second_biome_index := -1
+    var top_two := _select_top_biomes(biome_scores)
+    var biome_index: int = top_two.x
+    var second_biome_index: int = top_two.y
+    var best_score: float = float(biome_scores[biome_index])
+    var second_score: float = float(biome_scores[second_biome_index])
+    var biome_blend: float = clamp(1.0 - (best_score - second_score) * 4.0, 0.0, 1.0)
+    return {"biome_index": biome_index, "second_biome_index": second_biome_index, "biome_blend": biome_blend, "biome_scores": biome_scores, "elevation": elevation, "elevation_band": elevation_band, "temperature": temperature, "moisture": moisture, "erosion": erosion, "ocean_depth": ocean_depth, "cave_signal": cave_signal}
+
+
+## Return the highest and second-highest score indices.
+## Iteration order and strict comparisons make lower indices win exact ties.
+func _select_top_biomes(scores: Dictionary) -> Vector2i:
+    var best_index := -1
+    var second_index := -1
     var best_score := -INF
     var second_score := -INF
     for candidate_index in range(BIOME_COUNT):
-        var candidate_score := float(biome_scores[candidate_index])
+        var candidate_score := float(scores.get(candidate_index, -INF))
         if candidate_score > best_score:
-            second_biome_index = biome_index
+            second_index = best_index
             second_score = best_score
-            biome_index = candidate_index
+            best_index = candidate_index
             best_score = candidate_score
         elif candidate_score > second_score:
-            second_biome_index = candidate_index
+            second_index = candidate_index
             second_score = candidate_score
-    var biome_blend: float = clamp(1.0 - (best_score - second_score) * 4.0, 0.0, 1.0)
-    return {"biome_index": biome_index, "second_biome_index": second_biome_index, "biome_blend": biome_blend, "biome_scores": biome_scores, "elevation": elevation, "elevation_band": elevation_band, "temperature": temperature, "moisture": moisture, "erosion": erosion, "ocean_depth": ocean_depth, "cave_signal": cave_signal}
+    return Vector2i(best_index, second_index)
 
 func _biome_scores(temperature: float, moisture: float, elevation: float, ocean_depth: float, cave: float) -> Dictionary:
     var scores := {}
