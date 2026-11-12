@@ -126,7 +126,7 @@ Rates use simulation days and per-day units. The reaction extent is measured in 
 
 ### 3.1 Required parameters
 
-- maximum catabolic reaction extent per day;
+- maximum specific catabolic extent per biomass C-mol per day;
 - donor and acceptor consumption per unit reaction extent;
 - signed actual ΔG per reaction extent;
 - optional minimum recoverable ΔG magnitude;
@@ -135,7 +135,7 @@ Rates use simulation days and per-day units. The reaction extent is measured in 
 - biosynthesis energy cost per biomass C-mol;
 - chemical energy content stored per biomass C-mol;
 - nutrient demand per biomass C-mol;
-- maximum growth rate;
+- maximum specific growth rate per day;
 - starvation decay rate;
 - carbon, nutrient, and starvation-energy recovery fractions;
 - maximum free-energy reserve.
@@ -144,31 +144,29 @@ The values are caller-supplied and require pathway-specific research/calibration
 
 ## 4. Interval calculations
 
-For interval (Delta t), a coarse reaction extent is bounded by kinetic capacity and available reactants:
+For interval \(\Delta t\), reaction extent is bounded by a biomass-specific capacity and available reactants:
 
-[
-\xi = \min\left(r_{max}\Delta t,\frac{D}{
-u_D},\frac{A}{
-u_A}\right)
-]
+\[
+\xi = \min\left(q_{\max} B_0 \Delta t,\frac{D}{\nu_D},\frac{A}{\nu_A}\right)
+\]
 
-where (D) and (A) are donor and acceptor inventories, and (
-u_D) and (
-u_A) are their consumption coefficients per unit extent.
+where \(B_0\) is starting biomass in C-mol, \(q_{\max}\) is maximum reaction extent per biomass C-mol per day, \(D\) and \(A\) are donor and acceptor inventories, and \(\nu_D\) and \(\nu_A\) are their consumption coefficients per unit reaction extent.
+
+This makes maximum metabolic throughput proportional to the amount of viable catalyst represented by patch biomass. An inoculum one tenth the size cannot drive the same maximum patch-wide catabolic flux as a colony ten times larger. The rate remains a calibrated, pathway-specific abstraction, not a universal microbial turnover constant.
 
 The reaction only proceeds when the supplied actual Gibbs energy is more negative than the pathway's configured recoverability threshold. Otherwise the extent is zero. Gross chemical free energy released is:
 
-[
-E_{gross}=\xi\max(0,-\Delta G_r)
-]
+\[
+E_{\mathrm{gross}}=\xi\max(0,-\Delta G_r)
+\]
 
 Captured energy is a model parameter:
 
-[
-E_{captured}=\eta E_{gross},\qquad 0\leq\eta\leq1
-]
+\[
+E_{\mathrm{captured}}=\eta E_{\mathrm{gross}},\qquad 0\leq\eta\leq1
+\]
 
-Here (eta) is an abstract effective capture fraction. It is not a universal microbial efficiency and is not inferred from the thermodynamic paper without pathway calibration.
+Here \(\eta\) is an abstract effective capture fraction. It is not a universal microbial efficiency and is not inferred from the thermodynamic paper without pathway calibration.
 
 ### 4.1 Maintenance before growth
 
@@ -192,9 +190,9 @@ Potential biomass-carbon growth is limited by:
 - energy left after maintenance divided by biosynthesis energy cost;
 - available inorganic carbon;
 - available limiting nutrient divided by its biomass quota;
-- the configured maximum growth rate over the interval.
+- the configured biomass-specific growth capacity \(\mu_{\max} B_{\mathrm{after}} \Delta t\), where \(B_{\mathrm{after}}\) is biomass after the starvation-loss step.
 
-Thus an abundant chemical energy source cannot create biomass without carbon and nutrient. Conversely, carbon and nutrients do not permit growth without an energy budget.
+The reference implementation uses an explicit interval update, not a continuous ODE solver. It applies the specific-growth cap to post-starvation biomass, then takes the minimum of that cap and the independent energy, carbon, and nutrient limits. This is a first-order approximation. Use controlled simulation steps and test timestep convergence before calibrating fast-growing pathways; do not increase \(\Delta t\) arbitrarily and assume identical results.
 
 ### 4.3 Biomass loss and recycling
 
@@ -260,8 +258,9 @@ The isolated headless suite covers:
 13. Carbon, nutrient, and modeled energy ledgers close in growth, maintenance-limited, and starvation cases.
 14. One hundred consecutive quarter-day intervals preserve finite non-negative state and close all tracked ledgers.
 15. One hundred deterministic randomized valid state/configuration cases preserve carbon, nutrient, and energy ledger closure and finite non-negative state.
+16. Halving starting biomass halves maximum catabolic capacity and specific-growth capacity when other resources are non-limiting.
 
-The latest focused Godot 4.3 run on PR #89 (run 43255855914) passed 2,469 habitat-model checks and 40 reaction-stoichiometry checks (2,509 total assertions). The new multi-interval and seeded randomized checks are included in the habitat count. This is test evidence for the reduced-order implementation only, not a full geochemical or biological validation.
+The earlier focused Godot 4.3 run [43255855914](https://github.com/RamProjector/SRGG/actions/runs/43255855914) passed 2,469 habitat-model checks and 40 reaction-stoichiometry checks (2,509 total assertions). Subsequent changes now make catabolic and growth rates biomass-specific and clamp within-tolerance reaction extents proportionally; those changes require a fresh CI run, so the earlier counts must not be treated as validation of the latest code. This is test evidence for the reduced-order implementation only, not a full geochemical or biological validation.
 
 The dedicated workflow `.github/workflows/seedrift-habitat-model.yml` runs the data-only model tests with Godot 4.3 headless on relevant pull requests and can also be manually dispatched. It uses direct `preload()` references and does not invoke the editor's full project-import scan; the separate repository build workflow remains responsible for whole-project import and Linux export.
 
@@ -289,11 +288,7 @@ Research basis:
 - Peres & Fromion (2020), thermodynamic approaches in flux analysis, DOI: https://doi.org/10.1007/978-1-0716-0159-4_17
 - Rhea current database and release metadata: https://www.rhea-db.org/ (accessed 2026-11-12; Rhea release 143 dated 2026-11-04).
 
-**Validation on Godot 4.3:** the latest focused workflow [43255855914](https://github.com/RamProjector/SRGG/actions/runs/43255855914) passed both suites:
-- `CHEMOTROPHIC_HABITAT_MODEL_TESTS: PASS (2469 checks)`
-- `REACTION_STOICHIOMETRY_TESTS: PASS (40 checks)`
-- **2,509 total assertions** on `4.3.stable.official.77dcf97d8`.
-- The habitat suite includes 100 consecutive quarter-day intervals and 100 deterministic randomized valid states; all checked ledgers closed within tolerance and state values remained finite/non-negative.
+**Previous verified Godot 4.3 baseline:** focused workflow [43255855914](https://github.com/RamProjector/SRGG/actions/runs/43255855914) passed 2,469 habitat-model checks and 40 reaction-stoichiometry checks (2,509 assertions) on `4.3.stable.official.77dcf97d8`. The habitat suite included 100 consecutive quarter-day intervals and 100 deterministic randomized valid states. Since that run, biomass-specific rate limits and proportional reaction-extent tolerance clamping have been added. A fresh focused run is required before these changes can be called tested.
 
 **Full project import and Linux export:** workflow [43255852267](https://github.com/RamProjector/SRGG/actions/runs/43255852267) completed successfully and uploaded Linux artifact [13960853700](https://github.com/RamProjector/SRGG/actions/runs/43255852267/artifacts/13960853700). This success is not a clean-import claim. Because PR #90 and PR #91 are still separate and unmerged on the base branch at this run:
 - `tests/loop_test.gd:31-32` produced two parse errors from five-argument `add_item()` calls (addressed by the inventory API compatibility work in PR #90);
