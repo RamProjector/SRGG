@@ -66,13 +66,14 @@ These are existing identities, not proof that each has a complete simulated ecos
 | Ecology | Food webs, population, disturbance, recovery | 09, 18 |
 | Material cycles | Carbon, nitrogen, water, sulfur, phosphorus, iron | 10, 18 |
 | Player | Observe, scan, sample, intervene, restore | 11 |
-| Runtime | Individual/proxy/aggregate/persistent state | 12–13, 23, 25–27, 30 |
+| Runtime | Individual/proxy/aggregate/persistent state, clipmap lifecycle and engine diagnostics | 12–13, 23, 25–27, 30, 38–39 |
 | Lighting | Celestial illumination, material response, indirect light, particle/media scattering, atmospheric and underwater rendering, peer-reviewed research | 31–35 |
 | Patent landscape | Procedural terrain, population rules, multiscale LOD, GPU particle-grid simulation, ecosystem graphs and lighting prior art | 36 |\n| Modder engineering | Community renderer optimization, paging, asynchronous builds, region ownership, event-driven simulation and practical prototypes | 37 |
-| Evidence | Research, canon, validation, traceability | 14, 23–30, 36, policy and validation docs |
+| Evidence | Research, canon, validation, traceability | 14, 23–30, 36, 38–39, policy and validation docs |
 
 ## Change control
 Narrative canon belongs to the narrative world bible, lore architecture, dialogue, and beats. Scientific corrections may update research interpretation but must not silently rewrite canon. Implementation status changes only after source inspection and validation.
 
 
 - [Runtime codebase mapping and modder-technique fit](38_RUNTIME_CODEBASE_MAPPING_AND_MODDER_TECHNIQUE_FIT.md)
+- [Godot 4.3 dummy-renderer mesh-lifetime diagnostic](39_GODOT_43_DUMMY_RENDERER_MESH_LIFETIME_DIAGNOSTIC.md)
