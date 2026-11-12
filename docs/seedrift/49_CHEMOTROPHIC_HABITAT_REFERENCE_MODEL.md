@@ -49,7 +49,7 @@ Amend and LaRowe specifically warn that the sign and value of standard Gibbs ene
 Source:
 - Amend, J.P. & LaRowe, D.E. (2019). *Minireview: demystifying microbial reaction energetics*. Environmental Microbiology 21(10):3539–3547. DOI: https://doi.org/10.1111/1462-2920.14778
 
-**Prototype decision:** the model accepts a caller-supplied signed `reaction_delta_g_kj_per_mol`, representing the actual local ΔG for the defined reaction extent. Negative values are exergonic. The prototype does not calculate (Q), activities, speciation, activity coefficients, temperature corrections, pressure corrections, pH effects, or standard transformed Gibbs energies. A future chemistry layer must calculate or look up local ΔG from a versioned reaction/thermodynamic dataset.
+**Prototype decision:** the model accepts a caller-supplied signed `reaction_delta_g_kj_per_mol`, representing the actual local ΔG for the defined reaction extent. Negative values are exergonic. The prototype does not calculate (Q), activities, speciation, activity coefficients, temperature corrections, pressure corrections, pH effects, or standard transformed Gibbs energies. A future chemistry layer must calculate or look up local ΔG from a versioned reaction/thermodynamic dataset. Because reactant activities change as stocks are consumed, this constant-ΔG interval approximation is only appropriate for short/small steps or a regime where the external chemistry calculation justifies treating ΔG as nearly constant; the next layer must recompute ΔG as conditions change.
 
 This avoids the dangerous shortcut of assigning a fixed energy yield to a reaction regardless of its actual environment.
 
@@ -70,7 +70,7 @@ Do not hard-code a universal biological energy quantum. The minimum recoverable 
 Energy availability does not remove elemental requirements. Carbon fixation, nitrogen/phosphorus/sulfur/iron demands, consumer body composition, and nutrient recycling can constrain production and food-web structure.
 
 Source:
-- Sterner, R.W. & colleagues (2009). *Stoichiometrically Explicit Food Webs: Feedbacks between Resource Supply, Elemental Constraints, and Species Diversity*. Annual Review of Ecology, Evolution, and Systematics 39:479–506. DOI: https://doi.org/10.1146/annurev.ecolsys.39.110707.173518
+- Hall, S.R. (2009). *Stoichiometrically Explicit Food Webs: Feedbacks between Resource Supply, Elemental Constraints, and Species Diversity*. Annual Review of Ecology, Evolution, and Systematics 40:503–528. DOI: https://doi.org/10.1146/annurev.ecolsys.39.110707.173518
 
 Calabrese et al. analyze how microbial mass and energy balances are coupled through reaction stoichiometry, growth yield, and energy dissipation:
 - Calabrese, S. et al. (2021). *Energetic scaling in microbial growth*. Proceedings of the National Academy of Sciences 118(47):e2107668118. DOI: https://doi.org/10.1073/pnas.2107668118
