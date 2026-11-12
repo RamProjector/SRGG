@@ -155,3 +155,8 @@ These gates are not yet achieved or measured. Hardware-specific target classes a
 ## Patent-landscape cross-check
 
 The patent review in [36](36_PATENT_LANDSCAPE_AND_ENGINEERING_INSPIRATION.md) identifies rule-based terrain generation, dynamic per-object LOD and GPU particle-to-grid simulation as useful architecture leads. These disclosures are not performance evidence. For runtime budgeting, preserve the separation between authoritative simulation state and the cheaper visual representation; use individual, cohort and aggregate tiers where correctness permits. Any GPU MPM path is a bounded optional experiment, not the default world solver. See US8115765B2, US11941747B2 and US11966999B2 in doc 36.
+
+
+## Modder implementation evidence cross-check
+
+Doc [37](37_MODDER_ENGINEERING_FIELD_NOTES.md) studies Sodium's asynchronous chunk-build pipeline and frame-budgeted publication, OpenMW's paging/merge-cost heuristics, Distant Horizons' far-terrain representation reduction, Lithium's stable-fact caches, and Folia's region ownership. These are architecture patterns from different engines, not Godot performance results. For Seedrift, budget simulation updates, worker tasks and GPU/resource publication separately. A bounded worker queue is not sufficient if completed work creates a main-thread upload spike. See the prototype and instrumentation requirements in doc 37.
