@@ -5,6 +5,8 @@ extends SceneTree
 const PlanetaryWorldScript = preload("res://scripts/world/planetary_world.gd")
 const EcosystemScript = preload("res://scripts/systems/ecosystem.gd")
 
+var _failed := false
+
 func _initialize() -> void:
     call_deferred("_run")
 
@@ -39,11 +41,11 @@ func _run() -> void:
     director.queue_free()
     world.queue_free()
     await process_frame
-    quit(0)
+    quit(1 if _failed else 0)
 
 func _expect(condition: bool, message: String) -> void:
     if condition:
         print("PASS: ", message)
     else:
         push_error("FAIL: ", message)
-        quit(1)
+        _failed = true
