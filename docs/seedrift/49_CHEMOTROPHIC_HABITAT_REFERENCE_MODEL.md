@@ -229,13 +229,9 @@ The isolated headless suite covers:
 12. Negative stocks, invalid efficiencies, and negative time are rejected.
 13. Carbon, nutrient, and modeled energy ledgers close in growth, maintenance-limited, and starvation cases.
 
-The dedicated workflow `.github/workflows/seedrift-habitat-model.yml` runs the model test with Godot 4.3 headless on relevant pull requests and can also be manually dispatched.
+The dedicated workflow `.github/workflows/seedrift-habitat-model.yml` runs the data-only model tests with Godot 4.3 headless on relevant pull requests and can also be manually dispatched. It uses direct `preload()` references and does not invoke the editor's full project-import scan; the separate repository build workflow remains responsible for whole-project import and Linux export.
 
-**Recorded validation:** GitHub Actions run [43240044683](https://github.com/RamProjector/SRGG/actions/runs/43240044683), using Godot `4.3.stable.official.77dcf97d8`, completed successfully. Project import/global-class-cache and the isolated model test step both exited successfully; the model script printed `CHEMOTROPHIC_HABITAT_MODEL_TESTS: PASS (61 checks)`. The workflow uploaded its test log artifact (artifact ID `13954208185`).
-
-**Import diagnostic caveat:** the project import log also emitted existing parse errors from `res://tests/loop_test.gd:31-32` (two `add_item()` calls with five arguments where Godot 4.3 accepts at most four), plus Dummy RenderingServer `mesh_get_surface_count` warnings. These are outside the isolated model script and did not fail this workflow, but they mean project import was not diagnostically clean. Do not attribute or silently suppress those messages as part of this prototype.
-
-The repository's existing Linux test/export job [43240044543](https://github.com/RamProjector/SRGG/actions/runs/43240044543) also completed successfully, including its Linux export step. This is a build/export result, not an in-game ecosystem or hardware performance benchmark.
+**Historical import diagnostic:** the first workflow revision included `godot --headless --editor --path . --quit`. That scan emitted existing parse errors from `res://tests/loop_test.gd:31-32` (two `add_item()` calls with five arguments where Godot 4.3 accepts at most four) and Dummy RenderingServer `mesh_get_surface_count` warnings. The direct-preload model tests do not require the global class cache, so the unnecessary editor-import step was removed from this focused workflow. Those diagnostics remain a separate repository issue and must not be hidden when performing a full project import. The latest focused test result is recorded in §6.1.
 
 
 ### 6.1 Companion reaction-stoichiometry helper (separate prototype)
@@ -292,10 +288,9 @@ These omissions are intentional. Add them only when each layer has a defined sci
 Do not wire this prototype into `Ecosystem`, `PlanetSampler`, or the main scene yet.
 
 Next validated steps:
-1. Review the CI test log and correct any Godot 4.3 syntax/runtime failures.
-2. Integrate the independently validated stoichiometry helper with patch inventories and explicitly represented product pools.
-3. Add the chemistry calculation layer for actual ΔG from species activities and conditions, or use a small precomputed/versioned lookup for a narrow validated regime.
-4. Add multiple nutrient pools and element-balance tests.
+1. Integrate the independently validated stoichiometry helper with the patch-growth model's reaction inventories and explicit product pools, preserving the carbon/nutrient/energy ledgers.
+2. Add a condition-aware chemistry layer for actual ΔG from species activities and conditions, or use a narrow precomputed/versioned lookup only where its validity range is explicit.
+3. Add multiple nutrient pools and full element-balance tests across reaction products and biomass.
 5. Couple one habitat patch to a resource/chemical-field boundary condition with bounded transport.
 6. Compare model output against a reference calculation for a documented pathway.
 7. Only then add a tiny patch graph and population cohort abstraction.
@@ -323,6 +318,6 @@ The next milestone is not “populate all biomes.” It is a repeatable patch wh
 
 - **Research-supported:** chemical disequilibrium can support primary production; actual reaction energetics depend on local composition and conditions; energy limitation affects microbial maintenance and growth; biomass production is constrained by matter as well as energy.
 - **Game abstraction:** patch pools, one limiting nutrient, configured growth/maintenance rates, exponential starvation loss, and an effective energy-capture fraction.
-- **Code present on prototype branch:** data-only interval model and dedicated headless test script.
-- **Verified in CI:** the isolated Godot 4.3 model script executes and passes 61 assertions; project import also reports unrelated pre-existing loop-test parse errors and Dummy RenderingServer warnings as detailed above.
-- **Not yet established:** a Kharon-specific reaction network, actual Kharon energy fluxes, full atom-balanced reaction products, population/ecosystem behavior, player-facing integration, or performance on target hardware.
+- **Code present on prototype branch:** data-only interval model, independent elemental/charge-balance and inventory-application helper, and two dedicated headless test scripts.
+- **Verified in CI:** Godot 4.3.0 run [43241622681](https://github.com/RamProjector/SRGG/actions/runs/43241622681) passed 61 habitat-model checks and 36 reaction-stoichiometry checks (97 total). The workflow's direct-preload approach avoids scanning unrelated project scripts.
+- **Not yet established:** integration of stoichiometry into the patch-growth model, a Kharon-specific reaction network, actual Kharon energy fluxes, condition-aware ΔG calculation, full geochemical speciation, population/ecosystem behavior, player-facing integration, or performance on target hardware.
