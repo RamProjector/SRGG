@@ -74,3 +74,5 @@ These are existing identities, not proof that each has a complete simulated ecos
 ## Change control
 Narrative canon belongs to the narrative world bible, lore architecture, dialogue, and beats. Scientific corrections may update research interpretation but must not silently rewrite canon. Implementation status changes only after source inspection and validation.
 
+
+- [Runtime codebase mapping and modder-technique fit](38_RUNTIME_CODEBASE_MAPPING_AND_MODDER_TECHNIQUE_FIT.md)
