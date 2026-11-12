@@ -184,6 +184,8 @@ func _test_species_on_both_sides_cancel() -> void:
         _check_close(float(result["net_stoichiometry"].get("H2O", 0.0)), 0.0, TOLERANCE, "cancelling species should have zero net coefficient")
     var extent_result: Dictionary = Reaction.maximum_extent(reaction, _catalog(), {"H2O": 5.0}, 1.0)
     _check(not bool(extent_result.get("ok", false)), "reaction with no net-consumed species should not run")
+    var apply_result: Dictionary = Reaction.apply_extent(reaction, _catalog(), {"H2O": 5.0}, 1.0)
+    _check(not bool(apply_result.get("ok", false)), "reaction with no net-consumed species must not be applied")
 
 
 func _test_invalid_extent_and_inventory_rejected() -> void:
