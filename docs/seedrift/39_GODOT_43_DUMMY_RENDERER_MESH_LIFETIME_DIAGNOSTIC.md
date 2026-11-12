@@ -17,7 +17,7 @@ at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
 
 messages in Seedrift's headless audit are strongly consistent with a known Godot Dummy RenderingServer mesh-dependency bug. The upstream report documents the same message, confirms reproduction in Godot 4.3 stable, and was closed by an upstream fix that tracks mesh dependencies in the dummy renderer.
 
-This is **not evidence that the visible Compatibility-renderer scene is losing its meshes**. The reviewed OpenGL visual run produced all three captures and contained no `mesh_get_surface_count` errors. The headless audit's gameplay assertions and performance gates also passed. The exact originating node is not proven by the dummy-renderer log because it provides no game-script stack trace; clipmap ring retirement is the leading correlated operation, not a confirmed unique cause.
+This is **not evidence that the visible Compatibility-renderer scene is losing its meshes**. The reviewed OpenGL visual run produced all three captures and contained no `mesh_get_surface_count` errors. The headless audit's gameplay assertions and performance gates also passed. The exact originating node is not proven by the dummy-renderer log because it provides no game-script stack trace. Clipmap ring retirement is one correlated operation, but the HUD's cube-sphere map also queues obsolete tile MeshInstances when its focus changes; the log cannot distinguish those paths.
 
 **Decision:** retain the current hide-then-`queue_free()` clipmap replacement lifecycle. Do not add speculative resource-retention code, change the audit assertions, suppress engine errors, or upgrade the project engine as a warning-only fix. Revisit only when testing a Godot build containing the upstream dependency-tracking fix or when a real Compatibility-renderer failure is reproduced.
 
@@ -47,7 +47,7 @@ The report recorded:
 | Maximum ring build | 8.875 ms | About 53% of a 16.7 ms 60 FPS frame budget for that build alone |
 | Total ring-build time | 27.749 ms | Aggregate time for the six builds in this audit |
 
-The console contained 104 `mesh_get_surface_count` error entries from `servers/rendering/dummy/storage/mesh_storage.h:120`. The JSON report still had `passed: true` and `failure_count: 0`. These are therefore engine log errors that pollute the headless output, not failed Seedrift assertions in this run.
+The console contained 104 `mesh_get_surface_count` error entries from `servers/rendering/dummy/storage/mesh_storage.h:120`. The JSON report still had `passed: true` and `failure_count: 0`. These are engine log errors that pollute the headless output, not failed Seedrift assertions in this run. Source inspection found two plausible dynamic retirement paths: `PlanetaryClipmap._rebuild_next_ring()` hides and queues outgoing local rings, while `CubeSphereTerrain.stream_at()` queues tiles that are no longer required as the HUD map focus changes. No stack trace identifies which path emitted each entry.
 
 **Evidence boundary:** run 42726088828 tested commit `eb87c4b`, not the current `main` head. The current main head inspected for this report was `8d3fb424d5b28c8122416d3204ab67ea0bc457fc`; its intervening commits are the lifecycle-baseline record and visual-review harness/capture work. The prescribed `gh run list` command could not be executed in this environment because the configured `/home/ubuntu/SRGG-remote` workspace and GitHub CLI are absent. Thus 42726088828 is the newest artifact found in the repository's recorded audit history, not a guarantee that no later successful manual run exists.
 
@@ -67,7 +67,7 @@ The screenshots still expose separate visual work: the startup HUD is crowded/cl
 
 ## 3. Upstream Godot evidence
 
-1. [Godot issue #86806 — “Parameter `m` is null” while creating and destroying a MeshInstance3D in headless mode](https://github.com/godotengine/godot/issues/86806) records the same `mesh_get_surface_count` error. The report says it was reproduced in Godot 4.2.1 and a follow-up explicitly confirms reproduction in Godot 4.3 stable on 2024-09-02. The issue was closed as completed through PR #102261.
+1. [Godot issue #86806 — “Parameter `m` is null” while creating and destroying a MeshInstance3D in headless mode](https://github.com/godotengine/godot/issues/86806) records the same `mesh_get_surface_count` error. The report says it was reproduced in Godot 4.2.1 and a follow-up explicitly confirms reproduction in Godot 4.3 stable on 2024-09-02. Its original minimal reproduction specifically used a MeshInstance3D inside an instanced scene and noted that simply creating and destroying a MeshInstance3D directly did not reproduce that test case. Seedrift's clipmap rings and cube-sphere tiles are created with `MeshInstance3D.new()`, so the symptom and backend match, but the exact reproduction path is not identical. The issue was closed as completed through PR #102261.
 2. [Godot PR #102261 — Track mesh dependencies in Dummy RenderingServer](https://github.com/godotengine/godot/pull/102261) was merged into Godot's master branch on 2025-02-03. Its maintainer explains that the mesh could be freed before the MeshInstance; when the instance flushed pending updates during destruction, it attempted to read the already-freed mesh. The fix uses the existing dependency-tracking system.
 3. The PR was assigned to the Godot 4.4 milestone and carried a `cherrypick:4.3` consideration label. That label alone does **not** prove the fix shipped in Godot 4.3.0. Seedrift's workflow explicitly installs 4.3.0, and its audit log reports the 4.3 stable build hash above.
 4. [Godot 4.3 MeshInstance3D documentation](https://docs.godotengine.org/en/4.3/classes/class_meshinstance3d.html) describes MeshInstance3D as a scene instance of a Mesh resource and recommends MultiMesh when thousands of meshes must be instanced close together. That guidance is relevant to future scale, but it does not provide an application-level fix for the Dummy RenderingServer dependency-order defect.
@@ -76,7 +76,7 @@ The screenshots still expose separate visual work: the startup HUD is crowded/cl
 
 The upstream root cause is inside the Dummy RenderingServer's dependency tracking. Seedrift's clipmap does create replacement MeshInstance3D nodes and queues outgoing nodes for deletion, so the timing is correlated. However:
 
-- The error is emitted by the dummy renderer and supplies no script-level stack trace identifying a unique node.
+- The error is emitted by the dummy renderer and supplies no script-level stack trace identifying a unique node. The original upstream reproduction used a PackedScene-instanced MeshInstance3D, while Seedrift's active dynamic clipmap and cube-sphere tiles are created directly with `MeshInstance3D.new()`; this prevents attributing the exact upstream reproduction to either Seedrift path without a minimal repro.
 - The current clipmap already attaches each replacement before hiding and queueing its predecessor.
 - The recorded audit has zero failed assertions and a worst physics sample under the strict 8 ms gate.
 - The rendered Compatibility review completed all captures without the same mesh error.
@@ -99,7 +99,7 @@ Do not move Seedrift to a new Godot minor version solely to clean up CI output. 
 
 ## 6. Updated project priority
 
-The reviewed audit's worst physics sample was 7.457 ms, below the 8 ms gate. The rendered Compatibility review logged no `mesh_get_surface_count` errors, but its screenshots still show a separate sparse-ground/camera-continuity issue. Keep the current ring replacement path stable.
+The reviewed audit's worst physics sample was 7.457 ms, below the 8 ms gate. The rendered Compatibility review logged no `mesh_get_surface_count` errors, but its screenshots still show a separate sparse-ground/camera-continuity issue. Keep the current ring replacement path stable and treat the dummy-renderer attribution as probable, not proven, until a minimal repro isolates the emitting node.
 
 The next active visual task is to diagnose **camera/terrain continuity after movement** using the existing rendered review lane. First determine whether the sparse view comes from camera orientation, terrain visibility/contrast, clipmap focus/rebuild timing, or static prop placement. Fix the measured cause without adding more assets, biomes, creatures, or simulation systems. The HUD clipping/crowding should be handled as a separate focused visual change after the terrain/camera cause is understood.
 
