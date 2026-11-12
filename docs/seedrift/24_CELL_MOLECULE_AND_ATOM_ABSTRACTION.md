@@ -111,3 +111,18 @@ This prevents an impressive microscope presentation from falsely implying atomis
 ## Design rule
 
 Simulate the lowest level of detail that can answer the current gameplay or ecological question correctly enough. Use richer local models only when they create a meaningful, testable player-facing consequence.
+
+
+## 9. Optical properties are a separate abstraction from molecular simulation
+
+A cell's refractive index is an intrinsic optical property related to its mass distribution and influences how light propagates through and scatters from the cell. Reviews of cell refractive-index measurements also show that values vary across cell types and measurement methods. Tissue-level optical properties depend on wavelength, absorbers/chromophores, water and lipid content, and microstructural scatterers.
+
+For Seedrift, this supports a bounded optical abstraction rather than atom-by-atom ray simulation:
+- Cell/tissue data may expose effective refractive index, absorption spectrum, scattering coefficient and anisotropy where the microscope view needs them.
+- The normal ecosystem simulation should aggregate many cells into effective material or density parameters.
+- Optical parameters must not be mistaken for a complete biochemical state or proof of molecular-level simulation.
+- Calibrate fictional Kharon organisms as authored/speculative values unless actual analog measurements support them.
+
+References:
+- Gul, B. et al. (2021), *Cell refractive index: Models, insights, applications and future perspectives*, Photodiagnosis and Photodynamic Therapy 33, 102096. https://doi.org/10.1016/j.pdpdt.2020.102096
+- Jacques, S.L. (2013), *Optical properties of biological tissues: a review*, Physics in Medicine & Biology 58(11), R37–R61. https://doi.org/10.1088/0031-9155/58/11/R37
