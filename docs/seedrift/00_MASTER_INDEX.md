@@ -26,7 +26,6 @@
 - [Current organism catalog](16_CURRENT_ORGANISM_CATALOG.md)
 - [Current species dossiers](17_CURRENT_SPECIES_DOSSIERS.md)
 - [Flora, fungi, and microbial foundations](18_FLORA_FUNGI_MICROBES.md)
-
 - [Biome candidate dossiers](19_BIOME_CANDIDATE_DOSSIERS.md)
 - [Fauna roster and candidate body systems](20_FAUNA_ROSTER_AND_BODY_SYSTEMS.md)
 - [Ecological interaction matrix](21_ECOLOGICAL_INTERACTION_MATRIX.md)
@@ -37,6 +36,7 @@
 - [Documentation definition of done](DOCUMENTATION_DEFINITION_OF_DONE.md)
 - [Linux and low-spec high-quality rendering strategy](28_LINUX_AND_LOW_SPEC_HIGH_QUALITY_RENDERING.md)
 - [AAA visual quality on accessible hardware](29_AAA_VISUAL_QUALITY_ON_ACCESSIBLE_HARDWARE.md)
+- [Custom engine vs. Godot architecture decision](30_CUSTOM_ENGINE_VS_GODOT_DECISION.md)
 - [Research library](14_RESEARCH_LIBRARY.md)
 
 ## Existing starter biome identities
@@ -56,7 +56,7 @@ These are existing identities, not proof that each has a complete simulated ecos
 | Ecology | Food webs, population, disturbance, recovery | 09, 18 |
 | Material cycles | Carbon, nitrogen, water, sulfur, phosphorus, iron | 10, 18 |
 | Player | Observe, scan, sample, intervene, restore | 11 |
-| Runtime | Individual/proxy/aggregate/persistent state | 12–13 |
+| Runtime | Individual/proxy/aggregate/persistent state | 12–13, 30 |
 | Evidence | Research, canon, validation, traceability | Policy and validation docs |
 
 ## Change control
