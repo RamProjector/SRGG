@@ -191,6 +191,7 @@ static func apply_extent(
     # reaction-extent level so every species retains the same stoichiometric ratio.
     var maximum_feasible_extent := INF
     var largest_consumed_coefficient := 0.0
+    var limiting_species := ""
     for species_id in net:
         var coefficient := float(net[species_id])
         if inventories_mol.has(species_id):
@@ -207,12 +208,16 @@ static func apply_extent(
             return _failure("inventory is missing consumed species: %s" % species_id)
         var available := float(inventories_mol[species_id])
         var species_extent_limit := available / -coefficient
-        maximum_feasible_extent = minf(maximum_feasible_extent, species_extent_limit)
+        if species_extent_limit < maximum_feasible_extent:
+            maximum_feasible_extent = species_extent_limit
+            limiting_species = species_id
         largest_consumed_coefficient = maxf(largest_consumed_coefficient, -coefficient)
 
     var extent_tolerance := inventory_tolerance / largest_consumed_coefficient
     if extent_mol > maximum_feasible_extent + extent_tolerance:
-        return _failure("requested extent exceeds available reactant inventory")
+        return _failure("insufficient inventory for %s: requested extent %s mol exceeds maximum feasible extent %s mol" % [
+            limiting_species, str(extent_mol), str(maximum_feasible_extent)
+        ])
 
     var applied_extent := minf(extent_mol, maximum_feasible_extent)
     for species_id in net:
