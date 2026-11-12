@@ -258,6 +258,10 @@ The isolated headless suite covers:
 11. Caller-provided state/config dictionaries are not mutated.
 12. Negative stocks, invalid efficiencies, and negative time are rejected.
 13. Carbon, nutrient, and modeled energy ledgers close in growth, maintenance-limited, and starvation cases.
+14. One hundred consecutive quarter-day intervals preserve finite non-negative state and close all tracked ledgers.
+15. One hundred deterministic randomized valid state/configuration cases preserve carbon, nutrient, and energy ledger closure and finite non-negative state.
+
+The latest focused Godot 4.3 run on PR #89 (run 43255855914) passed 2,469 habitat-model checks and 40 reaction-stoichiometry checks (2,509 total assertions). The new multi-interval and seeded randomized checks are included in the habitat count. This is test evidence for the reduced-order implementation only, not a full geochemical or biological validation.
 
 The dedicated workflow `.github/workflows/seedrift-habitat-model.yml` runs the data-only model tests with Godot 4.3 headless on relevant pull requests and can also be manually dispatched. It uses direct `preload()` references and does not invoke the editor's full project-import scan; the separate repository build workflow remains responsible for whole-project import and Linux export.
 
