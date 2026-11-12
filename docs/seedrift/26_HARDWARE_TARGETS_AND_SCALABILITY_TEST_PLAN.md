@@ -143,3 +143,8 @@ No hardware benchmark was run for this documentation update. The first implement
 ## Patent-derived scalability hypotheses
 
 Doc [36](36_PATENT_LANDSCAPE_AND_ENGINEERING_INSPIRATION.md) adds importance-based per-object LOD, region-scoped procedural generation, and particle/grid locality as candidates. These are hypotheses to benchmark, not guaranteed optimizations. Add measurements for LOD transition churn, cache hit rate, region invalidation scope, particle sorting/mapping cost and simulation error. GPU-heavy MPM and voxel-lighting candidates require a renderer/API feasibility spike because the project currently uses Godot 4.3 Compatibility.
+
+
+## Modder-derived benchmark scenarios
+
+Doc [37](37_MODDER_ENGINEERING_FIELD_NOTES.md) adds benchmarkable cases inspired by Sodium, OpenMW, Distant Horizons and Angelica: asynchronous region/mesh preparation, bounded main-thread publication, cost-aware object paging, repeated-mesh caching, and CPU-only versus optional advanced culling. Add queue depth, stale-result count, upload latency, merge overdraw, cache memory, p95/p99 frame time and deterministic replay to the test record. These projects do not establish performance targets for Godot 4.3 Compatibility.
