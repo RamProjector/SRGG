@@ -179,6 +179,10 @@ static func apply_extent(
     # Validate all represented participant stocks before changing any result.
     # Product inventories are optional (a product may not exist yet), but when
     # present they must still be valid finite non-negative quantities.
+    # Small numerical overdraws within tolerance are clamped at the whole
+    # reaction-extent level so every species retains the same stoichiometric ratio.
+    var maximum_feasible_extent := INF
+    var largest_consumed_coefficient := 0.0
     for species_id in net:
         var coefficient := float(net[species_id])
         if inventories_mol.has(species_id):
@@ -194,12 +198,17 @@ static func apply_extent(
         if not inventories_mol.has(species_id):
             return _failure("inventory is missing consumed species: %s" % species_id)
         var available := float(inventories_mol[species_id])
-        var required := -coefficient * extent_mol
-        if required > available + inventory_tolerance:
-            return _failure("insufficient inventory for %s: need %s mol, have %s mol" % [species_id, str(required), str(available)])
+        var species_extent_limit := available / -coefficient
+        maximum_feasible_extent = minf(maximum_feasible_extent, species_extent_limit)
+        largest_consumed_coefficient = maxf(largest_consumed_coefficient, -coefficient)
 
+    var extent_tolerance := inventory_tolerance / largest_consumed_coefficient
+    if extent_mol > maximum_feasible_extent + extent_tolerance:
+        return _failure("requested extent exceeds available reactant inventory")
+
+    var applied_extent := minf(extent_mol, maximum_feasible_extent)
     for species_id in net:
-        var delta := float(net[species_id]) * extent_mol
+        var delta := float(net[species_id]) * applied_extent
         var current := float(next_inventories.get(species_id, 0.0))
         var updated := current + delta
         if not is_finite(updated):
@@ -213,7 +222,9 @@ static func apply_extent(
         "ok": true,
         "inventories_mol": next_inventories,
         "species_delta_mol": species_delta,
-        "extent_mol": extent_mol,
+        "extent_mol": applied_extent,
+        "requested_extent_mol": extent_mol,
+        "extent_clamped_to_inventory": applied_extent < extent_mol,
         "net_stoichiometry": net,
     }
 
