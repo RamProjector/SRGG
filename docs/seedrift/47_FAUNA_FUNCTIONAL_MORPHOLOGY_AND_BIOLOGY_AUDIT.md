@@ -308,7 +308,7 @@ No new fauna is canon-approved by this document. No new behavior is implemented 
 3. Darveau, C.-A. (2024). *Insect Flight Energetics and the Evolution of Size, Form, and Function*. Integrative and Comparative Biology 64(2):586–597. https://doi.org/10.1093/icb/icae028
 4. Hedrick, T.L., Blandford, E. & Taha, H.E. (2024). *Biomechanics of Insect Flight Stability and Perturbation Response*. Integrative and Comparative Biology 64(2):611–618. https://doi.org/10.1093/icb/icae076
 5. Jimenez, Y.E. et al. (2023). *Flexibility is a hidden axis of biomechanical diversity in fishes*. Journal of Experimental Biology 226(Suppl 1):jeb245308. https://doi.org/10.1242/jeb.245308
-6. *Convergence of undulatory swimming kinematics across a diversity of fishes* (2021). Proceedings of the National Academy of Sciences. https://pmc.ncbi.nlm.nih.gov/articles/PMC8670443/
+6. Di Santo, V. et al. (2021). *Convergence of undulatory swimming kinematics across a diversity of fishes*. Proceedings of the National Academy of Sciences 118(49):e2113206118. DOI: https://doi.org/10.1073/pnas.2113206118
 7. Liao, J.C. (2025). *Towards the yin and yang of fish locomotion: linking energetics, ecology and mechanics through field and lab approaches*. Journal of Experimental Biology 228(Suppl 1):jeb248011. https://doi.org/10.1242/jeb.248011
 8. Derby, C.D. & Caprio, J. (2024). *What are olfaction and gustation, and do all animals have them?* Chemical Senses 49:bjae009. https://doi.org/10.1093/chemse/bjae009
 9. Kamio, M., Yambe, H. & Fusetani, N. (2022). *Chemical cues for intraspecific chemical communication and interspecific interactions in aquatic environments*. Fisheries Science 88:203–239. https://doi.org/10.1007/s12562-021-01563-0
