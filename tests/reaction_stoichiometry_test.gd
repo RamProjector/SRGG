@@ -22,6 +22,7 @@ func _run_suite() -> void:
     _test_extent_limited_by_each_reactant()
     _test_apply_extent_updates_products_and_consumes_reactants()
     _test_apply_rejects_insufficient_inventory()
+    _test_apply_clamps_tolerance_overdraw_proportionally()
     _test_apply_rejects_invalid_existing_product_stock()
     _test_inputs_are_not_mutated()
     _test_species_on_both_sides_cancel()
@@ -142,6 +143,26 @@ func _test_apply_rejects_insufficient_inventory() -> void:
     )
     _check(not bool(result.get("ok", false)), "reaction must reject an extent that exceeds oxygen inventory")
     _check(str(result.get("error", "")).contains("O2"), "insufficient-inventory error should name oxygen")
+
+
+func _test_apply_clamps_tolerance_overdraw_proportionally() -> void:
+    var initial := {"CH4": 1.0, "O2": 2.0}
+    var tolerated := Reaction.apply_extent(
+        _methane_combustion(), _catalog(), initial, 1.0000000005
+    )
+    _check(bool(tolerated.get("ok", false)), "sub-tolerance extent overdraw should be accepted with a proportional clamp")
+    if bool(tolerated.get("ok", false)):
+        var next: Dictionary = tolerated["inventories_mol"]
+        _check_close(float(tolerated["extent_mol"]), 1.0, TOLERANCE, "effective extent should be clamped to the limiting reactant")
+        _check(bool(tolerated["extent_clamped_to_inventory"]), "result should report the inventory clamp")
+        _check_close(float(next["CH4"]), 0.0, TOLERANCE, "clamped extent should not overdraw methane")
+        _check_close(float(next["O2"]), 0.0, TOLERANCE, "clamped extent should not overdraw oxygen")
+        _check_close(float(next["CO2"]), 1.0, TOLERANCE, "clamp should preserve product stoichiometry")
+
+    var beyond_tolerance := Reaction.apply_extent(
+        _methane_combustion(), _catalog(), initial, 1.00000001
+    )
+    _check(not bool(beyond_tolerance.get("ok", false)), "extent overdraw beyond tolerance must be rejected")
 
 
 func _test_apply_rejects_invalid_existing_product_stock() -> void:
