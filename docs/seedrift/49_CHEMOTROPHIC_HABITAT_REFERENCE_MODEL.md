@@ -289,11 +289,19 @@ Research basis:
 - Peres & Fromion (2020), thermodynamic approaches in flux analysis, DOI: https://doi.org/10.1007/978-1-0716-0159-4_17
 - Rhea current database and release metadata: https://www.rhea-db.org/ (accessed 2026-11-12; Rhea release 143 dated 2026-11-04).
 
-**Validation on Godot 4.3:** the dedicated workflow [43241622681](https://github.com/RamProjector/SRGG/actions/runs/43241622681) passed both suites: `CHEMOTROPHIC_HABITAT_MODEL_TESTS: PASS (61 checks)` and `REACTION_STOICHIOMETRY_TESTS: PASS (36 checks)`. The focused workflow now runs these direct-preload scripts without performing a full editor import; the separate repository build workflow owns full project import/export checks. The test log artifact is [13954259719](https://github.com/RamProjector/SRGG/actions/runs/43241622681/artifacts/13954259719).
+**Validation on Godot 4.3:** the latest focused workflow [43255855914](https://github.com/RamProjector/SRGG/actions/runs/43255855914) passed both suites:
+- `CHEMOTROPHIC_HABITAT_MODEL_TESTS: PASS (2469 checks)`
+- `REACTION_STOICHIOMETRY_TESTS: PASS (40 checks)`
+- **2,509 total assertions** on `4.3.stable.official.77dcf97d8`.
+- The habitat suite includes 100 consecutive quarter-day intervals and 100 deterministic randomized valid states; all checked ledgers closed within tolerance and state values remained finite/non-negative.
 
-**Full project build/export on the same implementation commit:** repository workflow [43241622676](https://github.com/RamProjector/SRGG/actions/runs/43241622676) completed successfully, including its full project import/global-class-cache step and Linux export. Its import log still reports the pre-existing `tests/loop_test.gd:31-32` parse errors (two five-argument `add_item()` calls rejected by Godot 4.3) and eight Dummy RenderingServer `mesh_get_surface_count` warnings. These diagnostics did not prevent the workflow from completing or the Linux export from succeeding, but they remain unresolved repository issues and are not fixed by this prototype.
+**Full project import and Linux export:** workflow [43255852267](https://github.com/RamProjector/SRGG/actions/runs/43255852267) completed successfully and uploaded Linux artifact [13960853700](https://github.com/RamProjector/SRGG/actions/runs/43255852267/artifacts/13960853700). This success is not a clean-import claim. Because PR #90 and PR #91 are still separate and unmerged on the base branch at this run:
+- `tests/loop_test.gd:31-32` produced two parse errors from five-argument `add_item()` calls (addressed by the inventory API compatibility work in PR #90);
+- four Warden animation `.tres` resources produced parse errors (addressed by resource serialization work in PR #91);
+- eight Dummy RenderingServer `mesh_get_surface_count` messages were present.
 
-### 6.1 Empty-patch and abiogenesis boundary
+PR #90's own focused tests and Linux build passed; PR #91's own focused animation-resource tests (52 checks) and Linux build passed. Those branch-level runs are not a combined integration result. After both dependencies are merged, the full project import/export workflow must be rerun and the remaining Dummy renderer messages reviewed separately.
+### 6.2 Empty-patch and abiogenesis boundary
 
 The prototype treats catabolism as biologically catalysed. If the initial community biomass is zero, the patch does not run the modeled metabolism and does not grow a first organism from stored energy or dissolved resources. This prevents an empty habitat cell from behaving as though a viable microbial catalyst has appeared by itself.
 
@@ -333,6 +341,7 @@ Next validated steps:
 1. Integrate the independently validated stoichiometry helper with the patch-growth model's reaction inventories and explicit product pools, preserving the carbon/nutrient/energy ledgers.
 2. Add a condition-aware chemistry layer for actual ΔG from species activities and conditions, or use a narrow precomputed/versioned lookup only where its validity range is explicit.
 3. Add multiple nutrient pools and full element-balance tests across reaction products and biomass.
+4. Define deterministic boundary-condition contracts for donor, acceptor, carbon, nutrient, water, and heat exchange.
 5. Couple one habitat patch to a resource/chemical-field boundary condition with bounded transport.
 6. Compare model output against a reference calculation for a documented pathway.
 7. Only then add a tiny patch graph and population cohort abstraction.
@@ -429,25 +438,41 @@ This is a future patch-network/consumer-resource direction, not a reason to add 
 3. Amend, J.P. & LaRowe, D.E. (2019). *Minireview: demystifying microbial reaction energetics*. https://doi.org/10.1111/1462-2920.14778
 4. Hoehler, T.M. & Jørgensen, B.B. (2013). *Microbial life under extreme energy limitation*. https://doi.org/10.1038/nrmicro2939
 5. Lever, M.A. et al. (2015). *Life under extreme energy limitation: a synthesis of laboratory- and field-based investigations*. https://doi.org/10.1093/femsre/fuv020
-6. Hall, S.R. (2009). *Stoichiometrically Explicit Food Webs: Feedbacks between Resource Supply, Elemental Constraints, and Species Diversity*. Annual Review of Ecology, Evolution, and Systematics 40:503–528. https://doi.org/10.1146/annurev.ecolsys.39.110707.173518
-7. Calabrese, S. et al. (2021). *Energetic scaling in microbial growth*. https://doi.org/10.1073/pnas.2107668118
-8. Jung, H., Song, H.-S., & Meile, C. (2023). *CompLaB v1.0: a scalable pore-scale model for flow, biogeochemistry, microbial metabolism, and biofilm dynamics*. https://doi.org/10.5194/gmd-16-1683-2023
-9. CHNOSZ thermodynamic calculations package, CRAN version 2.3.0 (2026-08-31). https://cran.r-project.org/package=CHNOSZ
-10. Hunt, K.A. et al. (2022). *Microbial maintenance energy quantified and modeled with microcalorimetry*. https://doi.org/10.1002/bit.28155
-11. *Functional convergence in slow-growing microbial communities arises from thermodynamic constraints* (2023). https://pmc.ncbi.nlm.nih.gov/articles/PMC10432562/
-12. Starnoni, M., Dawi, M.A., & Sánchez-Vila, X. (2024). *BioReactPy: An open-source software for simulation of microbial-mediated reactive processes in porous media*. https://doi.org/10.1016/j.acags.2024.100166
-13. Golparvar, A., Kästner, M., & Thullner, M. (2024). *P3D-BRNS v1.0.0: a three-dimensional, multiphase, multicomponent, pore-scale reactive transport modelling package*. https://doi.org/10.5194/gmd-17-881-2024
-8. Alcántara, R. et al. (2012). *Rhea—a manually curated resource of biochemical reactions*. Nucleic Acids Research 40(D1):D754–D760. https://doi.org/10.1093/nar/gkr1126
-9. Bansal, P. et al. (2022). *Rhea, the reaction knowledgebase in 2022*. Nucleic Acids Research 50(D1):D693–D700. https://doi.org/10.1093/nar/gkab1016
-10. Henry, C.S., Broadbelt, L.J. & Hatzimanikatis, V. (2007). *Thermodynamics-Based Metabolic Flux Analysis*. Biophysical Journal 92(5):1792–1805. https://doi.org/10.1529/biophysj.106.093138
-11. Hoppe, A., Hoffmann, S. & Holzhütter, H.-G. (2007). *Including metabolite concentrations into flux balance analysis: thermodynamic realizability as a constraint on flux distributions*. BMC Systems Biology 1:23. https://doi.org/10.1186/1752-0509-1-23
-12. Peres, S. & Fromion, V. (2020). *Thermodynamic Approaches in Flux Analysis*. Methods in Molecular Biology 2088:359–367. https://doi.org/10.1007/978-1-0716-0159-4_17
-13. Rhea. *Reaction Knowledgebase*, release 143 (2026-11-04). https://www.rhea-db.org/
+6. Lu, G.-S. et al. (2020). *Bioenergetic characterization of a shallow-sea hydrothermal vent system: Milos Island, Greece*. PLoS ONE 15(6):e0234175. https://doi.org/10.1371/journal.pone.0234175
+7. Nixon, S.L., Bonsall, E. & Cockell, C.S. (2022). *Limitations of microbial iron reduction under extreme conditions*. FEMS Microbiology Reviews 46(6):fuac033. https://doi.org/10.1093/femsre/fuac033
+8. Hall, S.R. (2009). *Stoichiometrically Explicit Food Webs: Feedbacks between Resource Supply, Elemental Constraints, and Species Diversity*. Annual Review of Ecology, Evolution, and Systematics 40:503–528. https://doi.org/10.1146/annurev.ecolsys.39.110707.173518
+9. Calabrese, S. et al. (2021). *Energetic scaling in microbial growth*. Proceedings of the National Academy of Sciences 118(47):e2107668118. https://doi.org/10.1073/pnas.2107668118
+10. Jung, H., Song, H.-S. & Meile, C. (2023). *CompLaB v1.0: a scalable pore-scale model for flow, biogeochemistry, microbial metabolism, and biofilm dynamics*. https://doi.org/10.5194/gmd-16-1683-2023
+11. Starnoni, M., Dawi, M.A. & Sánchez-Vila, X. (2024). *BioReactPy: An open-source software for simulation of microbial-mediated reactive processes in porous media*. https://doi.org/10.1016/j.acags.2024.100166
+12. Golparvar, A., Kästner, M. & Thullner, M. (2024). *P3D-BRNS v1.0.0: a three-dimensional, multiphase, multicomponent, pore-scale reactive transport modelling package*. https://doi.org/10.5194/gmd-17-881-2024
+13. Hunt, K.A. et al. (2022). *Microbial maintenance energy quantified and modeled with microcalorimetry*. https://doi.org/10.1002/bit.28155
+14. *Functional convergence in slow-growing microbial communities arises from thermodynamic constraints* (2023). https://pmc.ncbi.nlm.nih.gov/articles/PMC10432562/
+15. Dick, J.M. (CHNOSZ). *Thermodynamic Calculations and Diagrams for Geochemistry*, CRAN version 2.3.0 (2026-08-31). https://doi.org/10.32614/CRAN.package.CHNOSZ
+16. Alcántara, R. et al. (2012). *Rhea—a manually curated resource of biochemical reactions*. Nucleic Acids Research 40(D1):D754–D760. https://doi.org/10.1093/nar/gkr1126
+17. Bansal, P. et al. (2022). *Rhea, the reaction knowledgebase in 2022*. Nucleic Acids Research 50(D1):D693–D700. https://doi.org/10.1093/nar/gkab1016
+18. Henry, C.S., Broadbelt, L.J. & Hatzimanikatis, V. (2007). *Thermodynamics-Based Metabolic Flux Analysis*. Biophysical Journal 92(5):1792–1805. https://doi.org/10.1529/biophysj.106.093138
+19. Hoppe, A., Hoffmann, S. & Holzhütter, H.-G. (2007). *Including metabolite concentrations into flux balance analysis: thermodynamic realizability as a constraint on flux distributions*. BMC Systems Biology 1:23. https://doi.org/10.1186/1752-0509-1-23
+20. Peres, S. & Fromion, V. (2020). *Thermodynamic Approaches in Flux Analysis*. Methods in Molecular Biology 2088:359–367. https://doi.org/10.1007/978-1-0716-0159-4_17
+21. Rhea. *Reaction Knowledgebase*, release 143 (2026-11-04). https://www.rhea-db.org/
+
+Software, source-data and licensing references:
+- CHNOSZ 2.3.0 package description and GPL-3 licence: https://cran.r-project.org/package=CHNOSZ
+- BioReactPy source repository: https://github.com/upc-ghs/bioreactpy
+- BioReactPy exact MIT licence file: https://github.com/upc-ghs/bioreactpy/blob/main/LICENSE
+- BioReactPy reproducible scripts/data archive: https://doi.org/10.5281/zenodo.11035052
+- P3D-BRNS source repository: https://github.com/amirgolp/P3D-BRNS
+- P3D-BRNS exact GNU GPL version 2 licence file: https://github.com/amirgolp/P3D-BRNS/blob/main/LICENSE
+- P3D-BRNS archived code/data: https://doi.org/10.5281/zenodo.6301317
+- Rhea release 143 statistics (19,005 reactions and 15,555 unique reaction participants): https://www.rhea-db.org/statistics
+- Rhea reaction-download formats and release archive information: https://www.rhea-db.org/help/download
+- Rhea database licence (CC BY 4.0) and citation requirements: https://pubchem.ncbi.nlm.nih.gov/source/Rhea%20-%20annotated%20reactions%20database
+- USPTO Patent Public Search: https://www.uspto.gov/patents/search/patent-public-search/
 
 ## 11. Evidence boundary
 
-- **Research-supported:** chemical disequilibrium can support primary production; actual reaction energetics depend on local composition and conditions; energy limitation affects microbial maintenance and growth; biomass production is constrained by matter as well as energy.
+- **Research-supported:** chemical disequilibrium can support primary production; actual reaction energetics depend on local composition and conditions; theoretical thermodynamic opportunity does not prove biological occupancy; energy limitation affects microbial maintenance and growth; biomass production is constrained by matter as well as energy.
 - **Game abstraction:** patch pools, one limiting nutrient, configured growth/maintenance rates, exponential starvation loss, and an effective energy-capture fraction.
 - **Code present on prototype branch:** data-only interval model, independent elemental/charge-balance and inventory-application helper, and two dedicated headless test scripts.
-- **Verified in CI:** Godot 4.3.0 run [43241622681](https://github.com/RamProjector/SRGG/actions/runs/43241622681) passed 61 habitat-model checks and 36 reaction-stoichiometry checks (97 total). The workflow's direct-preload approach avoids scanning unrelated project scripts. The full import/Linux export job [43241622676](https://github.com/RamProjector/SRGG/actions/runs/43241622676) also succeeded, but retains the unrelated loop-test parse errors and dummy-renderer warnings described above.
-- **Not yet established:** integration of stoichiometry into the patch-growth model, a Kharon-specific reaction network, actual Kharon energy fluxes, condition-aware ΔG calculation, full geochemical speciation, population/ecosystem behavior, player-facing integration, or performance on target hardware.
+- **Verified in focused Godot 4.3 CI:** [run 43255855914](https://github.com/RamProjector/SRGG/actions/runs/43255855914) passed 2,469 habitat-model checks and 40 reaction-stoichiometry checks (**2,509 total assertions**). The habitat suite includes 100 repeated quarter-day intervals and 100 deterministic randomized valid cases.
+- **Full project import/Linux export:** [run 43255852267](https://github.com/RamProjector/SRGG/actions/runs/43255852267) completed successfully and uploaded [Linux artifact 13960853700](https://github.com/RamProjector/SRGG/actions/runs/43255852267/artifacts/13960853700). Import emitted two `tests/loop_test.gd` arity errors tied to PR #90, four Warden resource parse errors tied to PR #91, and eight Dummy RenderingServer messages. The export succeeded; import was not clean.
+- **Not yet established:** integration of stoichiometry into the patch-growth model, a Kharon-specific reaction network, actual Kharon energy fluxes, condition-aware ΔG calculation, full geochemical speciation, population/ecosystem behavior, player-facing integration, combined import/export after PR #90 and #91 integration, or performance on target hardware.
