@@ -12,7 +12,7 @@
 - Niche: ecological role and conditions/resources under which an organism persists; not merely map location.
 
 ## 2. Climate fields
-The shared planet sampler is the intended authoritative deterministic source for terrain and biome signals. Future climate design should use coherent sphere-space fields, not independent random values per tile. Candidate fields: insolation proxy, temperature, moisture, elevation, slope, wind exposure, substrate chemistry, ocean influence, disturbance exposure, and cave/geothermal influence. Confirm actual implementation in source before claiming any field exists.
+The shared planet sampler is the intended authoritative deterministic source for terrain and biome signals. Future climate design should use coherent sphere-space fields, not independent random values per tile. Candidate fields for Kharon: internal heat flux, temperature, moisture/water availability, elevation, slope, wind exposure, substrate chemistry, ocean/brine influence, atmospheric pressure, pulse-phase signal intensity, disturbance exposure, and cave/geothermal influence. Do not introduce a solar-insolation field: Kharon has no sun. Confirm actual implementation in source before claiming any field exists.
 
 ## 3. Biome classification
 A biome should derive from multiple environmental suitability scores, such as temperature, moisture, elevation, substrate, hydrology, and disturbance. Use continuous scores for visual blending where appropriate, but do not confuse blended colors with biological viability. Organisms may have hard lethal thresholds.
@@ -49,10 +49,10 @@ Avoid a binary “species belongs to biome” flag. Define tolerance and resourc
 For each important species identify feeding site, refuge, reproductive site, juvenile habitat, seasonal shelter, movement corridor, substrate, and moisture/temperature envelope. Species may partition space, time, height, depth, or resource type.
 
 ## 8. Ecotones
-Record transition width, environmental gradient, overlapping species, species turnover, resource change, movement permeability, and seasonal/stable status. Ecotones are not merely color interpolation.
+Record transition width, environmental gradient, overlapping species, species turnover, resource change, movement permeability, and pulse-linked, long-cycle, or stable status. Ecotones are not merely color interpolation.
 
 ## 9. Completion test
-A biome is not complete until climate, water, substrate, producer/decomposer base, at least one resource pathway, species viability, neighboring transitions, deterministic generation, and gameplay representation are documented.
+Kharon has no solar seasons. Any recurring environmental cycle must be tied to the four-minute pulse, internal heat/geology, hydrology, or another explicitly approved mechanism. A biome is not complete until climate, water, substrate, producer/decomposer base, at least one resource pathway, species viability, neighboring transitions, deterministic generation, and gameplay representation are documented.
 
 ## References
 - [Habitat-selection modeling guidelines](https://pmc.ncbi.nlm.nih.gov/articles/PMC9285351/), Ecological Applications (2022).

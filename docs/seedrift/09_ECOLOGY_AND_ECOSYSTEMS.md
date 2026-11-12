@@ -9,7 +9,7 @@ A roster is not an ecosystem until energy and matter move between organisms and 
 Classify roles independently of taxonomy: primary producers/energy converters, consumers by feeding guild, decomposers/detritivores, parasites/pathogens, mutualists, commensals, ecosystem engineers, pollinators/reproductive partners, dispersers, scavengers, and foundation species. Roles can vary by life stage or season.
 
 ## 3. Food-web representation
-Represent species or functional groups as nodes and typed feeding relationships as directed edges. Record consumer, resource, life stage, habitat overlap, seasonal availability, interaction strength/confidence, transfer assumption, alternatives, and evidence status. An “eats” label alone does not establish dependency strength.
+Represent species or functional groups as nodes and typed feeding relationships as directed edges. Record consumer, resource, life stage, habitat overlap, pulse-phase or long-cycle availability, interaction strength/confidence, transfer assumption, alternatives, and evidence status. An “eats” label alone does not establish dependency strength.
 
 ## 4. Energy and biomass
 Primary production forms the energy base. Consumers obtain energy by feeding. Decomposers process dead organic matter and waste. Nutrients can cycle, but energy is dissipated and is not recycled in the same way. For each biome describe primary energy sources, producers, grazers, predators, detrital pathway, decomposers, limiting nutrients, and seasonal bottlenecks.
@@ -30,7 +30,7 @@ A species may occupy multiple habitat patches linked by dispersal. Local populat
 Useful traits include body size, diet breadth, feeding method, metabolism, dispersal, generation time, lifespan, specialization, defense, and engineering effect. Trait similarity does not prove shared ancestry.
 
 ## 10. Disturbance and succession
-For flood, drought, fire-like, disease, thermal, chemical, or player-caused disturbance record intensity, duration, footprint, frequency, season, affected life stages, refuges, surviving propagules, recolonization sources, recovery trajectory, and possible alternative states. Resilience does not guarantee return to the prior state.
+For flood, drought, fire-like, disease, thermal, chemical, or player-caused disturbance record intensity, duration, footprint, frequency, pulse phase/long-cycle timing, affected life stages, refuges, surviving propagules, recolonization sources, recovery trajectory, and possible alternative states. Resilience does not guarantee return to the prior state.
 
 ## 11. Player intervention
 For harvesting, predator removal, species introduction, machinery activation, or restoration, document direct/indirect effects, delay, spread, reversible components, player-visible indicators, unintended consequences, and recovery path.
