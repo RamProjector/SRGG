@@ -37,9 +37,9 @@ jobs:
       - name: Verify engine version
         run: godot --version
 
-      - name: Import project and build global class cache
-        run: godot --headless --editor --path . --quit
-
+      # The tests use direct preload() references and deliberately avoid the
+      # full editor import, which scans unrelated dormant/legacy project scripts.
+      # The repository's separate build workflow remains responsible for project import/export.
       - name: Run isolated chemotrophic habitat model tests
         shell: bash
         run: |
