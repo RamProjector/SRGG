@@ -36,6 +36,7 @@
 - [Validation matrix](VALIDATION_MATRIX.md)
 - [Documentation definition of done](DOCUMENTATION_DEFINITION_OF_DONE.md)
 - [Linux and low-spec high-quality rendering strategy](28_LINUX_AND_LOW_SPEC_HIGH_QUALITY_RENDERING.md)
+- [AAA visual quality on accessible hardware](29_AAA_VISUAL_QUALITY_ON_ACCESSIBLE_HARDWARE.md)
 - [Research library](14_RESEARCH_LIBRARY.md)
 
 ## Existing starter biome identities
