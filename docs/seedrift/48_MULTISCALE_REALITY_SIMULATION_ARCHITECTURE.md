@@ -183,7 +183,7 @@ For a resource or selected elemental pool (M):
 M_{t+Delta t} = M_t + sum mathrm{inflows} - sum mathrm{outflows}
 ]
 
-Internal transfers between pools must cancel at the enclosing system boundary. A reaction may move carbon from dissolved inorganic carbon to biomass; it must not create carbon. A consumer may convert food energy into new biomass, maintenance, movement and waste/heat; its energy budget must close within the chosen model's tolerance.
+These equations describe a modeled usable-energy or material pool, not a claim that total physical energy disappears: energy leaving the usable pool must be assigned to heat or another explicitly modeled destination. Internal transfers between pools must cancel at the enclosing system boundary. A reaction may move carbon from dissolved inorganic carbon to biomass; it must not create carbon. A consumer may convert food energy into new biomass, maintenance, movement and waste/heat; its energy budget must close within the chosen model's tolerance.
 
 Use canonical units and explicit conversion factors. For example, a heat source expressed as a flux per area cannot be added directly to an energy pool without multiplying by area and elapsed time. Chemical energy should have a declared basis (for example, joules per mole of a modeled reaction) and the reaction must also consume/produce the corresponding material inventories.
 
@@ -414,9 +414,10 @@ Do not bundle this architecture document with activation of dormant ecology/weat
 
 1. Campforts, B. et al. (2023). *AdaScape 1.0: a coupled modelling tool to investigate the links between tectonics, climate, and biodiversity*. Geoscientific Model Development 16, 6921–6942. https://doi.org/10.5194/gmd-16-6921-2023
 2. DeAngelis, D.L. & Mooij, W.M. (2005). *Individual-based modeling of ecological and evolutionary processes*. Annual Review of Ecology, Evolution, and Systematics 36, 147–168. https://doi.org/10.1146/annurev.ecolsys.36.102003.152644
-3. *Digital Evolution for Ecology Research: A Review* (2021). Frontiers in Ecology and Evolution 9:750779. https://doi.org/10.3389/fevo.2021.750779
-4. Hoehler, T.M. & Jørgensen, B.B. (2013). *Microbial life under extreme energy limitation*. Nature Reviews Microbiology 11, 83–94. https://doi.org/10.1038/nrmicro2939
-5. *Evaluating the Microbial Habitability of Rogue Planets and Proposing Speculative Scenarios on How They Might Act as Vectors for Panspermia* (2021). Life 11(8):833. https://doi.org/10.3390/life11080833
+3. Chevy, E.T. et al. (2025). *Population Genetics Meets Ecology: A Guide to Individual-Based Simulations in Continuous Landscapes*. Ecology and Evolution 15(4):e71098. https://doi.org/10.1002/ece3.71098
+4. *Digital Evolution for Ecology Research: A Review* (2021). Frontiers in Ecology and Evolution 9:750779. https://doi.org/10.3389/fevo.2021.750779
+5. Hoehler, T.M. & Jørgensen, B.B. (2013). *Microbial life under extreme energy limitation*. Nature Reviews Microbiology 11, 83–94. https://doi.org/10.1038/nrmicro2939
+6. *Evaluating the Microbial Habitability of Rogue Planets and Proposing Speculative Scenarios on How They Might Act as Vectors for Panspermia* (2021). Life 11(8):833. https://doi.org/10.3390/life11080833
 
 ### Godot 4.3 engineering documentation
 
@@ -429,7 +430,7 @@ Do not bundle this architecture document with activation of dormant ecology/weat
 ### Open-source/modder engineering references
 
 - [Sodium](https://github.com/CaffeineMC/sodium): asynchronous chunk-building and renderer organization patterns.
-- [Distant Horizons](https://github.com/ syren_dev/DistantHorizons): separate distant terrain representation from active simulation; validate the implementation and license before reuse.
+- [Distant Horizons](https://gitlab.com/distant-horizons-team/distant-horizons): separate distant terrain representation from active simulation; validate the implementation and license before reuse.
 - [OpenMW](https://github.com/OpenMW/openmw) and [terrain paging settings](https://openmw.readthedocs.io/en/latest/reference/modding/settings/terrain.html): terrain paging, quadtree detail and chunking.
 - [Folia](https://github.com/PaperMC/Folia): region ownership and concurrency boundaries; its server-specific implementation is not a drop-in Godot system.
 - [Lithium](https://github.com/CaffeineMC/lithium): remove repeated work through cached stable facts and cheaper spatial queries.
