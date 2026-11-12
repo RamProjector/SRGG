@@ -252,3 +252,17 @@ flowchart TD
 - PBRT v4, Phase Functions: https://www.pbr-book.org/4ed/Volume_Scattering/Phase_Functions
 - Bruneton & Neyret (2008), Precomputed Atmospheric Scattering: https://doi.org/10.1111/j.1467-8659.2008.01245.x
 - Hillaire / Frostbite, SIGGRAPH Advances in Real-Time Rendering, unified physically based volumetric lighting presentation: https://advances.realtimerendering.com/s2015/
+
+
+## 15. Peer-reviewed validation: underwater optics and world-space media caches
+
+Akkaynak and Treibitz (IEEE CVPR 2018) demonstrate with oceanographic measurements and in-situ experiments that the coefficients governing direct underwater transmission differ from those governing backscatter. The familiar atmospheric-dehazing form that reuses one coefficient family for both terms is therefore not a sound physical basis for underwater rendering. Seedrift's underwater model must keep direct transmission and backscatter separate and wavelength dependent.
+
+Stadlbauer et al. (Computer Graphics Forum, 2025) present an adaptive world-space hierarchical spherical-harmonics radiance-probe cache for heterogeneous participating media. Their paper identifies reprojection artifacts and limited spatial detail as weaknesses of common frustum-aligned/froxel methods, and demonstrates world-space sharing across views. This does not prove it is the right implementation for Seedrift: it is a research candidate whose memory, update and GPU costs must be measured on target hardware.
+
+Cosin Ayerbe et al. (Computer Graphics Forum, 2025 issue; first published 2024) present dynamic voxel-based single-bounce GI for diffuse materials and dynamic geometry. Their reported performance is tied to their own Vulkan/C++ implementation and RTX 2060 test system. It must not be used as a performance promise for Godot Compatibility or low-end devices.
+
+Research references:
+- Akkaynak, D. & Treibitz, T. (2018), *A Revised Underwater Image Formation Model*, IEEE CVPR, 6723–6732. https://doi.org/10.1109/CVPR.2018.00703
+- Stadlbauer, P. et al. (2025), *Adaptive Multi-view Radiance Caching for Heterogeneous Participating Media*, Computer Graphics Forum 44(2), e70051. https://doi.org/10.1111/cgf.70051
+- Cosin Ayerbe, A., Poulin, P. & Patow, G. (2025), *Dynamic Voxel-Based Global Illumination*, Computer Graphics Forum 44(1), e15262. https://doi.org/10.1111/cgf.15262
