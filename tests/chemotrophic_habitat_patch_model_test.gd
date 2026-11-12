@@ -23,6 +23,8 @@ func _run_suite() -> void:
     _test_empty_patch_cannot_self_start()
     _test_starvation_recycles_tracked_material()
     _test_zero_interval_is_identity()
+    _test_repeated_intervals_conserve_ledgers()
+    _test_randomized_ledger_closure()
     _test_inputs_are_not_mutated()
     _test_invalid_state_and_config_are_rejected()
 
@@ -193,6 +195,88 @@ func _test_zero_interval_is_identity() -> void:
     for key in state:
         _check_close(float(next_state[key]), float(state[key]), LEDGER_TOLERANCE, "zero interval should preserve %s" % key)
     _check_close(float(result["flux"]["catabolic_extent_mol"]), 0.0, LEDGER_TOLERANCE, "zero interval should have no reaction extent")
+
+
+func _test_repeated_intervals_conserve_ledgers() -> void:
+    var state := _base_state({
+        "electron_donor_mol": 4.0,
+        "electron_acceptor_mol": 5.0,
+        "inorganic_carbon_mol": 12.0,
+        "limiting_nutrient_mol": 2.0,
+        "biomass_c_mol": 0.8,
+        "stored_energy_kj": 4.0,
+    })
+    var config := _base_config({
+        "max_catabolic_extent_mol_per_day": 0.15,
+        "donor_mol_per_extent": 1.0,
+        "acceptor_mol_per_extent": 1.0,
+        "reaction_delta_g_kj_per_mol": -35.0,
+        "energy_capture_efficiency": 0.42,
+        "maintenance_kj_per_biomass_c_mol_day": 0.8,
+        "biosynthesis_energy_cost_kj_per_biomass_c_mol": 18.0,
+        "biomass_energy_kj_per_c_mol": 9.0,
+        "nutrient_mol_per_biomass_c_mol": 0.15,
+        "max_growth_c_mol_per_day": 0.03,
+        "starvation_decay_rate_per_day": 0.08,
+        "max_stored_energy_kj": 20.0,
+    })
+
+    for step in range(100):
+        var result: Dictionary = Model.advance(state, config, 0.25)
+        _check(bool(result.get("ok", false)), "repeated interval %d should remain valid" % step)
+        if not bool(result.get("ok", false)):
+            return
+        _check_ledgers(result, "repeated interval %d" % step)
+        state = result["state"]
+        for key in state:
+            var value := float(state[key])
+            _check(is_finite(value) and value >= -LEDGER_TOLERANCE, "repeated interval %d keeps %s finite/non-negative" % [step, key])
+
+
+func _test_randomized_ledger_closure() -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 49021731
+
+    for case_index in range(100):
+        var state := _base_state({
+            "electron_donor_mol": rng.randf_range(0.0, 25.0),
+            "electron_acceptor_mol": rng.randf_range(0.0, 25.0),
+            "inorganic_carbon_mol": rng.randf_range(0.0, 20.0),
+            "limiting_nutrient_mol": rng.randf_range(0.0, 8.0),
+            "biomass_c_mol": rng.randf_range(0.0, 4.0),
+            "detrital_carbon_mol": rng.randf_range(0.0, 2.0),
+            "detrital_nutrient_mol": rng.randf_range(0.0, 1.0),
+            "stored_energy_kj": rng.randf_range(0.0, 30.0),
+        })
+        var synthesis_cost := rng.randf_range(5.0, 30.0)
+        var config := _base_config({
+            "max_catabolic_extent_mol_per_day": rng.randf_range(0.0, 1.0),
+            "donor_mol_per_extent": rng.randf_range(0.1, 2.0),
+            "acceptor_mol_per_extent": rng.randf_range(0.1, 2.0),
+            "reaction_delta_g_kj_per_mol": rng.randf_range(-200.0, 10.0),
+            "minimum_recoverable_delta_g_kj_per_mol": rng.randf_range(0.0, 2.0),
+            "energy_capture_efficiency": rng.randf_range(0.0, 1.0),
+            "maintenance_kj_per_biomass_c_mol_day": rng.randf_range(0.0, 5.0),
+            "biosynthesis_energy_cost_kj_per_biomass_c_mol": synthesis_cost,
+            "biomass_energy_kj_per_c_mol": synthesis_cost * rng.randf_range(0.0, 1.0),
+            "nutrient_mol_per_biomass_c_mol": rng.randf_range(0.0, 1.0),
+            "max_growth_c_mol_per_day": rng.randf_range(0.0, 1.0),
+            "starvation_decay_rate_per_day": rng.randf_range(0.0, 0.5),
+            "carbon_recycling_fraction": rng.randf_range(0.0, 1.0),
+            "nutrient_recycling_fraction": rng.randf_range(0.0, 1.0),
+            "starvation_energy_recovery_fraction": rng.randf_range(0.0, 1.0),
+            "max_stored_energy_kj": rng.randf_range(0.0, 50.0),
+        })
+        var delta_days := rng.randf_range(0.01, 2.0)
+        var result: Dictionary = Model.advance(state, config, delta_days)
+        _check(bool(result.get("ok", false)), "randomized ledger case %d should be valid" % case_index)
+        if not bool(result.get("ok", false)):
+            continue
+        _check_ledgers(result, "randomized case %d" % case_index)
+        var next_state: Dictionary = result["state"]
+        for key in next_state:
+            var value := float(next_state[key])
+            _check(is_finite(value) and value >= -LEDGER_TOLERANCE, "randomized case %d keeps %s finite/non-negative" % [case_index, key])
 
 
 func _test_inputs_are_not_mutated() -> void:
