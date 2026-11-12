@@ -80,12 +80,15 @@ static func advance(state: Dictionary, config: Dictionary, delta_days: float) ->
     for key in STATE_FIELDS:
         next_state[key] = float(state[key])
 
+    var initial_biomass := float(state["biomass_c_mol"])
     var delta_g := float(config["reaction_delta_g_kj_per_mol"])
     var minimum_recoverable := float(config["minimum_recoverable_delta_g_kj_per_mol"])
     var reaction_is_exergonic := delta_g < -minimum_recoverable
 
+    # This reduced model represents biologically catalysed metabolism, not an
+    # abiotic reactor. An empty patch cannot spontaneously invent its first cell.
     var reaction_extent := 0.0
-    if reaction_is_exergonic and delta_days > 0.0:
+    if reaction_is_exergonic and delta_days > 0.0 and initial_biomass > EPSILON:
         var rate_limit := float(config["max_catabolic_extent_mol_per_day"]) * delta_days
         var donor_limit := float(state["electron_donor_mol"]) / float(config["donor_mol_per_extent"])
         var acceptor_limit := float(state["electron_acceptor_mol"]) / float(config["acceptor_mol_per_extent"])
@@ -97,7 +100,6 @@ static func advance(state: Dictionary, config: Dictionary, delta_days: float) ->
     var captured_energy := gross_chemical_energy * float(config["energy_capture_efficiency"])
     var capture_loss := gross_chemical_energy - captured_energy
 
-    var initial_biomass := float(state["biomass_c_mol"])
     var initial_biomass_energy := initial_biomass * float(config["biomass_energy_kj_per_c_mol"])
     var energy_available := float(state["stored_energy_kj"]) + captured_energy
 
@@ -135,10 +137,12 @@ static func advance(state: Dictionary, config: Dictionary, delta_days: float) ->
         growth_nutrient_limit = nutrient_available / nutrient_ratio
 
     var growth_rate_limit := float(config["max_growth_c_mol_per_day"]) * delta_days
-    var growth_c_mol := minf(
-        growth_rate_limit,
-        minf(growth_energy_limit, minf(growth_carbon_limit, growth_nutrient_limit))
-    )
+    var growth_c_mol := 0.0
+    if initial_biomass > EPSILON:
+        growth_c_mol = minf(
+            growth_rate_limit,
+            minf(growth_energy_limit, minf(growth_carbon_limit, growth_nutrient_limit))
+        )
     growth_c_mol = maxf(0.0, growth_c_mol)
 
     var biosynthesis_energy := growth_c_mol * biosynthesis_cost
@@ -213,7 +217,9 @@ static func advance(state: Dictionary, config: Dictionary, delta_days: float) ->
     }
 
     var status := "active"
-    if maintenance_unmet > EPSILON:
+    if initial_biomass <= EPSILON:
+        status = "no_biomass_present"
+    elif maintenance_unmet > EPSILON:
         status = "maintenance_limited"
     elif reaction_extent <= EPSILON:
         if growth_c_mol > EPSILON or maintenance_paid > EPSILON:
