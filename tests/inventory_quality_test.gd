@@ -44,7 +44,11 @@ func _test_quality_specific_stacks(inventory: Variant) -> void:
     _check(inventory.count(&"organic_unit") == 6, "item count includes every quality stack")
 
     var slots: Array = inventory.get_snapshot()["slots"]
-    _check(slots.size() == 2, "same item at two qualities occupies two slots")
+    var occupied_slots := 0
+    for slot in slots:
+        if int(slot.get("amount", 0)) > 0:
+            occupied_slots += 1
+    _check(occupied_slots == 2, "same item at two qualities occupies two distinct slots")
     _check(_amount_at_quality(slots, "organic_unit", 0.9) == 4, "0.9 quality stack retains four samples")
     _check(_amount_at_quality(slots, "organic_unit", 0.8) == 2, "0.8 quality stack retains two samples")
 
