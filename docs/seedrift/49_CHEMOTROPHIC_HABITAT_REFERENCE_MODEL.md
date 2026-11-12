@@ -65,7 +65,37 @@ These are Earth examples, not Kharon-specific clock values. The design implicati
 
 Do not hard-code a universal biological energy quantum. The minimum recoverable free-energy threshold is uncertain and metabolism-specific; any threshold in Seedrift must be explicitly assigned to a modeled pathway and validated against its assumptions.
 
-### 2.4 Biomass growth is jointly constrained by energy and elements
+### 2.4 In-situ surveys show why reaction yields and patch inventory must both matter
+
+A 2020 bioenergetic characterization of the Milos Island shallow-sea hydrothermal system combined measured geochemistry with thermodynamic calculations for 730 redox reactions involving inorganic H-, O-, C-, N-, S-, Fe-, Mn-, and As-bearing compounds. The study found 379 reactions exergonic at one or more sampled locations. Importantly, rankings based on Gibbs energy per mole differed from rankings based on energy density after accounting for the limiting reactant concentration. It also found that changing the mixing of seawater and hydrothermal fluids could substantially change which donor/acceptor pairs offered the greatest energy potential.
+
+Source:
+- *Bioenergetic characterization of a shallow-sea hydrothermal vent system: Milos Island, Greece* (2020), Frontiers in Microbiology. https://pmc.ncbi.nlm.nih.gov/articles/PMC7274409/
+
+This directly supports two design decisions, with a strict Earth-analogue boundary:
+1. A reaction's favorable ΔG is not enough to determine a habitat's total usable energy. Finite donor and acceptor inventories and their local concentrations matter.
+2. A single fixed reaction ranking should not be assumed to apply across different Kharon patches. Local water/rock mixing and chemistry would need distinct boundary conditions.
+
+It does **not** establish that Kharon contains any of the same species, acceptors, mineral assemblages, concentrations, or energy densities.
+
+### 2.5 Thermodynamic possibility is not proof of biological occupancy
+
+A 2022 review of microbial iron reduction examined documented organisms and calculated reaction Gibbs energies across pH-temperature habitability space. Extreme pH and temperature limits observed separately were generally not observed in combination, except for a small number of acidophilic hyperthermophiles. The authors discuss biochemical/energetic constraints and experimental gaps as possible explanations.
+
+Source:
+- *Limitations of microbial iron reduction under extreme conditions* (2022), FEMS Microbiology Reviews 46(6), fuac033. https://doi.org/10.1093/femsre/fuac033
+
+For Seedrift, a negative ΔG is necessary for the modeled reaction direction to be exergonic, but it does not guarantee a real organism can catalyze it or grow there. The gameplay model must separately represent:
+- pathway presence and enzyme/catalytic capability;
+- transport and contact of reactants;
+- local temperature, pressure, pH, salinity, and chemical activities;
+- minimum energy/maintenance requirements;
+- nutrient availability and biomass yield;
+- biological tolerance and adaptation evidence.
+
+The reference patch model currently receives a precomputed actual ΔG and caller-provided rates. It does not make these biological feasibility determinations.
+
+### 2.6 Biomass growth is jointly constrained by energy and elements
 
 Energy availability does not remove elemental requirements. Carbon fixation, nitrogen/phosphorus/sulfur/iron demands, consumer body composition, and nutrient recycling can constrain production and food-web structure.
 
