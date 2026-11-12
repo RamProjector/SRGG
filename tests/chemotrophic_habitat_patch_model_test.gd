@@ -19,6 +19,7 @@ func _run_suite() -> void:
     _test_unfavorable_reaction_does_not_run()
     _test_carbon_and_nutrient_limit_growth()
     _test_maintenance_precedes_growth()
+    _test_stored_energy_supports_temporary_activity()
     _test_starvation_recycles_tracked_material()
     _test_zero_interval_is_identity()
     _test_inputs_are_not_mutated()
@@ -110,6 +111,27 @@ func _test_maintenance_precedes_growth() -> void:
     _check_ledgers(result, "maintenance limited")
 
 
+func _test_stored_energy_supports_temporary_activity() -> void:
+    var state := _base_state({
+        "electron_donor_mol": 0.0,
+        "electron_acceptor_mol": 0.0,
+        "stored_energy_kj": 25.0,
+    })
+    var config := _base_config({
+        "max_catabolic_extent_mol_per_day": 5.0,
+        "maintenance_kj_per_biomass_c_mol_day": 2.0,
+        "starvation_decay_rate_per_day": 0.0,
+    })
+    var result: Dictionary = Model.advance(state, config, 1.0)
+    _check(bool(result.get("ok", false)), "stored-energy case should run")
+    if not bool(result.get("ok", false)):
+        return
+    _check_close(float(result["flux"]["catabolic_extent_mol"]), 0.0, LEDGER_TOLERANCE, "empty donor/acceptor stocks must prevent a new reaction")
+    _check(float(result["flux"]["growth_c_mol"]) > 0.0, "stored energy may support temporary growth without a new reaction")
+    _check(result["status"] == "reserve_supported_no_current_reaction", "status should distinguish reserve-supported activity from current reaction activity")
+    _check_ledgers(result, "stored-energy support")
+
+
 func _test_starvation_recycles_tracked_material() -> void:
     var state := _base_state({
         "electron_donor_mol": 0.0,
@@ -175,6 +197,10 @@ func _test_invalid_state_and_config_are_rejected() -> void:
 
     var delta_result: Dictionary = Model.advance(_base_state(), _base_config(), -1.0)
     _check(not bool(delta_result.get("ok", false)), "negative simulation interval must be rejected")
+
+    var overflow_config := _base_config({"reaction_delta_g_kj_per_mol": -1.0e308})
+    var overflow_result: Dictionary = Model.advance(_base_state(), overflow_config, 10.0)
+    _check(not bool(overflow_result.get("ok", false)), "non-finite derived ledger values must be rejected")
 
 
 func _base_state(overrides: Dictionary = {}) -> Dictionary:
