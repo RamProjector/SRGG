@@ -168,19 +168,24 @@ static func apply_extent(
     var next_inventories: Dictionary = inventories_mol.duplicate(true)
     var species_delta: Dictionary = {}
 
-    # Validate every consumed stock before changing any result value.
+    # Validate all represented participant stocks before changing any result.
+    # Product inventories are optional (a product may not exist yet), but when
+    # present they must still be valid finite non-negative quantities.
     for species_id in net:
         var coefficient := float(net[species_id])
+        if inventories_mol.has(species_id):
+            var value = inventories_mol[species_id]
+            if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
+                return _failure("inventory for %s must be numeric" % species_id)
+            var available := float(value)
+            if not is_finite(available) or available < 0.0:
+                return _failure("inventory for %s must be finite and non-negative" % species_id)
+
         if coefficient >= -DEFAULT_BALANCE_TOLERANCE:
             continue
         if not inventories_mol.has(species_id):
             return _failure("inventory is missing consumed species: %s" % species_id)
-        var value = inventories_mol[species_id]
-        if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
-            return _failure("inventory for %s must be numeric" % species_id)
-        var available := float(value)
-        if not is_finite(available) or available < 0.0:
-            return _failure("inventory for %s must be finite and non-negative" % species_id)
+        var available := float(inventories_mol[species_id])
         var required := -coefficient * extent_mol
         if required > available + inventory_tolerance:
             return _failure("insufficient inventory for %s: need %s mol, have %s mol" % [species_id, str(required), str(available)])
@@ -249,6 +254,9 @@ static func _accumulate_side(
             continue
 
         var elements: Dictionary = record["elements"]
+        if elements.is_empty() and absf(float(charge_value)) <= DEFAULT_BALANCE_TOLERANCE:
+            errors.append("species %s must define atoms or a non-zero charge" % species_id)
+            continue
         var valid_elements := true
         for raw_element_id in elements:
             var element_id := str(raw_element_id)
