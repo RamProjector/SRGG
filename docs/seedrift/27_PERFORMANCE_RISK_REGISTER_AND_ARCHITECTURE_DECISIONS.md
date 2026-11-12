@@ -133,3 +133,8 @@ The patent review in [36](36_PATENT_LANDSCAPE_AND_ENGINEERING_INSPIRATION.md) ad
 ## Modder research additions
 
 Doc [37](37_MODDER_ENGINEERING_FIELD_NOTES.md) adds risks that deserve explicit tracking: worker completion causing upload spikes, stale asynchronous results replacing newer region data, cache invalidation errors, object merging changing lighting/interaction behavior, cross-region races, and mod-inspired multithreading being incompatible with Godot scene/resource thread-affinity. Do not parallelize mutable ecosystem state until region ownership, transfer ordering, replay determinism and race tests are designed. Keep Compatibility renderer fallbacks mandatory.
+
+
+## Codebase reconciliation findings
+
+Doc [38](38_RUNTIME_CODEBASE_MAPPING_AND_MODDER_TECHNIQUE_FIT.md) maps the inspected main-scene and autoload wiring. It flags dormant ecosystem/weather scripts, the seam-distance mismatch in ecosystem despawning, the sampler's second-best-biome versus cyclic-color-neighbor mismatch, and documentation claims that need reconciliation against runtime wiring. Treat these as source-review findings pending focused tests; do not mark them fixed until a runtime change and audit prove it.
