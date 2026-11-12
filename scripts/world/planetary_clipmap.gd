@@ -166,7 +166,7 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
                 var sample := _sample_world(_last_focus.x + local_x, _last_focus.z + local_z)
                 height = float(sample["elevation"]) * elevation_scale
                 var biome_index: int = sample["biome_index"]
-                var next_biome := (biome_index + 1) % BIOME_COLORS.size()
+                var next_biome := int(sample.get("second_biome_index", (biome_index + 1) % BIOME_COLORS.size()))
                 colors.append(BIOME_COLORS[biome_index].lerp(BIOME_COLORS[next_biome], float(sample["biome_blend"])))
             else:
                 colors.append(Color(0.03, 0.09, 0.11, 1.0))
