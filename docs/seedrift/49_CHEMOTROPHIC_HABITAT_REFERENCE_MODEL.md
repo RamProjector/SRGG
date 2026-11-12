@@ -257,6 +257,8 @@ Research basis:
 
 **Validation on Godot 4.3:** the dedicated workflow [43241622681](https://github.com/RamProjector/SRGG/actions/runs/43241622681) passed both suites: `CHEMOTROPHIC_HABITAT_MODEL_TESTS: PASS (61 checks)` and `REACTION_STOICHIOMETRY_TESTS: PASS (36 checks)`. The focused workflow now runs these direct-preload scripts without performing a full editor import; the separate repository build workflow owns full project import/export checks. The test log artifact is [13954259719](https://github.com/RamProjector/SRGG/actions/runs/43241622681/artifacts/13954259719).
 
+**Full project build/export on the same implementation commit:** repository workflow [43241622676](https://github.com/RamProjector/SRGG/actions/runs/43241622676) completed successfully, including its full project import/global-class-cache step and Linux export. Its import log still reports the pre-existing `tests/loop_test.gd:31-32` parse errors (two five-argument `add_item()` calls rejected by Godot 4.3) and eight Dummy RenderingServer `mesh_get_surface_count` warnings. These diagnostics did not prevent the workflow from completing or the Linux export from succeeding, but they remain unresolved repository issues and are not fixed by this prototype.
+
 ## 7. Deliberate omissions
 
 This first model does not include:
@@ -319,5 +321,5 @@ The next milestone is not “populate all biomes.” It is a repeatable patch wh
 - **Research-supported:** chemical disequilibrium can support primary production; actual reaction energetics depend on local composition and conditions; energy limitation affects microbial maintenance and growth; biomass production is constrained by matter as well as energy.
 - **Game abstraction:** patch pools, one limiting nutrient, configured growth/maintenance rates, exponential starvation loss, and an effective energy-capture fraction.
 - **Code present on prototype branch:** data-only interval model, independent elemental/charge-balance and inventory-application helper, and two dedicated headless test scripts.
-- **Verified in CI:** Godot 4.3.0 run [43241622681](https://github.com/RamProjector/SRGG/actions/runs/43241622681) passed 61 habitat-model checks and 36 reaction-stoichiometry checks (97 total). The workflow's direct-preload approach avoids scanning unrelated project scripts.
+- **Verified in CI:** Godot 4.3.0 run [43241622681](https://github.com/RamProjector/SRGG/actions/runs/43241622681) passed 61 habitat-model checks and 36 reaction-stoichiometry checks (97 total). The workflow's direct-preload approach avoids scanning unrelated project scripts. The full import/Linux export job [43241622676](https://github.com/RamProjector/SRGG/actions/runs/43241622676) also succeeded, but retains the unrelated loop-test parse errors and dummy-renderer warnings described above.
 - **Not yet established:** integration of stoichiometry into the patch-growth model, a Kharon-specific reaction network, actual Kharon energy fluxes, condition-aware ΔG calculation, full geochemical speciation, population/ecosystem behavior, player-facing integration, or performance on target hardware.
