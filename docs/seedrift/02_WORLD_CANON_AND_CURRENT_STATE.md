@@ -3,6 +3,10 @@
 **Status:** Repository facts are observations; future world details remain proposals.  
 **Last source-tree inspection:** 2026-11-12.
 
+## Kharon canon constraints
+
+The narrative world bible establishes Kharon as a sunless rogue planet with an active interior, a bioluminescent biosphere, a four-minute pulse, and a seamless closed sphere. There is no sun or solar sunrise. Glow is communication; samples are fragments of the Chorus's memory; the Relay predates the Accord. These facts constrain planetary science, climate, species activity, and gameplay. The four-minute pulse must not be treated as a solar day or automatically as a large thermal cycle. See [Kharon planetary science](03_PLANETARY_SCIENCE.md).
+
 ## Existing direction
 The operational master plan describes a seamless cyclic spherical planet, exploration, scanning, biological sampling, crafting/splicing, and planetary mapping. Narrative materials exist under docs/narrative and data/narrative; those are the current story references.
 

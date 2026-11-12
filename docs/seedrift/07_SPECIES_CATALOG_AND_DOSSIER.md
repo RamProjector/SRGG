@@ -16,7 +16,7 @@ ID, display name, aliases, taxonomy, lineage, classification confidence, canon s
 One-sentence identity, ecological function, discovery hook, distinguishing behavior.
 
 ### Distribution and habitat
-Planet region, biome, microhabitat, elevation/depth, seasonal distribution, suitability, refuge/breeding sites, movement corridors.
+Planet region, biome, microhabitat, elevation/depth, pulse-phase and long-term-cycle distribution, suitability, refuge/breeding sites, movement corridors.
 
 ### Anatomy and physiology
 Body plan, size/mass, support, appendages, surfaces, sensory structures, specialized organs, organ systems, energy source, diet/feedstock, metabolic strategy, exchange/transport, temperature/water balance, tolerances, stress response, energy allocation.
