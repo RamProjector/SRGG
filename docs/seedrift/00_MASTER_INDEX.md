@@ -60,18 +60,18 @@ These are existing identities, not proof that each has a complete simulated ecos
 |---|---|---|
 | Planet | Physical constants, internal heat, geology, atmosphere, water | 03 |
 | Climate/biomes | Why habitats occur where they do; microbial and chemical resource foundations | 04, 15, 45 |
-| Biology | Chemistry, cells, taxonomy, inheritance, evolution, development and morphogenesis | 05, 22, 24, 43, 46 |
-| Anatomy | Organ systems, physiology, life history, developmental constraints and energy | 06, 20, 46 |
+| Biology | Chemistry, cells, taxonomy, inheritance, evolution, development and morphogenesis | 05, 22, 24, 43, 46, 47 |
+| Anatomy | Organ systems, physiology, life history, developmental constraints, biomechanics and sensory ecology | 06, 20, 46–47 |
 | Species | Dossiers, variants, content and implementation status | 07, 16, 17 |
-| Behavior | Needs, perception, cognition, movement, sociality | 08 |
-| Ecology | Food webs, population, disturbance, recovery, eco-evolution and natural populations | 09, 18, 43–45 |
+| Behavior | Needs, perception, cognition, movement, sociality and species-specific sensory worlds | 08, 47 |
+| Ecology | Food webs, population, disturbance, recovery, eco-evolution, species interactions and natural populations | 09, 18, 43–45, 47 |
 | Material cycles | Carbon, nitrogen, water, sulfur, phosphorus, iron and microbial primary production | 10, 18, 45 |
 | Player | Observe, scan, sample, intervene, restore | 11 |
-| Runtime | Individual/proxy/aggregate/persistent state, clipmap lifecycle and engine diagnostics | 12–13, 23, 25–27, 30, 38–39, 43–46 |
+| Runtime | Individual/proxy/aggregate/persistent state, clipmap lifecycle, creature controller limits and engine diagnostics | 12–13, 23, 25–27, 30, 38–39, 43–47 |
 | Lighting | Celestial illumination, material response, indirect light, particle/media scattering, atmospheric and underwater rendering, peer-reviewed research | 31–35 |
 | Patent landscape | Procedural terrain, population rules, multiscale LOD, GPU particle-grid simulation, ecosystem graphs and lighting prior art | 36 |
 | Modder engineering | Community renderer optimization, paging, asynchronous builds, region ownership, event-driven simulation and practical prototypes | 37 |
-| Evidence | Research, canon, validation, traceability | 14, 23–30, 36, 38–46, policy and validation docs |
+| Evidence | Research, canon, validation, traceability | 14, 23–30, 36, 38–47, policy and validation docs |
 
 ## Change control
 Narrative canon belongs to the narrative world bible, lore architecture, dialogue, and beats. Scientific corrections may update research interpretation but must not silently rewrite canon. Implementation status changes only after source inspection and validation.
@@ -86,3 +86,4 @@ Narrative canon belongs to the narrative world bible, lore architecture, dialogu
 - [Eco-evolution open-source implementations and patent landscape](44_ECO_EVOLUTION_OPEN_SOURCE_AND_PATENT_LANDSCAPE.md)
 - [Kharon microbial foundations and biome resource networks](45_KHARON_MICROBIAL_FOUNDATIONS_AND_BIOME_RESOURCE_NETWORKS.md)
 - [Organism development, physiology, and morphogenesis](46_ORGANISM_DEVELOPMENT_PHYSIOLOGY_AND_MORPHOGENESIS.md)
+- [Fauna functional morphology and sensory ecology audit](47_FAUNA_FUNCTIONAL_MORPHOLOGY_AND_BIOLOGY_AUDIT.md)
