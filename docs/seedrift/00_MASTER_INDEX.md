@@ -37,6 +37,11 @@
 - [Linux and low-spec high-quality rendering strategy](28_LINUX_AND_LOW_SPEC_HIGH_QUALITY_RENDERING.md)
 - [AAA visual quality on accessible hardware](29_AAA_VISUAL_QUALITY_ON_ACCESSIBLE_HARDWARE.md)
 - [Custom engine vs. Godot architecture decision](30_CUSTOM_ENGINE_VS_GODOT_DECISION.md)
+- [Runtime feasibility and simulation budgets](23_RUNTIME_FEASIBILITY_AND_SIMULATION_BUDGETS.md)
+- [Cell, molecule, and atom abstraction](24_CELL_MOLECULE_AND_ATOM_ABSTRACTION.md)
+- [World-scale data model and spatial hierarchy](25_WORLD_SCALE_DATA_MODEL_AND_SPATIAL_HIERARCHY.md)
+- [Hardware targets and scalability test plan](26_HARDWARE_TARGETS_AND_SCALABILITY_TEST_PLAN.md)
+- [Performance risk register and architecture decisions](27_PERFORMANCE_RISK_REGISTER_AND_ARCHITECTURE_DECISIONS.md)
 - [Research library](14_RESEARCH_LIBRARY.md)
 
 ## Existing starter biome identities
@@ -56,8 +61,8 @@ These are existing identities, not proof that each has a complete simulated ecos
 | Ecology | Food webs, population, disturbance, recovery | 09, 18 |
 | Material cycles | Carbon, nitrogen, water, sulfur, phosphorus, iron | 10, 18 |
 | Player | Observe, scan, sample, intervene, restore | 11 |
-| Runtime | Individual/proxy/aggregate/persistent state | 12–13, 30 |
-| Evidence | Research, canon, validation, traceability | Policy and validation docs |
+| Runtime | Individual/proxy/aggregate/persistent state | 12–13, 23, 25–27, 30 |
+| Evidence | Research, canon, validation, traceability | 14, 23–30, policy and validation docs |
 
 ## Change control
 Narrative canon belongs to the narrative world bible, lore architecture, dialogue, and beats. Scientific corrections may update research interpretation but must not silently rewrite canon. Implementation status changes only after source inspection and validation.
