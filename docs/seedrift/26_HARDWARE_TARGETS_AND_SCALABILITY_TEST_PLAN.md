@@ -148,3 +148,8 @@ Doc [36](36_PATENT_LANDSCAPE_AND_ENGINEERING_INSPIRATION.md) adds importance-bas
 ## Modder-derived benchmark scenarios
 
 Doc [37](37_MODDER_ENGINEERING_FIELD_NOTES.md) adds benchmarkable cases inspired by Sodium, OpenMW, Distant Horizons and Angelica: asynchronous region/mesh preparation, bounded main-thread publication, cost-aware object paging, repeated-mesh caching, and CPU-only versus optional advanced culling. Add queue depth, stale-result count, upload latency, merge overdraw, cache memory, p95/p99 frame time and deterministic replay to the test record. These projects do not establish performance targets for Godot 4.3 Compatibility.
+
+
+## Source-grounded benchmark targets
+
+Doc [38](38_RUNTIME_CODEBASE_MAPPING_AND_MODDER_TECHNIQUE_FIT.md) identifies the actual synchronous mesh-build paths and provides source-derived clipmap geometry counts. Extend the benchmark harness to record sampler calls, ring build p50/p95/p99/max, time from rebuild request to final ring publication, tile creation/retirement, warning counts, and memory plateau. Do not infer worker-thread gains from modder projects or claim that the current frame-sliced clipmap has a true elapsed-time budget.
