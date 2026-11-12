@@ -167,3 +167,17 @@ The game shader is a visual approximation. The offline model is a validation ins
 - PubMed — tissue Monte Carlo review: https://pubmed.ncbi.nlm.nih.gov/23698318/
 - PubMed — marine bioluminescence review: https://pubmed.ncbi.nlm.nih.gov/40417256/
 - CVF Open Access — underwater model: https://openaccess.thecvf.com/content_cvpr_2018/html/Akkaynak_A_Revised_Underwater_CVPR_2018_paper.html
+
+
+## 14.1. Additional peer-reviewed sources and scope corrections
+
+The earlier literature matrix is supplemented by primary publisher/PubMed records checked during this review. These references support the specific claims about cell optical properties, tissue absorption/scattering, plant light-harvesting structures and the distinction between direct underwater transmission and backscatter.
+
+- Jacques, S.L. (2013), *Optical properties of biological tissues: a review*, Physics in Medicine & Biology 58(11), R37–R61. https://doi.org/10.1088/0031-9155/58/11/R37
+- Gul, B. et al. (2021), *Cell refractive index: Models, insights, applications and future perspectives*, Photodiagnosis and Photodynamic Therapy 33, 102096. https://doi.org/10.1016/j.pdpdt.2020.102096
+- Iwai, M., Patel-Tupper, D. & Niyogi, K.K. (2024), *Structural Diversity in Eukaryotic Photosynthetic Light Harvesting*, Annual Review of Plant Biology 75, 119–152. https://doi.org/10.1146/annurev-arplant-070623-015519
+- Akkaynak, D. & Treibitz, T. (2018), *A Revised Underwater Image Formation Model*, IEEE CVPR. https://doi.org/10.1109/CVPR.2018.00703
+- Stadlbauer, P. et al. (2025), *Adaptive Multi-view Radiance Caching for Heterogeneous Participating Media*, Computer Graphics Forum 44(2), e70051. https://doi.org/10.1111/cgf.70051
+- Cosin Ayerbe, A., Poulin, P. & Patow, G. (2025), *Dynamic Voxel-Based Global Illumination*, Computer Graphics Forum 44(1), e15262. https://doi.org/10.1111/cgf.15262
+
+**Scope correction:** the photosynthetic light-harvesting review is relevant to organisms that actually use photosynthesis. It does not imply that Kharon's native ecosystems are solar-powered. Kharon's energy pathways remain constrained by its established sunless-rogue-planet canon.
