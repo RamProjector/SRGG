@@ -168,6 +168,17 @@ func _test_planetary_world() -> void:
         for field_name in ["temperature", "moisture", "erosion", "elevation_band"]:
             _check(float(planet_sample_a.get(field_name, -1.0)) >= 0.0 and float(planet_sample_a.get(field_name, -1.0)) <= 1.0, "planet_climate_%s_range" % field_name, "Climate field %s was outside 0..1" % field_name)
         _check(planet_sample_a.has("biome_scores") and planet_sample_a["biome_scores"].size() == 12, "planet_biome_scores", "Climate sampler did not return twelve biome scores")
+        var winning_biome := int(planet_sample_a["biome_index"])
+        var runner_up_biome := int(planet_sample_a.get("second_biome_index", -1))
+        var winning_score := float(planet_sample_a["biome_scores"][winning_biome])
+        var runner_up_score := float(planet_sample_a["biome_scores"][runner_up_biome]) if runner_up_biome >= 0 else -INF
+        var highest_score := -INF
+        for score_value in planet_sample_a["biome_scores"].values():
+            highest_score = maxf(highest_score, float(score_value))
+        _check(runner_up_biome >= 0 and runner_up_biome != winning_biome, "planet_sampler_distinct_top_two", "Sampler did not return two distinct biome candidates")
+        _check(is_equal_approx(winning_score, highest_score), "planet_sampler_selects_highest_score", "Selected biome score %.6f was not the maximum %.6f" % [winning_score, highest_score])
+        _check(winning_score >= runner_up_score, "planet_sampler_runner_up_order", "Runner-up biome scored higher than the selected biome")
+
         _check(float(planet_sample_a["ocean_depth"]) >= 0.0 and float(planet_sample_a["cave_signal"]) >= 0.0 and float(planet_sample_a["cave_signal"]) <= 1.0, "planet_sampler_ranges", "Planet sampler returned invalid terrain signals")
         var sample_position := Vector3(8.0, 1.2, -6.0)
         var planetary_coordinates := world.world_to_planetary(sample_position)
