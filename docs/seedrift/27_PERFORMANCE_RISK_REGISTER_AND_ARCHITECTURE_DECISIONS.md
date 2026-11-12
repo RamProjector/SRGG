@@ -123,3 +123,8 @@ Score each factor from 1–5, with uncertainty higher when no benchmark exists. 
 ## 9. Review rule
 
 A risk is not resolved because it appears in a document. Mark it mitigated only after the implementation exists, a reproducible test exercises it, and the resulting evidence is attached to the relevant commit or benchmark report.
+
+
+## Patent-landscape risks
+
+The patent review in [36](36_PATENT_LANDSCAPE_AND_ENGINEERING_INSPIRATION.md) adds legal/provenance risk alongside technical risk. Patent abstracts are not scientific validation; claim scope and territorial status require official-register review. Do not copy patent code, figures or claim language. Keep an implementation provenance record, check relevant patent families and claims before commercial release, and seek qualified FTO advice if a credible overlap is found. Patent-inspired architecture is not considered mitigated or implemented until code, tests and benchmarks exist.
