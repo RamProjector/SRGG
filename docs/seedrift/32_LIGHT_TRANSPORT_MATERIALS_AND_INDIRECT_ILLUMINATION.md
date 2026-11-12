@@ -109,3 +109,15 @@ Sources:
 - Godot 4.3, Environment and post-processing: https://docs.godotengine.org/en/4.3/tutorials/3d/environment_and_post_processing.html
 - Godot 4.3, StandardMaterial3D: https://docs.godotengine.org/en/4.3/tutorials/3d/standard_material_3d.html
 - PBRT, Physically Based Rendering, Reflection Models: https://pbr-book.org/4ed/Reflection_Models
+
+
+## 10. Peer-reviewed translucent-material and tissue-optics basis
+
+Jensen et al. (SIGGRAPH 2001) introduced a practical dipole-diffusion BSSRDF model for subsurface transport. The 2023 Computer Graphics Forum survey by Wang et al. explains that diffusion/BSSRDF approaches are useful for optically thick translucent materials but rely on geometry and illumination assumptions and are not general participating-media solvers. Jacques' review of tissue optical properties documents wavelength-dependent absorption and scattering, including dependence on chromophores and tissue microstructure.
+
+Design consequence: do not assign one generic translucent shader to every organism. Thick tissue, thin membranes, transparent fluids, mineralized structures and particulate colonies need different approximations. In particular, diffusion can fail for thin layers and structures whose dimensions are comparable to the transport mean free path.
+
+Research references:
+- Jensen, H.W. et al. (2001), *A Practical Model for Subsurface Light Transport*, ACM SIGGRAPH. https://graphics.stanford.edu/papers/bssrdf/
+- Wang, L. et al. (2023), *State of the Art in Efficient Translucent Material Rendering with BSSRDF*, Computer Graphics Forum. https://doi.org/10.1111/cgf.14998
+- Jacques, S.L. (2013), *Optical properties of biological tissues: a review*, Physics in Medicine & Biology 58(11), R37–R61. https://doi.org/10.1088/0031-9155/58/11/R37
