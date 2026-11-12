@@ -131,3 +131,14 @@ Sources:
 - Godot 4.3, PhysicalSkyMaterial: https://docs.godotengine.org/en/4.3/classes/class_physicalskymaterial.html
 - NASA, Moon phases and reflected sunlight: https://science.nasa.gov/moon/moon-phases/
 - NASA, Moon facts and reflectance context: https://science.nasa.gov/moon/facts/
+
+
+## 12. Peer-reviewed atmospheric-scattering basis
+
+The atmospheric model in this document is grounded in Bruneton and Neyret's precomputed atmospheric scattering work (Eurographics Symposium on Rendering, 2008), which treats Rayleigh and Mie scattering and multiple scattering through precomputed transport data. Hillaire's production-oriented sky/atmosphere method (Computer Graphics Forum, 2020) is a complementary real-time design reference.
+
+These methods support the architecture of a compact atmosphere representation, but neither paper justifies inventing a bright solar sky for Kharon. Their incident-light assumptions must be supplied by the world model. In a sunless environment, a scattering medium redistributes the radiance it receives; it is not an energy source.
+
+Research references:
+- Bruneton, E. & Neyret, F. (2008), *Precomputed Atmospheric Scattering*, Computer Graphics Forum 27(4). https://doi.org/10.1111/j.1467-8659.2008.01245.x
+- Hillaire, S. (2020), *A Scalable and Production Ready Sky and Atmosphere Rendering Technique*, Computer Graphics Forum 39(4). https://doi.org/10.1111/cgf.14050
