@@ -303,6 +303,7 @@ func _test_timestep_convergence_for_specific_growth() -> void:
         if not bool(fine_step.get("ok", false)):
             fine_valid = false
             break
+        _check_ledgers(fine_step, "fine timestep %d convergence case" % step)
         fine_state = fine_step["state"]
 
     _check(bool(coarse.get("ok", false)), "one-day coarse timestep should be valid")
@@ -320,7 +321,6 @@ func _test_timestep_convergence_for_specific_growth() -> void:
     _check(fine_error / exact_reference < 0.01, "four quarter-day steps should remain within one percent of the reference")
     _check(coarse_error / exact_reference < 0.02, "one one-day step should remain within two percent for this bounded fixture")
     _check_ledgers(coarse, "coarse timestep convergence case")
-    _check_ledgers({"ledger": Model.advance(initial_state, config, 0.25)["ledger"]}, "first quarter-day timestep convergence case")
 
 
 func _test_randomized_ledger_closure() -> void:
