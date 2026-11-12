@@ -165,6 +165,14 @@ static func apply_extent(
         return _failure("inventory tolerance must be finite and non-negative")
 
     var net: Dictionary = validation["net_stoichiometry"]
+    var has_consumed_species := false
+    for species_id in net:
+        if float(net[species_id]) < -DEFAULT_BALANCE_TOLERANCE:
+            has_consumed_species = true
+            break
+    if not has_consumed_species:
+        return _failure("reaction has no net-consumed species; no finite forward application exists")
+
     var next_inventories: Dictionary = inventories_mol.duplicate(true)
     var species_delta: Dictionary = {}
 
