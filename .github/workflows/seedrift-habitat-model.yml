@@ -1,0 +1,55 @@
+name: Seedrift Chemotrophic Habitat Model Tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/simulation/chemotrophic_habitat_patch_model.gd"
+      - "tests/chemotrophic_habitat_patch_model_test.gd"
+      - ".github/workflows/seedrift-habitat-model.yml"
+      - "project.godot"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seedrift-habitat-model-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  habitat-model:
+    name: Godot 4.3 headless habitat-model tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Verify engine version
+        run: godot --version
+
+      - name: Import project and build global class cache
+        run: godot --headless --editor --path . --quit
+
+      - name: Run isolated chemotrophic habitat model tests
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p test-results
+          godot --headless --path . --script res://tests/chemotrophic_habitat_patch_model_test.gd 2>&1 | tee test-results/chemotrophic_habitat_model.log
+
+      - name: Upload model test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedrift-chemotrophic-habitat-model-${{ github.run_id }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
