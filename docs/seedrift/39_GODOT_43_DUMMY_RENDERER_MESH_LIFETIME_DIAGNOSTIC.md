@@ -15,7 +15,7 @@ ERROR: Parameter "m" is null.
 at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
 ```
 
-messages in Seedrift's headless audit are strongly consistent with a known Godot Dummy RenderingServer mesh-dependency bug. The upstream report documents the same message, confirms reproduction in Godot 4.3 stable, and was closed by an upstream fix that tracks mesh dependencies in the dummy renderer.
+messages in Seedrift's headless audit match the symptom of a known Godot Dummy RenderingServer mesh-dependency bug and are likely related, but the exact emitting node and root cause in Seedrift are not proven. The upstream report documents the same message, confirms reproduction in Godot 4.3 stable, and was closed by an upstream fix that tracks mesh dependencies in the dummy renderer.
 
 This is **not evidence that the visible Compatibility-renderer scene is losing its meshes**. The reviewed OpenGL visual run produced all three captures and contained no `mesh_get_surface_count` errors. The headless audit's gameplay assertions and performance gates also passed. The exact originating node is not proven by the dummy-renderer log because it provides no game-script stack trace. Clipmap ring retirement is one correlated operation, but the HUD's cube-sphere map also queues obsolete tile MeshInstances when its focus changes; the log cannot distinguish those paths.
 
