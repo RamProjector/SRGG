@@ -51,7 +51,7 @@ const FRACTION_CONFIG_FIELDS: Array[String] = [
 const EPSILON := 0.000000001
 
 
-## Advance one closed habitat-patch interval.
+## Advance one bounded interval for the explicitly tracked patch pools.
 ##
 ## delta_days is simulation time, not wall-clock time.
 ## The input dictionaries are never mutated.
@@ -214,28 +214,43 @@ static func advance(state: Dictionary, config: Dictionary, delta_days: float) ->
 
     var status := "active"
     if reaction_extent <= EPSILON:
-        status = "no_exergonic_reaction_available"
+        if growth_c_mol > EPSILON or maintenance_paid > EPSILON:
+            status = "reserve_supported_no_current_reaction"
+        else:
+            status = "no_exergonic_reaction_available"
     elif growth_c_mol <= EPSILON and maintenance_unmet > EPSILON:
         status = "maintenance_limited"
     elif growth_c_mol <= EPSILON:
         status = "growth_resource_limited"
+
+    var ledger := {
+        "carbon_before_mol": carbon_before,
+        "carbon_after_mol": carbon_after,
+        "carbon_residual_mol": carbon_before - carbon_after,
+        "nutrient_before_mol": nutrient_before,
+        "nutrient_after_mol": nutrient_after,
+        "nutrient_residual_mol": nutrient_before - nutrient_after,
+        "energy_before_kj": energy_before,
+        "energy_after_kj": energy_after,
+        "energy_residual_kj": energy_before - energy_after,
+    }
+
+    for key in STATE_FIELDS:
+        if not is_finite(float(next_state[key])):
+            return {"ok": false, "error": "calculated state overflowed finite range: %s" % key}
+    for key in flux:
+        if not is_finite(float(flux[key])):
+            return {"ok": false, "error": "calculated flux overflowed finite range: %s" % key}
+    for key in ledger:
+        if not is_finite(float(ledger[key])):
+            return {"ok": false, "error": "calculated ledger overflowed finite range: %s" % key}
 
     return {
         "ok": true,
         "status": status,
         "state": next_state,
         "flux": flux,
-        "ledger": {
-            "carbon_before_mol": carbon_before,
-            "carbon_after_mol": carbon_after,
-            "carbon_residual_mol": carbon_before - carbon_after,
-            "nutrient_before_mol": nutrient_before,
-            "nutrient_after_mol": nutrient_after,
-            "nutrient_residual_mol": nutrient_before - nutrient_after,
-            "energy_before_kj": energy_before,
-            "energy_after_kj": energy_after,
-            "energy_residual_kj": energy_before - energy_after,
-        },
+        "ledger": ledger,
     }
 
 
