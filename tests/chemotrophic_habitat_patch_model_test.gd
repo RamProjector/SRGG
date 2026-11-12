@@ -20,6 +20,7 @@ func _run_suite() -> void:
     _test_carbon_and_nutrient_limit_growth()
     _test_maintenance_precedes_growth()
     _test_stored_energy_supports_temporary_activity()
+    _test_empty_patch_cannot_self_start()
     _test_starvation_recycles_tracked_material()
     _test_zero_interval_is_identity()
     _test_inputs_are_not_mutated()
@@ -130,6 +131,24 @@ func _test_stored_energy_supports_temporary_activity() -> void:
     _check(float(result["flux"]["growth_c_mol"]) > 0.0, "stored energy may support temporary growth without a new reaction")
     _check(result["status"] == "reserve_supported_no_current_reaction", "status should distinguish reserve-supported activity from current reaction activity")
     _check_ledgers(result, "stored-energy support")
+
+
+func _test_empty_patch_cannot_self_start() -> void:
+    var state := _base_state({
+        "electron_donor_mol": 10.0,
+        "electron_acceptor_mol": 10.0,
+        "biomass_c_mol": 0.0,
+        "stored_energy_kj": 100.0,
+    })
+    var result: Dictionary = Model.advance(state, _base_config(), 1.0)
+    _check(bool(result.get("ok", false)), "empty patch should return a valid quiescent result")
+    if not bool(result.get("ok", false)):
+        return
+    _check_close(float(result["flux"]["catabolic_extent_mol"]), 0.0, LEDGER_TOLERANCE, "empty patch must not catalyse metabolism")
+    _check_close(float(result["flux"]["growth_c_mol"]), 0.0, LEDGER_TOLERANCE, "empty patch must not spontaneously create biomass")
+    _check_close(float(result["state"]["biomass_c_mol"]), 0.0, LEDGER_TOLERANCE, "empty patch biomass remains zero")
+    _check(result["status"] == "no_biomass_present", "empty patch state must be explicit")
+    _check_ledgers(result, "empty patch")
 
 
 func _test_starvation_recycles_tracked_material() -> void:
