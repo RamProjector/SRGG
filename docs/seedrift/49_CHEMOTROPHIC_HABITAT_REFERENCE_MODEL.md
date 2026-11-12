@@ -336,6 +336,58 @@ Next validated steps:
 
 The next milestone is not “populate all biomes.” It is a repeatable patch whose inputs, outputs, uncertainty, and failure modes can be audited.
 
+## 9.1 Research-backed next step: keep thermodynamics, transport, and metabolism separate
+
+Recent open scientific models show why the next implementation should not collapse all chemistry and ecology into one giant per-cell simulation.
+
+### Reactive transport as a coupled but modular model
+
+Jung, Song, and Meile's 2023 CompLaB model couples fluid flow, advection–diffusion–reaction mass conservation, microbial metabolic models, and biofilm dynamics. Its reaction interface supports kinetic rate expressions or flux-balance analysis (FBA); it can replace expensive repeated FBA calculations with trained surrogate models, while explicitly checking accumulated approximation error against the reference model. The code and input files are published on Zenodo and ongoing development is hosted publicly.
+
+Source:
+- Jung, H., Song, H.-S., & Meile, C. (2023). *CompLaB v1.0: a scalable pore-scale model for flow, biogeochemistry, microbial metabolism, and biofilm dynamics*. Geoscientific Model Development 16, 1683–1696. https://doi.org/10.5194/gmd-16-1683-2023
+- Model code/data archive: https://doi.org/10.5281/zenodo.7095756
+- Development repository: https://bitbucket.org/MeileLab/complab/
+
+**Transferable lessons for Seedrift:**
+1. Transport, chemical reactions, cell/metabolic function, and biomass dynamics can be separate modules with explicit exchange contracts.
+2. Chemical reactions appear as source/sink terms in transport equations; those terms must be unit-compatible with the material pools and the biomass model.
+3. Higher-fidelity metabolism can be an offline/reference solver; a cheaper surrogate or reduced-order model may be used at runtime only after measuring approximation error and its accumulation over repeated updates.
+4. Parallelism and pore-scale detail are not free. CompLaB uses a high-performance lattice-Boltzmann and linear-programming stack; this is a scientific reference architecture, **not** a recommendation to port a CFD/FBA stack into Godot or simulate all Kharon pores.
+5. For the first Seedrift vertical slice, use a few coarse habitat patches and bounded resource-exchange fluxes. Escalate to spatial transport resolution only when diffusion/advection changes a player-relevant ecological outcome.
+
+The current PR #89 model is deliberately earlier in this hierarchy: a patch-local interval ledger, not a reactive-transport solver. Its stoichiometry helper is not connected to transport, and neither component is coupled to a microbial genome-scale network.
+
+### Offline thermodynamic reference tools
+
+The CHNOSZ package provides aqueous geochemistry and geobiochemistry calculations, including standard molal properties, standard Gibbs energy, equilibrium constants, chemical affinity, and activity diagrams over temperature, pressure, and basis-species activity. CRAN currently lists version 2.3.0, published 31 August 2026, under GPL-3.
+
+Sources:
+- CHNOSZ on CRAN: https://cran.r-project.org/package=CHNOSZ
+- CHNOSZ project and documentation: https://chnosz.net/
+
+**Proposed use:** use a vetted geochemical tool such as CHNOSZ during research/data-authoring to cross-check a small, curated set of balanced reactions at explicitly specified conditions. Export the resulting parameter/lookup records with source, species identifiers, temperature, pressure, pH, activity assumptions, units, uncertainty, software version, and database provenance. The game runtime should consume a compact validated dataset, not require R or execute a full geochemistry workbench every frame.
+
+Do not copy CHNOSZ source code or its bundled thermodynamic data into Seedrift without a separate license, provenance, and compatibility review. The tool is evidence for an offline validation workflow, not a game dependency.
+
+### Maintenance-energy calibration is organism- and condition-dependent
+
+Hunt et al. (2022) experimentally combined microcalorimetry and thermodynamic modeling to estimate microbial maintenance-energy costs. Their model described temperature-dependent energy consumption and biomass yield, including increasing non-growth-associated maintenance at higher temperatures for the studied *Desulfovibrio alaskensis* G20 strain.
+
+Source:
+- Hunt, K.A., von Netzer, F., Gorman-Lewis, D., & Stahl, D.A. (2022). *Microbial maintenance energy quantified and modeled with microcalorimetry*. Biotechnology and Bioengineering 119(9), 2413–2422. https://doi.org/10.1002/bit.28155
+
+This result supports a major future refinement: the current scalar `maintenance_kj_per_biomass_c_mol_day` is a caller-provided model parameter, not a universal constant. A calibrated species/pathway model may need to depend on temperature, growth state, substrate availability, and organism-specific physiology. The result is specific to the studied organism and conditions; it must not be copied directly as a Kharon biological rate.
+
+### Thermodynamic constraints can shape slow-growing community structure
+
+A 2023 study developed a microbial consumer–resource model with energetic and thermodynamic constraints on connected metabolic reactions to investigate slow-growing communities near thermodynamic equilibrium. It reinforces that competition and cross-feeding should eventually depend on shared substrate/product pools and reaction feasibility, rather than arbitrary species growth bonuses.
+
+Source:
+- *Functional convergence in slow-growing microbial communities arises from thermodynamic constraints* (2023), The ISME Journal. https://pmc.ncbi.nlm.nih.gov/articles/PMC10432562/
+
+This is a future patch-network/consumer-resource direction, not a reason to add many organism agents to the current prototype. Begin with deterministic resource-pool exchanges, then add a limited cohort model if the simpler representation cannot reproduce the behavior under study.
+
 ## 10. References
 
 1. McCollom, T.M. & Shock, E.L. (1997). *Geochemical constraints on chemolithoautotrophic metabolism by microorganisms in seafloor hydrothermal systems*. https://doi.org/10.1016/S0016-7037(97)00241-X
@@ -345,6 +397,10 @@ The next milestone is not “populate all biomes.” It is a repeatable patch wh
 5. Lever, M.A. et al. (2015). *Life under extreme energy limitation: a synthesis of laboratory- and field-based investigations*. https://doi.org/10.1093/femsre/fuv020
 6. Hall, S.R. (2009). *Stoichiometrically Explicit Food Webs: Feedbacks between Resource Supply, Elemental Constraints, and Species Diversity*. Annual Review of Ecology, Evolution, and Systematics 40:503–528. https://doi.org/10.1146/annurev.ecolsys.39.110707.173518
 7. Calabrese, S. et al. (2021). *Energetic scaling in microbial growth*. https://doi.org/10.1073/pnas.2107668118
+8. Jung, H., Song, H.-S., & Meile, C. (2023). *CompLaB v1.0: a scalable pore-scale model for flow, biogeochemistry, microbial metabolism, and biofilm dynamics*. https://doi.org/10.5194/gmd-16-1683-2023
+9. CHNOSZ thermodynamic calculations package, CRAN version 2.3.0 (2026-08-31). https://cran.r-project.org/package=CHNOSZ
+10. Hunt, K.A. et al. (2022). *Microbial maintenance energy quantified and modeled with microcalorimetry*. https://doi.org/10.1002/bit.28155
+11. *Functional convergence in slow-growing microbial communities arises from thermodynamic constraints* (2023). https://pmc.ncbi.nlm.nih.gov/articles/PMC10432562/
 8. Alcántara, R. et al. (2012). *Rhea—a manually curated resource of biochemical reactions*. Nucleic Acids Research 40(D1):D754–D760. https://doi.org/10.1093/nar/gkr1126
 9. Bansal, P. et al. (2022). *Rhea, the reaction knowledgebase in 2022*. Nucleic Acids Research 50(D1):D693–D700. https://doi.org/10.1093/nar/gkab1016
 10. Henry, C.S., Broadbelt, L.J. & Hatzimanikatis, V. (2007). *Thermodynamics-Based Metabolic Flux Analysis*. Biophysical Journal 92(5):1792–1805. https://doi.org/10.1529/biophysj.106.093138
