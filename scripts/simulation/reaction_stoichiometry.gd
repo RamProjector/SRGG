@@ -52,7 +52,7 @@ static func validate_reaction(
     if not participant_errors.is_empty():
         return {
             "ok": false,
-            "error": "; ".join(participant_errors),
+            "error": _join_errors(participant_errors),
             "errors": participant_errors,
         }
 
@@ -81,7 +81,7 @@ static func validate_reaction(
     if not imbalance_errors.is_empty():
         return {
             "ok": false,
-            "error": "; ".join(imbalance_errors),
+            "error": _join_errors(imbalance_errors),
             "errors": imbalance_errors,
             "element_residuals": element_residuals,
             "charge_residual": charge_residual,
@@ -269,3 +269,12 @@ static func _accumulate_side(
 
 static func _failure(message: String) -> Dictionary:
     return {"ok": false, "error": message, "errors": [message]}
+
+
+static func _join_errors(errors: Array[String]) -> String:
+    var combined := ""
+    for message in errors:
+        if not combined.is_empty():
+            combined += "; "
+        combined += message
+    return combined
