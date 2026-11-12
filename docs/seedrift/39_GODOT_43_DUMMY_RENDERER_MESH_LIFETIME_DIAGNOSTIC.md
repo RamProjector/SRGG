@@ -1,10 +1,14 @@
 # 39. Godot 4.3 Dummy-Renderer Mesh-Lifetime Diagnostic
 
-**Status:** Source- and artifact-backed diagnostic; no runtime workaround proposed.  
-**Reviewed:** 2026-11-12  
-**Project engine:** Godot 4.3.0, Compatibility renderer  
-**Affected diagnostic path:** `godot --headless` (Dummy RenderingServer)  
-**Related runtime path:** `scripts/world/planetary_clipmap.gd`
+**Status:** Source- and artifact-backed diagnostic; no runtime workaround proposed.
+
+**Reviewed:** 2026-11-12
+
+**Project engine:** Godot 4.3.0, Compatibility renderer
+
+**Affected diagnostic path:** `godot --headless` (Dummy RenderingServer)
+
+**Related runtime paths:** `scripts/world/planetary_clipmap.gd` and `scripts/world/cube_sphere_terrain.gd`
 
 ## 1. Executive conclusion
 
