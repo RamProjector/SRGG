@@ -67,8 +67,16 @@ static func validate_reaction(
         for element_id in elements:
             var element := str(element_id)
             var atom_count := float(elements[element_id])
-            element_residuals[element] = float(element_residuals.get(element, 0.0)) + coefficient * atom_count
-        charge_residual += coefficient * float(record["charge"])
+            var contribution := coefficient * atom_count
+            var updated_residual := float(element_residuals.get(element, 0.0)) + contribution
+            if not is_finite(contribution) or not is_finite(updated_residual):
+                return _failure("element-balance calculation overflowed for %s" % element)
+            element_residuals[element] = updated_residual
+        var charge_contribution := coefficient * float(record["charge"])
+        var updated_charge_residual := charge_residual + charge_contribution
+        if not is_finite(charge_contribution) or not is_finite(updated_charge_residual):
+            return _failure("charge-balance calculation overflowed")
+        charge_residual = updated_charge_residual
 
     var imbalance_errors: Array[String] = []
     for element in element_residuals:
@@ -273,10 +281,8 @@ static func _accumulate_side(
             continue
 
         var elements: Dictionary = record["elements"]
-        if elements.is_empty() and absf(float(charge_value)) <= DEFAULT_BALANCE_TOLERANCE:
-            errors.append("species %s must define atoms or a non-zero charge" % species_id)
-            continue
         var valid_elements := true
+        var has_positive_atom_count := false
         for raw_element_id in elements:
             var element_id := str(raw_element_id)
             var atom_value = elements[raw_element_id]
@@ -288,10 +294,19 @@ static func _accumulate_side(
             if not is_finite(atom_count) or atom_count < 0.0:
                 errors.append("element count for %s/%s must be finite and non-negative" % [species_id, element_id])
                 valid_elements = false
+            elif atom_count > 0.0:
+                has_positive_atom_count = true
         if not valid_elements:
             continue
+        if not has_positive_atom_count and absf(float(charge_value)) <= DEFAULT_BALANCE_TOLERANCE:
+            errors.append("species %s must define a positive atom count or a non-zero charge" % species_id)
+            continue
 
-        net[species_id] = float(net.get(species_id, 0.0)) + sign * coefficient
+        var updated_net_coefficient := float(net.get(species_id, 0.0)) + sign * coefficient
+        if not is_finite(updated_net_coefficient):
+            errors.append("net stoichiometric coefficient overflowed for %s" % species_id)
+            continue
+        net[species_id] = updated_net_coefficient
 
 
 static func _failure(message: String) -> Dictionary:
