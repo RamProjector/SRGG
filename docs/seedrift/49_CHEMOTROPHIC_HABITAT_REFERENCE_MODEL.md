@@ -117,7 +117,9 @@ The values are caller-supplied and require pathway-specific research/calibration
 For interval (Delta t), a coarse reaction extent is bounded by kinetic capacity and available reactants:
 
 [
-\xi = \min\left(r_{max}\Delta t,\frac{D}{\nu_D},\frac{A}{\nu_A}\right)
+\xi = \min\left(r_{max}\Delta t,\frac{D}{
+u_D},\frac{A}{
+u_A}\right)
 ]
 
 where (D) and (A) are donor and acceptor inventories, and (
@@ -227,7 +229,13 @@ The isolated headless suite covers:
 12. Negative stocks, invalid efficiencies, and negative time are rejected.
 13. Carbon, nutrient, and modeled energy ledgers close in growth, maintenance-limited, and starvation cases.
 
-The dedicated workflow `.github/workflows/seedrift-habitat-model.yml` runs the model test with Godot 4.3 headless on relevant pull requests and can also be manually dispatched.\n\n**Recorded validation:** GitHub Actions run [43240044683](https://github.com/RamProjector/SRGG/actions/runs/43240044683), using Godot `4.3.stable.official.77dcf97d8`, completed successfully. Project import/global-class-cache and the isolated model test step both exited successfully; the model script printed `CHEMOTROPHIC_HABITAT_MODEL_TESTS: PASS (61 checks)`. The workflow uploaded its test log artifact (artifact ID `13954208185`).\n\n**Import diagnostic caveat:** the project import log also emitted existing parse errors from `res://tests/loop_test.gd:31-32` (two `add_item()` calls with five arguments where Godot 4.3 accepts at most four), plus Dummy RenderingServer `mesh_get_surface_count` warnings. These are outside the isolated model script and did not fail this workflow, but they mean project import was not diagnostically clean. Do not attribute or silently suppress those messages as part of this prototype.\n\nThe repository's existing Linux test/export job [43240044543](https://github.com/RamProjector/SRGG/actions/runs/43240044543) also completed successfully, including its Linux export step. This is a build/export result, not an in-game ecosystem or hardware performance benchmark.
+The dedicated workflow `.github/workflows/seedrift-habitat-model.yml` runs the model test with Godot 4.3 headless on relevant pull requests and can also be manually dispatched.
+
+**Recorded validation:** GitHub Actions run [43240044683](https://github.com/RamProjector/SRGG/actions/runs/43240044683), using Godot `4.3.stable.official.77dcf97d8`, completed successfully. Project import/global-class-cache and the isolated model test step both exited successfully; the model script printed `CHEMOTROPHIC_HABITAT_MODEL_TESTS: PASS (61 checks)`. The workflow uploaded its test log artifact (artifact ID `13954208185`).
+
+**Import diagnostic caveat:** the project import log also emitted existing parse errors from `res://tests/loop_test.gd:31-32` (two `add_item()` calls with five arguments where Godot 4.3 accepts at most four), plus Dummy RenderingServer `mesh_get_surface_count` warnings. These are outside the isolated model script and did not fail this workflow, but they mean project import was not diagnostically clean. Do not attribute or silently suppress those messages as part of this prototype.
+
+The repository's existing Linux test/export job [43240044543](https://github.com/RamProjector/SRGG/actions/runs/43240044543) also completed successfully, including its Linux export step. This is a build/export result, not an in-game ecosystem or hardware performance benchmark.
 
 
 ### 6.1 Companion reaction-stoichiometry helper (separate prototype)
@@ -316,4 +324,5 @@ The next milestone is not “populate all biomes.” It is a repeatable patch wh
 - **Research-supported:** chemical disequilibrium can support primary production; actual reaction energetics depend on local composition and conditions; energy limitation affects microbial maintenance and growth; biomass production is constrained by matter as well as energy.
 - **Game abstraction:** patch pools, one limiting nutrient, configured growth/maintenance rates, exponential starvation loss, and an effective energy-capture fraction.
 - **Code present on prototype branch:** data-only interval model and dedicated headless test script.
-- **Verified in CI:** the isolated Godot 4.3 model script executes and passes 61 assertions; project import also reports unrelated pre-existing loop-test parse errors and Dummy RenderingServer warnings as detailed above.\n- **Not yet established:** a Kharon-specific reaction network, actual Kharon energy fluxes, full atom-balanced reaction products, population/ecosystem behavior, player-facing integration, or performance on target hardware.
+- **Verified in CI:** the isolated Godot 4.3 model script executes and passes 61 assertions; project import also reports unrelated pre-existing loop-test parse errors and Dummy RenderingServer warnings as detailed above.
+- **Not yet established:** a Kharon-specific reaction network, actual Kharon energy fluxes, full atom-balanced reaction products, population/ecosystem behavior, player-facing integration, or performance on target hardware.
