@@ -87,7 +87,7 @@ func _build_tile_mesh(face: int, level: int, tile_x: int, tile_y: int) -> ArrayM
             vertices.append(vertex)
             normals.append(direction)
             var biome_index: int = sample["biome_index"]
-            var next_biome := (biome_index + 1) % BIOME_COLORS.size()
+            var next_biome := int(sample.get("second_biome_index", (biome_index + 1) % BIOME_COLORS.size()))
             colors.append(BIOME_COLORS[biome_index].lerp(BIOME_COLORS[next_biome], float(sample["biome_blend"])))
             uvs.append(Vector2(local_u, local_v))
     var row := steps + 1
