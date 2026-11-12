@@ -30,6 +30,7 @@
 - [Biome candidate dossiers](19_BIOME_CANDIDATE_DOSSIERS.md)
 - [Fauna roster and candidate body systems](20_FAUNA_ROSTER_AND_BODY_SYSTEMS.md)
 - [Ecological interaction matrix](21_ECOLOGICAL_INTERACTION_MATRIX.md)
+- [Taxonomy and kingdom-level lineage framework](22_TAXONOMY_AND_LINEAGE_FRAMEWORK.md)
 - [Research and canon standard](RESEARCH_AND_CANON_STANDARD.md)
 - [System dependencies](SYSTEM_DEPENDENCIES.md)
 - [Validation matrix](VALIDATION_MATRIX.md)
