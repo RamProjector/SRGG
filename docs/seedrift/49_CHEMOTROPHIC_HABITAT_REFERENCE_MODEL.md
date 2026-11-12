@@ -229,10 +229,34 @@ The isolated headless suite covers:
 
 The dedicated workflow `.github/workflows/seedrift-habitat-model.yml` runs the model test with Godot 4.3 headless on relevant pull requests and can also be manually dispatched.\n\n**Recorded validation:** GitHub Actions run [43240044683](https://github.com/RamProjector/SRGG/actions/runs/43240044683), using Godot `4.3.stable.official.77dcf97d8`, completed successfully. Project import/global-class-cache and the isolated model test step both exited successfully; the model script printed `CHEMOTROPHIC_HABITAT_MODEL_TESTS: PASS (61 checks)`. The workflow uploaded its test log artifact (artifact ID `13954208185`).\n\n**Import diagnostic caveat:** the project import log also emitted existing parse errors from `res://tests/loop_test.gd:31-32` (two `add_item()` calls with five arguments where Godot 4.3 accepts at most four), plus Dummy RenderingServer `mesh_get_surface_count` warnings. These are outside the isolated model script and did not fail this workflow, but they mean project import was not diagnostically clean. Do not attribute or silently suppress those messages as part of this prototype.\n\nThe repository's existing Linux test/export job [43240044543](https://github.com/RamProjector/SRGG/actions/runs/43240044543) also completed successfully, including its Linux export step. This is a build/export result, not an in-game ecosystem or hardware performance benchmark.
 
+
+### 6.1 Companion reaction-stoichiometry helper (separate prototype)
+
+The first patch-growth model still uses its deliberately reduced donor/acceptor bookkeeping. A companion helper has now been added on the implementation branch:
+
+- `scripts/simulation/reaction_stoichiometry.gd`
+- `tests/reaction_stoichiometry_test.gd`
+
+The helper accepts a reaction definition with positive reactant/product coefficients and a caller-supplied species catalog containing elemental composition and net charge. It calculates product-minus-reactant net coefficients, checks each elemental residual and total charge, and rejects incomplete or unbalanced definitions. Species appearing on both sides cancel in the net stoichiometry. For a balanced forward reaction, it can calculate a maximum extent from a caller-supplied kinetic extent cap and available reactant inventories, then apply the resulting species deltas to a copy of the inventory dictionary.
+
+This follows the separation used by metabolic network methods: stoichiometric mass balance defines feasible material transformations, while thermodynamic constraints are needed separately to rule out reactions or pathways that violate the second law. Rhea is a useful reference for curated reaction representation: it records chemical participants, stoichiometric coefficients, formulas and charges and curates mass/charge-balanced reactions. Its current release 143 (2026-11-04) lists 19,005 reactions and 15,555 compounds. The prototype does **not** import the Rhea database or any external compound data; species formulas and charges are supplied explicitly by the caller.
+
+**Strict boundary:** the helper does not calculate actual ΔG, equilibrium, kinetics, pH/speciation, activity coefficients, or chemical potentials. It does not model compartments, phases, transport, or membrane potentials. It validates stoichiometric conservation and applies inventories only. The caller must still provide a condition-aware ΔG and permit the chosen reaction direction only when it is thermodynamically feasible. The helper is not yet integrated into `chemotrophic_habitat_patch_model.gd`; integration is a later step after the separate layers are validated.
+
+Research basis:
+- Alcántara et al. (2012), Rhea curated reaction representation and mass/charge balance, DOI: https://doi.org/10.1093/nar/gkr1126
+- Bansal et al. (2022), Rhea knowledgebase, DOI: https://doi.org/10.1093/nar/gkab1016
+- Henry, Broadbelt & Hatzimanikatis (2007), thermodynamics-based metabolic flux analysis, DOI: https://doi.org/10.1529/biophysj.106.093138
+- Hoppe, Hoffmann & Holzhütter (2007), metabolite concentrations and thermodynamic realizability in flux balance analysis, DOI: https://doi.org/10.1186/1752-0509-1-23
+- Peres & Fromion (2020), thermodynamic approaches in flux analysis, DOI: https://doi.org/10.1007/978-1-0716-0159-4_17
+- Rhea current database and release metadata: https://www.rhea-db.org/ (accessed 2026-11-12; Rhea release 143 dated 2026-11-04).
+
+**Validation on Godot 4.3:** the dedicated workflow [43241622681](https://github.com/RamProjector/SRGG/actions/runs/43241622681) passed both suites: `CHEMOTROPHIC_HABITAT_MODEL_TESTS: PASS (61 checks)` and `REACTION_STOICHIOMETRY_TESTS: PASS (36 checks)`. The focused workflow now runs these direct-preload scripts without performing a full editor import; the separate repository build workflow owns full project import/export checks. The test log artifact is [13954259719](https://github.com/RamProjector/SRGG/actions/runs/43241622681/artifacts/13954259719).
+
 ## 7. Deliberate omissions
 
 This first model does not include:
-- reaction products or full atom-balanced donor/acceptor stoichiometry;
+- integration of the balanced reaction helper into the patch-growth model; the patch model still uses simplified donor/acceptor pools;
 - chemical activities, equilibrium quotients, aqueous speciation, pH, ionic strength, or non-ideal activity coefficients;
 - pressure/temperature-dependent standard-state thermodynamic datasets;
 - actual fluid transport, diffusion, advection, precipitation, or geological renewal;
@@ -261,7 +285,7 @@ Do not wire this prototype into `Ecosystem`, `PlanetSampler`, or the main scene 
 
 Next validated steps:
 1. Review the CI test log and correct any Godot 4.3 syntax/runtime failures.
-2. Add a complete species reaction definition with atom-balanced stoichiometry and explicitly represented products.
+2. Integrate the independently validated stoichiometry helper with patch inventories and explicitly represented product pools.
 3. Add the chemistry calculation layer for actual ΔG from species activities and conditions, or use a small precomputed/versioned lookup for a narrow validated regime.
 4. Add multiple nutrient pools and element-balance tests.
 5. Couple one habitat patch to a resource/chemical-field boundary condition with bounded transport.
@@ -280,6 +304,12 @@ The next milestone is not “populate all biomes.” It is a repeatable patch wh
 5. Lever, M.A. et al. (2015). *Life under extreme energy limitation: a synthesis of laboratory- and field-based investigations*. https://doi.org/10.1093/femsre/fuv020
 6. Hall, S.R. (2009). *Stoichiometrically Explicit Food Webs: Feedbacks between Resource Supply, Elemental Constraints, and Species Diversity*. Annual Review of Ecology, Evolution, and Systematics 40:503–528. https://doi.org/10.1146/annurev.ecolsys.39.110707.173518
 7. Calabrese, S. et al. (2021). *Energetic scaling in microbial growth*. https://doi.org/10.1073/pnas.2107668118
+8. Alcántara, R. et al. (2012). *Rhea—a manually curated resource of biochemical reactions*. Nucleic Acids Research 40(D1):D754–D760. https://doi.org/10.1093/nar/gkr1126
+9. Bansal, P. et al. (2022). *Rhea, the reaction knowledgebase in 2022*. Nucleic Acids Research 50(D1):D693–D700. https://doi.org/10.1093/nar/gkab1016
+10. Henry, C.S., Broadbelt, L.J. & Hatzimanikatis, V. (2007). *Thermodynamics-Based Metabolic Flux Analysis*. Biophysical Journal 92(5):1792–1805. https://doi.org/10.1529/biophysj.106.093138
+11. Hoppe, A., Hoffmann, S. & Holzhütter, H.-G. (2007). *Including metabolite concentrations into flux balance analysis: thermodynamic realizability as a constraint on flux distributions*. BMC Systems Biology 1:23. https://doi.org/10.1186/1752-0509-1-23
+12. Peres, S. & Fromion, V. (2020). *Thermodynamic Approaches in Flux Analysis*. Methods in Molecular Biology 2088:359–367. https://doi.org/10.1007/978-1-0716-0159-4_17
+13. Rhea. *Reaction Knowledgebase*, release 143 (2026-11-04). https://www.rhea-db.org/
 
 ## 11. Evidence boundary
 
