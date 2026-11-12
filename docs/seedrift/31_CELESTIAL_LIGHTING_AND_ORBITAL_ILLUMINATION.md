@@ -107,6 +107,20 @@ Store physical units and assumptions in data. Keep art-direction overrides expli
 - Save/load at a fixed simulation time reproduces celestial state.
 - Renderer and climate solar flux agree within a defined tolerance.
 
+## 10.1 Kharon canon constraint: sunless rogue planet
+
+The current world-bible record describes Kharon as a sunless rogue planet. Therefore the general star/planet/moon model above is an engine capability, not permission to add an ordinary local Sun, solar day, or sunlight-driven ecology to Kharon.
+
+For Kharon specifically:
+- Do not create a nearby sun or Earth-like day/night cycle unless the world bible is deliberately revised.
+- Distant background stars can provide sky appearance, but their illumination at interstellar distances is extremely weak. Do not use a distant star as a bright directional key light without a physically justified nearby source.
+- A moon can reflect incident starlight, but if the only source is distant stars its reflected illumination will be correspondingly faint. The visible moon disk may be detectable while contributing negligible surface lighting.
+- The primary environmental illumination should be derived from established canon: internal/geothermal sources where exposed, atmospheric/mineral/chemical glow if supported by the setting, and bioluminescent organisms. These are distinct sources with different spatial ranges and shadow behavior.
+- The documented four-minute pulse must remain its own canon-defined phenomenon until its physical cause and emitted spectrum are established. Do not silently reinterpret it as sunlight, a stellar cycle, or a global light pulse.
+- If a future story/world revision introduces a luminous companion, captured star, artificial orbital source, or other bright external illuminant, add its physical parameters and update the celestial model explicitly.
+
+This distinction affects gameplay and ecology: photosynthesis-like organisms cannot be assumed to use ordinary solar PAR. Their energy source must be specified (chemosynthesis, geothermal gradients, thermal/chemical gradients, weak stellar input, or biologically captured light) and validated against the world-bible rules.
+
 ## 11. Godot 4.3 constraints
 
 Godot 4.3 DirectionalLight3D is the appropriate distant-source representation. PhysicalSkyMaterial uses the first DirectionalLight3D and supports one sun; its sky model is Preetham analytic daylight, not a full arbitrary planetary atmosphere simulator. The sky can be customized when the game's atmosphere requires more control. Directional shadows have a cost and resolution tradeoffs; tune shadow distance and split count for the camera's relevant region.
