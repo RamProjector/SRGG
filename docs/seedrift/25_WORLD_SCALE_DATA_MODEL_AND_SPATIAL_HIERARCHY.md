@@ -146,3 +146,8 @@ Before introducing a new spatial manager or save format, inspect and map the exi
 ## Patent-informed hierarchy review
 
 Doc [36](36_PATENT_LANDSCAPE_AND_ENGINEERING_INSPIRATION.md) adds a sparse ecological connectivity graph as a possible layer over the existing planetary spatial authority. This graph must not replace cube-sphere coordinates, PlanetSampler or PlanetaryClipmap. It should represent habitat/resource connectivity and migration links only. Patent disclosure WO2024028252A1 provides a digital-twin plus virtual-population design lead; peer-reviewed spatial ecology literature is the scientific basis for evaluating whether spatially explicit modeling is warranted. Preserve individual/cohort/aggregate state transitions and conservation checks.
+
+
+## Modder-derived spatial ownership and representation tiers
+
+Doc [37](37_MODDER_ENGINEERING_FIELD_NOTES.md) adds a concrete region-ownership proposal inspired by Folia: each region owns mutable local state, while cross-region movement uses deterministic transfer records rather than unsynchronized mutation. This is a candidate concurrency contract, not an existing Seedrift implementation. The same document proposes active-individual, regional-cohort and far-field aggregate tiers. These must preserve population, biomass and modeled energy within declared tolerances, and must not replace the existing planetary coordinate authority.
