@@ -28,7 +28,7 @@ const STATE_FIELDS: Array[String] = [
 ]
 
 const NONNEGATIVE_CONFIG_FIELDS: Array[String] = [
-    "max_catabolic_extent_mol_per_day",
+    "max_catabolic_extent_mol_per_biomass_c_mol_day",
     "donor_mol_per_extent",
     "acceptor_mol_per_extent",
     "minimum_recoverable_delta_g_kj_per_mol",
@@ -36,7 +36,7 @@ const NONNEGATIVE_CONFIG_FIELDS: Array[String] = [
     "biosynthesis_energy_cost_kj_per_biomass_c_mol",
     "biomass_energy_kj_per_c_mol",
     "nutrient_mol_per_biomass_c_mol",
-    "max_growth_c_mol_per_day",
+    "max_specific_growth_rate_per_day",
     "starvation_decay_rate_per_day",
     "max_stored_energy_kj",
 ]
@@ -89,7 +89,7 @@ static func advance(state: Dictionary, config: Dictionary, delta_days: float) ->
     # abiotic reactor. An empty patch cannot spontaneously invent its first cell.
     var reaction_extent := 0.0
     if reaction_is_exergonic and delta_days > 0.0 and initial_biomass > EPSILON:
-        var rate_limit := float(config["max_catabolic_extent_mol_per_day"]) * delta_days
+        var rate_limit := float(config["max_catabolic_extent_mol_per_biomass_c_mol_day"]) * initial_biomass * delta_days
         var donor_limit := float(state["electron_donor_mol"]) / float(config["donor_mol_per_extent"])
         var acceptor_limit := float(state["electron_acceptor_mol"]) / float(config["acceptor_mol_per_extent"])
         reaction_extent = minf(rate_limit, minf(donor_limit, acceptor_limit))
@@ -136,7 +136,9 @@ static func advance(state: Dictionary, config: Dictionary, delta_days: float) ->
     if nutrient_ratio > EPSILON:
         growth_nutrient_limit = nutrient_available / nutrient_ratio
 
-    var growth_rate_limit := float(config["max_growth_c_mol_per_day"]) * delta_days
+    # First-order specific-growth cap; use smaller simulation intervals and
+    # timestep-convergence tests when calibrating strongly growing populations.
+    var growth_rate_limit := float(config["max_specific_growth_rate_per_day"]) * biomass_after_starvation * delta_days
     var growth_c_mol := 0.0
     if initial_biomass > EPSILON:
         growth_c_mol = minf(
