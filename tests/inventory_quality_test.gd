@@ -5,7 +5,6 @@ extends SceneTree
 
 const InventoryScript = preload("res://scripts/systems/inventory.gd")
 const ResearchLedgerScript = preload("res://scripts/core/research_ledger.gd")
-const TOLERANCE := 0.000001
 
 var _checks := 0
 var _failures := 0
