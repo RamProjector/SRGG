@@ -13,7 +13,7 @@ The safest conclusion is **do not add a second general-purpose chunk scheduler o
 1. Preserve the existing clipmap lifecycle that the master plan records as the measured-good baseline; do not replace it with an unbenchmarked worker system.
 2. Add a real elapsed-time budget and stale-result/version checks only after current mesh-build timings show that the per-ring frame slice is insufficient.
 3. Keep the cube-sphere map, playable clipmap, and longitude/latitude streamer as distinct representations until their actual usage and overlap are documented.
-4. Fix seam-aware distance semantics before enabling the ecosystem director: its despawn path uses ordinary Euclidean distance even though the world wraps.
+4. Make seam-aware distance semantics consistent before enabling the ecosystem director. Its despawn path uses Euclidean distance while beacon-tier calculations use wrapped distance; the current default 55 m despawn threshold is larger than the maximum horizontal wrapped separation in the current 34 m-wide cyclic domain, so the mismatch is a latent configuration/scale hazard rather than a demonstrated current-default despawn failure.
 5. Reconcile claims in `PERFORMANCE_AND_EFFICIENCY.md` and `IMPLEMENTATION_STATUS.md` against the scene and autoload wiring before treating those claims as implemented features.
 
 This is a source-level architecture audit. The latest GitHub Actions artifact was not downloaded in this inspection, and no Godot executable was available here. The historical audit figures quoted below are records already present in `docs/SEEDRIFT_MASTER_PLAN.md`, not a newly run benchmark.
