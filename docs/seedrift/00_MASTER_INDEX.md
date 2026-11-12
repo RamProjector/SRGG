@@ -40,6 +40,7 @@
 - [Celestial lighting and orbital illumination](31_CELESTIAL_LIGHTING_AND_ORBITAL_ILLUMINATION.md)
 - [Light transport, materials, and indirect illumination](32_LIGHT_TRANSPORT_MATERIALS_AND_INDIRECT_ILLUMINATION.md)
 - [Participating media, particles, and biological light](33_PARTICIPATING_MEDIA_PARTICLES_AND_BIOLOGICAL_LIGHT.md)
+- [Atmospheric, underwater, and volumetric rendering](34_ATMOSPHERIC_UNDERWATER_AND_VOLUMETRIC_RENDERING.md)
 - [Runtime feasibility and simulation budgets](23_RUNTIME_FEASIBILITY_AND_SIMULATION_BUDGETS.md)
 - [Cell, molecule, and atom abstraction](24_CELL_MOLECULE_AND_ATOM_ABSTRACTION.md)
 - [World-scale data model and spatial hierarchy](25_WORLD_SCALE_DATA_MODEL_AND_SPATIAL_HIERARCHY.md)
@@ -65,7 +66,7 @@ These are existing identities, not proof that each has a complete simulated ecos
 | Material cycles | Carbon, nitrogen, water, sulfur, phosphorus, iron | 10, 18 |
 | Player | Observe, scan, sample, intervene, restore | 11 |
 | Runtime | Individual/proxy/aggregate/persistent state | 12–13, 23, 25–27, 30 |
-| Lighting | Celestial illumination, material response, indirect light, particle/media scattering | 31–33 |
+| Lighting | Celestial illumination, material response, indirect light, particle/media scattering, atmospheric and underwater rendering | 31–34 |
 | Evidence | Research, canon, validation, traceability | 14, 23–30, policy and validation docs |
 
 ## Change control
