@@ -162,6 +162,10 @@ func _test_planetary_world() -> void:
     if world != null:
         var sampler_a := SeedriftPlanetSampler.new(424242)
         var sampler_b := SeedriftPlanetSampler.new(424242)
+        var ranked_fixture := sampler_a.call("_select_top_biomes", {0: 0.1, 1: 0.9, 2: 0.6, 3: 0.2, 4: 0.4, 5: 0.3, 6: 0.5, 7: 0.7, 8: 0.0, 9: 0.15, 10: 0.25, 11: 0.35})
+        _check(ranked_fixture == Vector2i(1, 7), "planet_sampler_fixture_top_two", "Controlled biome scores did not select the best and runner-up")
+        var tied_fixture := sampler_a.call("_select_top_biomes", {0: 0.5, 1: 0.5, 2: 0.5, 3: 0.1, 4: 0.1, 5: 0.1, 6: 0.1, 7: 0.1, 8: 0.1, 9: 0.1, 10: 0.1, 11: 0.1})
+        _check(tied_fixture == Vector2i(0, 1), "planet_sampler_fixture_tie_break", "Equal scores did not use stable lower-index tie-breaking")
         var planet_sample_a := sampler_a.sample(0.8, -0.25)
         var planet_sample_b := sampler_b.sample(0.8, -0.25)
         _check(planet_sample_a == planet_sample_b, "planet_sampler_deterministic", "Identical planet seeds produced different samples")
