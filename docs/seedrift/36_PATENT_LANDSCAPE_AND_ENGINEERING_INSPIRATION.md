@@ -27,6 +27,8 @@ It does **not** treat a patent as proof that a method is fast, correct, commerci
 | WO2024028252A1 | Digital-twin and virtual-population ecosystem simulation | Very high | Graph infrastructure plus multi-agent population; investigate family status |
 | WO2024148928A1 | Voxel-lighting rendering | Medium-high | Probe-guided direct/indirect lighting accumulation |
 | US20250218111A1 | Virtual-scene light updates / indirect illumination | Medium | Dynamic per-pixel or scene-dependent indirect-light update concepts |
+| US20250216581A1 | Voxelized rock/fluid/interface reactive-transport simulation | High (geology/chemistry) | Localize mineral-fluid reactions to interface regions; update geometry only when material thresholds are crossed; chunk spatial work |
+| US20260331232A1 | Chemistry-informed ML with physics-based discrepancy correction for reactive transport | High (future acceleration) | Treat learned predictions as proposals; audit against a physical/chemical reference and correct or reject when discrepancy is too high |
 
 ## 3. Patent dossiers and engineering interpretation
 
@@ -150,6 +152,52 @@ This recent application describes calculating indirect-light results for pixels 
 
 **Seedrift design inspiration:** dynamic light updates should be driven by changed scene inputs, spatially bounded and amortized. Do not recompute all global illumination every frame simply because a glowing organism moved.
 
+### 3.9 Voxelized solid/fluid/interface reactive transport — US20250216581A1
+
+Google Patents record: https://patents.google.com/patent/US20250216581A1/en
+
+Public application details in the record:
+- Publication: **US20250216581A1**, published 3 July 2025.
+- US application: **19/002,290**; priority date shown as 28 December 2023; filing date shown as 26 December 2024.
+- Listed original/current assignee: BP Corporation North America Inc.
+- Google Patents displays legal status as **Pending**, but explicitly says its status is an assumption, not a legal conclusion. This document has not independently verified current prosecution status in Patent Center.
+
+**What the published claims disclose:** independent claim 1 describes receiving a digital rock image, defining a chemical system, segmenting solid, fluid and interface voxels, simulating mineral concentration change at interface voxels due to chemical activity, and updating those concentrations. Dependent claims add transitions between interface/solid/fluid voxels as mineral concentrations reach full density or zero, local geochemical calculations using stoichiometric relationships, and reaction-associated temperature changes. Other disclosed embodiments describe lumped elemental concentrations, spatial chunking, MPI ranks, parallel advection–diffusion/geochemistry solvers and halo exchange between chunks.
+
+Google Patents claims and description: https://patents.google.com/patent/US20250216581A1/en
+
+**Seedrift engineering relevance (independent design inspiration, not claim interpretation):**
+- For a rare, highly detailed geological interaction, represent only the local reactive boundary between mineral/substrate and fluid, rather than maintaining expensive high-detail reaction state in every distant terrain cell.
+- Keep mineral amount, fluid composition, interface state and geometry as separate but linked data.
+- Accumulate material changes and update geometry/topology only when defined thresholds are crossed; avoid rebuilding meshes for every tiny chemical change.
+- If spatial work is partitioned, specify ownership, boundary/halo data and deterministic reconciliation so chunk boundaries do not create or destroy matter.
+- Treat the disclosed MPI/voxel implementation as a research reference, not a recommendation for a per-voxel Godot simulation.
+
+**Important differences:** the application concerns imaging and reactive transport in subterranean rock formations. Seedrift's planet-scale procedural world, patch-level ecological abstraction and gameplay systems are not the same thing as that application. This observation is not a legal conclusion about claim scope or infringement. Do not copy the applicant's claim language, figures, code or implementation. A qualified patent professional must assess any commercial FTO question.
+
+### 3.10 Physics-audited machine-learning prediction for reactive transport — US20260331232A1
+
+Public application listing: https://patents.justia.com/patent/20260331232
+
+Public application details shown by the listing:
+- Publication: **US20260331232A1**, published **22 October 2026**.
+- US application number: **19/640,010**; the listing shows a filing date of 6 April 2026.
+- Listed inventor: Soham Sheth.
+- The retrieved publication identifies an application, not a granted patent. A current official prosecution/status check in USPTO Patent Center has not been completed.
+
+The published claim 1 describes feeding geochemical-process parameters to a neural network, taking its predicted process state, passing that state through a physics-based model, measuring the discrepancy, and updating the neural network based on that discrepancy. Dependent claims include examples where the physics-based model uses Gibbs-free-energy minimization or the law of mass action as a loss function. Other claims place the method in an oil-and-gas/downhole equipment context.
+
+Claims text: https://patents.justia.com/patent/20260331232
+
+**Seedrift engineering relevance (independent design inspiration):**
+- A learned model should not be trusted merely because it is fast. Treat its result as a proposed state, then validate it against conserved quantities, stoichiometric constraints and (when available) a higher-fidelity thermodynamic/reference calculation.
+- Define a discrepancy metric with explicit units and tolerance. If error exceeds tolerance, reject the prediction or fall back to the reference/reduced-order solver.
+- Record model version, training-data domain, parameter range, uncertainty and the state where the surrogate was validated.
+- If a neural surrogate is ever adopted, test error accumulation across long deterministic replays, not just one-step prediction accuracy.
+- Do not require neural-network retraining at runtime. An offline training/validation loop with a deterministic in-game fallback is the more appropriate future option for a game targeting ordinary consumer hardware.
+
+**Scope caution:** the disclosed application is directed to subsurface geochemical simulations and associated oil/gas equipment. This summary is based on the published claims and description, not a claim chart, legal analysis, or FTO opinion. Publication does not itself establish that every claim will be granted or what its final scope will be.
+
 ## 4. Cross-cutting architecture proposal for Seedrift
 
 The patent landscape and peer-reviewed literature suggest a common pattern: **separate authoritative world state, simulation state, derived spatial representations and visual representations.**
@@ -262,6 +310,8 @@ Next research passes should search:
 6. Ceva, M. et al. *Method for simulating a digital twin- and virtual population-based ecosystem*. WO2024028252A1. https://patents.google.com/patent/WO2024028252A1/en
 7. *Voxel-lighting rendering method and apparatus*. WO2024148928A1. https://patents.google.com/patent/WO2024148928A1/en
 8. *Light update method and apparatus for virtual scene*. US20250218111A1. https://patents.google.com/patent/US20250218111A1/en
+9. *Systems and methods for modeling and simulating reactive transport in porous media*. US20250216581A1, application 19/002,290. https://patents.google.com/patent/US20250216581A1/en
+10. *Chemistry informed machine learning for reactive transport simulations of subsurface systems*. US20260331232A1, application 19/640,010. https://patents.justia.com/patent/20260331232
 
 ### Peer-reviewed and scientific literature
 9. Gao, M. et al. (2018). *GPU Optimization of Material Point Methods*. ACM Transactions on Graphics 37(6). https://doi.org/10.1145/3272127.3275044
@@ -273,6 +323,7 @@ Next research passes should search:
 - Google Patents: https://patents.google.com/
 - WIPO PATENTSCOPE: https://patentscope.wipo.int/
 - USPTO Patent Center: https://patentcenter.uspto.gov/
+- USPTO Patent Center status guidance: https://www.uspto.gov/patents/apply/checking-application-status/check-filing-status-your-patent-application
 - EPO Espacenet: https://worldwide.espacenet.com/
 - Google Scholar query — GPU MPM: https://scholar.google.com/scholar?q=GPU+material+point+method+simulation
 - Google Scholar query — spatial ecology and individual-based simulation: https://scholar.google.com/scholar?q=spatially+explicit+individual+based+ecological+simulation
