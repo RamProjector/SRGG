@@ -67,11 +67,11 @@ These are existing identities, not proof that each has a complete simulated ecos
 | Ecology | Food webs, population, disturbance, recovery | 09, 18 |
 | Material cycles | Carbon, nitrogen, water, sulfur, phosphorus, iron | 10, 18 |
 | Player | Observe, scan, sample, intervene, restore | 11 |
-| Runtime | Individual/proxy/aggregate/persistent state, clipmap lifecycle and engine diagnostics | 12–13, 23, 25–27, 30, 38–39 |
+| Runtime | Individual/proxy/aggregate/persistent state, clipmap lifecycle and engine diagnostics | 12–13, 23, 25–27, 30, 38–39, 43–44 |
 | Lighting | Celestial illumination, material response, indirect light, particle/media scattering, atmospheric and underwater rendering, peer-reviewed research | 31–35 |
 | Patent landscape | Procedural terrain, population rules, multiscale LOD, GPU particle-grid simulation, ecosystem graphs and lighting prior art | 36 |
 | Modder engineering | Community renderer optimization, paging, asynchronous builds, region ownership, event-driven simulation and practical prototypes | 37 |
-| Evidence | Research, canon, validation, traceability | 14, 23–30, 36, 38–39, policy and validation docs |
+| Evidence | Research, canon, validation, traceability | 14, 23–30, 36, 38–39, 43–44, policy and validation docs |
 
 ## Change control
 Narrative canon belongs to the narrative world bible, lore architecture, dialogue, and beats. Scientific corrections may update research interpretation but must not silently rewrite canon. Implementation status changes only after source inspection and validation.
@@ -82,3 +82,5 @@ Narrative canon belongs to the narrative world bible, lore architecture, dialogu
 - [Kharon energy, heat, and biosphere feasibility research](40_KHARON_ENERGY_HEAT_AND_BIOSPHERE_FEASIBILITY.md)
 - [Embodied first-person camera and bodycam research](41_EMBODIED_FIRST_PERSON_AND_BODYCAM_RESEARCH.md)
 - [Open-world modder case studies and patent leads](42_OPEN_WORLD_MODDER_CASE_STUDIES_AND_PATENT_LEADS.md)
+- [Eco-evolutionary simulation and natural populations](43_ECO_EVOLUTIONARY_SIMULATION_AND_NATURAL_POPULATIONS.md)
+- [Eco-evolution open-source implementations and patent landscape](44_ECO_EVOLUTION_OPEN_SOURCE_AND_PATENT_LANDSCAPE.md)
