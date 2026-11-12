@@ -74,9 +74,9 @@ static func validate_reaction(
     for element in element_residuals:
         var residual := float(element_residuals[element])
         if absf(residual) > tolerance:
-            imbalance_errors.append("element %s is imbalanced by %.12g mol-atoms per extent" % [element, residual])
+            imbalance_errors.append("element %s is imbalanced by %s mol-atoms per extent" % [element, str(residual)])
     if absf(charge_residual) > tolerance:
-        imbalance_errors.append("charge is imbalanced by %.12g mol-charge per extent" % charge_residual)
+        imbalance_errors.append("charge is imbalanced by %s mol-charge per extent" % str(charge_residual))
 
     if not imbalance_errors.is_empty():
         return {
@@ -183,7 +183,7 @@ static func apply_extent(
             return _failure("inventory for %s must be finite and non-negative" % species_id)
         var required := -coefficient * extent_mol
         if required > available + inventory_tolerance:
-            return _failure("insufficient inventory for %s: need %.12g mol, have %.12g mol" % [species_id, required, available])
+            return _failure("insufficient inventory for %s: need %s mol, have %s mol" % [species_id, str(required), str(available)])
 
     for species_id in net:
         var delta := float(net[species_id]) * extent_mol
