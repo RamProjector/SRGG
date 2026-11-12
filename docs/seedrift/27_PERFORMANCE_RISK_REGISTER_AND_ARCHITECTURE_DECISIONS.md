@@ -128,3 +128,8 @@ A risk is not resolved because it appears in a document. Mark it mitigated only 
 ## Patent-landscape risks
 
 The patent review in [36](36_PATENT_LANDSCAPE_AND_ENGINEERING_INSPIRATION.md) adds legal/provenance risk alongside technical risk. Patent abstracts are not scientific validation; claim scope and territorial status require official-register review. Do not copy patent code, figures or claim language. Keep an implementation provenance record, check relevant patent families and claims before commercial release, and seek qualified FTO advice if a credible overlap is found. Patent-inspired architecture is not considered mitigated or implemented until code, tests and benchmarks exist.
+
+
+## Modder research additions
+
+Doc [37](37_MODDER_ENGINEERING_FIELD_NOTES.md) adds risks that deserve explicit tracking: worker completion causing upload spikes, stale asynchronous results replacing newer region data, cache invalidation errors, object merging changing lighting/interaction behavior, cross-region races, and mod-inspired multithreading being incompatible with Godot scene/resource thread-affinity. Do not parallelize mutable ecosystem state until region ownership, transfer ordering, replay determinism and race tests are designed. Keep Compatibility renderer fallbacks mandatory.
