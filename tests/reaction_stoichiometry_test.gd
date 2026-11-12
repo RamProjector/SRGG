@@ -99,6 +99,22 @@ func _test_invalid_coefficients_rejected() -> void:
     var empty_species_result: Dictionary = Reaction.validate_reaction(empty_species_reaction, empty_catalog)
     _check(not bool(empty_species_result.get("ok", false)), "neutral species with no elemental composition must be rejected")
 
+    var zero_atom_catalog := {
+        "ZERO_ATOM": {"elements": {"C": 0.0}, "charge": 0.0},
+        "CO2": {"elements": {"C": 1.0, "O": 2.0}, "charge": 0.0},
+    }
+    var zero_atom_reaction := {"reactants": {"ZERO_ATOM": 1.0}, "products": {"CO2": 1.0}}
+    var zero_atom_result: Dictionary = Reaction.validate_reaction(zero_atom_reaction, zero_atom_catalog)
+    _check(not bool(zero_atom_result.get("ok", false)), "neutral species with only zero atom counts must be rejected")
+
+    var overflow_catalog := {
+        "A": {"elements": {"X": 1.0e308}, "charge": 0.0},
+        "B": {"elements": {"X": 1.0e308}, "charge": 0.0},
+    }
+    var overflow_reaction := {"reactants": {"A": 1.0}, "products": {"B": 2.0}}
+    var overflow_result: Dictionary = Reaction.validate_reaction(overflow_reaction, overflow_catalog)
+    _check(not bool(overflow_result.get("ok", false)), "overflow in elemental balance arithmetic must be rejected")
+
 
 func _test_extent_limited_by_each_reactant() -> void:
     var inventories := {"CH4": 10.0, "O2": 4.0}
