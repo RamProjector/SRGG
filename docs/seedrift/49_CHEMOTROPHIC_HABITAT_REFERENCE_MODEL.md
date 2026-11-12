@@ -374,6 +374,36 @@ Sources:
 
 Do not copy CHNOSZ source code or its bundled thermodynamic data into Seedrift without a separate license, provenance, and compatibility review. The tool is evidence for an offline validation workflow, not a game dependency.
 
+### Two more open research implementations: BioReactPy and P3D-BRNS
+
+These projects are useful comparative references because they expose different modelling choices and very different engineering costs.
+
+**BioReactPy (Starnoni, Dawi & Sánchez-Vila, 2024)** is an open-source Python implementation for microbial-mediated reactive processes in porous media. Its repository describes Stokes-flow discretization, micro-continuum coupled flow/reactive transport, and fully coupled Monod biomass–nutrient growth. The paper reports validation against established flow, reactive-transport and biomass-growth benchmarks, with reproducible simulation scripts. The GitHub repository identifies an MIT licence.
+
+Sources:
+- Starnoni, M., Dawi, M.A., & Sánchez-Vila, X. (2024). *BioReactPy: An open-source software for simulation of microbial-mediated reactive processes in porous media*. Applied Computing and Geosciences 22, 100166. https://doi.org/10.1016/j.acags.2024.100166
+- Source repository and MIT licence: https://github.com/upc-ghs/bioreactpy
+- Reproducible code/data archive: https://doi.org/10.5281/zenodo.11035052
+
+**P3D-BRNS v1.0.0 (Golparvar, Kästner & Thullner, 2024)** combines OpenFOAM-based multiphase/multicomponent flow with the Biogeochemical Reaction Network Simulator (BRNS), including pore-scale geometry from micro-CT images. The paper compares concentration profiles with analytical solutions in a benchmark. Its public source repository states it was developed around OpenFOAM 4.0 and uses BRNS shared objects; the repository advertises GPL-2.0.
+
+Sources:
+- Golparvar, A., Kästner, M., & Thullner, M. (2024). *P3D-BRNS v1.0.0: a three-dimensional, multiphase, multicomponent, pore-scale reactive transport modelling package for simulating biogeochemical processes in subsurface environments*. Geoscientific Model Development 17, 881–900. https://doi.org/10.5194/gmd-17-881-2024
+- Source repository and GPL-2.0 licence: https://github.com/amirgolp/P3D-BRNS
+- Archived code/data: https://doi.org/10.5281/zenodo.6301317
+
+**What Seedrift should take from this comparison:**
+
+| Reference | Strongest transferable lesson | Why not port it wholesale |
+|---|---|---|
+| BioReactPy | Clearly coupled local flow, reactive transport, biomass and nutrient-growth contracts; benchmark each coupled process | It is a scientific Python/continuum solver, not a game runtime or Godot module |
+| P3D-BRNS | Explicit multiphase domains, pore geometry, reaction networks and analytical benchmark validation | OpenFOAM/BRNS toolchain and pore-scale 3D resolution are far beyond the current game slice; GPL-2.0 terms also require licence review |
+| CompLaB | Modular flow/transport/metabolism plus offline FBA and error-audited surrogates | Lattice-Boltzmann and genome-scale metabolic simulation are unnecessary for the first patch proof |
+
+The useful convergence is architectural: separate environment/transport, chemistry, biomass response and geometric change; define units and exchange fluxes; validate conservation and benchmark cases; replace expensive calculations with surrogates only after measuring long-horizon error. The three projects are not evidence that a comparable fully coupled model is affordable at planetary scale in a consumer game.
+
+**Licensing rule:** the repository licence label is not a permission to copy a whole codebase into Seedrift without examining the exact licence file, dependencies, data provenance and distribution obligations. BioReactPy's MIT licence and P3D-BRNS's GPL-2.0 licence are materially different. For Seedrift, cite the science and design an independent implementation unless a deliberate dependency/licence review approves code reuse.
+
 ### Maintenance-energy calibration is organism- and condition-dependent
 
 Hunt et al. (2022) experimentally combined microcalorimetry and thermodynamic modeling to estimate microbial maintenance-energy costs. Their model described temperature-dependent energy consumption and biomass yield, including increasing non-growth-associated maintenance at higher temperatures for the studied *Desulfovibrio alaskensis* G20 strain.
@@ -405,6 +435,8 @@ This is a future patch-network/consumer-resource direction, not a reason to add 
 9. CHNOSZ thermodynamic calculations package, CRAN version 2.3.0 (2026-08-31). https://cran.r-project.org/package=CHNOSZ
 10. Hunt, K.A. et al. (2022). *Microbial maintenance energy quantified and modeled with microcalorimetry*. https://doi.org/10.1002/bit.28155
 11. *Functional convergence in slow-growing microbial communities arises from thermodynamic constraints* (2023). https://pmc.ncbi.nlm.nih.gov/articles/PMC10432562/
+12. Starnoni, M., Dawi, M.A., & Sánchez-Vila, X. (2024). *BioReactPy: An open-source software for simulation of microbial-mediated reactive processes in porous media*. https://doi.org/10.1016/j.acags.2024.100166
+13. Golparvar, A., Kästner, M., & Thullner, M. (2024). *P3D-BRNS v1.0.0: a three-dimensional, multiphase, multicomponent, pore-scale reactive transport modelling package*. https://doi.org/10.5194/gmd-17-881-2024
 8. Alcántara, R. et al. (2012). *Rhea—a manually curated resource of biochemical reactions*. Nucleic Acids Research 40(D1):D754–D760. https://doi.org/10.1093/nar/gkr1126
 9. Bansal, P. et al. (2022). *Rhea, the reaction knowledgebase in 2022*. Nucleic Acids Research 50(D1):D693–D700. https://doi.org/10.1093/nar/gkab1016
 10. Henry, C.S., Broadbelt, L.J. & Hatzimanikatis, V. (2007). *Thermodynamics-Based Metabolic Flux Analysis*. Biophysical Journal 92(5):1792–1805. https://doi.org/10.1529/biophysj.106.093138
