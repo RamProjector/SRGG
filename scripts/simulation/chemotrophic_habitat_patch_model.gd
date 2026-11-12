@@ -213,13 +213,13 @@ static func advance(state: Dictionary, config: Dictionary, delta_days: float) ->
     }
 
     var status := "active"
-    if reaction_extent <= EPSILON:
+    if maintenance_unmet > EPSILON:
+        status = "maintenance_limited"
+    elif reaction_extent <= EPSILON:
         if growth_c_mol > EPSILON or maintenance_paid > EPSILON:
             status = "reserve_supported_no_current_reaction"
         else:
             status = "no_exergonic_reaction_available"
-    elif growth_c_mol <= EPSILON and maintenance_unmet > EPSILON:
-        status = "maintenance_limited"
     elif growth_c_mol <= EPSILON:
         status = "growth_resource_limited"
 
