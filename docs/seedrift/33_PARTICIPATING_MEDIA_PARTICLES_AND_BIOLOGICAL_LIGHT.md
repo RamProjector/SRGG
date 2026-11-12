@@ -151,3 +151,22 @@ Sources:
 - Godot 4.3, MultiMesh and performance guidance: https://docs.godotengine.org/en/4.3/tutorials/optimization/using_multimesh.html
 - PBRT, Volume Scattering Processes: https://pbr-book.org/4ed/Volume_Scattering
 - Scratchapixel, Volume Rendering: https://www.scratchapixel.com/lessons/3d-basic-rendering/volume-rendering-for-developers/intro-volume-rendering.html
+
+
+## 11. Peer-reviewed biological photonics basis
+
+Duchatelet and Dupont's open-access review of marine eukaryote bioluminescence (published online 2024; journal issue 2025) catalogues luminous species and distinguishes intrinsic from symbiotic emission, emission wavelengths, luciferin/luciferase systems, photogenic structures, physiological control and demonstrated versus suggested functions. It is important not to turn a proposed ecological function into a universal biological fact.
+
+Jacques' tissue-optics review and Gul et al.'s cell-refractive-index review provide a scientific basis for treating cells and tissues as wavelength-dependent optical media rather than opaque colored meshes. Cell refractive index is related to intracellular mass distribution and affects light propagation; it is a candidate parameter for a high-fidelity microscope mode, not a requirement to simulate every cell optically at runtime.
+
+Design consequences:
+- Separate bioluminescent chemistry/energy state from rendered emission.
+- Represent intrinsic and symbiotic light production as distinct biological mechanisms.
+- Track emission wavelength/intensity/duration at a useful abstraction level.
+- Treat fluorescence as absorbed excitation energy re-emitted at a different spectrum; do not conflate it with bioluminescence.
+- Reserve refractive-index-aware cell rendering for selected microscope/hero views; aggregate ordinary cells into optical/statistical fields at world scale.
+
+Research references:
+- Duchatelet, L. & Dupont, S. (2024/2025), *Marine eukaryote bioluminescence: a review of species and their functional biology*, Marine Life Science & Technology 7, 366–381. https://doi.org/10.1007/s42995-024-00250-0
+- Jacques, S.L. (2013), *Optical properties of biological tissues: a review*, Physics in Medicine & Biology 58(11), R37–R61. https://doi.org/10.1088/0031-9155/58/11/R37
+- Gul, B. et al. (2021), *Cell refractive index: Models, insights, applications and future perspectives*, Photodiagnosis and Photodynamic Therapy 33, 102096. https://doi.org/10.1016/j.pdpdt.2020.102096
