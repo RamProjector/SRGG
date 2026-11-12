@@ -80,3 +80,5 @@ Narrative canon belongs to the narrative world bible, lore architecture, dialogu
 - [Runtime codebase mapping and modder-technique fit](38_RUNTIME_CODEBASE_MAPPING_AND_MODDER_TECHNIQUE_FIT.md)
 - [Godot 4.3 dummy-renderer mesh-lifetime diagnostic](39_GODOT_43_DUMMY_RENDERER_MESH_LIFETIME_DIAGNOSTIC.md)
 - [Kharon energy, heat, and biosphere feasibility research](40_KHARON_ENERGY_HEAT_AND_BIOSPHERE_FEASIBILITY.md)
+- [Embodied first-person camera and bodycam research](41_EMBODIED_FIRST_PERSON_AND_BODYCAM_RESEARCH.md)
+- [Open-world modder case studies and patent leads](42_OPEN_WORLD_MODDER_CASE_STUDIES_AND_PATENT_LEADS.md)
