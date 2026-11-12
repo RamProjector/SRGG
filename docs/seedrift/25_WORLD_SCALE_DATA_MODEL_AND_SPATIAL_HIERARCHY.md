@@ -151,3 +151,8 @@ Doc [36](36_PATENT_LANDSCAPE_AND_ENGINEERING_INSPIRATION.md) adds a sparse ecolo
 ## Modder-derived spatial ownership and representation tiers
 
 Doc [37](37_MODDER_ENGINEERING_FIELD_NOTES.md) adds a concrete region-ownership proposal inspired by Folia: each region owns mutable local state, while cross-region movement uses deterministic transfer records rather than unsynchronized mutation. This is a candidate concurrency contract, not an existing Seedrift implementation. The same document proposes active-individual, regional-cohort and far-field aggregate tiers. These must preserve population, biomass and modeled energy within declared tolerances, and must not replace the existing planetary coordinate authority.
+
+
+## Existing runtime mapping gate
+
+Doc [38](38_RUNTIME_CODEBASE_MAPPING_AND_MODDER_TECHNIQUE_FIT.md) records the source-level roles of PlanetSampler, PlanetaryWorld, PlanetaryClipmap, CubeSphereTerrain and PlanetTerrainStreamer. Keep the current coordinate authority; do not add a parallel region or terrain identity scheme until the dormant/alternate paths and their ownership are reconciled. The ecosystem director's despawn distance must use the world's wrapped-distance contract before the director is activated.
