@@ -117,7 +117,7 @@ func restore(snapshot: Dictionary) -> void:
     var restored_slots: Array[Dictionary] = []
 
     for raw_slot in snapshot.get("slots", []):
-        if not raw_slot is Dictionary:
+        if not (raw_slot is Dictionary):
             continue
 
         var quality := DEFAULT_SAMPLE_QUALITY
