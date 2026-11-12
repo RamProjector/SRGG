@@ -44,7 +44,7 @@ The report recorded:
 | Worst process | 0.512 ms | Below the 16.7 ms project gate |
 | Ring builds | 6 | Three initial rings plus three replacements |
 | Queued ring frees | 3 | One outgoing ring per replacement |
-| Maximum ring build | 8.875 ms | One synchronous ring build can exceed a 60 FPS frame envelope |
+| Maximum ring build | 8.875 ms | About 53% of a 16.7 ms 60 FPS frame budget for that build alone |
 | Total ring-build time | 27.749 ms | Aggregate time for the six builds in this audit |
 
 The console contained 104 `mesh_get_surface_count` error entries from `servers/rendering/dummy/storage/mesh_storage.h:120`. The JSON report still had `passed: true` and `failure_count: 0`. These are therefore engine log errors that pollute the headless output, not failed Seedrift assertions in this run.
@@ -99,7 +99,7 @@ Do not move Seedrift to a new Godot minor version solely to clean up CI output. 
 
 ## 6. Updated project priority
 
-The clipmap performance requirement is green in the reviewed audit artifact, and the remaining dummy-renderer message is attributed to an upstream Godot 4.3 limitation rather than an established gameplay regression. Keep the current ring replacement path stable.
+The reviewed audit's worst physics sample was 7.457 ms, below the 8 ms gate. The rendered Compatibility review logged no `mesh_get_surface_count` errors, but its screenshots still show a separate sparse-ground/camera-continuity issue. Keep the current ring replacement path stable.
 
 The next active visual task is to diagnose **camera/terrain continuity after movement** using the existing rendered review lane. First determine whether the sparse view comes from camera orientation, terrain visibility/contrast, clipmap focus/rebuild timing, or static prop placement. Fix the measured cause without adding more assets, biomes, creatures, or simulation systems. The HUD clipping/crowding should be handled as a separate focused visual change after the terrain/camera cause is understood.
 
