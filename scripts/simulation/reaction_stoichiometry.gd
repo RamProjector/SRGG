@@ -1,0 +1,271 @@
+extends RefCounted
+class_name SeedriftReactionStoichiometry
+## Data-only elemental/charge-balanced reaction helper.
+##
+## Reaction definition:
+## {
+##   "reactants": {"CH4": 1.0, "O2": 2.0},
+##   "products": {"CO2": 1.0, "H2O": 2.0}
+## }
+##
+## Species catalog:
+## {
+##   "CH4": {"elements": {"C": 1.0, "H": 4.0}, "charge": 0.0},
+##   "O2": {"elements": {"O": 2.0}, "charge": 0.0}
+## }
+##
+## All coefficients are positive molar stoichiometric coefficients. Internally,
+## products minus reactants form the net stoichiometric coefficient. Species on
+## both sides cancel, so catalysts are not spuriously consumed.
+##
+## This class validates balance and applies inventory changes only. It does not
+## calculate equilibrium, kinetics, activities, chemical potentials or delta-G.
+## The caller must supply condition-aware thermodynamics and decide direction.
+
+const DEFAULT_BALANCE_TOLERANCE := 0.000000001
+const DEFAULT_INVENTORY_TOLERANCE := 0.000000001
+
+
+static func validate_reaction(
+    reaction: Dictionary,
+    species_catalog: Dictionary,
+    tolerance: float = DEFAULT_BALANCE_TOLERANCE
+) -> Dictionary:
+    if not is_finite(tolerance) or tolerance < 0.0:
+        return _failure("balance tolerance must be finite and non-negative")
+
+    if not reaction.has("reactants") or typeof(reaction["reactants"]) != TYPE_DICTIONARY:
+        return _failure("reaction.reactants must be a dictionary")
+    if not reaction.has("products") or typeof(reaction["products"]) != TYPE_DICTIONARY:
+        return _failure("reaction.products must be a dictionary")
+
+    var reactants: Dictionary = reaction["reactants"]
+    var products: Dictionary = reaction["products"]
+    if reactants.is_empty() or products.is_empty():
+        return _failure("reaction must define at least one reactant and one product")
+
+    var net: Dictionary = {}
+    var participant_errors: Array[String] = []
+
+    _accumulate_side(reactants, -1.0, species_catalog, net, participant_errors)
+    _accumulate_side(products, 1.0, species_catalog, net, participant_errors)
+    if not participant_errors.is_empty():
+        return {
+            "ok": false,
+            "error": "; ".join(participant_errors),
+            "errors": participant_errors,
+        }
+
+    var element_residuals: Dictionary = {}
+    var charge_residual := 0.0
+    for species_id in net:
+        var coefficient := float(net[species_id])
+        if absf(coefficient) <= tolerance:
+            continue
+        var record: Dictionary = species_catalog[species_id]
+        var elements: Dictionary = record["elements"]
+        for element_id in elements:
+            var element := str(element_id)
+            var atom_count := float(elements[element_id])
+            element_residuals[element] = float(element_residuals.get(element, 0.0)) + coefficient * atom_count
+        charge_residual += coefficient * float(record["charge"])
+
+    var imbalance_errors: Array[String] = []
+    for element in element_residuals:
+        var residual := float(element_residuals[element])
+        if absf(residual) > tolerance:
+            imbalance_errors.append("element %s is imbalanced by %.12g mol-atoms per extent" % [element, residual])
+    if absf(charge_residual) > tolerance:
+        imbalance_errors.append("charge is imbalanced by %.12g mol-charge per extent" % charge_residual)
+
+    if not imbalance_errors.is_empty():
+        return {
+            "ok": false,
+            "error": "; ".join(imbalance_errors),
+            "errors": imbalance_errors,
+            "element_residuals": element_residuals,
+            "charge_residual": charge_residual,
+            "net_stoichiometry": net,
+        }
+
+    return {
+        "ok": true,
+        "element_residuals": element_residuals,
+        "charge_residual": charge_residual,
+        "net_stoichiometry": net,
+    }
+
+
+static func maximum_extent(
+    reaction: Dictionary,
+    species_catalog: Dictionary,
+    inventories_mol: Dictionary,
+    extent_capacity_mol: float,
+    inventory_tolerance: float = DEFAULT_INVENTORY_TOLERANCE
+) -> Dictionary:
+    var validation := validate_reaction(reaction, species_catalog)
+    if not bool(validation.get("ok", false)):
+        return validation
+
+    if not is_finite(extent_capacity_mol) or extent_capacity_mol < 0.0:
+        return _failure("extent capacity must be finite and non-negative")
+    if not is_finite(inventory_tolerance) or inventory_tolerance < 0.0:
+        return _failure("inventory tolerance must be finite and non-negative")
+
+    var net: Dictionary = validation["net_stoichiometry"]
+    var extent := extent_capacity_mol
+    var limiting_species := ""
+    var has_consumed_species := false
+
+    for species_id in net:
+        var coefficient := float(net[species_id])
+        if coefficient >= -DEFAULT_BALANCE_TOLERANCE:
+            continue
+        has_consumed_species = true
+        if not inventories_mol.has(species_id):
+            return _failure("inventory is missing consumed species: %s" % species_id)
+
+        var inventory_value = inventories_mol[species_id]
+        if (typeof(inventory_value) != TYPE_FLOAT and typeof(inventory_value) != TYPE_INT):
+            return _failure("inventory for %s must be numeric" % species_id)
+        var inventory := float(inventory_value)
+        if not is_finite(inventory) or inventory < 0.0:
+            return _failure("inventory for %s must be finite and non-negative" % species_id)
+
+        var species_limit := inventory / -coefficient
+        if species_limit < extent:
+            extent = species_limit
+            limiting_species = species_id
+
+    if not has_consumed_species:
+        return _failure("reaction has no net-consumed species; finite extent cannot be inventory-limited")
+
+    return {
+        "ok": true,
+        "maximum_extent_mol": maxf(0.0, extent),
+        "limiting_species": limiting_species,
+        "net_stoichiometry": net,
+    }
+
+
+static func apply_extent(
+    reaction: Dictionary,
+    species_catalog: Dictionary,
+    inventories_mol: Dictionary,
+    extent_mol: float,
+    inventory_tolerance: float = DEFAULT_INVENTORY_TOLERANCE
+) -> Dictionary:
+    var validation := validate_reaction(reaction, species_catalog)
+    if not bool(validation.get("ok", false)):
+        return validation
+
+    if not is_finite(extent_mol) or extent_mol < 0.0:
+        return _failure("reaction extent must be finite and non-negative")
+    if not is_finite(inventory_tolerance) or inventory_tolerance < 0.0:
+        return _failure("inventory tolerance must be finite and non-negative")
+
+    var net: Dictionary = validation["net_stoichiometry"]
+    var next_inventories: Dictionary = inventories_mol.duplicate(true)
+    var species_delta: Dictionary = {}
+
+    # Validate every consumed stock before changing any result value.
+    for species_id in net:
+        var coefficient := float(net[species_id])
+        if coefficient >= -DEFAULT_BALANCE_TOLERANCE:
+            continue
+        if not inventories_mol.has(species_id):
+            return _failure("inventory is missing consumed species: %s" % species_id)
+        var value = inventories_mol[species_id]
+        if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
+            return _failure("inventory for %s must be numeric" % species_id)
+        var available := float(value)
+        if not is_finite(available) or available < 0.0:
+            return _failure("inventory for %s must be finite and non-negative" % species_id)
+        var required := -coefficient * extent_mol
+        if required > available + inventory_tolerance:
+            return _failure("insufficient inventory for %s: need %.12g mol, have %.12g mol" % [species_id, required, available])
+
+    for species_id in net:
+        var delta := float(net[species_id]) * extent_mol
+        var current := float(next_inventories.get(species_id, 0.0))
+        var updated := current + delta
+        if not is_finite(updated):
+            return _failure("inventory calculation overflowed for %s" % species_id)
+        if updated < -inventory_tolerance:
+            return _failure("inventory would become negative for %s" % species_id)
+        next_inventories[species_id] = maxf(0.0, updated)
+        species_delta[species_id] = delta
+
+    return {
+        "ok": true,
+        "inventories_mol": next_inventories,
+        "species_delta_mol": species_delta,
+        "extent_mol": extent_mol,
+        "net_stoichiometry": net,
+    }
+
+
+static func _accumulate_side(
+    side: Dictionary,
+    sign: float,
+    species_catalog: Dictionary,
+    net: Dictionary,
+    errors: Array[String]
+) -> void:
+    for raw_species_id in side:
+        var species_id := str(raw_species_id)
+        if species_id.is_empty():
+            errors.append("reaction contains an empty species identifier")
+            continue
+        var raw_coefficient = side[raw_species_id]
+        if typeof(raw_coefficient) != TYPE_FLOAT and typeof(raw_coefficient) != TYPE_INT:
+            errors.append("stoichiometric coefficient for %s must be numeric" % species_id)
+            continue
+        var coefficient := float(raw_coefficient)
+        if not is_finite(coefficient) or coefficient <= 0.0:
+            errors.append("stoichiometric coefficient for %s must be finite and positive" % species_id)
+            continue
+        if not species_catalog.has(species_id):
+            errors.append("species catalog is missing %s" % species_id)
+            continue
+
+        var record = species_catalog[species_id]
+        if typeof(record) != TYPE_DICTIONARY:
+            errors.append("species record for %s must be a dictionary" % species_id)
+            continue
+        if not record.has("elements") or typeof(record["elements"]) != TYPE_DICTIONARY:
+            errors.append("species %s must define elemental composition" % species_id)
+            continue
+        if not record.has("charge"):
+            errors.append("species %s must define net charge" % species_id)
+            continue
+
+        var charge_value = record["charge"]
+        if typeof(charge_value) != TYPE_FLOAT and typeof(charge_value) != TYPE_INT:
+            errors.append("charge for %s must be numeric" % species_id)
+            continue
+        if not is_finite(float(charge_value)):
+            errors.append("charge for %s must be finite" % species_id)
+            continue
+
+        var elements: Dictionary = record["elements"]
+        var valid_elements := true
+        for raw_element_id in elements:
+            var element_id := str(raw_element_id)
+            var atom_value = elements[raw_element_id]
+            if element_id.is_empty() or (typeof(atom_value) != TYPE_FLOAT and typeof(atom_value) != TYPE_INT):
+                errors.append("elemental composition for %s contains an invalid element/count" % species_id)
+                valid_elements = false
+                continue
+            var atom_count := float(atom_value)
+            if not is_finite(atom_count) or atom_count < 0.0:
+                errors.append("element count for %s/%s must be finite and non-negative" % [species_id, element_id])
+                valid_elements = false
+        if not valid_elements:
+            continue
+
+        net[species_id] = float(net.get(species_id, 0.0)) + sign * coefficient
+
+
+static func _failure(message: String) -> Dictionary:
+    return {"ok": false, "error": message, "errors": [message]}
