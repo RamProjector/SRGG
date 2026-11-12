@@ -1,6 +1,7 @@
 # Seedrift Master Index
 
-**Document state:** PROPOSED  
+**Document state:** PROPOSED
+
 **Last reviewed:** 2026-11-12
 
 ## Three connected documentation products
