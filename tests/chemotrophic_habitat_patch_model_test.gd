@@ -25,6 +25,7 @@ func _run_suite() -> void:
     _test_starvation_recycles_tracked_material()
     _test_zero_interval_is_identity()
     _test_repeated_intervals_conserve_ledgers()
+    _test_timestep_convergence_for_specific_growth()
     _test_randomized_ledger_closure()
     _test_inputs_are_not_mutated()
     _test_invalid_state_and_config_are_rejected()
@@ -270,6 +271,56 @@ func _test_repeated_intervals_conserve_ledgers() -> void:
         for key in state:
             var value := float(state[key])
             _check(is_finite(value) and value >= -LEDGER_TOLERANCE, "repeated interval %d keeps %s finite/non-negative" % [step, key])
+
+
+func _test_timestep_convergence_for_specific_growth() -> void:
+    var initial_state := _base_state({
+        "electron_donor_mol": 100.0,
+        "electron_acceptor_mol": 100.0,
+        "inorganic_carbon_mol": 100.0,
+        "limiting_nutrient_mol": 100.0,
+        "biomass_c_mol": 1.0,
+        "stored_energy_kj": 0.0,
+    })
+    var config := _base_config({
+        "max_catabolic_extent_mol_per_biomass_c_mol_day": 1.0,
+        "max_specific_growth_rate_per_day": 0.2,
+        "reaction_delta_g_kj_per_mol": -100.0,
+        "energy_capture_efficiency": 0.5,
+        "maintenance_kj_per_biomass_c_mol_day": 0.1,
+        "biosynthesis_energy_cost_kj_per_biomass_c_mol": 2.0,
+        "biomass_energy_kj_per_c_mol": 1.0,
+        "nutrient_mol_per_biomass_c_mol": 0.2,
+        "starvation_decay_rate_per_day": 0.0,
+        "max_stored_energy_kj": 1000.0,
+    })
+
+    var coarse: Dictionary = Model.advance(initial_state, config, 1.0)
+    var fine_state: Dictionary = initial_state.duplicate(true)
+    var fine_valid := true
+    for step in range(4):
+        var fine_step: Dictionary = Model.advance(fine_state, config, 0.25)
+        if not bool(fine_step.get("ok", false)):
+            fine_valid = false
+            break
+        fine_state = fine_step["state"]
+
+    _check(bool(coarse.get("ok", false)), "one-day coarse timestep should be valid")
+    _check(fine_valid, "four quarter-day timesteps should be valid")
+    if not bool(coarse.get("ok", false)) or not fine_valid:
+        return
+
+    var exact_reference := exp(0.2)
+    var coarse_biomass := float(coarse["state"]["biomass_c_mol"])
+    var fine_biomass := float(fine_state["biomass_c_mol"])
+    var coarse_error := absf(coarse_biomass - exact_reference)
+    var fine_error := absf(fine_biomass - exact_reference)
+
+    _check(fine_error < coarse_error, "smaller explicit timesteps should reduce error against the constant-specific-growth reference")
+    _check(fine_error / exact_reference < 0.01, "four quarter-day steps should remain within one percent of the reference")
+    _check(coarse_error / exact_reference < 0.02, "one one-day step should remain within two percent for this bounded fixture")
+    _check_ledgers(coarse, "coarse timestep convergence case")
+    _check_ledgers({"ledger": Model.advance(initial_state, config, 0.25)["ledger"]}, "first quarter-day timestep convergence case")
 
 
 func _test_randomized_ledger_closure() -> void:
