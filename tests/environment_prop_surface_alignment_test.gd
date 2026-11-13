@@ -1,0 +1,160 @@
+extends SceneTree
+## Verifies that generated environment props and biome patches follow the
+## visible local clipmap surface rather than a fixed world-space ground Y.
+## Run: godot --headless --path . --script res://tests/environment_prop_surface_alignment_test.gd
+
+const MAIN_SCENE := "res://scenes/main/main.tscn"
+const SURFACE_TOLERANCE := 0.002
+const CLIMATE_PATCH_SUBDIVISIONS := 8
+const CLIMATE_PATCH_LIFT := 0.015
+const PROP_PREFIXES := [
+    "Rock_",
+    "TideglassCluster_",
+    "VeilReed_",
+    "RelayObelisk_",
+    "GiantFungus_",
+    "RootArch_",
+    "LuminousPool_",
+    "SporeMotes_",
+]
+
+var _checks := 0
+var _failures := 0
+
+
+func _initialize() -> void:
+    call_deferred("_run_suite")
+
+
+func _run_suite() -> void:
+    var packed_scene: PackedScene = load(MAIN_SCENE)
+    _check(packed_scene != null, "main_scene_loads", "Main scene could not be loaded")
+    if packed_scene == null:
+        _finish_suite()
+        return
+
+    var main: Node = packed_scene.instantiate()
+    root.add_child(main)
+    await process_frame
+    await process_frame
+
+    var clipmap := main.get_node_or_null("PlayableTerrain") as SeedriftPlanetaryClipmap
+    var field := main.get_node_or_null("EnvironmentProps") as SeedriftEnvironmentPropField
+    _check(clipmap != null, "clipmap_available", "Playable clipmap was not available")
+    _check(field != null, "environment_field_available", "Environment prop field was not available")
+    if clipmap == null or field == null:
+        _finish_suite()
+        return
+
+    var prop_count := 0
+    var corridor_count := 0
+    for child in field.get_children():
+        var node := child as Node3D
+        if node == null:
+            continue
+        if _is_prop_name(node.name):
+            prop_count += 1
+            var hover_offset := 0.8 if node.name.begins_with("SporeMotes_") else 0.0
+            _check_surface_height(
+                clipmap,
+                node.position.x,
+                node.position.z,
+                node.position.y,
+                hover_offset,
+                "field_" + node.name
+            )
+        elif node.name.begins_with("BiomeCorridor_"):
+            corridor_count += 1
+            _test_corridor_surface(node, clipmap)
+
+    _check(prop_count == field.get_created_prop_count(), "all_field_props_checked", "Checked %d of %d generated props" % [prop_count, field.get_created_prop_count()])
+    _check(corridor_count == 12, "all_biome_corridors_present", "Expected 12 biome corridors, found %d" % corridor_count)
+    _finish_suite()
+
+
+func _test_corridor_surface(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void:
+    var center := zone.position
+    var center_height := clipmap.get_visual_surface_height_at(center.x, center.z)
+    _check(
+        abs(center.y - center_height) <= SURFACE_TOLERANCE,
+        "corridor_center_" + zone.name,
+        "Corridor center Y %.4f did not match sampled surface %.4f" % [center.y, center_height]
+    )
+
+    for child in zone.get_children():
+        var prop := child as Node3D
+        if prop == null or not _is_prop_name(prop.name):
+            continue
+        var hover_offset := 0.8 if prop.name.begins_with("SporeMotes_") else 0.0
+        var world_x := center.x + prop.position.x
+        var world_z := center.z + prop.position.z
+        var world_y := center.y + prop.position.y
+        _check_surface_height(clipmap, world_x, world_z, world_y, hover_offset, zone.name + "_" + prop.name)
+
+    var patch := zone.get_node_or_null("ClimatePatch") as MeshInstance3D
+    _check(patch != null and patch.mesh is ArrayMesh, "corridor_patch_mesh_" + zone.name, "Climate patch is not a sampled ArrayMesh")
+    if patch == null or not patch.mesh is ArrayMesh:
+        return
+
+    var patch_mesh := patch.mesh as ArrayMesh
+    _check(patch_mesh.get_surface_count() == 1, "corridor_patch_surface_" + zone.name, "Climate patch should have exactly one surface")
+    if patch_mesh.get_surface_count() != 1:
+        return
+
+    var surface_arrays: Array = patch_mesh.surface_get_arrays(0)
+    var vertices: PackedVector3Array = surface_arrays[Mesh.ARRAY_VERTEX]
+    var indices: PackedInt32Array = surface_arrays[Mesh.ARRAY_INDEX]
+    var expected_vertex_count := (CLIMATE_PATCH_SUBDIVISIONS + 1) * (CLIMATE_PATCH_SUBDIVISIONS + 1)
+    var expected_index_count := CLIMATE_PATCH_SUBDIVISIONS * CLIMATE_PATCH_SUBDIVISIONS * 6
+    _check(vertices.size() == expected_vertex_count, "corridor_patch_vertices_" + zone.name, "Expected %d vertices, found %d" % [expected_vertex_count, vertices.size()])
+    _check(indices.size() == expected_index_count, "corridor_patch_indices_" + zone.name, "Expected %d indices, found %d" % [expected_index_count, indices.size()])
+
+    for vertex_index in range(vertices.size()):
+        var vertex := vertices[vertex_index]
+        var sampled_local_height := clipmap.get_visual_surface_height_at(center.x + vertex.x, center.z + vertex.z) - center.y
+        var actual_local_height := patch.position.y + vertex.y
+        _check(
+            abs(actual_local_height - sampled_local_height - CLIMATE_PATCH_LIFT) <= SURFACE_TOLERANCE,
+            "corridor_patch_vertex_%s_%d" % [zone.name, vertex_index],
+            "Patch vertex did not follow sampled terrain"
+        )
+
+
+func _check_surface_height(
+    clipmap: SeedriftPlanetaryClipmap,
+    x: float,
+    z: float,
+    actual_y: float,
+    hover_offset: float,
+    label: String
+) -> void:
+    var expected_y := clipmap.get_visual_surface_height_at(x, z) + hover_offset
+    _check(
+        abs(actual_y - expected_y) <= SURFACE_TOLERANCE,
+        "surface_alignment_" + label,
+        "Expected Y %.4f, found %.4f" % [expected_y, actual_y]
+    )
+
+
+func _is_prop_name(node_name: String) -> bool:
+    for prefix in PROP_PREFIXES:
+        if node_name.begins_with(prefix):
+            return true
+    return false
+
+
+func _check(condition: bool, name: String, detail: String) -> void:
+    _checks += 1
+    if condition:
+        return
+    _failures += 1
+    push_error("FAIL: %s — %s" % [name, detail])
+
+
+func _finish_suite() -> void:
+    if _failures == 0:
+        print("TERRAIN_PROP_SURFACE_ALIGNMENT_TESTS: PASS (%d checks)" % _checks)
+        quit(0)
+        return
+    push_error("TERRAIN_PROP_SURFACE_ALIGNMENT_TESTS: FAIL (%d/%d checks failed)" % [_failures, _checks])
+    quit(1)
