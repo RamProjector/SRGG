@@ -1,0 +1,56 @@
+name: Seedrift Terrain Grounding Tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/world/planetary_clipmap.gd"
+      - "scripts/world/environment_prop_field.gd"
+      - "tests/environment_prop_surface_alignment_test.gd"
+      - ".github/workflows/seedrift-terrain-grounding.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seedrift-terrain-grounding-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  terrain-grounding:
+    name: Godot 4.3 terrain grounding regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Verify Godot installation
+        run: godot --version
+
+      - name: Import project and build global class cache
+        run: godot --headless --editor --path . --quit
+
+      - name: Run terrain grounding regression
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p terrain-grounding-results
+          godot --headless --path . --script res://tests/environment_prop_surface_alignment_test.gd 2>&1 | tee terrain-grounding-results/console.log
+          test_status=${PIPESTATUS[0]}
+          exit "$test_status"
+
+      - name: Upload terrain grounding log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedrift-terrain-grounding-${{ github.run_id }}
+          path: terrain-grounding-results/
+          if-no-files-found: warn
+          retention-days: 14
