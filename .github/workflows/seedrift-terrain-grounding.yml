@@ -1,4 +1,4 @@
-name: Seedrift Terrain Grounding Tests
+name: Seedrift Terrain Grounding and Visual Tests
 
 on:
   pull_request:
@@ -6,6 +6,7 @@ on:
       - "scripts/world/planetary_clipmap.gd"
       - "scripts/world/environment_prop_field.gd"
       - "tests/environment_prop_surface_alignment_test.gd"
+      - "tests/visual_review_runner.gd"
       - ".github/workflows/seedrift-terrain-grounding.yml"
   workflow_dispatch:
 
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   terrain-grounding:
-    name: Godot 4.3 terrain grounding regression
+    name: Godot 4.3 terrain grounding and rendered review
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -46,11 +47,37 @@ jobs:
           test_status=${PIPESTATUS[0]}
           exit "$test_status"
 
-      - name: Upload terrain grounding log
+      - name: Install virtual display
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends xvfb
+
+      - name: Capture rendered Compatibility review
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p terrain-grounding-results/visual-review
+          timeout --signal=TERM --kill-after=15s 5m \
+            xvfb-run --auto-servernum --server-args='-screen 0 1280x720x24' \
+            godot --path . --rendering-method gl_compatibility \
+              --rendering-driver opengl3 \
+              --audio-driver Dummy \
+              --script res://tests/visual_review_runner.gd 2>&1 | tee terrain-grounding-results/visual-review/visual_review_console.log
+          run_status=${PIPESTATUS[0]}
+          report="$HOME/.local/share/godot/app_userdata/Seedrift/visual_review/visual_review_report.json"
+          if [ -f "$report" ]; then cp "$report" terrain-grounding-results/visual-review/visual_review_report.json; fi
+          if [ -d "$HOME/.local/share/godot/app_userdata/Seedrift/visual_review" ]; then
+            find "$HOME/.local/share/godot/app_userdata/Seedrift/visual_review" -maxdepth 1 -type f -name '*.png' -exec cp {} terrain-grounding-results/visual-review/ \;
+          fi
+          test -f terrain-grounding-results/visual-review/visual_review_report.json
+          test -f terrain-grounding-results/visual-review/startup.png
+          test -f terrain-grounding-results/visual-review/planetary_wrap.png
+          test -f terrain-grounding-results/visual-review/movement.png
+          exit "$run_status"
+
+      - name: Upload terrain grounding and visual review
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: seedrift-terrain-grounding-${{ github.run_id }}
           path: terrain-grounding-results/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 30
