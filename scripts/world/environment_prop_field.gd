@@ -31,6 +31,7 @@ const POOL_GLOW := Color(0.02, 0.75, 0.85, 1.0)
 
 var _rng := RandomNumberGenerator.new()
 var _sampler: SeedriftPlanetSampler
+var _clipmap: SeedriftPlanetaryClipmap
 var _created_props: Array[Node3D] = []
 var _corridor_nodes: Array[Node3D] = []
 var _rock_mesh: ArrayMesh
@@ -53,6 +54,9 @@ var _pool_material: StandardMaterial3D
 func _ready() -> void:
     _rng.seed = prop_seed
     _sampler = SeedriftPlanetSampler.new(prop_seed)
+    var world := get_parent() as SeedriftPlanetaryWorld
+    if world != null:
+        _clipmap = world.get_node_or_null("PlayableTerrain") as SeedriftPlanetaryClipmap
     _build_resources()
     _populate_field()
 
@@ -140,6 +144,7 @@ func _build_biome_corridor() -> void:
     _create_corridor_zone(&"crystal_grotto", Vector3(15.0, ground_y, 4.0), Color(0.12, 0.10, 0.24, 1.0), Color(0.42, 0.20, 1.0, 1.0), [&"crystal", &"fungus", &"root_arch", &"spore_motes", &"crystal"])
 
 func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Color, glow_color: Color, categories: Array) -> void:
+    center.y = _surface_height_at(center.x, center.z)
     var profile: Dictionary = SeedriftBiomeAssetRegistry.profile_for(biome)
     var ecology: Dictionary = SeedriftBiomeAssetRegistry.ecology_for(biome)
     ground_color = profile["ground"]
@@ -157,9 +162,8 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
     zone.set_meta("landmark_role", ecology["landmark"])
     var patch := MeshInstance3D.new()
     patch.name = "ClimatePatch"
-    var plane := PlaneMesh.new()
-    plane.size = Vector2(5.6, 6.0)
-    patch.mesh = plane
+    var patch_size := Vector2(5.6, 6.0)
+    patch.mesh = _create_surface_patch_mesh(center, patch_size)
     var patch_material := StandardMaterial3D.new()
     patch_material.albedo_color = ground_color
     patch_material.roughness = 0.96
@@ -201,11 +205,48 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
     for index in range(categories.size()):
         var angle := TAU * float(index) / float(categories.size())
         var local_position := Vector3(cos(angle) * 2.25, 0.0, sin(angle) * 1.35)
+        local_position.y = _surface_height_at(center.x + local_position.x, center.z + local_position.z) - center.y
         var prop := _create_corridor_prop(StringName(categories[index]), local_position)
         _make_corridor_visual_only(prop)
         zone.add_child(prop)
     add_child(zone)
     _corridor_nodes.append(zone)
+
+const CLIMATE_PATCH_SUBDIVISIONS := 8
+
+func _create_surface_patch_mesh(center: Vector3, size: Vector2) -> ArrayMesh:
+    var vertices := PackedVector3Array()
+    var normals := PackedVector3Array()
+    var indices := PackedInt32Array()
+    var subdivisions := CLIMATE_PATCH_SUBDIVISIONS
+    var step_x := size.x / float(subdivisions)
+    var step_z := size.y / float(subdivisions)
+
+    for z in range(subdivisions + 1):
+        for x in range(subdivisions + 1):
+            var local_x := -size.x * 0.5 + float(x) * step_x
+            var local_z := -size.y * 0.5 + float(z) * step_z
+            var surface_height := _surface_height_at(center.x + local_x, center.z + local_z)
+            vertices.append(Vector3(local_x, surface_height - center.y, local_z))
+            normals.append(Vector3.UP)
+
+    var row := subdivisions + 1
+    for z in range(subdivisions):
+        for x in range(subdivisions):
+            var a := z * row + x
+            var b := a + 1
+            var c := a + row
+            var d := c + 1
+            indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    return mesh
 
 func _add_zone_edge(zone: Node3D, position: Vector3, size: Vector3, color: Color) -> void:
     var edge := MeshInstance3D.new()
@@ -250,6 +291,11 @@ func _make_corridor_visual_only(root: Node) -> void:
             (child as CollisionShape3D).disabled = true
         _make_corridor_visual_only(child)
 
+func _surface_height_at(x: float, z: float) -> float:
+    if _clipmap != null:
+        return _clipmap.get_visual_surface_height_at(x, z)
+    return ground_y
+
 func _category_for_position(position: Vector3, index: int) -> StringName:
     if _sampler == null:
         return &"rock"
@@ -266,10 +312,14 @@ func _next_clear_position() -> Vector3:
     for _attempt in range(24):
         var angle := _rng.randf_range(0.0, TAU)
         var distance := _rng.randf_range(5.0, area_radius)
-        candidate = Vector3(cos(angle) * distance, ground_y, sin(angle) * distance)
-        if candidate.distance_to(Vector3(protected_spawn_position.x, ground_y, protected_spawn_position.z)) >= protected_spawn_radius:
+        candidate = Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
+        candidate.y = _surface_height_at(candidate.x, candidate.z)
+        var protected_position := Vector3(protected_spawn_position.x, candidate.y, protected_spawn_position.z)
+        if candidate.distance_to(protected_position) >= protected_spawn_radius:
             return candidate
-    return Vector3(area_radius, ground_y, area_radius)
+    var fallback := Vector3(area_radius, 0.0, area_radius)
+    fallback.y = _surface_height_at(fallback.x, fallback.z)
+    return fallback
 
 func _create_rock(position: Vector3) -> Node3D:
     var body: Node3D = StaticBody3D.new() if collision_for_large_props else Node3D.new()
