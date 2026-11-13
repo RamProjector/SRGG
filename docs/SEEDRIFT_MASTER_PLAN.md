@@ -13,9 +13,11 @@ The immediate objective is **stability before expansion**. Do not add new biomes
 
 ## 2. Current architecture
 
-### Focus order — 2026-11-09
+### Focus order — 2026-11-13
 
-The first and only active priority is **targeted performance diagnosis of the clipmap streaming path**. Do not add ViewRelevanceManager, new creatures, new assets, or additional biome content until the manual audit can attribute the worst physics sample to a named subsystem and the measured path is back under the strict 8 ms budget. The working sequence is: instrument clipmap rebuild scheduling and resource lifetime; correlate those timings with `mesh_get_surface_count` warnings and player movement; apply one isolated lifecycle change; run the debug audit; retain the change only if gameplay remains green and worst physics improves. The current evidence is not sufficient to claim that player movement or authored collision geometry is the cause, so both remain unchanged while clipmap evidence is collected.
+The 2026-11-09 clipmap lifecycle work is retained as the current performance baseline, not as permission for speculative cleanup. The latest debug-audit artifact located in the repository history, run `42726088828` on commit `eb87c4b7215d123fab87858e08b2186fe51e1d4f`, passed all bounded assertions with a 7.457 ms worst physics sample against the 8 ms gate. The maximum individual ring build was still 8.875 ms and total ring-build time was 27.749 ms, so those timings remain monitored; they are not themselves a failed physics assertion. The 104 Dummy RenderingServer `mesh_get_surface_count` messages match the upstream Godot issue/repair documented in `docs/seedrift/39_GODOT_43_DUMMY_RENDERER_MESH_LIFETIME_DIAGNOSTIC.md`. The exact Seedrift emitter is not proven. Do not add speculative resource-retention code, suppress the messages, weaken assertions, or upgrade the pinned engine solely to clean headless output.
+
+The next active priority is **camera/terrain continuity after movement**, as established by rendered review `42814877444`. Source inspection found a concrete placement mismatch: `planetary_clipmap.gd` renders sampler-derived elevation, while `environment_prop_field.gd` placed its 40 environment props and twelve biome-corridor patches at a fixed `ground_y`. Correct that measured cause before changing camera behavior, lighting, adding assets, or expanding simulation. Keep the player controller, camera rig, collision proxy, and gameplay contracts unchanged in this pass. The body-aware eye-level/bodycam decision is documented separately as research-only in document 41 on PR #86; it is not an approved camera implementation.
 
 ### Update 2026-11-10 — clipmap lifecycle instrumentation
 
@@ -168,6 +170,16 @@ CLI assertions validate loading, gameplay behavior, and timing but cannot prove 
 The first visual run `42814277400` reached the real OpenGL Compatibility renderer and created a valid 1280×720 viewport, but all PNG saves failed with Godot error 7 because `user://visual_review` was not created. This was an emulator harness defect, not evidence of a black screen. The runner now creates the output directory before capture, and the workflow selects Godot's dummy audio driver so ALSA/audio-device noise cannot obscure graphics diagnostics. The next run must produce all three PNGs and a manifest before visual content is judged.
 
 Visual run `42814877444` passed and uploaded all three 1280×720 captures plus its JSON manifest. Human inspection confirms the scene is rendered rather than black: startup shows the HUD, explorer view, props, lights, and biome corridor; planetary wrap shows terrain continuity and ecology metadata; movement shows biome transition feedback and changing environment. The first visual defects are presentation-level: startup HUD text is crowded and clipped near the top/side edges, while the movement capture becomes visually sparse with a large dark background and floating-looking props. The next visual task is therefore **camera/terrain continuity polish after movement**, not more assets or new simulation tiers. The emulator remains a required review gate alongside CLI tests.
+
+### Update 2026-11-13 — sampled terrain grounding
+
+The rendered review `42814877444` showed the local movement view becoming sparse, with several formations appearing detached from the visible surface. The source cause was confirmed: the clipmap's visible mesh uses `SeedriftPlanetSampler.elevation * elevation_scale - 0.12`, while the environment field and all twelve corridor patches used the constant exported `ground_y`. PR [#92](https://github.com/RamProjector/SRGG/pull/92) adds a read-only visual-height query to the clipmap, places generated prop roots and corridor props on that sampled surface, and builds each corridor patch as an 8×8 sampled `ArrayMesh` grid. Spore motes retain their intentional 0.8 m hover offset. The fallback `ground_y` remains available when the field is instantiated without a playable clipmap.
+
+Validation on PR #92:
+- Focused Godot 4.3 workflow [43407779748](https://github.com/RamProjector/SRGG/actions/runs/43407779748) passed **1,117 surface-alignment checks** after project import.
+- Full Linux import/export workflow [43407779677](https://github.com/RamProjector/SRGG/actions/runs/43407779677) completed successfully and uploaded a Linux build artifact. The release-publication step was correctly skipped for a PR branch.
+- The full-build log still reports the pre-existing five-argument `add_item()` parse errors in `tests/loop_test.gd`, four Warden animation `.tres` parse errors, and Dummy RenderingServer mesh warnings. These are not caused by PR #92; the related inventory and Warden fixes remain in separate open PRs #90 and #91.
+- The rendered Compatibility review has **not** yet been rerun against PR #92. Keep the PR draft until a new visual artifact confirms the patches and props remain grounded in the actual camera view. The clipmap collision proxy remains flat; this change is visual alignment only and does not claim terrain collision or foot-IK support.
 
 ### Update 2026-11-04 — Expedition Progression 2.0
 
