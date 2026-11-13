@@ -204,6 +204,14 @@ func _wrap_surface_coordinate(value: float) -> float:
     var span := playable_extent * 2.0
     return fposmod(value + playable_extent, span) - playable_extent
 
+## Returns the visible clipmap surface height in this node's local X/Z space.
+## This is a visual height query; the current gameplay collision proxy remains flat.
+func get_visual_surface_height_at(x: float, z: float) -> float:
+    if sampler == null:
+        sampler = SeedriftPlanetSampler.new(planet_seed)
+    var sample := _sample_world(x, z)
+    return float(sample["elevation"]) * elevation_scale - 0.12
+
 func get_ring_count() -> int:
     return _ring_nodes.size()
 
