@@ -93,7 +93,7 @@ func _test_corridor_surface(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> 
 
     var patch := zone.get_node_or_null("ClimatePatch") as MeshInstance3D
     _check(patch != null and patch.mesh is ArrayMesh, "corridor_patch_mesh_" + zone.name, "Climate patch is not a sampled ArrayMesh")
-    if patch == null or not patch.mesh is ArrayMesh:
+    if patch == null or not (patch.mesh is ArrayMesh):
         return
 
     var patch_mesh := patch.mesh as ArrayMesh
