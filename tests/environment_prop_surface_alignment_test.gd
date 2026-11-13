@@ -27,7 +27,7 @@ func _initialize() -> void:
 
 
 func _run_suite() -> void:
-    var packed_scene: PackedScene = load(MAIN_SCENE)
+    var packed_scene := load(MAIN_SCENE) as PackedScene
     _check(packed_scene != null, "main_scene_loads", "Main scene could not be loaded")
     if packed_scene == null:
         _finish_suite()
