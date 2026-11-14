@@ -23,7 +23,19 @@ The clipmap now exposes low-overhead diagnostic counters for rebuild requests, r
 
 Audit `42725621751` established the first measurable lifecycle correlation: one forced wrap produced six ring builds, three queued frees, a maximum ring-build time of 10.221 ms, total ring-build time of 35.454 ms, and a 9.255 ms physics worst sample. Three early `mesh_get_surface_count` warnings appeared during the streaming window. The first isolated hypothesis is that outgoing visible rings remain renderer-queryable while their mesh resources are entering deferred deletion. Outgoing rings are now hidden before `queue_free()`; geometry, cadence, collision, and replacement ordering remain unchanged. Keep this change only if the next audit reduces warnings or worst physics without breaking gameplay.
 
-Audit `42726088828` validated the visibility change: every gameplay and reference check passed, worst physics fell to 7.457 ms, maximum ring-build time fell to 8.875 ms, and total ring-build time fell to 27.749 ms. The strict 8 ms physics gate is green again. The dummy renderer still emitted 104 `mesh_get_surface_count` log occurrences, so warning cleanup is not yet solved and must be treated as a separate experiment. The current retained baseline is therefore performance-green but diagnostically noisy; do not combine warning cleanup with ViewRelevanceManager or new content.
+Audit `42726088828` validated the visibility change: all 176 gameplay/reference checks passed, worst physics was 7.457 ms, maximum ring-build time was 8.875 ms, and total ring-build time was 27.749 ms. The strict 8 ms physics gate is green. The headless log still contains 104 `mesh_get_surface_count` null-mesh diagnostics.
+
+#### 2026-11-14 — classify the Godot 4.3 dummy-renderer warning
+
+The warning is now matched to an upstream Godot engine defect, not treated as proof of a Seedrift clipmap lifecycle bug:
+
+- Godot issue [#86806](https://github.com/godotengine/godot/issues/86806) documents the same `Parameter "m" is null` diagnostic from `mesh_get_surface_count` when MeshInstances/scenes are created and destroyed in headless mode. The issue explicitly records reproduction on Godot 4.3.
+- Godot PR [#102261](https://github.com/godotengine/godot/pull/102261) explains the root cause: a mesh can be freed before its MeshInstance; when the instance is freed, it flushes pending updates and attempts to read the already-freed mesh. The fix adds dependency tracking in the Dummy RenderingServer. The PR was merged upstream on 2025-02-03 and assigned to the 4.4 milestone.
+- The PR carried a `cherrypick:4.3` consideration label, but the available evidence does not establish that the fix is present in Seedrift's pinned Godot 4.3.0 runtime. Do not claim that a 4.3 patch release contains it without verifying that exact engine build.
+
+The Seedrift warning occurs in the headless audit during procedural mesh streaming, which is consistent with the upstream report. The audit nevertheless completed with 176/176 checks passing and the physics worst case below 8 ms. Keep the existing staggered replacement and deferred-free behavior; do not add more clipmap lifecycle work solely to suppress this engine diagnostic, weaken the audit, or upgrade the project engine as part of this fix. Track the warning as a known Godot 4.3 headless-renderer limitation until an engine-version change is separately tested and approved.
+
+**Priority transition:** the measured clipmap physics path is back under budget. The next active task is the already-recorded rendered continuity defect: use the Compatibility startup/wrap/movement captures to measure actual terrain visibility and distinguish clipmap coverage, terrain/background contrast, camera framing, and fog/material effects. Keep that investigation separate from the upstream headless warning and preserve the Godot 4.3 baseline.
 
 ### World and planet
 
