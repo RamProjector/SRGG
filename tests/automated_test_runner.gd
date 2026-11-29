@@ -62,7 +62,7 @@ func _run_suite() -> void:
 
 
 func _test_spatial_index() -> void:
-    var index: Node = load("res://scripts/systems/spatial_index.gd").new()
+    var index: Variant = load("res://scripts/systems/spatial_index.gd").new()
     index.cell_size = 4.0
     index.wrap_half_extent = 10.0
     _check(index.insert(&"grazer_b", Vector3(2.0, 0.0, 2.0)), "spatial_insert_first", "Spatial index rejected a valid entity")
