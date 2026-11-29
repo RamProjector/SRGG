@@ -351,6 +351,10 @@ func _test_region_entity_lifecycle() -> void:
     grazer.restore_persistence_state(grazer.get_persistence_state())
     _check(grazer.state == &"alert" and grazer.home_position == Vector3(1.0, 2.0, 3.0), "grazer_ai_state_round_trip", "Grazer AI state did not round-trip")
     _check(is_equal_approx(grazer.energy, 42.0), "grazer_energy_round_trip", "Grazer energy did not survive persistence")
+    _check(grazer.get_energy_speed_scale() < 1.0 and grazer.get_energy_speed_scale() > 0.55, "grazer_energy_scales_foraging", "Grazer energy did not scale its foraging pace")
+    grazer.energy = 0.0
+    _check(is_equal_approx(grazer.get_energy_speed_scale(), 0.55), "grazer_low_energy_speed_floor", "Low-energy foraging speed did not respect its safe floor")
+    grazer.energy = grazer.max_energy
     var predator := SeedriftPredator.new()
     predator.state = &"hunt"
     predator.restore_persistence_state(predator.get_persistence_state())
