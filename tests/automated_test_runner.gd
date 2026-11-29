@@ -119,6 +119,7 @@ func _test_region_simulation() -> void:
         _check(storm_targets.z < clear_targets.z, "region_storm_cooling", "Storm weather did not reduce regional temperature targets")
         weather_controller.call("restore", weather_snapshot)
     var before_snapshot: Dictionary = simulation.snapshot()
+    var expected_clone_updates := int(simulation.get_metrics().get("update_count", 0))
     var clone = load("res://scripts/systems/region_simulation.gd").new()
     _check(clone.restore(before_snapshot), "region_snapshot_restore", "Valid regional snapshot was rejected")
     _check(clone.get_population(region_key, &"grazer") == 20, "region_population_persists", "Regional population did not survive snapshot restore")
@@ -165,7 +166,6 @@ func _test_region_simulation() -> void:
     var materialized: Dictionary = simulation.claim_dormant_entity(aggregate_region, &"grazer", aggregate_position)
     _check(StringName(materialized.get("entity_id", "")) != &"", "region_aggregate_population_identity", "Materialized population did not receive a stable identity")
     _check(simulation.get_population(aggregate_region, &"grazer") == 4, "region_aggregate_population_decrement", "Materialization did not decrement the aggregate population")
-    var expected_clone_updates := int(simulation.get_metrics().get("update_count", 0))
     _check(clone.get_metrics().get("update_count", 0) == expected_clone_updates, "region_metrics_count", "Regional update metrics were not retained")
     simulation.clear()
     var first_region := "budget_a"
