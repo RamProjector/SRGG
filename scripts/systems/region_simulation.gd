@@ -17,6 +17,8 @@ var _regions: Dictionary = {}
 var _region_order: Array[String] = []
 var _round_robin_cursor := 0
 var _simulation_clock := 0.0
+var _next_entity_serial := 1
+var _dormant_entities: Dictionary = {}
 
 func _process(delta: float) -> void:
     advance_regions_budgeted(delta, max_regions_per_frame)
@@ -131,6 +133,54 @@ func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) ->
         _round_robin_cursor = (_round_robin_cursor + 1) % _region_order.size()
     return processed
 
+func allocate_entity_id(species_id: StringName) -> StringName:
+    var safe_species := String(species_id).replace(" ", "_")
+    var entity_id := "%s-%08d" % [safe_species, _next_entity_serial]
+    _next_entity_serial += 1
+    return StringName(entity_id)
+
+func store_dormant_entity(entity_id: StringName, species_id: StringName, position: Vector3, state_data: Dictionary = {}) -> bool:
+    if entity_id == &"" or species_id == &"" or _dormant_entities.has(String(entity_id)):
+        return false
+    var region_key := region_key_for_position(position)
+    var record := {
+        "entity_id": String(entity_id),
+        "species_id": String(species_id),
+        "region_key": region_key,
+        "position": _vector_to_data(position),
+        "state": state_data.duplicate(true),
+    }
+    _dormant_entities[String(entity_id)] = record
+    adjust_population(region_key, species_id, 1)
+    return true
+
+func claim_dormant_entity(region_key: String, species_id: StringName) -> Dictionary:
+    var entity_ids: Array = _dormant_entities.keys()
+    entity_ids.sort()
+    for entity_id in entity_ids:
+        var record: Dictionary = _dormant_entities[entity_id]
+        if String(record.get("region_key", "")) != region_key or StringName(record.get("species_id", "")) != species_id:
+            continue
+        _dormant_entities.erase(entity_id)
+        adjust_population(region_key, species_id, -1)
+        var claimed := record.duplicate(true)
+        claimed["position"] = _vector_from_data(record.get("position", {}))
+        return claimed
+    return {}
+
+func get_dormant_entity_count() -> int:
+    return _dormant_entities.size()
+
+func _vector_to_data(value: Vector3) -> Dictionary:
+    return {"x": value.x, "y": value.y, "z": value.z}
+
+func _vector_from_data(value: Variant) -> Vector3:
+    if typeof(value) == TYPE_DICTIONARY:
+        return Vector3(float(value.get("x", 0.0)), float(value.get("y", 0.0)), float(value.get("z", 0.0)))
+    if typeof(value) == TYPE_ARRAY and value.size() >= 3:
+        return Vector3(float(value[0]), float(value[1]), float(value[2]))
+    return Vector3.ZERO
+
 func snapshot() -> Dictionary:
     return {
         "schema": SAVE_SCHEMA,
@@ -138,6 +188,8 @@ func snapshot() -> Dictionary:
         "world_half_extent": world_half_extent,
         "simulation_clock": _simulation_clock,
         "round_robin_cursor": _round_robin_cursor,
+        "next_entity_serial": _next_entity_serial,
+        "dormant_entities": _dormant_entities.duplicate(true),
         "regions": _regions.duplicate(true),
     }
 
@@ -174,6 +226,26 @@ func restore(snapshot_data: Dictionary) -> bool:
     _region_order.clear()
     for key in _regions.keys():
         _region_order.append(String(key))
+    var dormant_source: Variant = snapshot_data.get("dormant_entities", {})
+    if typeof(dormant_source) != TYPE_DICTIONARY:
+        return false
+    var restored_dormant: Dictionary = {}
+    for entity_id in dormant_source:
+        if typeof(entity_id) != TYPE_STRING or typeof(dormant_source[entity_id]) != TYPE_DICTIONARY:
+            return false
+        var record: Dictionary = dormant_source[entity_id]
+        var state_data: Variant = record.get("state", {})
+        if typeof(state_data) != TYPE_DICTIONARY:
+            return false
+        restored_dormant[entity_id] = {
+            "entity_id": entity_id,
+            "species_id": String(record.get("species_id", "")),
+            "region_key": String(record.get("region_key", "")),
+            "position": _vector_to_data(_vector_from_data(record.get("position", {}))),
+            "state": state_data.duplicate(true),
+        }
+    _dormant_entities = restored_dormant
+    _next_entity_serial = maxi(int(snapshot_data.get("next_entity_serial", 1)), 1)
     _simulation_clock = maxf(float(snapshot_data.get("simulation_clock", 0.0)), 0.0)
     _round_robin_cursor = posmod(int(snapshot_data.get("round_robin_cursor", 0)), maxi(_region_order.size(), 1))
     region_size = maxf(float(snapshot_data.get("region_size", DEFAULT_REGION_SIZE)), 1.0)
@@ -185,6 +257,8 @@ func clear() -> void:
     _region_order.clear()
     _round_robin_cursor = 0
     _simulation_clock = 0.0
+    _next_entity_serial = 1
+    _dormant_entities.clear()
 
 func get_region_count() -> int:
     return _regions.size()
@@ -204,6 +278,7 @@ func get_metrics() -> Dictionary:
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
+        "dormant_entity_records": _dormant_entities.size(),
         "pending_simulation_seconds": debt,
         "update_count": updates,
     }

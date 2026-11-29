@@ -46,6 +46,7 @@ func _run_suite() -> void:
 
     _test_spatial_index()
     _test_region_simulation()
+    _test_region_entity_lifecycle()
     _test_input_map()
     await _test_initial_physics()
     await _test_lumen_moth_content()
@@ -120,6 +121,29 @@ func _test_region_simulation() -> void:
     _check(simulation.advance_regions_budgeted(1.0, 1) == 1, "region_frame_budget_second", "Regional scheduler failed to process its next region")
     second_state = simulation.get_region_state(second_region)
     _check(int(second_state.get("update_count", 0)) > 0, "region_round_robin_progress", "Round-robin scheduler did not advance the next region")
+    simulation.clear()
+
+func _test_region_entity_lifecycle() -> void:
+    var simulation := root.get_node_or_null("RegionSimulation")
+    _check(simulation != null, "region_entity_registry_available", "RegionSimulation autoload was unavailable")
+    if simulation == null:
+        return
+    simulation.clear()
+    var entity_id: StringName = simulation.allocate_entity_id(&"grazer")
+    var position := Vector3(3.0, 1.0, 3.0)
+    var region_key: String = simulation.region_key_for_position(position)
+    _check(entity_id != &"", "region_entity_id_allocated", "Stable entity identity was empty")
+    _check(simulation.store_dormant_entity(entity_id, &"grazer", position, {"state": "forage"}), "region_entity_dormant_store", "Could not store dormant entity record")
+    _check(simulation.get_dormant_entity_count() == 1, "region_entity_dormant_count", "Dormant entity record was not retained")
+    _check(simulation.get_population(region_key, &"grazer") == 1, "region_entity_population_increment", "Dormant record did not increment regional population")
+    var snapshot: Dictionary = simulation.snapshot()
+    var clone = load("res://scripts/systems/region_simulation.gd").new()
+    _check(clone.restore(snapshot), "region_entity_snapshot_restore", "Snapshot with dormant entity was rejected")
+    var claimed: Dictionary = clone.claim_dormant_entity(region_key, &"grazer")
+    _check(StringName(claimed.get("entity_id", "")) == entity_id, "region_entity_identity_preserved", "Dormant entity identity changed after restore and claim")
+    _check(claimed.get("position", Vector3.ZERO).distance_to(position) < 0.001, "region_entity_position_preserved", "Dormant entity position was not preserved")
+    _check(clone.get_population(region_key, &"grazer") == 0, "region_entity_population_claimed", "Claiming a dormant entity did not decrement its regional population")
+    _check(clone.get_dormant_entity_count() == 0, "region_entity_claim_removes_record", "Claimed entity remained in dormant storage")
     simulation.clear()
 
 func _test_input_map() -> void:

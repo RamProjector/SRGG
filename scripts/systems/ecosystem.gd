@@ -28,9 +28,11 @@ var _spawn_timer := 0.0
 var _world: Node3D
 var _current_tier := 1
 var _spawned: Array[Node3D] = []
+var _region_simulation: Node
 
 func _ready() -> void:
 	_load_balance()
+	_region_simulation = get_node_or_null("/root/RegionSimulation")
 	_spawn_timer = spawn_interval
 	call_deferred("_bind_world")
 
@@ -166,7 +168,7 @@ func _spawn_grazer(position: Vector3) -> Node3D:
 	_attach_body(creature, 0.65)
 	_attach_visual(creature, "res://scripts/creatures/grazer_visual.gd")
 	_attach_scannable(creature, &"bloomfields_grazer", "Bloomfields grazer", "Open flats", "Peaceful unless crowded", &"organic_unit", 0.65)
-	return _register(creature)
+	return _register(creature, &"grazer")
 
 func _spawn_predator(position: Vector3) -> Node3D:
 	var creature := SeedriftPredator.new()
@@ -175,14 +177,14 @@ func _spawn_predator(position: Vector3) -> Node3D:
 	_attach_body(creature, 0.62)
 	_attach_visual(creature, "res://scripts/creatures/predator_visual.gd")
 	_attach_scannable(creature, &"rift_stalker", "Rift stalker", "Relay Scar edge", "Predatory — keeps its distance", &"predator_core", 0.62)
-	return _register(creature)
+	return _register(creature, &"predator")
 
 func _spawn_moth(position: Vector3) -> Node3D:
 	var creature := SeedriftLumenMoth.new()
 	creature.name = "Moth_%d" % _spawned.size()
 	creature.position = position + Vector3.UP * 1.6
 	_attach_scannable(creature, &"lumen_moth", "Lumen moth", "Night air", "Harmless, skittish pollinator", &"lumen_dust", 0.3)
-	return _register(creature)
+	return _register(creature, &"moth")
 
 func _attach_body(creature: CharacterBody3D, radius: float) -> void:
 	var collision := CollisionShape3D.new()
@@ -216,11 +218,41 @@ func _attach_scannable(creature: Node3D, discovery_id: StringName, display_name:
 	target.add_child(collision)
 	creature.add_child(target)
 
-func _register(creature: Node3D) -> Node3D:
+func _register(creature: Node3D, species_id: StringName) -> Node3D:
+	var region_key := ""
+	var entity_id: StringName
+	var restored_record: Dictionary = {}
+	if _region_simulation != null:
+		region_key = String(_region_simulation.call("region_key_for_position", creature.global_position))
+		restored_record = _region_simulation.call("claim_dormant_entity", region_key, species_id)
+		if not restored_record.is_empty():
+			entity_id = StringName(restored_record.get("entity_id", ""))
+		if entity_id == &"":
+			entity_id = StringName(_region_simulation.call("allocate_entity_id", species_id))
+	creature.set_meta("seedrift_entity_id", entity_id)
+	creature.set_meta("seedrift_species_id", species_id)
+	creature.set_meta("seedrift_region_key", region_key)
 	_world.add_child(creature)
 	_spawned.append(creature)
-	creature_spawned.emit(StringName(creature.name))
+	if not restored_record.is_empty() and creature.has_method("restore_persistence_state"):
+		creature.call("restore_persistence_state", restored_record.get("state", {}))
+	creature_spawned.emit(entity_id if entity_id != &"" else StringName(creature.name))
 	return creature
+
+func _store_dormant(creature: Node3D) -> void:
+	if _region_simulation == null or not is_instance_valid(creature):
+		return
+	var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
+	var species_id := StringName(creature.get_meta("seedrift_species_id", ""))
+	if entity_id == &"" or species_id == &"":
+		return
+	var state_data: Dictionary = {}
+	if creature.has_method("get_persistence_state"):
+		var captured: Variant = creature.call("get_persistence_state")
+		if typeof(captured) == TYPE_DICTIONARY:
+			state_data = captured
+	_region_simulation.call("store_dormant_entity", entity_id, species_id, creature.global_position, state_data)
+
 
 func _prune() -> void:
 	var alive: Array[Node3D] = []
@@ -240,6 +272,7 @@ func _despawn_far(player_position: Vector3) -> void:
 		else:
 			distance = player_position.distance_to(creature.global_position)
 		if distance > despawn_distance:
+			_store_dormant(creature)
 			creature.queue_free()
 		else:
 			kept.append(creature)
