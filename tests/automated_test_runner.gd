@@ -920,7 +920,7 @@ func _test_save_and_load() -> void:
             if active_creature != null and String(active_creature.get_meta("seedrift_entity_id", "")) == saved_entity_id:
                 restored_active = true
                 var restored_genome: Dictionary = active_creature.call("get_genome")
-                _check(restored_genome == saved_genome, "save_restores_active_genome", "Saved %s but restored %s" % [JSON.stringify(saved_genome), JSON.stringify(restored_genome)])
+                _check(JSON.stringify(restored_genome) == JSON.stringify(saved_genome), "save_restores_active_genome", "Saved %s but restored %s" % [JSON.stringify(saved_genome), JSON.stringify(restored_genome)])
                 break
         _check(restored_active, "save_restores_active_entity", "Dynamic active grazer was not restored from the backup save")
     if region_simulation != null:
