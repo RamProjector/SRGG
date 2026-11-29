@@ -348,8 +348,6 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 	var has_saved_genome := restored_state.has("genome")
 	if creature is SeedriftGrazer and not has_saved_genome and not bool(creature.get_meta("seedrift_inherited_genome", false)):
 		(creature as SeedriftGrazer).initialize_genome(hash(String(entity_id)))
-	if creature is SeedriftGrazer and not has_saved_genome and _region_simulation != null and _region_simulation.has_method("record_individual_genome"):
-		_region_simulation.call("record_individual_genome", region_key, species_id, (creature as SeedriftGrazer).get_genome())
 	_spawned.append(creature)
 	if not restored_record.is_empty():
 		var saved_position: Variant = restored_record.get("position", creature.global_position)
