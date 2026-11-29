@@ -246,7 +246,7 @@ func reproduce_grazer(parent_a: Node3D, parent_b: Node3D) -> Node3D:
 	parent_ids.sort()
 	var seed := hash("%s|%s|%d" % [parent_ids[0], parent_ids[1], _genome_birth_serial])
 	var child_genome := SeedriftGenome.inherit(first.get_genome(), second.get_genome(), seed)
-	var offset := _world.call("wrapped_delta", first.global_position, second.global_position) if _world.has_method("wrapped_delta") else second.global_position - first.global_position
+	var offset: Vector3 = _world.call("wrapped_delta", first.global_position, second.global_position) if _world.has_method("wrapped_delta") else second.global_position - first.global_position
 	var child_position: Vector3 = first.global_position + offset * 0.5
 	if _world.has_method("wrap_coordinate"):
 		child_position.x = _world.call("wrap_coordinate", child_position.x)
