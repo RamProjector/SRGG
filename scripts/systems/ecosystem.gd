@@ -548,6 +548,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	var incoming_schema := int(snapshot.get("schema", 0))
 	var incoming: Variant = snapshot.get("entities", null)
 	var scene_incoming: Variant = snapshot.get("scene_entities", [])
+	print("ECOSYSTEM_RESTORE_SNAPSHOT: keys=", snapshot.keys(), " dynamic=", incoming.size() if typeof(incoming) == TYPE_ARRAY else -1, " scenes=", scene_incoming.size() if typeof(scene_incoming) == TYPE_ARRAY else -1)
 	if incoming_schema != 1 or typeof(incoming) != TYPE_ARRAY or typeof(scene_incoming) != TYPE_ARRAY:
 		return false
 	if _world == null:
