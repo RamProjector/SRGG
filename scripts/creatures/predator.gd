@@ -15,6 +15,7 @@ func get_persistence_state() -> Dictionary:
 		"home_position": [home_position.x, home_position.y, home_position.z],
 		"target_position": [target_position.x, target_position.y, target_position.z],
 		"last_known_player": [_last_known_player.x, _last_known_player.y, _last_known_player.z],
+		"behavior_rng_state": _behavior_rng.state,
 	}
 
 func restore_persistence_state(data: Dictionary) -> void:
@@ -38,6 +39,8 @@ func restore_persistence_state(data: Dictionary) -> void:
 	var last_known: Variant = data.get("last_known_player", [])
 	if typeof(last_known) == TYPE_ARRAY and last_known.size() >= 3:
 		_last_known_player = Vector3(float(last_known[0]), float(last_known[1]), float(last_known[2]))
+	if data.has("behavior_rng_state"):
+		_behavior_rng.state = int(data.get("behavior_rng_state", _behavior_rng.state))
 
 ## Rift stalker — the Bloomfields/Relay Scar predator.
 ##
@@ -98,6 +101,12 @@ var _prey_attack_timer := 0.0
 var _scavenge_timer := 0.0
 var _carcass_deposited := false
 var _region_simulation: Node
+var _behavior_rng := RandomNumberGenerator.new()
+var _behavior_rng_initialized := false
+
+func set_deterministic_seed(seed: int) -> void:
+	_behavior_rng.seed = maxi(absi(seed), 1)
+	_behavior_rng_initialized = true
 
 func set_simulation_interval(value: float) -> void:
 	var next_interval := maxf(value, 0.0)
@@ -114,6 +123,8 @@ func _ready() -> void:
 	add_to_group("creatures")
 	add_to_group("predators")
 	_region_simulation = get_node_or_null("/root/RegionSimulation")
+	if not _behavior_rng_initialized:
+		set_deterministic_seed(hash(String(name)))
 
 func _physics_process(delta: float) -> void:
 	_simulation_accumulator += delta
@@ -350,8 +361,8 @@ func _update_player_speed_sample(delta: float) -> void:
 func _patrol(delta: float) -> void:
 	_move_toward(target_position, patrol_speed, delta)
 	if _wrapped_delta_between(global_position, target_position).length() < 0.6 or _state_time > 6.0:
-		var angle := randf_range(0.0, TAU)
-		var radius := randf_range(2.0, home_radius)
+		var angle := _behavior_rng.randf_range(0.0, TAU)
+		var radius := _behavior_rng.randf_range(2.0, home_radius)
 		target_position = home_position + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		_state_time = 0.0
 
