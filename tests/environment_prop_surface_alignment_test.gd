@@ -52,6 +52,8 @@ func _run_suite() -> void:
     _test_clipmap_initial_focus(clipmap, main)
     _test_clipmap_wrap_edges(clipmap)
     if player != null:
+        _test_clipmap_ring_coverage(clipmap, player)
+    if player != null:
         _test_corridor_label_focus(field, player, main as SeedriftPlanetaryWorld)
     await _test_ground_y_fallback()
 
@@ -165,6 +167,81 @@ func _test_clipmap_wrap_edges(clipmap: SeedriftPlanetaryClipmap) -> void:
         "clipmap_z_wrap_height_continuity",
         "Wrapped north/south samples differ: %.5f vs %.5f" % [north_height, south_height]
     )
+
+
+func _test_clipmap_ring_coverage(clipmap: SeedriftPlanetaryClipmap, player: Node3D) -> void:
+    var ring_meshes: Array[MeshInstance3D] = []
+    for child in clipmap.get_children():
+        var ring := child as MeshInstance3D
+        if ring == null or not ring.name.begins_with("ClipmapRing_"):
+            continue
+        ring_meshes.append(ring)
+    _check(ring_meshes.size() == 3, "clipmap_coverage_ring_count", "Expected three visual ring meshes for seam coverage")
+    if ring_meshes.size() != 3:
+        return
+
+    var player_local := clipmap.to_local(player.global_position)
+    var focus := Vector2(
+        floor(player_local.x / clipmap.cell_size) * clipmap.cell_size,
+        floor(player_local.z / clipmap.cell_size) * clipmap.cell_size
+    )
+    var boundaries := [8.0, 16.0]
+    var normal_vectors := [
+        Vector2(0.0, -1.0),
+        Vector2(0.0, 1.0),
+        Vector2(-1.0, 0.0),
+        Vector2(1.0, 0.0),
+    ]
+    for boundary in boundaries:
+        for side in range(4):
+            for sample_index in range(17):
+                var along := lerp(-boundary, boundary, float(sample_index) / 16.0)
+                var edge_point: Vector2
+                if side == 0:
+                    edge_point = Vector2(along, -boundary)
+                elif side == 1:
+                    edge_point = Vector2(along, boundary)
+                elif side == 2:
+                    edge_point = Vector2(-boundary, along)
+                else:
+                    edge_point = Vector2(boundary, along)
+
+                for offset in [-0.25, 0.0, 0.25]:
+                    var sample_point := focus + edge_point + normal_vectors[side] * float(offset)
+                    _check(
+                        _clipmap_point_is_covered(sample_point, ring_meshes),
+                        "clipmap_ring_seam_coverage_%d_%d_%d" % [int(boundary), side, sample_index * 3 + int((offset + 0.25) * 2.0)],
+                        "No terrain triangle covered sample point %s near the %d m ring boundary" % [sample_point, int(boundary)]
+                    )
+
+
+func _clipmap_point_is_covered(point: Vector2, ring_meshes: Array[MeshInstance3D]) -> bool:
+    for ring in ring_meshes:
+        var mesh := ring.mesh as ArrayMesh
+        if mesh == null or mesh.get_surface_count() == 0:
+            continue
+        var arrays: Array = mesh.surface_get_arrays(0)
+        var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+        var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+        for index in range(0, indices.size(), 3):
+            var a3 := vertices[indices[index]]
+            var b3 := vertices[indices[index + 1]]
+            var c3 := vertices[indices[index + 2]]
+            var a := Vector2(a3.x, a3.z)
+            var b := Vector2(b3.x, b3.z)
+            var c := Vector2(c3.x, c3.z)
+            if _point_in_triangle(point, a, b, c):
+                return true
+    return false
+
+
+func _point_in_triangle(point: Vector2, a: Vector2, b: Vector2, c: Vector2) -> bool:
+    var cross_ab := (b - a).cross(point - a)
+    var cross_bc := (c - b).cross(point - b)
+    var cross_ca := (a - c).cross(point - c)
+    var has_negative := cross_ab < -0.0001 or cross_bc < -0.0001 or cross_ca < -0.0001
+    var has_positive := cross_ab > 0.0001 or cross_bc > 0.0001 or cross_ca > 0.0001
+    return not (has_negative and has_positive)
 
 
 func _test_ground_y_fallback() -> void:
