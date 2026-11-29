@@ -1,6 +1,7 @@
 extends SceneTree
 ## Individual predator and pollinator life-history regression tests.
 
+const GrazerScript = preload("res://scripts/creatures/grazer.gd")
 const PredatorScript = preload("res://scripts/creatures/predator.gd")
 const MothScript = preload("res://scripts/creatures/lumen_moth.gd")
 
@@ -11,6 +12,20 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	var region_simulation := root.get_node_or_null("RegionSimulation")
+	_check(region_simulation != null, "mortality_region_dependency", "RegionSimulation autoload was unavailable for carcass recycling")
+	if region_simulation != null:
+		var grazer_carcass: Node = GrazerScript.new()
+		root.add_child(grazer_carcass)
+		grazer_carcass.global_position = Vector3(2.0, 0.0, 2.0)
+		var grazer_region := String(region_simulation.call("region_key_for_position", grazer_carcass.global_position))
+		var grazer_detritus_before := float(region_simulation.call("get_detritus", grazer_region))
+		grazer_carcass.set("energy", 0.0)
+		grazer_carcass.set("health", 0.1)
+		grazer_carcass.call("_advance_physiology", 1.0)
+		_check(float(region_simulation.call("get_detritus", grazer_region)) > grazer_detritus_before, "grazer_death_returns_detritus", "Grazer mortality did not return biomass to regional detritus")
+		grazer_carcass.queue_free()
+
 	var predator: Node = PredatorScript.new()
 	root.add_child(predator)
 	predator.set("energy", 90.0)
@@ -30,6 +45,17 @@ func _run() -> void:
 	predator.call("_advance_physiology", 5.0)
 	_check(float(predator.get("health")) < 80.0, "predator_starvation_damage", "Starving predator did not lose health")
 	var predator_state: Dictionary = predator.call("get_persistence_state")
+	if region_simulation != null:
+		var predator_carcass: Node = PredatorScript.new()
+		root.add_child(predator_carcass)
+		predator_carcass.global_position = Vector3(4.0, 0.0, 4.0)
+		var predator_region := String(region_simulation.call("region_key_for_position", predator_carcass.global_position))
+		var predator_detritus_before := float(region_simulation.call("get_detritus", predator_region))
+		predator_carcass.set("energy", 0.0)
+		predator_carcass.set("health", 0.1)
+		predator_carcass.call("_advance_physiology", 1.0)
+		_check(float(region_simulation.call("get_detritus", predator_region)) > predator_detritus_before, "predator_death_returns_detritus", "Predator mortality did not return biomass to regional detritus")
+		predator_carcass.queue_free()
 	var predator_clone: Node = PredatorScript.new()
 	root.add_child(predator_clone)
 	predator_clone.call("restore_persistence_state", predator_state)
@@ -53,6 +79,17 @@ func _run() -> void:
 	moth.set("health", 30.0)
 	moth.call("_advance_physiology", 5.0)
 	_check(float(moth.get("health")) < 30.0, "moth_starvation_damage", "Moth starvation did not damage health")
+	if region_simulation != null:
+		var moth_carcass: Node = MothScript.new()
+		root.add_child(moth_carcass)
+		moth_carcass.global_position = Vector3(6.0, 0.0, 6.0)
+		var moth_region := String(region_simulation.call("region_key_for_position", moth_carcass.global_position))
+		var moth_detritus_before := float(region_simulation.call("get_detritus", moth_region))
+		moth_carcass.set("nectar_energy", 0.0)
+		moth_carcass.set("health", 0.1)
+		moth_carcass.call("_advance_physiology", 1.0)
+		_check(float(region_simulation.call("get_detritus", moth_region)) > moth_detritus_before, "moth_death_returns_detritus", "Moth mortality did not return biomass to regional detritus")
+		moth_carcass.queue_free()
 	var moth_state: Dictionary = moth.call("get_persistence_state")
 	var moth_clone: Node = MothScript.new()
 	root.add_child(moth_clone)
