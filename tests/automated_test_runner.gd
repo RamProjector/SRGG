@@ -94,6 +94,7 @@ func _test_lumen_moth_content() -> void:
     free_moth.orbit_center_path = NodePath("../MissingBeacon")
     free_moth.position = Vector3(5.0, 2.0, 5.0)
     _main.add_child(free_moth)
+    _check(free_moth.get_node_or_null("LeftWing") != null and free_moth.get_node_or_null("RightWing") != null, "spawned_moth_wings", "Procedurally spawned moth is missing animated wings")
     var start_position := free_moth.global_position
     await _wait_frames(4)
     _check(free_moth.global_position.distance_to(start_position) > 0.01, "lumen_moth_fallback_orbit", "A spawned moth without a beacon anchor remained stationary")

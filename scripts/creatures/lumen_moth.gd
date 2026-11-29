@@ -55,8 +55,12 @@ func _process(delta: float) -> void:
     global_position = next_position
     look_at(center, Vector3.UP)
     var flap := 0.72 + sin(_wing_phase) * 0.18
-    $LeftWing.scale.y = flap
-    $RightWing.scale.y = flap
+    var left_wing := get_node_or_null("LeftWing") as Node3D
+    var right_wing := get_node_or_null("RightWing") as Node3D
+    if left_wing != null:
+        left_wing.scale.y = flap
+    if right_wing != null:
+        right_wing.scale.y = flap
 
 func _find_nearest_beacon() -> Node3D:
     var nearest: Node3D
@@ -88,6 +92,33 @@ func _build_detail_model() -> void:
     wing_material.emission_enabled = true
     wing_material.emission = Color(0.08, 0.45, 0.9, 1)
     wing_material.emission_energy_multiplier = 2.2
+    if get_node_or_null("Body") == null:
+        var body := MeshInstance3D.new()
+        body.name = "Body"
+        var body_mesh := SphereMesh.new()
+        body_mesh.radius = 0.18
+        body_mesh.height = 0.36
+        body.mesh = body_mesh
+        body.material_override = glow_material
+        add_child(body)
+    for wing_name in ["LeftWing", "RightWing"]:
+        if get_node_or_null(wing_name) != null:
+            continue
+        var wing := MeshInstance3D.new()
+        wing.name = wing_name
+        var wing_mesh := BoxMesh.new()
+        wing_mesh.size = Vector3(0.5, 0.05, 0.22)
+        wing.mesh = wing_mesh
+        wing.material_override = wing_material
+        wing.position = Vector3(-0.25 if wing_name == "LeftWing" else 0.25, 0.0, 0.0)
+        add_child(wing)
+    if get_node_or_null("Glow") == null:
+        var glow := OmniLight3D.new()
+        glow.name = "Glow"
+        glow.light_color = Color(1.0, 0.48, 0.08, 1.0)
+        glow.light_energy = 0.7
+        glow.omni_range = 2.4
+        add_child(glow)
     for side in [-1.0, 1.0]:
         var antenna := MeshInstance3D.new()
         antenna.name = "Antenna_%s" % side

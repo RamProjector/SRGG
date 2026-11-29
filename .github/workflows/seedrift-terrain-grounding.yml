@@ -103,6 +103,10 @@ jobs:
           test -f terrain-grounding-results/visual-review/startup.png
           test -f terrain-grounding-results/visual-review/planetary_wrap.png
           test -f terrain-grounding-results/visual-review/movement.png
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/visual-review/visual_review_console.log; then
+            echo "Rendered review detected a GDScript error." >&2
+            exit 1
+          fi
           if grep -q "SHADER ERROR:" terrain-grounding-results/visual-review/visual_review_console.log; then
             echo "Rendered review detected a shader compilation error." >&2
             exit 1
