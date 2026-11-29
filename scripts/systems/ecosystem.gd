@@ -216,6 +216,7 @@ func _spawn_grazer(position: Vector3, inherited_genome: Dictionary = {}) -> Node
 	creature.position = position
 	if not inherited_genome.is_empty():
 		creature.set_genome(inherited_genome)
+		creature.set_meta("seedrift_inherited_genome", true)
 	_attach_body(creature, 0.65)
 	_attach_visual(creature, "res://scripts/creatures/grazer_visual.gd")
 	_attach_scannable(creature, &"bloomfields_grazer", "Bloomfields grazer", "Open flats", "Peaceful unless crowded", &"organic_unit", 0.65)
@@ -337,6 +338,8 @@ func _register(creature: Node3D, species_id: StringName) -> Node3D:
 	creature.set_meta("seedrift_entity_id", entity_id)
 	creature.set_meta("seedrift_species_id", species_id)
 	creature.set_meta("seedrift_region_key", region_key)
+	if creature is SeedriftGrazer and restored_record.is_empty() and not bool(creature.get_meta("seedrift_inherited_genome", false)):
+		(creature as SeedriftGrazer).initialize_genome(hash(String(entity_id)))
 	_spawned.append(creature)
 	if not restored_record.is_empty():
 		creature.global_position = restored_record.get("position", creature.global_position)
