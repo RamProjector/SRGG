@@ -895,6 +895,13 @@ func _test_save_and_load() -> void:
             var active_grazer: Node3D = active_creatures[active_creatures.size() - 1]
             saved_entity_id = String(active_grazer.get_meta("seedrift_entity_id", ""))
             saved_genome = active_grazer.call("get_genome")
+            var active_region_key := String(active_grazer.get_meta("seedrift_region_key", ""))
+            var regional_pool_before: Dictionary = region_simulation.call("get_gene_pool", active_region_key, &"grazer") if region_simulation != null else {}
+            var regional_samples_before := int(regional_pool_before.get("sample_count", 0))
+            ecosystem.call("get_snapshot")
+            ecosystem.call("get_snapshot")
+            var regional_pool_after: Dictionary = region_simulation.call("get_gene_pool", active_region_key, &"grazer") if region_simulation != null else {}
+            _check(int(regional_pool_after.get("sample_count", 0)) == regional_samples_before, "ecosystem_genome_sampling_is_idempotent", "Repeated world snapshots re-counted an already registered grazer genome")
         var live_count_before_rejected_restore: int = int(ecosystem.call("get_population"))
         var malformed_snapshot: Dictionary = ecosystem.call("get_snapshot")
         var valid_scene_records: Array = malformed_snapshot.get("scene_entities", [])
