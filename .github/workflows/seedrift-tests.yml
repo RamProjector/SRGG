@@ -1,15 +1,6 @@
 name: Seedrift Godot Tests
 
 on:
-  pull_request:
-    paths:
-      - "scripts/world/planetary_clipmap.gd"
-      - "scripts/world/environment_prop_field.gd"
-      - "scripts/player/**"
-      - "scripts/systems/**"
-      - "tests/automated_test_runner.gd"
-      - "tests/environment_prop_surface_alignment_test.gd"
-      - ".github/workflows/seedrift-tests.yml"
   workflow_dispatch:
 
 permissions:
@@ -24,7 +15,7 @@ concurrency:
 jobs:
   automated-tests:
     name: Godot automated tests
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

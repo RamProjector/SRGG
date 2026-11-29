@@ -38,6 +38,21 @@ jobs:
       - name: Import project and build global class cache
         run: godot --headless --editor --path . --quit
 
+      - name: Run full playable-slice regression suite
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p terrain-grounding-results/automated-suite
+          godot --headless --path . --script res://tests/automated_test_runner.gd 2>&1 | tee terrain-grounding-results/automated-suite/console.log
+          test_status=${PIPESTATUS[0]}
+          report="$HOME/.local/share/godot/app_userdata/Seedrift/seedrift_automated_test_report.json"
+          if [ -f "$report" ]; then
+            cp "$report" terrain-grounding-results/automated-suite/seedrift_automated_test_report.json
+          else
+            echo "Automated test JSON report was not found at: $report" | tee -a terrain-grounding-results/automated-suite/console.log
+          fi
+          exit "$test_status"
+
       - name: Run terrain grounding regression
         shell: bash
         run: |
