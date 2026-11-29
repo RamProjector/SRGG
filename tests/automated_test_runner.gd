@@ -365,13 +365,31 @@ func _test_region_entity_lifecycle() -> void:
     grazer.home_position = Vector3(1.0, 2.0, 3.0)
     grazer.target_position = Vector3(4.0, 5.0, 6.0)
     grazer.energy = 42.0
+    grazer.health = 61.0
+    grazer.age_seconds = 300.0
     grazer.restore_persistence_state(grazer.get_persistence_state())
     _check(grazer.state == &"alert" and grazer.home_position == Vector3(1.0, 2.0, 3.0), "grazer_ai_state_round_trip", "Grazer AI state did not round-trip")
     _check(is_equal_approx(grazer.energy, 42.0), "grazer_energy_round_trip", "Grazer energy did not survive persistence")
+    _check(is_equal_approx(grazer.health, 61.0) and is_equal_approx(grazer.age_seconds, 300.0), "grazer_physiology_round_trip", "Grazer health or age did not survive persistence")
+    _check(grazer.get_life_stage() == &"adult", "grazer_adult_life_stage", "Grazer did not enter its adult life stage")
     _check(grazer.get_energy_speed_scale() < 1.0 and grazer.get_energy_speed_scale() > 0.55, "grazer_energy_scales_foraging", "Grazer energy did not scale its foraging pace")
     grazer.energy = 0.0
     _check(is_equal_approx(grazer.get_energy_speed_scale(), 0.55), "grazer_low_energy_speed_floor", "Low-energy foraging speed did not respect its safe floor")
+    grazer.health = 50.0
+    grazer._advance_physiology(10.0)
+    _check(grazer.health < 50.0, "grazer_starvation_damages_health", "Zero-energy grazer did not accumulate starvation damage")
+    grazer.energy = 50.0
+    grazer.health = 50.0
+    grazer._advance_physiology(10.0)
+    _check(grazer.health > 50.0, "grazer_energy_supports_recovery", "Fed grazer did not recover health")
+    grazer.age_seconds = grazer.senescence_age_seconds - 0.5
+    grazer.energy = 0.0
+    grazer.health = 50.0
+    grazer._advance_physiology(1.0)
+    _check(grazer.get_life_stage() == &"senescent" and grazer.health < 50.0, "grazer_senescence_stage", "Senescent life stage did not apply its health cost")
     grazer.energy = grazer.max_energy
+    grazer.health = grazer.max_health
+    grazer.age_seconds = 300.0
     var predator := SeedriftPredator.new()
     predator.state = &"hunt"
     predator.restore_persistence_state(predator.get_persistence_state())
