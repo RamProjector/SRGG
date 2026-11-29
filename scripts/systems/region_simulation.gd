@@ -732,7 +732,9 @@ func clear() -> void:
     _region_order.clear()
     _round_robin_cursor = 0
     _simulation_clock = 0.0
-    _next_entity_serial = 1
+    # Identity serials remain monotonic across regional resets. Live scene
+    # entities may still hold IDs allocated before clear(), so reusing them
+    # would create duplicate identities in the active ecosystem.
     _dormant_entities.clear()
 
 func get_region_count() -> int:
