@@ -145,6 +145,22 @@ func _test_region_entity_lifecycle() -> void:
     _check(clone.get_population(region_key, &"grazer") == 0, "region_entity_population_claimed", "Claiming a dormant entity did not decrement its regional population")
     _check(clone.get_dormant_entity_count() == 0, "region_entity_claim_removes_record", "Claimed entity remained in dormant storage")
     simulation.clear()
+    var grazer := SeedriftGrazer.new()
+    grazer.state = &"alert"
+    grazer.home_position = Vector3(1.0, 2.0, 3.0)
+    grazer.target_position = Vector3(4.0, 5.0, 6.0)
+    grazer.restore_persistence_state(grazer.get_persistence_state())
+    _check(grazer.state == &"alert" and grazer.home_position == Vector3(1.0, 2.0, 3.0), "grazer_ai_state_round_trip", "Grazer AI state did not round-trip")
+    var predator := SeedriftPredator.new()
+    predator.state = &"hunt"
+    predator.restore_persistence_state(predator.get_persistence_state())
+    _check(predator.state == &"hunt", "predator_ai_state_round_trip", "Predator AI state did not round-trip")
+    var moth := SeedriftLumenMoth.new()
+    moth.restore_persistence_state({"orbit_angle": 2.0, "wing_phase": 1.0})
+    _check(is_equal_approx(moth._orbit_angle, 2.0), "moth_orbit_state_restore", "Moth orbit phase was not restored")
+    grazer.free()
+    predator.free()
+    moth.free()
 
 func _test_input_map() -> void:
     var required := [

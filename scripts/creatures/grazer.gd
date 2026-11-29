@@ -1,3 +1,23 @@
+
+func get_persistence_state() -> Dictionary:
+    return {
+        "state": String(state),
+        "state_time": _state_time,
+        "home_position": [home_position.x, home_position.y, home_position.z],
+        "target_position": [target_position.x, target_position.y, target_position.z],
+    }
+
+func restore_persistence_state(data: Dictionary) -> void:
+    var saved_state := StringName(data.get("state", "forage"))
+    state = saved_state if saved_state in [&"forage", &"alert", &"flee"] else &"forage"
+    _state_time = clampf(float(data.get("state_time", 0.0)), 0.0, 3600.0)
+    var home: Variant = data.get("home_position", [])
+    if typeof(home) == TYPE_ARRAY and home.size() >= 3:
+        home_position = Vector3(float(home[0]), float(home[1]), float(home[2]))
+    var target: Variant = data.get("target_position", [])
+    if typeof(target) == TYPE_ARRAY and target.size() >= 3:
+        target_position = Vector3(float(target[0]), float(target[1]), float(target[2]))
+
 class_name SeedriftGrazer
 extends CharacterBody3D
 

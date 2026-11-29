@@ -1,3 +1,18 @@
+
+func get_persistence_state() -> Dictionary:
+    return {
+        "orbit_angle": _orbit_angle,
+        "wing_phase": _wing_phase,
+        "orbit_origin": [_orbit_origin.x, _orbit_origin.y, _orbit_origin.z],
+    }
+
+func restore_persistence_state(data: Dictionary) -> void:
+    _orbit_angle = fposmod(float(data.get("orbit_angle", _orbit_angle)), TAU)
+    _wing_phase = fposmod(float(data.get("wing_phase", _wing_phase)), TAU)
+    var origin: Variant = data.get("orbit_origin", [])
+    if typeof(origin) == TYPE_ARRAY and origin.size() >= 3:
+        _orbit_origin = Vector3(float(origin[0]), float(origin[1]), float(origin[2]))
+
 class_name SeedriftLumenMoth
 extends Node3D
 ## A harmless nocturnal pollinator that circles the field beacon.

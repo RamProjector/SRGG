@@ -234,8 +234,10 @@ func _register(creature: Node3D, species_id: StringName) -> Node3D:
 	creature.set_meta("seedrift_region_key", region_key)
 	_world.add_child(creature)
 	_spawned.append(creature)
-	if not restored_record.is_empty() and creature.has_method("restore_persistence_state"):
-		creature.call("restore_persistence_state", restored_record.get("state", {}))
+	if not restored_record.is_empty():
+		creature.position = restored_record.get("position", creature.position)
+		if creature.has_method("restore_persistence_state"):
+			creature.call("restore_persistence_state", restored_record.get("state", {}))
 	creature_spawned.emit(entity_id if entity_id != &"" else StringName(creature.name))
 	return creature
 
