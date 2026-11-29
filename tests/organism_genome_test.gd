@@ -73,6 +73,8 @@ func _run() -> void:
 	restored.call("mark_reproduced")
 	_check(not bool(restored.call("can_reproduce")), "reproduction_cooldown_gate", "Parent could reproduce again before cooldown")
 	restored.call("_advance_physiology", 91.0)
+	restored.set("energy", 80.0)
+	restored.set("health", 90.0)
 	_check(bool(restored.call("can_reproduce")), "reproduction_cooldown_expires", "Reproduction cooldown did not expire")
 
 	low_resilience.queue_free()
