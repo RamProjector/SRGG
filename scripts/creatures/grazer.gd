@@ -23,8 +23,9 @@ func _physics_process(delta: float) -> void:
     _state_time += delta
     if _player == null or not is_instance_valid(_player):
         _player = get_tree().get_first_node_in_group("player") as Node3D
+    var player_delta := Vector3.ZERO
     if _player != null:
-        var player_delta := _wrapped_delta_to(_player.global_position)
+        player_delta = _wrapped_delta_to(_player.global_position)
         var distance := player_delta.length()
         if distance < flee_range:
             state = &"flee"
