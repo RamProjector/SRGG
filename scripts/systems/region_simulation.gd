@@ -171,6 +171,16 @@ func claim_dormant_entity(region_key: String, species_id: StringName) -> Diction
 func get_dormant_entity_count() -> int:
     return _dormant_entities.size()
 
+func get_dormant_entities() -> Array[Dictionary]:
+    var result: Array[Dictionary] = []
+    var entity_ids: Array = _dormant_entities.keys()
+    entity_ids.sort()
+    for entity_id in entity_ids:
+        var record: Dictionary = _dormant_entities[entity_id].duplicate(true)
+        record["position"] = _vector_from_data(record.get("position", {}))
+        result.append(record)
+    return result
+
 func _vector_to_data(value: Vector3) -> Dictionary:
     return {"x": value.x, "y": value.y, "z": value.z}
 

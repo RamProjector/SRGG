@@ -121,6 +121,8 @@ func _try_spawn(player_position: Vector3) -> void:
 	_prune()
 	if _spawned.size() >= population_cap:
 		return
+	if _try_reactivate_dormant(player_position):
+		return
 	var is_night := _is_night()
 	var roll := randf()
 	var kind: StringName
@@ -149,6 +151,34 @@ func spawn_creature(kind: StringName, position: Vector3) -> bool:
 		_:
 			return false
 	return true
+
+
+func _try_reactivate_dormant(player_position: Vector3) -> bool:
+	if _region_simulation == null or not _region_simulation.has_method("get_dormant_entities"):
+		return false
+	var records: Array = _region_simulation.call("get_dormant_entities")
+	for record_value in records:
+		if typeof(record_value) != TYPE_DICTIONARY:
+			continue
+		var record: Dictionary = record_value
+		var position: Vector3 = record.get("position", Vector3.ZERO)
+		var distance := float(_world.call("wrapped_distance", player_position, position)) if _world != null and _world.has_method("wrapped_distance") else player_position.distance_to(position)
+		if distance < 4.0 or distance > SPAWN_MAX_DISTANCE:
+			continue
+		var species_id := StringName(record.get("species_id", ""))
+		var kind: StringName
+		match species_id:
+			&"grazer":
+				kind = &"grazer"
+			&"predator":
+				kind = &"predator"
+			&"moth":
+				kind = &"moth"
+			_:
+				continue
+		if spawn_creature(kind, position):
+			return true
+	return false
 
 func _spawn_position(player_position: Vector3) -> Vector3:
 	var angle := randf_range(0.0, TAU)

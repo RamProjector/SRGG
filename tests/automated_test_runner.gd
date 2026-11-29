@@ -144,6 +144,7 @@ func _test_region_entity_lifecycle() -> void:
     _check(claimed.get("position", Vector3.ZERO).distance_to(position) < 0.001, "region_entity_position_preserved", "Dormant entity position was not preserved")
     _check(clone.get_population(region_key, &"grazer") == 0, "region_entity_population_claimed", "Claiming a dormant entity did not decrement its regional population")
     _check(clone.get_dormant_entity_count() == 0, "region_entity_claim_removes_record", "Claimed entity remained in dormant storage")
+    _check(clone.get_dormant_entities().is_empty(), "region_dormant_query_after_claim", "Claimed entity still appeared in dormant entity query")
     simulation.clear()
     var grazer := SeedriftGrazer.new()
     grazer.state = &"alert"
