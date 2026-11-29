@@ -731,8 +731,14 @@ func _advance_fauna(state: Dictionary) -> void:
         predator_starvation += float(predators) * 0.003
     else:
         predator_starvation = maxf(predator_starvation - 0.005, 0.0)
+    var moth_starvation := float(mortality_remainders.get("moth", 0.0))
+    if flora_total <= 0:
+        moth_starvation += float(moths) * 0.002
+    else:
+        moth_starvation = maxf(moth_starvation - 0.005, 0.0)
     var grazer_deaths := mini(floori(grazer_starvation), grazers)
     var predator_deaths := mini(floori(predator_starvation), predators)
+    var moth_deaths := mini(floori(moth_starvation), moths)
     if grazer_deaths > 0:
         grazers -= grazer_deaths
         grazer_starvation -= float(grazer_deaths)
@@ -741,8 +747,13 @@ func _advance_fauna(state: Dictionary) -> void:
         predators -= predator_deaths
         predator_starvation -= float(predator_deaths)
         _remove_dormant_records(String(state.get("region_key", "")), &"predator", predator_deaths)
+    if moth_deaths > 0:
+        moths -= moth_deaths
+        moth_starvation -= float(moth_deaths)
+        _remove_dormant_records(String(state.get("region_key", "")), &"moth", moth_deaths)
     mortality_remainders["grazer"] = grazer_starvation
     mortality_remainders["predator"] = predator_starvation
+    mortality_remainders["moth"] = moth_starvation
     populations["grazer"] = grazers
     populations["predator"] = predators
     populations["moth"] = moths
