@@ -51,6 +51,7 @@ func _run_suite() -> void:
     _test_signal_shard_content()
     _test_map_progression()
     _test_planetary_world()
+    _diagnose_start_biome_offset()
     await _test_hud_presentation()
     await _test_movement_and_sprint()
     await _test_jump_and_camera()
@@ -215,6 +216,25 @@ func _test_planetary_world() -> void:
         var clipmap_metrics := playable_terrain.get_streaming_metrics() if playable_terrain != null else {}
         _results.append({"name": "clipmap_streaming_metrics", "passed": true, "detail": JSON.stringify(clipmap_metrics)})
         print("PASS: clipmap_streaming_metrics — %s" % JSON.stringify(clipmap_metrics))
+
+func _diagnose_start_biome_offset() -> void:
+    var world := _main as SeedriftPlanetaryWorld
+    if world == null or _player == null:
+        return
+    var coordinates := world.world_to_planetary(_player.global_position)
+    var sampler := SeedriftPlanetSampler.new(world.planet_seed)
+    var best_offset: float = 0.0
+    var best_distance: float = INF
+    var found := false
+    for sample_index in range(721):
+        var offset: float = -PI + float(sample_index) * TAU / 720.0
+        var sample: Dictionary = sampler.sample(coordinates.x + offset, coordinates.y)
+        if int(sample["biome_index"]) == 0 and absf(offset) < best_distance:
+            best_offset = offset
+            best_distance = absf(offset)
+            found = true
+    print("START_BIOME_OFFSET_CANDIDATE: found=%s offset=%.6f current=%s" % [str(found), best_offset, str(_game_state.get("current_biome")) if _game_state != null else "missing"])
+
 
 func _test_hud_presentation() -> void:
     var hud := _main.get_node_or_null("HUD") as CanvasLayer
