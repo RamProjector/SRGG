@@ -1039,6 +1039,21 @@ func _test_save_and_load() -> void:
     var recovered_from_invalid_world: Dictionary = save_manager.call("load_game")
     _check(not recovered_from_invalid_world.is_empty() and bool(save_manager.get("last_load_used_backup")), "save_valid_json_invalid_world_backup_recovery", "A JSON-valid but invalid world snapshot did not recover from the valid backup")
 
+    var backup_protection_setup: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
+    _check(backup_protection_setup, "save_backup_protection_setup", "Could not create a valid backup before corrupt-primary overwrite test")
+    var corrupt_before_save := FileAccess.open("user://seedrift_save.json", FileAccess.WRITE)
+    if corrupt_before_save != null:
+        corrupt_before_save.store_string("{ corrupt primary before save")
+        corrupt_before_save.close()
+    var save_over_corrupt_primary: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
+    _check(save_over_corrupt_primary, "save_replaces_corrupt_primary", "A corrupt primary prevented a new valid save from being written")
+    var corrupt_after_save := FileAccess.open("user://seedrift_save.json", FileAccess.WRITE)
+    if corrupt_after_save != null:
+        corrupt_after_save.store_string("{ corrupt primary after save")
+        corrupt_after_save.close()
+    var preserved_backup_load: Dictionary = save_manager.call("load_game")
+    _check(not preserved_backup_load.is_empty() and bool(save_manager.get("last_load_used_backup")), "save_preserves_valid_backup", "Saving over a corrupt primary overwrote the previously valid backup")
+
     resource_node.queue_free()
     _check(not loaded.is_empty(), "load_returns_data", "SaveManager.load_game returned no data")
     _player._restore_save(loaded)
