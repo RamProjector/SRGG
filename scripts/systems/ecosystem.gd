@@ -447,8 +447,14 @@ func _species_for_creature(creature: Node3D) -> StringName:
 func _prune() -> void:
 	var alive: Array[Node3D] = []
 	for creature in _spawned:
-		if is_instance_valid(creature):
+		if is_instance_valid(creature) and not creature.is_queued_for_deletion():
 			alive.append(creature)
+		elif is_instance_valid(creature):
+			var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
+			if _spatial_index != null:
+				_spatial_index.remove(entity_id)
+			_indexed_creatures.erase(entity_id)
+			creature.remove_from_group("creatures")
 	_spawned = alive
 
 func despawn_creature(creature: Node3D) -> bool:
