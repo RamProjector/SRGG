@@ -137,10 +137,24 @@ func _test_region_simulation() -> void:
     _check(climate_moved > 0, "region_climate_migration_occurs", "Climate-favored adjacent region did not attract mobile fauna")
     _check(simulation.get_population(climate_source, &"grazer") + simulation.get_population(climate_target, &"grazer") == migration_before, "region_climate_migration_conserves_population", "Climate migration created or destroyed organisms")
     _check(simulation.get_population(climate_target, &"grazer") == climate_moved, "region_climate_migration_destination", "Migrants did not enter the more suitable neighboring region")
-    var immobile_source := "immobile_test"
+    var immobile_source := String(simulation.call("region_key_for_position", Vector3(0.0, 0.0, 0.0)))
+    var immobile_neighbors: Array = simulation.call("_adjacent_region_keys", immobile_source)
+    var immobile_target := String(immobile_neighbors[0]) if not immobile_neighbors.is_empty() else ""
+    simulation.set_environment(immobile_source, 0.95, 2.0, 35.0)
+    simulation.set_environment(immobile_target, 0.05, 1.0, 5.0)
     simulation.set_population(immobile_source, &"grazer", 50)
     simulation.set_species_traits(immobile_source, &"grazer", {"thermal_affinity": 0.0, "moisture_affinity": 0.0, "mobility": 0.0})
     _check(simulation.advance_climate_migration(immobile_source) == 0, "region_climate_migration_respects_mobility", "Immobile population migrated between regions")
+    var automatic_source := String(simulation.call("region_key_for_position", Vector3(0.0, 0.0, -10.0)))
+    var automatic_neighbors: Array = simulation.call("_adjacent_region_keys", automatic_source)
+    var automatic_target := String(automatic_neighbors[0]) if not automatic_neighbors.is_empty() else ""
+    simulation.set_environment(automatic_source, 0.95, 2.0, 35.0)
+    simulation.set_environment(automatic_target, 0.05, 1.0, 5.0)
+    simulation.set_population(automatic_source, &"grazer", 100)
+    simulation.set_species_traits(automatic_source, &"grazer", {"thermal_affinity": 0.0, "moisture_affinity": 0.0, "mobility": 1.0})
+    for elapsed in [8.0, 8.0, 8.0, 5.0, 2.0]:
+        simulation.advance_region(automatic_source, elapsed, 0.95, 0.9, 35.0)
+    _check(simulation.get_population(automatic_target, &"grazer") > 0, "region_climate_migration_scheduled", "Scheduled migration did not run when simulation crossed its migration interval")
     var tracked_source: String = simulation.region_key_for_position(Vector3(-10.0, 0.0, 10.0))
     var tracked_target: String = simulation.region_key_for_position(Vector3(10.0, 0.0, -10.0))
     simulation.set_population(tracked_source, &"grazer", 1)

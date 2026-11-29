@@ -292,6 +292,7 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
     var step := maxf(fixed_step_seconds, 0.05)
     var steps := mini(floori(float(state["time_debt"]) / step), MAX_STEPS_PER_ADVANCE)
     var moisture_target := clampf(target_moisture, 0.0, 1.0)
+    var previous_update_count := int(state.get("update_count", 0))
     var light := clampf(sunlight, 0.0, 1.0)
     for _i in range(steps):
         var moisture := float(state["moisture"])
@@ -317,7 +318,10 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
         state["update_count"] = int(state["update_count"]) + 1
         state["time_debt"] = maxf(float(state["time_debt"]) - step, 0.0)
     _regions[region_key] = state
-    if steps > 0 and int(state.get("update_count", 0)) % CLIMATE_MIGRATION_INTERVAL_STEPS == 0:
+    var current_update_count := int(state.get("update_count", 0))
+    var previous_migration_cycle := floori(float(previous_update_count) / float(CLIMATE_MIGRATION_INTERVAL_STEPS))
+    var current_migration_cycle := floori(float(current_update_count) / float(CLIMATE_MIGRATION_INTERVAL_STEPS))
+    if steps > 0 and current_migration_cycle > previous_migration_cycle:
         advance_climate_migration(region_key)
     return {
         "steps": steps,
