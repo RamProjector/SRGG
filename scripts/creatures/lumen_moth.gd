@@ -57,6 +57,7 @@ func set_simulation_interval(value: float) -> void:
     _simulation_accumulator = 0.0
 
 func _ready() -> void:
+    nectar_energy = clampf(nectar_energy, 0.0, max_nectar_energy)
     _orbit_origin = global_position
     _center = get_node_or_null(orbit_center_path) as Node3D
     if _center == null:
@@ -144,7 +145,8 @@ func _pollinate_from_resource(resource: Node3D) -> void:
 func _wrapped_delta_to(target: Vector3) -> Vector3:
     var world := get_tree().get_first_node_in_group("planetary_world")
     if world != null and world.has_method("wrapped_delta"):
-        return world.call("wrapped_delta", global_position, target)
+        var wrapped_delta: Vector3 = world.call("wrapped_delta", global_position, target)
+        return wrapped_delta
     return target - global_position
 
 func _wrap_position(position: Vector3) -> Vector3:
