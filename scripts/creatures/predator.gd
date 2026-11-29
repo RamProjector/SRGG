@@ -80,6 +80,11 @@ var _simulation_accumulator := 0.0
 @export var prey_energy_gain := 35.0
 @export var prey_hunger_threshold := 68.0
 @export var max_health := 100.0
+@export var maturity_age_seconds := 180.0
+@export var senescence_age_seconds := 1800.0
+@export var senescence_damage_per_second := 0.08
+@export var health_recovery_per_second := 0.2
+@export var health_recovery_energy_threshold := 45.0
 var energy := 100.0
 var health := 100.0
 var age_seconds := 0.0
@@ -220,10 +225,26 @@ func _advance_physiology(delta: float) -> bool:
 	energy = clampf(energy - maxf(energy_decay_per_second, 0.0) * step - movement_cost, 0.0, max_energy)
 	if energy <= 0.001:
 		health = maxf(health - maxf(starvation_damage_per_second, 0.0) * step, 0.0)
+	elif energy >= health_recovery_energy_threshold:
+		health = minf(health + maxf(health_recovery_per_second, 0.0) * step, max_health)
+	if age_seconds >= senescence_age_seconds:
+		health = maxf(health - maxf(senescence_damage_per_second, 0.0) * step, 0.0)
 	if health <= 0.0:
 		queue_free()
 		return false
 	return true
+
+func get_life_stage() -> StringName:
+	if age_seconds >= senescence_age_seconds:
+		return &"senescent"
+	if age_seconds >= maturity_age_seconds:
+		return &"adult"
+	return &"juvenile"
+
+func get_energy_speed_scale() -> float:
+	var energy_scale := lerpf(0.6, 1.0, clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0))
+	var age_scale := 0.82 if get_life_stage() == &"senescent" else 1.0
+	return energy_scale * age_scale
 
 func get_hunger_ratio() -> float:
 	return 1.0 - clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0)
@@ -288,6 +309,7 @@ func _patrol(delta: float) -> void:
 		_state_time = 0.0
 
 func _move_toward(destination: Vector3, speed: float, delta: float) -> void:
+	speed *= get_energy_speed_scale()
 	var direction := _wrapped_delta_between(global_position, destination).normalized()
 	velocity.x = move_toward(velocity.x, direction.x * speed, 6.0 * delta)
 	velocity.z = move_toward(velocity.z, direction.z * speed, 6.0 * delta)
