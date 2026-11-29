@@ -94,7 +94,10 @@ func _test_region_simulation() -> void:
     simulation.clear()
     var region_key: String = simulation.region_key_for_position(Vector3(4.0, 0.0, 4.0))
     _check(region_key == simulation.region_key_for_position(Vector3(4.0, 0.0, 4.0)), "region_key_deterministic", "Identical positions produced different region keys")
-    var planetary_world: Node = get_tree().get_first_node_in_group("planetary_world")
+    var planetary_world: Node = null
+    var planetary_nodes: Array = get_nodes_in_group("planetary_world")
+    if not planetary_nodes.is_empty():
+        planetary_world = planetary_nodes[0]
     if planetary_world != null:
         var sampled_biome: Dictionary = planetary_world.call("sample_biome", simulation._region_center(region_key))
         var sampled_terrain: Dictionary = sampled_biome.get("terrain", {})
