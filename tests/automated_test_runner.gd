@@ -563,13 +563,14 @@ func _test_lumen_moth_content() -> void:
     var seed_bank_before_pollination: float = float(root.get_node("RegionSimulation").call("get_seed_bank", moth_region_key, &"moth_pollination_test"))
     free_moth.global_position = second_flower.global_position
     free_moth.nectar_energy = 0.0
+    free_moth._nectar_search_timer = 0.0
     free_moth._process(0.1)
     var seed_bank_after_pollination: float = float(root.get_node("RegionSimulation").call("get_seed_bank", moth_region_key, &"moth_pollination_test"))
     _check(seed_bank_after_pollination > seed_bank_before_pollination, "lumen_moth_pollinates_compatible_flora", "A return visit to compatible flora did not deposit viable seed")
     var moth_snapshot: Dictionary = free_moth.get_persistence_state()
     var moth_clone := SeedriftLumenMoth.new()
     moth_clone.restore_persistence_state(moth_snapshot)
-    _check(is_equal_approx(moth_clone.nectar_energy, free_moth.nectar_energy) and moth_snapshot.get("pollen_species_id", "") == "moth_pollination_test", "lumen_moth_feeding_state_persists", "Moth nectar energy or carried pollen did not survive persistence")
+    _check(is_equal_approx(moth_clone.nectar_energy, free_moth.nectar_energy) and String(moth_snapshot.get("pollen_species_id", "")) == "moth_pollination_test", "lumen_moth_feeding_state_persists", "Moth nectar energy or carried pollen did not survive persistence")
     var nectar_snapshot: Dictionary = first_flower.get_persistence_state()
     first_flower.collect_nectar(1.0)
     first_flower.restore_persistence_state(nectar_snapshot)
