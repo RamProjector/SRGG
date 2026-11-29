@@ -359,6 +359,12 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 		var restored_scannable := _find_scannable_for_creature(creature)
 		if restored_scannable != null:
 			restored_scannable.set("scanned", bool(restored_state.get("scanned", false)))
+	var genome_recorded := bool(restored_record.get("genome_recorded", restored_state.get("genome_recorded", false)))
+	if creature is SeedriftGrazer:
+		if not genome_recorded and _region_simulation != null and _region_simulation.has_method("record_individual_genome"):
+			_region_simulation.call("record_individual_genome", region_key, species_id, (creature as SeedriftGrazer).get_genome())
+			genome_recorded = true
+		creature.set_meta("seedrift_genome_recorded", genome_recorded)
 	if _spatial_index != null:
 		_spatial_index.insert(entity_id, creature.global_position)
 		_indexed_creatures[entity_id] = creature
@@ -383,6 +389,7 @@ func _store_dormant(creature: Node3D) -> void:
 	var scannable := _find_scannable_for_creature(creature)
 	if scannable != null:
 		state_data["scanned"] = bool(scannable.get("scanned"))
+	state_data["genome_recorded"] = bool(creature.get_meta("seedrift_genome_recorded", false))
 	_region_simulation.call("store_dormant_entity", entity_id, species_id, creature.global_position, state_data, bool(creature.get_meta("seedrift_persistent_identity", false)))
 
 
@@ -408,6 +415,17 @@ func query_nearby_species(position: Vector3, radius: float, species_id: StringNa
 		if StringName(creature.get_meta("seedrift_species_id", "")) == species_id:
 			result.append(creature)
 	return result
+
+func _record_scene_genome(creature: Node3D) -> void:
+	if not creature is SeedriftGrazer or bool(creature.get_meta("seedrift_genome_recorded", false)):
+		return
+	if _region_simulation == null or not _region_simulation.has_method("record_individual_genome"):
+		return
+	var region_key := String(_region_simulation.call("region_key_for_position", creature.global_position))
+	if _region_simulation.has_method("ensure_region"):
+		_region_simulation.call("ensure_region", region_key)
+	_region_simulation.call("record_individual_genome", region_key, &"grazer", (creature as SeedriftGrazer).get_genome())
+	creature.set_meta("seedrift_genome_recorded", true)
 
 func _refresh_spatial_index() -> void:
 	if _spatial_index == null:
@@ -520,6 +538,7 @@ func get_snapshot() -> Dictionary:
 			"position": [creature.global_position.x, creature.global_position.y, creature.global_position.z],
 			"state": state_data,
 			"persistent_identity": bool(creature.get_meta("seedrift_persistent_identity", false)),
+			"genome_recorded": bool(creature.get_meta("seedrift_genome_recorded", false)),
 		})
 	for node in get_tree().get_nodes_in_group("creatures"):
 		var creature := node as Node3D
@@ -540,6 +559,7 @@ func get_snapshot() -> Dictionary:
 			"position": [creature.global_position.x, creature.global_position.y, creature.global_position.z],
 			"state": scene_state,
 			"persistent_identity": true,
+			"genome_recorded": bool(creature.get_meta("seedrift_genome_recorded", false)),
 		})
 	return {"schema": 1, "entities": entities, "scene_entities": scene_entities, "genome_birth_serial": _genome_birth_serial, "reproduction_timer": _reproduction_timer}
 
@@ -613,6 +633,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 			scene_creature.set_meta("seedrift_entity_id", scene_entity_id)
 		scene_creature.set_meta("seedrift_species_id", StringName(scene_record.get("species_id", _species_for_creature(scene_creature))))
 		scene_creature.set_meta("seedrift_persistent_identity", true)
+		scene_creature.set_meta("seedrift_genome_recorded", bool(scene_record.get("genome_recorded", false)))
 		var scene_position: Variant = scene_record.get("position", [])
 		if typeof(scene_position) == TYPE_ARRAY and scene_position.size() >= 3:
 			scene_creature.global_position = Vector3(float(scene_position[0]), float(scene_position[1]), float(scene_position[2]))
