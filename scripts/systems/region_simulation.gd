@@ -717,7 +717,8 @@ func _advance_fauna(state: Dictionary) -> void:
     nectar_reserve = minf(nectar_reserve + float(flora_total) * 0.001, nectar_capacity)
     var moth_food_demand := float(moths) * 0.002
     var nectar_consumed := minf(nectar_reserve, moth_food_demand)
-    var moth_food_ratio := clampf(nectar_consumed / maxf(moth_food_demand, 0.001), 0.0, 1.0) * moth_habitat_fitness if moths > 0 else 1.0
+    var moth_food_availability := clampf(nectar_consumed / maxf(moth_food_demand, 0.001), 0.0, 1.0) if moths > 0 else 1.0
+    var moth_food_ratio := moth_food_availability * moth_habitat_fitness if moths > 0 else 1.0
     nectar_reserve = maxf(nectar_reserve - nectar_consumed, 0.0)
     state["nectar_reserve"] = nectar_reserve
     var grazer_remainder := float(growth_remainders.get("grazer", 0.0)) + float(grazers) * 0.002 * grazer_food_ratio
@@ -746,8 +747,8 @@ func _advance_fauna(state: Dictionary) -> void:
         predator_starvation += float(predators) * 0.001 * (1.0 - predator_habitat_fitness)
         predator_starvation = maxf(predator_starvation - 0.005, 0.0)
     var moth_starvation := float(mortality_remainders.get("moth", 0.0))
-    moth_starvation += float(moths) * (0.002 * (1.0 - moth_food_ratio) + 0.001 * (1.0 - moth_habitat_fitness))
-    if moth_food_ratio >= 0.75 and moth_habitat_fitness >= 0.75:
+    moth_starvation += float(moths) * (0.002 * (1.0 - moth_food_availability) + 0.001 * (1.0 - moth_habitat_fitness))
+    if moth_food_availability >= 0.75 and moth_habitat_fitness >= 0.75:
         moth_starvation = maxf(moth_starvation - 0.005, 0.0)
     var grazer_deaths := mini(floori(grazer_starvation), grazers)
     var predator_deaths := mini(floori(predator_starvation), predators)
