@@ -138,7 +138,16 @@ func weather_label() -> String:
 func get_snapshot() -> Dictionary:
 	return {"weather": String(current_weather), "time_remaining": time_remaining}
 
+func validate_snapshot(snapshot: Dictionary) -> bool:
+	if snapshot.is_empty():
+		return true
+	var weather := StringName(str(snapshot.get("weather", "clear")))
+	var time_remaining := float(snapshot.get("time_remaining", -1.0))
+	return STATES.has(weather) and is_finite(time_remaining) and time_remaining >= 0.0
+
 func restore(snapshot: Dictionary) -> void:
+	if not validate_snapshot(snapshot):
+		return
 	if snapshot.is_empty():
 		return
 	var weather := StringName(str(snapshot.get("weather", "clear")))
