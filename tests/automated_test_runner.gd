@@ -121,6 +121,32 @@ func _test_region_simulation() -> void:
     simulation.set_flora_population(region_key, &"seedling", 0, 1.2)
     simulation.advance_region(region_key, 1.0, 0.95, 1.0)
     _check(simulation.get_flora_population(region_key, &"seedling") == 1, "region_seed_germination", "Viable seed bank did not germinate under suitable conditions")
+    var food_web_region := "food_web_test"
+    simulation.set_environment(food_web_region, 0.9, 4.0, 22.0)
+    simulation.set_flora_population(food_web_region, &"reed_grass", 60, 0.0)
+    simulation.set_population(food_web_region, &"grazer", 10)
+    simulation.set_population(food_web_region, &"predator", 2)
+    simulation.set_population(food_web_region, &"moth", 3)
+    for _i in range(200):
+        simulation.advance_region(food_web_region, 8.0, 0.9, 1.0)
+    _check(simulation.get_population(food_web_region, &"grazer") > 10, "region_grazer_reproduction", "Herbivore population did not reproduce with adequate forage")
+    _check(simulation.get_population(food_web_region, &"predator") >= 2, "region_predator_population_stable", "Predator population collapsed despite available prey")
+    _check(simulation.get_population(food_web_region, &"moth") > 3, "region_pollinator_reproduction", "Pollinator population did not reproduce with adequate flora")
+    _check(simulation.get_seed_bank(food_web_region, &"reed_grass") > 0.0, "region_pollination", "Pollinators did not increase the regional seed bank")
+    var aggregate_region := "aggregate_test"
+    simulation.set_population(aggregate_region, &"grazer", 5)
+    var aggregate_candidates: Array = simulation.get_dormant_entities()
+    var found_aggregate := false
+    var aggregate_position := Vector3.ZERO
+    for candidate in aggregate_candidates:
+        if String(candidate.get("region_key", "")) == aggregate_region and StringName(candidate.get("species_id", "")) == &"grazer":
+            found_aggregate = true
+            aggregate_position = candidate.get("position", Vector3.ZERO)
+            break
+    _check(found_aggregate, "region_aggregate_population_query", "Uninstantiated population group was not available for reactivation")
+    var materialized: Dictionary = simulation.claim_dormant_entity(aggregate_region, &"grazer", aggregate_position)
+    _check(StringName(materialized.get("entity_id", "")) != &"", "region_aggregate_population_identity", "Materialized population did not receive a stable identity")
+    _check(simulation.get_population(aggregate_region, &"grazer") == 4, "region_aggregate_population_decrement", "Materialization did not decrement the aggregate population")
     _check(clone.get_metrics().get("update_count", 0) == 8, "region_metrics_count", "Regional update metrics were not retained")
     simulation.clear()
     var first_region := "budget_a"

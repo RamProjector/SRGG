@@ -116,14 +116,19 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
     for _i in range(steps):
         var moisture := float(state["moisture"])
         var biomass := float(state["biomass"])
-        var population_total := _population_total(state["populations"])
+        var populations: Dictionary = state["populations"]
+        var grazer_count := int(populations.get("grazer", 0))
+        var predator_count := int(populations.get("predator", 0))
+        var moth_count := int(populations.get("moth", 0))
+        var population_total := _population_total(populations)
         moisture = move_toward(moisture, moisture_target, 0.025)
         var growth := moisture * light * 0.012
-        var consumption := minf(biomass, float(population_total) * 0.0008)
+        var consumption := minf(biomass, float(grazer_count) * 0.0008 + float(predator_count) * 0.0004 + float(moth_count) * 0.0001)
         biomass = maxf(biomass + growth - consumption, 0.0)
         state["moisture"] = moisture
         state["biomass"] = biomass
         _advance_flora(state, moisture, light)
+        _advance_fauna(state)
         state["simulated_seconds"] = float(state["simulated_seconds"]) + step
         state["update_count"] = int(state["update_count"]) + 1
         state["time_debt"] = maxf(float(state["time_debt"]) - step, 0.0)
@@ -177,7 +182,7 @@ func store_dormant_entity(entity_id: StringName, species_id: StringName, positio
     adjust_population(region_key, species_id, 1)
     return true
 
-func claim_dormant_entity(region_key: String, species_id: StringName) -> Dictionary:
+func claim_dormant_entity(region_key: String, species_id: StringName, fallback_position: Vector3 = Vector3.ZERO) -> Dictionary:
     var entity_ids: Array = _dormant_entities.keys()
     entity_ids.sort()
     for entity_id in entity_ids:
@@ -189,6 +194,16 @@ func claim_dormant_entity(region_key: String, species_id: StringName) -> Diction
         var claimed := record.duplicate(true)
         claimed["position"] = _vector_from_data(record.get("position", {}))
         return claimed
+    if get_population(region_key, species_id) > 0:
+        adjust_population(region_key, species_id, -1)
+        var spawn_position := fallback_position if fallback_position != Vector3.ZERO else _region_center(region_key)
+        return {
+            "entity_id": String(allocate_entity_id(species_id)),
+            "species_id": String(species_id),
+            "region_key": region_key,
+            "position": spawn_position,
+            "state": {},
+        }
     return {}
 
 func get_dormant_entity_count() -> int:
@@ -196,13 +211,43 @@ func get_dormant_entity_count() -> int:
 
 func get_dormant_entities() -> Array[Dictionary]:
     var result: Array[Dictionary] = []
+    var explicit_counts: Dictionary = {}
     var entity_ids: Array = _dormant_entities.keys()
     entity_ids.sort()
     for entity_id in entity_ids:
         var record: Dictionary = _dormant_entities[entity_id].duplicate(true)
         record["position"] = _vector_from_data(record.get("position", {}))
         result.append(record)
+        var population_key := "%s|%s" % [record.get("region_key", ""), record.get("species_id", "")]
+        explicit_counts[population_key] = int(explicit_counts.get(population_key, 0)) + 1
+    var region_keys: Array = _regions.keys()
+    region_keys.sort()
+    for region_key in region_keys:
+        var populations: Dictionary = _regions[region_key].get("populations", {})
+        var species_keys: Array = populations.keys()
+        species_keys.sort()
+        for species in species_keys:
+            var population_key := "%s|%s" % [region_key, species]
+            var anonymous_count := int(populations[species]) - int(explicit_counts.get(population_key, 0))
+            if anonymous_count <= 0:
+                continue
+            result.append({
+                "entity_id": "",
+                "species_id": String(species),
+                "region_key": String(region_key),
+                "position": _region_center(String(region_key)),
+                "state": {},
+                "aggregate_count": anonymous_count,
+            })
     return result
+
+func _region_center(region_key: String) -> Vector3:
+    var coordinates := region_key.split(":")
+    if coordinates.size() != 2:
+        return Vector3.ZERO
+    var x := int(coordinates[0])
+    var z := int(coordinates[1])
+    return Vector3((float(x) + 0.5) * region_size, 1.0, (float(z) + 0.5) * region_size)
 
 func _vector_to_data(value: Vector3) -> Dictionary:
     return {"x": value.x, "y": value.y, "z": value.z}
@@ -258,9 +303,12 @@ func restore(snapshot_data: Dictionary) -> bool:
         var flora: Variant = incoming.get("flora_populations", {})
         var seeds: Variant = incoming.get("seed_bank", {})
         var remainders: Variant = incoming.get("flora_growth_remainder", {})
-        if typeof(populations) != TYPE_DICTIONARY or typeof(flora) != TYPE_DICTIONARY or typeof(seeds) != TYPE_DICTIONARY or typeof(remainders) != TYPE_DICTIONARY:
+        var fauna_growth: Variant = incoming.get("fauna_growth_remainder", {})
+        var fauna_mortality: Variant = incoming.get("fauna_mortality_remainder", {})
+        if typeof(populations) != TYPE_DICTIONARY or typeof(flora) != TYPE_DICTIONARY or typeof(seeds) != TYPE_DICTIONARY or typeof(remainders) != TYPE_DICTIONARY or typeof(fauna_growth) != TYPE_DICTIONARY or typeof(fauna_mortality) != TYPE_DICTIONARY:
             return false
         var normalized := _new_region_state()
+        normalized["region_key"] = String(key)
         normalized["moisture"] = clampf(float(incoming.get("moisture", 0.5)), 0.0, 1.0)
         normalized["biomass"] = maxf(float(incoming.get("biomass", 1.0)), 0.0)
         normalized["temperature"] = float(incoming.get("temperature", 20.0))
@@ -277,6 +325,10 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["flora_populations"] = _sanitize_count_dictionary(flora)
         normalized["seed_bank"] = _sanitize_float_dictionary(seeds)
         normalized["flora_growth_remainder"] = _sanitize_float_dictionary(remainders)
+        normalized["fauna_growth_remainder"] = _sanitize_float_dictionary(fauna_growth)
+        normalized["fauna_mortality_remainder"] = _sanitize_float_dictionary(fauna_mortality)
+        normalized["grazing_debt"] = maxf(float(incoming.get("grazing_debt", 0.0)), 0.0)
+        normalized["predation_debt"] = maxf(float(incoming.get("predation_debt", 0.0)), 0.0)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -345,6 +397,108 @@ func _sanitize_float_dictionary(source: Dictionary) -> Dictionary:
             result[key] = maxf(float(source[key]), 0.0)
     return result
 
+func _advance_fauna(state: Dictionary) -> void:
+    var populations: Dictionary = state.get("populations", {})
+    var flora: Dictionary = state.get("flora_populations", {})
+    var seeds: Dictionary = state.get("seed_bank", {})
+    var growth_remainders: Dictionary = state.get("fauna_growth_remainder", {})
+    var mortality_remainders: Dictionary = state.get("fauna_mortality_remainder", {})
+    var grazers := maxi(int(populations.get("grazer", 0)), 0)
+    var predators := maxi(int(populations.get("predator", 0)), 0)
+    var moths := maxi(int(populations.get("moth", 0)), 0)
+    var flora_total := _population_total(flora)
+
+    var grazing_debt := float(state.get("grazing_debt", 0.0)) + float(grazers) * 0.01
+    var grazing_units := mini(floori(grazing_debt), flora_total)
+    if grazing_units > 0:
+        _consume_flora(flora, grazing_units)
+        grazing_debt -= float(grazing_units)
+        flora_total -= grazing_units
+    state["grazing_debt"] = grazing_debt
+
+    var predation_debt := float(state.get("predation_debt", 0.0)) + float(predators) * 0.005
+    var prey_lost := mini(floori(predation_debt), grazers)
+    if prey_lost > 0:
+        grazers -= prey_lost
+        predation_debt -= float(prey_lost)
+        _remove_dormant_records(String(state.get("region_key", "")), &"grazer", prey_lost)
+    state["predation_debt"] = predation_debt
+
+    var grazer_food_ratio := clampf(float(flora_total) / maxf(float(grazers) * 2.0, 1.0), 0.0, 1.0)
+    var predator_food_ratio := clampf(float(grazers) / maxf(float(predators) * 4.0, 1.0), 0.0, 1.0)
+    var moth_food_ratio := clampf(float(flora_total) / maxf(float(moths) * 2.0, 1.0), 0.0, 1.0)
+    var grazer_remainder := float(growth_remainders.get("grazer", 0.0)) + float(grazers) * 0.002 * grazer_food_ratio
+    var predator_remainder := float(growth_remainders.get("predator", 0.0)) + float(predators) * 0.0015 * predator_food_ratio
+    var moth_remainder := float(growth_remainders.get("moth", 0.0)) + float(moths) * 0.002 * moth_food_ratio
+    var grazer_births := floori(grazer_remainder)
+    var predator_births := floori(predator_remainder)
+    var moth_births := floori(moth_remainder)
+    grazers += grazer_births
+    predators += predator_births
+    moths += moth_births
+    growth_remainders["grazer"] = grazer_remainder - float(grazer_births)
+    growth_remainders["predator"] = predator_remainder - float(predator_births)
+    growth_remainders["moth"] = moth_remainder - float(moth_births)
+
+    var grazer_starvation := float(mortality_remainders.get("grazer", 0.0))
+    if flora_total <= 0:
+        grazer_starvation += float(grazers) * 0.002
+    else:
+        grazer_starvation = maxf(grazer_starvation - 0.005, 0.0)
+    var predator_starvation := float(mortality_remainders.get("predator", 0.0))
+    if grazers <= 0:
+        predator_starvation += float(predators) * 0.003
+    else:
+        predator_starvation = maxf(predator_starvation - 0.005, 0.0)
+    var grazer_deaths := mini(floori(grazer_starvation), grazers)
+    var predator_deaths := mini(floori(predator_starvation), predators)
+    if grazer_deaths > 0:
+        grazers -= grazer_deaths
+        grazer_starvation -= float(grazer_deaths)
+        _remove_dormant_records(String(state.get("region_key", "")), &"grazer", grazer_deaths)
+    if predator_deaths > 0:
+        predators -= predator_deaths
+        predator_starvation -= float(predator_deaths)
+        _remove_dormant_records(String(state.get("region_key", "")), &"predator", predator_deaths)
+    mortality_remainders["grazer"] = grazer_starvation
+    mortality_remainders["predator"] = predator_starvation
+    populations["grazer"] = grazers
+    populations["predator"] = predators
+    populations["moth"] = moths
+
+    if moths > 0:
+        for species in seeds.keys():
+            seeds[species] = float(seeds[species]) + float(moths) * 0.0005
+    state["populations"] = populations
+    state["flora_populations"] = flora
+    state["seed_bank"] = seeds
+    state["fauna_growth_remainder"] = growth_remainders
+    state["fauna_mortality_remainder"] = mortality_remainders
+
+func _consume_flora(flora: Dictionary, amount: int) -> void:
+    var remaining := maxi(amount, 0)
+    var species_keys: Array = flora.keys()
+    species_keys.sort()
+    for species in species_keys:
+        if remaining <= 0:
+            break
+        var available := maxi(int(flora[species]), 0)
+        var consumed := mini(available, remaining)
+        flora[species] = available - consumed
+        remaining -= consumed
+
+func _remove_dormant_records(region_key: String, species_id: StringName, amount: int) -> void:
+    var remaining := maxi(amount, 0)
+    var entity_ids: Array = _dormant_entities.keys()
+    entity_ids.sort()
+    for entity_id in entity_ids:
+        if remaining <= 0:
+            break
+        var record: Dictionary = _dormant_entities[entity_id]
+        if String(record.get("region_key", "")) == region_key and StringName(record.get("species_id", "")) == species_id:
+            _dormant_entities.erase(entity_id)
+            remaining -= 1
+
 func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void:
     var flora: Dictionary = state.get("flora_populations", {})
     var seeds: Dictionary = state.get("seed_bank", {})
@@ -406,6 +560,10 @@ func _new_region_state() -> Dictionary:
         "flora_populations": {},
         "seed_bank": {},
         "flora_growth_remainder": {},
+        "fauna_growth_remainder": {},
+        "fauna_mortality_remainder": {},
+        "grazing_debt": 0.0,
+        "predation_debt": 0.0,
     }
 
 func _population_total(populations: Dictionary) -> int:

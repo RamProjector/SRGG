@@ -255,7 +255,7 @@ func _register(creature: Node3D, species_id: StringName) -> Node3D:
 	var restored_record: Dictionary = {}
 	if _region_simulation != null:
 		region_key = String(_region_simulation.call("region_key_for_position", creature.global_position))
-		restored_record = _region_simulation.call("claim_dormant_entity", region_key, species_id)
+		restored_record = _region_simulation.call("claim_dormant_entity", region_key, species_id, creature.global_position)
 		if not restored_record.is_empty():
 			entity_id = StringName(restored_record.get("entity_id", ""))
 		if entity_id == &"":
