@@ -508,7 +508,7 @@ func get_snapshot() -> Dictionary:
 			"state": state_data,
 			"persistent_identity": bool(creature.get_meta("seedrift_persistent_identity", false)),
 		})
-	return {"schema": 1, "entities": entities}
+	return {"schema": 1, "entities": entities, "genome_birth_serial": _genome_birth_serial, "reproduction_timer": _reproduction_timer}
 
 func restore_snapshot(snapshot: Dictionary) -> bool:
 	var incoming_schema := int(snapshot.get("schema", 0))
@@ -519,11 +519,14 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		_bind_world()
 	if _world == null:
 		return false
+	_genome_birth_serial = maxi(int(snapshot.get("genome_birth_serial", 0)), 0)
+	_reproduction_timer = clampf(float(snapshot.get("reproduction_timer", 10.0)), 0.0, 10.0)
 	for creature in _spawned:
 		if is_instance_valid(creature):
 			var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
 			if _spatial_index != null:
 				_spatial_index.remove(entity_id)
+			creature.remove_from_group("creatures")
 			creature.queue_free()
 	_spawned.clear()
 	_indexed_creatures.clear()
@@ -536,6 +539,9 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		var species_id := StringName(record.get("species_id", ""))
 		var kind := species_id
 		if kind not in [&"grazer", &"predator", &"moth"]:
+			continue
+		var saved_entity_id := String(record.get("entity_id", ""))
+		if saved_entity_id.is_empty():
 			continue
 		var position_data: Variant = record.get("position", [])
 		if typeof(position_data) != TYPE_ARRAY or position_data.size() < 3:
