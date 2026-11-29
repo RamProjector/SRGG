@@ -46,9 +46,13 @@ func _run_suite() -> void:
         _finish_suite()
         return
 
+    var player := main.get_node_or_null("Player") as Node3D
+    _check(player != null, "player_available_for_environment_tests", "Player was not available for spawn presentation checks")
     _test_clipmap_vertex_color_material(clipmap)
     _test_clipmap_initial_focus(clipmap, main)
     _test_clipmap_wrap_edges(clipmap)
+    if player != null:
+        _test_corridor_label_focus(field, player, main as SeedriftPlanetaryWorld)
     await _test_ground_y_fallback()
 
     var prop_count := 0
@@ -70,6 +74,8 @@ func _run_suite() -> void:
             )
         elif node.name.begins_with("BiomeCorridor_"):
             corridor_count += 1
+            if player != null:
+                _test_corridor_spawn_clearance(node, player, field)
             _test_corridor_surface(node, clipmap)
 
     _check(prop_count == field.get_created_prop_count(), "all_field_props_checked", "Checked %d of %d generated props" % [prop_count, field.get_created_prop_count()])
@@ -190,6 +196,80 @@ func _test_ground_y_fallback() -> void:
 
     fallback_parent.queue_free()
     await process_frame
+
+
+func _test_corridor_spawn_clearance(zone: Node3D, player: Node3D, field: SeedriftEnvironmentPropField) -> void:
+    var spawn_xz := Vector2(player.global_position.x, player.global_position.z)
+    var patch := zone.get_node_or_null("ClimatePatch") as MeshInstance3D
+    _check(patch != null and patch.mesh != null, "spawn_clearance_patch_" + zone.name, "Biome patch is missing")
+    if patch != null and patch.mesh != null:
+        var bounds := patch.mesh.get_aabb()
+        var patch_min := patch.to_global(bounds.position)
+        var patch_max := patch.to_global(bounds.position + bounds.size)
+        var closest_point := Vector2(
+            clamp(spawn_xz.x, patch_min.x, patch_max.x),
+            clamp(spawn_xz.y, patch_min.z, patch_max.z)
+        )
+        _check(
+            closest_point.distance_to(spawn_xz) >= 3.4,
+            "biome_patch_clears_player_spawn_" + zone.name,
+            "Biome patch enters the protected spawn area"
+        )
+
+    for child in zone.get_children():
+        var prop := child as Node3D
+        if prop == null or not _is_prop_name(prop.name):
+            continue
+        var prop_xz := Vector2(prop.global_position.x, prop.global_position.z)
+        _check(
+            prop_xz.distance_to(spawn_xz) >= field.protected_spawn_radius + 0.25,
+            "corridor_prop_clears_player_spawn_" + zone.name + "_" + prop.name,
+            "Corridor prop root is too close to the player spawn"
+        )
+
+
+func _test_corridor_label_focus(
+    field: SeedriftEnvironmentPropField,
+    player: Node3D,
+    world: SeedriftPlanetaryWorld
+) -> void:
+    field.call("_update_corridor_labels")
+    var nearest_zone: Node3D
+    var nearest_distance: float = INF
+    var visible_title_count := 0
+
+    for child in field.get_children():
+        var zone := child as Node3D
+        if zone == null or not zone.name.begins_with("BiomeCorridor_"):
+            continue
+        var distance := world.wrapped_distance(player.global_position, zone.global_position)
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest_zone = zone
+        var title := zone.get_node_or_null("BiomeLabel") as Label3D
+        if title != null and title.visible:
+            visible_title_count += 1
+
+    _check(nearest_zone != null, "nearest_biome_zone_found", "No biome corridor zone was available")
+    _check(
+        nearest_zone != null and nearest_zone.name == "BiomeCorridor_bloomfields",
+        "bloomfields_is_the_starting_landmark",
+        "The Bloomfields landmark should be the closest corridor zone to the player spawn"
+    )
+    _check(
+        visible_title_count == 1,
+        "only_nearest_biome_title_visible",
+        "Expected one proximity-relevant biome title, found %d" % visible_title_count
+    )
+    if nearest_zone == null:
+        return
+
+    var nearest_title := nearest_zone.get_node_or_null("BiomeLabel") as Label3D
+    var nearest_subtitle := nearest_zone.get_node_or_null("ClimateTagline") as Label3D
+    var nearest_readout := nearest_zone.get_node_or_null("EcologyReadout") as Label3D
+    _check(nearest_title != null and nearest_title.visible, "nearest_biome_title_visible", "Nearest biome title should be visible")
+    _check(nearest_subtitle != null and nearest_subtitle.visible, "nearby_biome_tagline_visible", "Nearby biome tagline should be visible")
+    _check(nearest_readout != null and nearest_readout.visible, "starting_biome_ecology_visible", "Starting biome ecology readout should be visible")
 
 
 func _test_corridor_surface(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void:
