@@ -180,6 +180,9 @@ func _test_clipmap_ring_coverage(clipmap: SeedriftPlanetaryClipmap, player: Node
     if ring_meshes.size() != 3:
         return
 
+    for ring in ring_meshes:
+        _test_clipmap_ring_active_vertex_colors(ring)
+
     var player_local := clipmap.to_local(player.global_position)
     var focus := Vector2(
         floor(player_local.x / clipmap.cell_size) * clipmap.cell_size,
@@ -213,6 +216,27 @@ func _test_clipmap_ring_coverage(clipmap: SeedriftPlanetaryClipmap, player: Node
                         "clipmap_ring_seam_coverage_%d_%d_%d" % [int(boundary), side, sample_index * 3 + int((offset + 0.25) * 2.0)],
                         "No terrain triangle covered sample point %s near the %d m ring boundary" % [sample_point, int(boundary)]
                     )
+
+
+func _test_clipmap_ring_active_vertex_colors(ring: MeshInstance3D) -> void:
+    var mesh := ring.mesh as ArrayMesh
+    _check(mesh != null and mesh.get_surface_count() > 0, "clipmap_active_vertex_mesh_" + ring.name, "Ring mesh surface is missing")
+    if mesh == null or mesh.get_surface_count() == 0:
+        return
+    var arrays: Array = mesh.surface_get_arrays(0)
+    var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+    var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+    var fallback_color := Color(0.03, 0.09, 0.11, 1.0)
+    var all_active_vertices_sampled := true
+    for vertex_index in indices:
+        if colors[vertex_index].is_equal_approx(fallback_color):
+            all_active_vertices_sampled = false
+            break
+    _check(
+        all_active_vertices_sampled,
+        "clipmap_ring_boundary_vertices_sampled_" + ring.name,
+        "A rendered triangle references an unsampled fallback vertex at an LOD boundary"
+    )
 
 
 func _clipmap_point_is_covered(point: Vector2, ring_meshes: Array[MeshInstance3D]) -> bool:

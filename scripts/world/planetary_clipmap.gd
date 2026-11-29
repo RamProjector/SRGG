@@ -178,7 +178,7 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
             # adjacent levels meet instead of leaving circular sampling gaps.
             var distance: float = maxf(absf(local_x), absf(local_z))
             var height := 0.0
-            if distance >= inner and distance <= outer:
+            if distance >= inner - step * 0.8 and distance <= outer + step * 0.8:
                 var sample := _sample_world(_last_focus.x + local_x, _last_focus.z + local_z)
                 height = float(sample["elevation"]) * elevation_scale
                 var biome_index: int = sample["biome_index"]
