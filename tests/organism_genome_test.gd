@@ -155,6 +155,12 @@ func _run() -> void:
 	parent_two.set("energy", 90.0)
 	parent_one.set("health", 90.0)
 	parent_two.set("health", 90.0)
+	var ordered_parent_ids: Array[String] = [String(parent_one.get_meta("seedrift_entity_id", parent_one.name)), String(parent_two.get_meta("seedrift_entity_id", parent_two.name))]
+	ordered_parent_ids.sort()
+	var placement_seed := hash("%s|%s|%d" % [ordered_parent_ids[0], ordered_parent_ids[1], 1])
+	var first_placement: Dictionary = ecosystem.call("_find_offspring_position", parent_one, parent_two, placement_seed)
+	var repeated_placement: Dictionary = ecosystem.call("_find_offspring_position", parent_one, parent_two, placement_seed)
+	_check(bool(first_placement.get("valid", false)) and first_placement.get("position", Vector3.ZERO).is_equal_approx(repeated_placement.get("position", Vector3.ONE)), "offspring_placement_deterministic", "Identical parent identities produced different offspring placement")
 	var offspring := ecosystem.call("reproduce_grazer", parent_one, parent_two) as Node3D
 	_check(offspring != null, "ecosystem_creates_offspring", "Eligible nearby grazers did not produce an offspring")
 	if offspring != null:
@@ -162,6 +168,7 @@ func _run() -> void:
 		_check(offspring_genome.size() == 4, "offspring_has_inherited_genome", "Spawned grazer did not receive a diploid genome")
 		_check(float(parent_one.get("reproduction_cooldown")) > 0.0 and float(parent_two.get("reproduction_cooldown")) > 0.0, "offspring_applies_parent_cooldowns", "Successful reproduction did not apply cooldown to both parents")
 		_check(float(offspring.get("age_seconds")) == 0.0, "offspring_starts_juvenile", "New offspring did not start at age zero")
+		_check(parent_one.global_position.distance_to(offspring.global_position) >= 1.25 and parent_two.global_position.distance_to(offspring.global_position) >= 1.25, "offspring_birth_spacing", "Offspring spawned inside a parent collision/spacing radius")
 		var offspring_region := String(regional_simulation.call("region_key_for_position", offspring.global_position))
 		var offspring_pool: Dictionary = regional_simulation.call("get_species_traits", offspring_region, &"grazer")
 		_check(int(offspring_pool.get("sample_count", 0)) >= initial_gene_samples + 1, "offspring_updates_regional_gene_pool", "Inherited offspring genome did not contribute to the regional gene pool")
