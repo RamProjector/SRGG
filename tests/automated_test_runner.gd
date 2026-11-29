@@ -221,19 +221,25 @@ func _diagnose_start_biome_offset() -> void:
     var world := _main as SeedriftPlanetaryWorld
     if world == null or _player == null:
         return
-    var coordinates := world.world_to_planetary(_player.global_position)
-    var sampler := SeedriftPlanetSampler.new(world.planet_seed)
-    var best_offset: float = 0.0
+    var best_position := Vector3.ZERO
     var best_distance: float = INF
     var found := false
-    for sample_index in range(721):
-        var offset: float = -PI + float(sample_index) * TAU / 720.0
-        var sample: Dictionary = sampler.sample(coordinates.x + offset, coordinates.y)
-        if int(sample["biome_index"]) == 0 and absf(offset) < best_distance:
-            best_offset = offset
-            best_distance = absf(offset)
-            found = true
-    print("START_BIOME_OFFSET_CANDIDATE: found=%s offset=%.6f current=%s" % [str(found), best_offset, str(_game_state.get("current_biome")) if _game_state != null else "missing"])
+    for z_index in range(-32, 33):
+        for x_index in range(-32, 33):
+            var candidate := Vector3(float(x_index) * 0.5, 0.0, float(z_index) * 0.5)
+            var sample: Dictionary = world.sample_biome(candidate)
+            if sample["name"] != &"bloomfields":
+                continue
+            var distance := Vector2(candidate.x - _player.global_position.x, candidate.z - _player.global_position.z).length()
+            if distance < best_distance:
+                best_distance = distance
+                best_position = candidate
+                found = true
+    var origin_sample: Dictionary = world.sample_biome(Vector3.ZERO)
+    print(
+        "START_BIOME_POSITION_CANDIDATE: found=%s position=%s distance=%.3f origin=%s current=%s"
+        % [str(found), best_position, best_distance, str(origin_sample["name"]), str(_game_state.get("current_biome")) if _game_state != null else "missing"]
+    )
 
 
 func _test_hud_presentation() -> void:
