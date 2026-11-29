@@ -7,6 +7,9 @@ on:
       - "data/animations/warden_first_person_tree.tres"
       - "data/animations/warden_third_person_library.tres"
       - "data/animations/warden_third_person_tree.tres"
+      - "scenes/main/main.tscn"
+      - "scripts/player/player_animation_driver.gd"
+      - "scripts/player/player_visual.gd"
       - "tests/warden_animation_resource_test.gd"
       - ".github/workflows/warden-animation-resource-tests.yml"
   workflow_dispatch:
