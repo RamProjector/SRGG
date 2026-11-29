@@ -12,6 +12,7 @@ on:
       - "tests/fungal_ecology_test.gd"
       - "tests/organism_genome_test.gd"
       - "scripts/creatures/predator.gd"
+      - "tests/organism_life_history_test.gd"
       - "scripts/creatures/lumen_moth.gd"
       - "scripts/systems/ecosystem.gd"
       - "scripts/world/planetary_world.gd"
@@ -80,6 +81,19 @@ jobs:
           test_status=${PIPESTATUS[0]}
           if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/genome/console.log; then
             echo "Godot emitted a script or parser error during genome regression." >&2
+            exit 1
+          fi
+          exit "$test_status"
+
+      - name: Run organism life-history regression
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p terrain-grounding-results/life-history
+          godot --headless --path . --script res://tests/organism_life_history_test.gd 2>&1 | tee terrain-grounding-results/life-history/console.log
+          test_status=${PIPESTATUS[0]}
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/life-history/console.log; then
+            echo "Godot emitted a script or parser error during life-history regression." >&2
             exit 1
           fi
           exit "$test_status"
