@@ -546,7 +546,40 @@ func _test_lumen_moth_content() -> void:
     var start_position := free_moth.global_position
     await _wait_frames(4)
     _check(free_moth.global_position.distance_to(start_position) > 0.01, "lumen_moth_fallback_orbit", "A spawned moth without a beacon anchor remained stationary")
+
+    var first_flower := SeedriftResourceNode.new()
+    first_flower.flora_species_id = &"moth_pollination_test"
+    first_flower.position = free_moth.global_position
+    _main.add_child(first_flower)
+    var second_flower := SeedriftResourceNode.new()
+    second_flower.flora_species_id = &"moth_pollination_test"
+    second_flower.position = first_flower.position + Vector3(0.4, 0.0, 0.0)
+    _main.add_child(second_flower)
+    free_moth.nectar_energy = 0.0
+    free_moth._process(0.1)
+    _check(free_moth.nectar_energy > 0.0, "lumen_moth_collects_nectar", "Moth did not replenish energy from a flower")
+    _check(float(first_flower.get("nectar_reserve")) < float(first_flower.get("nectar_capacity")), "lumen_moth_consumes_nectar", "Moth feeding did not consume the flower's nectar reserve")
+    var moth_region_key: String = String(root.get_node("RegionSimulation").call("region_key_for_position", second_flower.global_position))
+    var seed_bank_before_pollination: float = float(root.get_node("RegionSimulation").call("get_seed_bank", moth_region_key, &"moth_pollination_test"))
+    free_moth.global_position = second_flower.global_position
+    free_moth.nectar_energy = 0.0
+    free_moth._process(0.1)
+    var seed_bank_after_pollination: float = float(root.get_node("RegionSimulation").call("get_seed_bank", moth_region_key, &"moth_pollination_test"))
+    _check(seed_bank_after_pollination > seed_bank_before_pollination, "lumen_moth_pollinates_compatible_flora", "A return visit to compatible flora did not deposit viable seed")
+    var moth_snapshot: Dictionary = free_moth.get_persistence_state()
+    var moth_clone := SeedriftLumenMoth.new()
+    moth_clone.restore_persistence_state(moth_snapshot)
+    _check(is_equal_approx(moth_clone.nectar_energy, free_moth.nectar_energy) and moth_snapshot.get("pollen_species_id", "") == "moth_pollination_test", "lumen_moth_feeding_state_persists", "Moth nectar energy or carried pollen did not survive persistence")
+    var nectar_snapshot: Dictionary = first_flower.get_persistence_state()
+    first_flower.collect_nectar(1.0)
+    first_flower.restore_persistence_state(nectar_snapshot)
+    _check(is_equal_approx(first_flower.nectar_reserve, float(nectar_snapshot.get("nectar_reserve", -1.0))), "resource_nectar_persists", "Flower nectar reserve did not survive persistence")
+    var nectar_before_regen := first_flower.nectar_reserve
+    first_flower._process(10.0)
+    _check(first_flower.nectar_reserve > nectar_before_regen, "resource_nectar_regenerates", "Flower nectar did not regenerate over time")
     free_moth.queue_free()
+    first_flower.queue_free()
+    second_flower.queue_free()
     if had_beacon_group:
         beacon.add_to_group("field_beacons")
 
