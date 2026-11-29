@@ -107,9 +107,16 @@ func _refresh_biome(position: Vector3) -> void:
     if _environment != null:
         _environment.ambient_light_color = ambient_color
         var atmospheric_biome := biome_name == &"tidewater_expanse" or biome_name == &"deepsea_shelf" or biome_name == &"hollowroot_caverns" or biome_name == &"crystal_grotto"
-        _environment.fog_enabled = atmospheric_biome
+        var dense_atmosphere := biome_name == &"deepsea_shelf" or biome_name == &"hollowroot_caverns"
+        # Keep a subtle horizon haze in every biome; aquatic and cave biomes
+        # increase density without switching the atmosphere abruptly off.
+        _environment.fog_enabled = true
         _environment.fog_light_color = ambient_color
-        _environment.fog_density = 0.018 if biome_name == &"deepsea_shelf" or biome_name == &"hollowroot_caverns" else 0.008
+        _environment.fog_density = 0.0025
+        if atmospheric_biome:
+            _environment.fog_density = 0.008
+        if dense_atmosphere:
+            _environment.fog_density = 0.018
     if biome_name != _last_biome:
         _last_biome = biome_name
         biome_changed.emit(biome_name, blend)

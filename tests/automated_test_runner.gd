@@ -131,6 +131,13 @@ func _test_planetary_world() -> void:
         )
     _check(world != null and world.world_half_extent > 0.0, "planetary_world_bounds", "Planetary world bounds were invalid")
     _check(world != null and world.BIOME_NAMES.size() == 12, "planetary_biome_count", "Expected twelve blended planetary biomes")
+    var world_environment := _main.get_node_or_null("WorldEnvironment") as WorldEnvironment
+    _check(world_environment != null and world_environment.environment != null, "planetary_environment_present", "World environment resource was missing")
+    if world_environment != null and world_environment.environment != null:
+        var environment := world_environment.environment
+        _check(environment.background_mode == Environment.BG_SKY, "procedural_sky_background", "World background is not using a sky resource")
+        _check(environment.sky != null and environment.sky.sky_material is ProceduralSkyMaterial, "procedural_sky_material", "A lightweight procedural sky material was not assigned")
+        _check(environment.fog_enabled and environment.fog_density > 0.0, "baseline_horizon_atmosphere", "Baseline horizon fog was not enabled")
     _check(world != null and &"tidewater_expanse" in world.BIOME_NAMES, "ocean_biome_present", "Tidewater Expanse biome was missing")
     _check(world != null and &"hollowroot_caverns" in world.BIOME_NAMES, "cave_biome_present", "Hollowroot Caverns biome was missing")
     _check(_game_state != null and _game_state.get("current_biome") != &"", "planetary_biome_state", "Current biome was not assigned")

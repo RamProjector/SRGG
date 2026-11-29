@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=44 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -18,8 +18,25 @@
 [ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="20_player_visual"]
 [ext_resource type="Script" path="res://scripts/creatures/grazer_visual.gd" id="21_grazer_visual"]
 
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
+sky_top_color = Color(0.012, 0.028, 0.075, 1)
+sky_horizon_color = Color(0.045, 0.19, 0.27, 1)
+ground_bottom_color = Color(0.004, 0.012, 0.028, 1)
+ground_horizon_color = Color(0.025, 0.10, 0.15, 1)
+sky_curve = 0.22
+ground_curve = 0.045
+sky_energy_multiplier = 0.9
+ground_energy_multiplier = 0.72
+sun_angle_max = 6.0
+sun_curve = 0.2
+use_debanding = true
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("SkyMaterial_main")
+
 [sub_resource type="Environment" id="Environment_main"]
-background_mode = 1
+background_mode = 2
+sky = SubResource("Sky_main")
 background_color = Color(0.06, 0.11, 0.18, 1)
 ambient_light_source = 3
 ambient_light_color = Color(0.38, 0.58, 0.72, 1)
