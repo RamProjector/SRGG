@@ -270,6 +270,21 @@ func get_seed_bank(region_key: String, species_id: StringName) -> float:
     var state: Dictionary = _regions.get(region_key, {})
     return float(state.get("seed_bank", {}).get(String(species_id), 0.0)) if not state.is_empty() else 0.0
 
+## Adds viable propagules after an active pollinator visits a compatible plant.
+func add_seed_bank(region_key: String, species_id: StringName, amount: float) -> float:
+    if region_key.is_empty() or species_id == &"" or amount <= 0.0:
+        return get_seed_bank(region_key, species_id)
+    var state := ensure_region(region_key)
+    if state.is_empty():
+        return 0.0
+    var seeds: Dictionary = state.get("seed_bank", {})
+    var key := String(species_id)
+    var next_amount := clampf(float(seeds.get(key, 0.0)) + amount, 0.0, 1000000.0)
+    seeds[key] = next_amount
+    state["seed_bank"] = seeds
+    _regions[region_key] = state
+    return next_amount
+
 func set_environment(region_key: String, moisture: float, biomass: float, temperature: float) -> void:
     var state := ensure_region(region_key)
     if state.is_empty():
