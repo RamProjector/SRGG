@@ -419,6 +419,23 @@ func get_population() -> int:
 	_prune()
 	return _spawned.size()
 
+## Exposes count-based pressure signals without pretending to estimate engine heap bytes.
+func get_metrics() -> Dictionary:
+	_prune()
+	var active_count := _spawned.size()
+	var indexed_count := _spatial_index.size() if _spatial_index != null else 0
+	var regional_metrics: Dictionary = _region_simulation.call("get_metrics") if _region_simulation != null else {}
+	return {
+		"active_spawned_creatures": active_count,
+		"population_cap": maxi(population_cap, 1),
+		"population_cap_utilization": float(active_count) / float(maxi(population_cap, 1)),
+		"indexed_creatures": indexed_count,
+		"indexed_creature_records": _indexed_creatures.size(),
+		"dormant_identity_records": int(regional_metrics.get("dormant_entity_records", 0)),
+		"dormant_identity_capacity": int(regional_metrics.get("dormant_identity_capacity", 0)),
+		"regional_record_count": int(regional_metrics.get("region_count", 0)),
+	}
+
 func get_spawned_creatures() -> Array[Node3D]:
 	_prune()
 	return _spawned.duplicate()
