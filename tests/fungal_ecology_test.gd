@@ -35,6 +35,11 @@ func _run() -> void:
 	_check(float(simulation.call("get_fungal_spores", germination_region, &"low_cyan_fungus")) < 2.0, "fungal_germination_consumes_spores", "Germination did not consume one viable spore")
 
 	simulation.call("set_fungal_biomass", region, &"low_cyan_fungus", 0.73)
+	var fungal_metrics: Dictionary = simulation.call("get_metrics")
+	_check(int(fungal_metrics.get("fungal_population_records", 0)) >= 2, "fungal_population_metrics", "Regional metrics omitted fungal population counts")
+	_check(float(fungal_metrics.get("fungal_spore_reserve", 0.0)) > 0.0, "fungal_spore_metrics", "Regional metrics omitted viable spore reserves")
+	_check(float(fungal_metrics.get("fungal_biomass", 0.0)) >= 0.73, "fungal_biomass_metrics", "Regional metrics omitted active colony biomass")
+	_check(float(fungal_metrics.get("detritus_reserve", 0.0)) > 0.0 and float(fungal_metrics.get("nutrient_reserve", 0.0)) > 0.0, "fungal_resource_metrics", "Regional metrics omitted detritus or nutrient reserves")
 	var snapshot: Dictionary = simulation.call("snapshot")
 	var restored: Node = RegionScript.new()
 	root.add_child(restored)
