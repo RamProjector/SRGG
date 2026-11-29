@@ -6,6 +6,7 @@ on:
       - "scripts/world/planetary_clipmap.gd"
       - "scripts/world/environment_prop_field.gd"
       - "tests/environment_prop_surface_alignment_test.gd"
+      - "tests/automated_test_runner.gd"
       - "tests/visual_review_runner.gd"
       - ".github/workflows/seedrift-terrain-grounding.yml"
   workflow_dispatch:

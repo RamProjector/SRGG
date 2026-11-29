@@ -370,3 +370,26 @@ For every published change, record in the final response and, when materially im
 - remaining failures and the single next priority
 
 Do not claim that a model is fully animated or production-ready unless the repository contains the required rig, animation resources, and runtime wiring. Procedural meshes are assembled 3D visuals, not authored character models.
+
+
+### Update 2026-11-29 — clipmap visibility and terrain regression
+
+PR [#96](https://github.com/RamProjector/SRGG/pull/96) removed the obsolete `tests/loop_test.gd` script. It referenced autoloads no longer present in `project.godot` and called the current inventory API with an invalid five-argument signature, causing import-time parser errors. The active integration runner was not weakened.
+
+PR [#92](https://github.com/RamProjector/SRGG/pull/92) now addresses the rendered clipmap visibility defects found during the 2026-11-29 review:
+- Environment props and biome corridor patches use the same sampler-derived visual height as the clipmap.
+- Clipmap material uses white albedo with sampler-generated biome vertex colors, avoiding a second multiplication of the palette.
+- Initial visual rings and the collision proxy are centered on the actual player spawn after the player group is available.
+- Clipmap triangle indices now use Godot's clockwise front-face winding, so the top surface is not removed by back-face culling.
+- The focused test checks the material, initial focus, triangle winding, prop/patch heights, X/Z wrap seams, and the no-clipmap `ground_y` fallback.
+
+Validation on PR #92 head `67e4df65b16a04194ab50857bffcc3aba79a2ed1`:
+- Full playable-slice suite: **176 checks, 0 failures**. Average physics 1.403 ms; worst physics 6.921 ms against the strict 8 ms budget. Average process 0.314 ms; worst process 0.437 ms against 16.7 ms.
+- Focused terrain suite: **1,132 checks passed**.
+- Godot 4.3 import and Linux export passed.
+- Rendered Compatibility review saved startup, movement, and planetary-wrap captures at 1280×720. The terrain surface is now visible and follows the player through the tested wrap state.
+- Workflow runs: [full terrain + playable-slice validation](https://github.com/RamProjector/SRGG/actions/runs/46236407253), [Linux build](https://github.com/RamProjector/SRGG/actions/runs/46236407285), [review artifact](https://github.com/RamProjector/SRGG/actions/runs/46236407253/artifacts/15300571039).
+
+An earlier run on commit `adfa94058c18a380acde4c0cc093654fa2a46700` recorded a 10.866 ms worst-physics outlier and failed the 8 ms gate. The subsequent full run on the current head passed at 6.921 ms; the budget was not raised. Keep monitoring this metric rather than treating one successful sample as proof of a permanent margin.
+
+Remaining limitations: terrain collision is still represented by the existing flat gameplay proxy, and the low-poly seam/biome-patch/prop presentation still needs a separate art-direction pass. Do not claim full terrain collision, foot IK, or final AAA presentation. The next priority is camera and environment presentation review, with the current player movement, scan, save, and world-wrap contracts preserved.
