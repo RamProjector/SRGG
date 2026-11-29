@@ -1033,6 +1033,7 @@ func get_metrics() -> Dictionary:
     var debt := 0.0
     var updates := 0
     var fungal_population_total := 0
+    var gene_pool_sample_total := 0
     var fungal_spore_total := 0.0
     var fungal_biomass_total := 0.0
     var detritus_total := 0.0
@@ -1042,6 +1043,8 @@ func get_metrics() -> Dictionary:
         debt += float(state.get("time_debt", 0.0))
         updates += int(state.get("update_count", 0))
         fungal_population_total += _population_total(state.get("fungal_populations", {}))
+        for gene_pool in state.get("gene_pools", {}).values():
+            gene_pool_sample_total += int(gene_pool.get("sample_count", 0))
         for amount in state.get("fungal_spore_bank", {}).values():
             fungal_spore_total += float(amount)
         for amount in state.get("fungal_biomass", {}).values():
@@ -1053,6 +1056,7 @@ func get_metrics() -> Dictionary:
         "population_records": get_total_population(),
         "flora_population_records": get_total_flora_population(),
         "fungal_population_records": fungal_population_total,
+        "tracked_genome_samples": gene_pool_sample_total,
         "fungal_spore_reserve": fungal_spore_total,
         "fungal_biomass": fungal_biomass_total,
         "detritus_reserve": detritus_total,
