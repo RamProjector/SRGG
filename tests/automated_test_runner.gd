@@ -191,20 +191,20 @@ func _test_region_entity_lifecycle() -> void:
     _check(clone.get_population(region_key, &"grazer") == 0, "region_entity_population_claimed", "Claiming a dormant entity did not decrement its regional population")
     _check(clone.get_dormant_entity_count() == 0, "region_entity_claim_removes_record", "Claimed entity remained in dormant storage")
     _check(clone.get_dormant_entities().is_empty(), "region_dormant_query_after_claim", "Claimed entity still appeared in dormant entity query")
-    var anonymous_id: StringName = simulation.allocate_entity_id(&"grazer")
-    _check(simulation.store_dormant_entity(anonymous_id, &"grazer", position), "region_anonymous_population_store", "Untracked organism did not enter compact regional population storage")
-    _check(simulation.get_dormant_entity_count() == 0, "region_anonymous_population_compact", "Untracked organism consumed an individual entity record")
-    _check(simulation.get_population(region_key, &"grazer") == 1, "region_anonymous_population_count", "Compact population count did not include untracked organism")
-    var anonymous_claim: Dictionary = simulation.claim_dormant_entity(region_key, &"grazer", position)
+    var anonymous_id: StringName = clone.allocate_entity_id(&"grazer")
+    _check(clone.store_dormant_entity(anonymous_id, &"grazer", position), "region_anonymous_population_store", "Untracked organism did not enter compact regional population storage")
+    _check(clone.get_dormant_entity_count() == 0, "region_anonymous_population_compact", "Untracked organism consumed an individual entity record")
+    _check(clone.get_population(region_key, &"grazer") == 1, "region_anonymous_population_count", "Compact population count did not include untracked organism")
+    var anonymous_claim: Dictionary = clone.claim_dormant_entity(region_key, &"grazer", position)
     _check(StringName(anonymous_claim.get("entity_id", "")) != &"" and StringName(anonymous_claim.get("entity_id", "")) != anonymous_id, "region_anonymous_identity_on_activation", "Aggregate organism did not receive a fresh identity on activation")
-    simulation.max_dormant_entity_records = 1
-    var tracked_a: StringName = simulation.allocate_entity_id(&"grazer")
-    var tracked_b: StringName = simulation.allocate_entity_id(&"grazer")
-    _check(simulation.store_dormant_entity(tracked_a, &"grazer", position, {}, true), "region_identity_budget_first", "First tracked dormant entity was not retained")
-    _check(simulation.store_dormant_entity(tracked_b, &"grazer", position, {}, true), "region_identity_budget_overflow", "Overflow entity was not transferred to aggregate population")
-    _check(simulation.get_dormant_entity_count() == 1, "region_identity_budget_cap", "Individual dormant record budget was exceeded")
-    _check(simulation.get_population(region_key, &"grazer") == 2, "region_identity_budget_population", "Identity cap discarded population count")
-    simulation.max_dormant_entity_records = 512
+    clone.max_dormant_entity_records = 1
+    var tracked_a: StringName = clone.allocate_entity_id(&"grazer")
+    var tracked_b: StringName = clone.allocate_entity_id(&"grazer")
+    _check(clone.store_dormant_entity(tracked_a, &"grazer", position, {}, true), "region_identity_budget_first", "First tracked dormant entity was not retained")
+    _check(clone.store_dormant_entity(tracked_b, &"grazer", position, {}, true), "region_identity_budget_overflow", "Overflow entity was not transferred to aggregate population")
+    _check(clone.get_dormant_entity_count() == 1, "region_identity_budget_cap", "Individual dormant record budget was exceeded")
+    _check(clone.get_population(region_key, &"grazer") == 2, "region_identity_budget_population", "Identity cap discarded population count")
+    clone.max_dormant_entity_records = 512
     simulation.clear()
     var grazer := SeedriftGrazer.new()
     grazer.state = &"alert"
