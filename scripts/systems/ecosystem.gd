@@ -34,6 +34,8 @@ var _indexed_creatures: Dictionary = {}
 var _spatial_refresh_timer := 0.0
 var _genome_birth_serial := 0
 var _reproduction_timer := 10.0
+var _spawn_rng := RandomNumberGenerator.new()
+var _spawn_rng_initialized := false
 const SPATIAL_REFRESH_INTERVAL := 0.1
 
 func _ready() -> void:
@@ -68,6 +70,11 @@ func _bind_world() -> void:
 		_world = get_tree().current_scene as Node3D
 	if _spatial_index != null and _world != null and _world.get("world_half_extent") != null:
 		_spatial_index.wrap_half_extent = float(_world.get("world_half_extent"))
+	if _world != null and not _spawn_rng_initialized:
+		var world_seed_value: Variant = _world.get("planet_seed")
+		var world_seed := int(world_seed_value) if world_seed_value != null else 137
+		_spawn_rng.seed = maxi(absi(world_seed ^ 0x5EED), 1)
+		_spawn_rng_initialized = true
 
 func _process(delta: float) -> void:
 	if _world == null:
@@ -143,7 +150,7 @@ func _try_spawn(player_position: Vector3) -> void:
 	if _try_reactivate_dormant(player_position):
 		return
 	var is_night := _is_night()
-	var roll := randf()
+	var roll := _spawn_rng.randf()
 	var kind: StringName
 	if _current_tier >= 2 and roll < 0.35:
 		kind = &"predator"
@@ -200,8 +207,8 @@ func _try_reactivate_dormant(player_position: Vector3) -> bool:
 	return false
 
 func _spawn_position(player_position: Vector3) -> Vector3:
-	var angle := randf_range(0.0, TAU)
-	var distance := randf_range(SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE)
+	var angle := _spawn_rng.randf_range(0.0, TAU)
+	var distance := _spawn_rng.randf_range(SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE)
 	var offset := Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
 	var position := player_position + offset
 	if _world != null and _world.has_method("wrap_coordinate"):
@@ -563,7 +570,7 @@ func get_snapshot() -> Dictionary:
 			"persistent_identity": true,
 			"genome_recorded": bool(creature.get_meta("seedrift_genome_recorded", false)),
 		})
-	return {"schema": 1, "entities": entities, "scene_entities": scene_entities, "genome_birth_serial": _genome_birth_serial, "reproduction_timer": _reproduction_timer}
+	return {"schema": 1, "entities": entities, "scene_entities": scene_entities, "genome_birth_serial": _genome_birth_serial, "reproduction_timer": _reproduction_timer, "spawn_rng_state": _spawn_rng.state}
 
 func validate_snapshot(snapshot: Dictionary) -> bool:
 	var incoming_schema := int(snapshot.get("schema", 0))
@@ -584,6 +591,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	var scene_incoming: Array = snapshot.get("scene_entities", [])
 	_genome_birth_serial = maxi(int(snapshot.get("genome_birth_serial", 0)), 0)
 	_reproduction_timer = clampf(float(snapshot.get("reproduction_timer", 10.0)), 0.0, 10.0)
+	if snapshot.has("spawn_rng_state"):
+		_spawn_rng.state = int(snapshot.get("spawn_rng_state", _spawn_rng.state))
 	for creature in _spawned:
 		if is_instance_valid(creature):
 			var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
