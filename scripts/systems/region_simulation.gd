@@ -1,5 +1,7 @@
 class_name SeedriftRegionSimulation
 extends Node
+
+const GenomeModel = preload("res://scripts/systems/organism_genome.gd")
 ## Compact, persistent simulation state for regions without active scene entities.
 ## This layer owns ecological aggregates, not creature nodes or visual assets.
 
@@ -226,7 +228,7 @@ func get_gene_pool(region_key: String, species_id: StringName) -> Dictionary:
 func record_individual_genome(region_key: String, species_id: StringName, genome: Dictionary) -> Dictionary:
     if region_key.is_empty() or species_id == &"" or genome.is_empty():
         return {}
-    var phenotype: Dictionary = SeedriftGenome.phenotype(genome)
+    var phenotype: Dictionary = GenomeModel.phenotype(genome)
     var state := ensure_region(region_key)
     var pools: Dictionary = state.get("gene_pools", {})
     var key := String(species_id)
