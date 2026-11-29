@@ -207,11 +207,42 @@ func _blend_migrating_gene_pool(source: Dictionary, target: Dictionary, species_
     else:
         var existing: Dictionary = _normalize_gene_pool(target_pools[species_key])
         var combined_count := maxi(target_count + moved, 1)
-        for trait_name in ["thermal_affinity", "moisture_affinity", "mobility", "diversity"]:
+        for trait_name in ["thermal_affinity", "moisture_affinity", "mobility", "resilience", "diversity"]:
             existing[trait_name] = (float(existing[trait_name]) * float(target_count) + float(incoming[trait_name]) * float(moved)) / float(combined_count)
         existing["generation"] = maxi(int(existing["generation"]), int(incoming["generation"]))
+        existing["sample_count"] = maxi(int(existing["sample_count"]), int(incoming["sample_count"]))
         target_pools[species_key] = existing
     target["gene_pools"] = target_pools
+
+func get_gene_pool(region_key: String, species_id: StringName) -> Dictionary:
+    var state: Dictionary = _regions.get(region_key, {})
+    if state.is_empty():
+        return {}
+    var pools: Dictionary = state.get("gene_pools", {})
+    if not pools.has(String(species_id)):
+        return {}
+    return _normalize_gene_pool(pools[String(species_id)])
+
+func record_individual_genome(region_key: String, species_id: StringName, genome: Dictionary) -> Dictionary:
+    if region_key.is_empty() or species_id == &"" or genome.is_empty():
+        return {}
+    var phenotype: Dictionary = SeedriftGenome.phenotype(genome)
+    var state := ensure_region(region_key)
+    var pools: Dictionary = state.get("gene_pools", {})
+    var key := String(species_id)
+    var pool := _normalize_gene_pool(pools.get(key, {}))
+    var previous_count := int(pool.get("sample_count", 0))
+    var next_count := mini(previous_count + 1, 1000000)
+    var blend_weight := 1.0 / float(maxi(next_count, 1))
+    pool["thermal_affinity"] = lerpf(float(pool["thermal_affinity"]), float(phenotype["thermal"]), blend_weight)
+    pool["moisture_affinity"] = lerpf(float(pool["moisture_affinity"]), float(phenotype["moisture"]), blend_weight)
+    pool["mobility"] = lerpf(float(pool["mobility"]), float(phenotype["mobility"]), blend_weight)
+    pool["resilience"] = lerpf(float(pool["resilience"]), float(phenotype["resilience"]), blend_weight)
+    pool["sample_count"] = next_count
+    pools[key] = pool
+    state["gene_pools"] = pools
+    _regions[region_key] = state
+    return pool.duplicate(true)
 
 func get_population(region_key: String, species_id: StringName) -> int:
     var state: Dictionary = _regions.get(region_key, {})
@@ -764,6 +795,8 @@ func _normalize_gene_pool(source: Dictionary) -> Dictionary:
         "thermal_affinity": clampf(float(source.get("thermal_affinity", 0.5)), 0.0, 1.0),
         "moisture_affinity": clampf(float(source.get("moisture_affinity", 0.5)), 0.0, 1.0),
         "mobility": clampf(float(source.get("mobility", 0.5)), 0.0, 1.0),
+        "resilience": clampf(float(source.get("resilience", 0.5)), 0.0, 1.0),
+        "sample_count": clampi(int(source.get("sample_count", 0)), 0, 1000000),
         "diversity": clampf(float(source.get("diversity", 0.12)), 0.0, 1.0),
         "generation": maxi(int(source.get("generation", 0)), 0),
     }
