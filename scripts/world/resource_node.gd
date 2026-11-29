@@ -11,7 +11,10 @@ extends SeedriftScannable
 @export var charges := 2
 @export var regrow_seconds := 45.0
 @export var flora_species_id: StringName = &""
+@export var nectar_capacity := 5.0
+@export var nectar_regen_per_second := 0.12
 
+var nectar_reserve := -1.0
 var _depleted := false
 var _regrow_timer := 0.0
 var _max_charges := 2
@@ -21,6 +24,10 @@ var _flora_region_key := ""
 func _ready() -> void:
 	super._ready()
 	_max_charges = charges
+	if nectar_reserve < 0.0:
+		nectar_reserve = maxf(nectar_capacity, 0.0)
+	else:
+		nectar_reserve = clampf(nectar_reserve, 0.0, maxf(nectar_capacity, 0.0))
 	add_to_group("resource_nodes")
 	if flora_species_id != &"":
 		_region_simulation = get_node_or_null("/root/RegionSimulation")
@@ -30,6 +37,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if not _depleted:
+		nectar_reserve = minf(nectar_reserve + maxf(nectar_regen_per_second, 0.0) * maxf(delta, 0.0), maxf(nectar_capacity, 0.0))
 		return
 	_regrow_timer -= delta
 	if _regrow_timer <= 0.0:
@@ -48,10 +56,21 @@ func graze(amount: int = 1) -> bool:
 		_deplete()
 	return true
 
+func collect_nectar(amount: float = 1.0) -> float:
+	if _depleted or amount <= 0.0:
+		return 0.0
+	var collected := minf(nectar_reserve, amount)
+	nectar_reserve = maxf(nectar_reserve - collected, 0.0)
+	return collected
+
+func has_nectar() -> bool:
+	return not _depleted and nectar_reserve > 0.001
+
 func _deplete() -> void:
 	if _depleted:
 		return
 	_depleted = true
+	nectar_reserve = 0.0
 	if _region_simulation != null and flora_species_id != &"":
 		_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, -1)
 	_regrow_timer = regrow_seconds
@@ -65,6 +84,7 @@ func _regrow() -> void:
 	if _region_simulation != null and flora_species_id != &"":
 		_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, 1)
 	charges = _max_charges
+	nectar_reserve = maxf(nectar_capacity, 0.0)
 	scanned = false
 	visible = true
 	_set_collision_enabled(true)
@@ -84,6 +104,7 @@ func get_persistence_state() -> Dictionary:
 		"max_charges": _max_charges,
 		"depleted": _depleted,
 		"regrow_timer": _regrow_timer,
+		"nectar_reserve": nectar_reserve,
 		"scanned": scanned,
 	}
 
@@ -92,6 +113,7 @@ func restore_persistence_state(data: Dictionary) -> void:
 	charges = clampi(int(data.get("charges", _max_charges)), 0, _max_charges)
 	_depleted = bool(data.get("depleted", false)) or charges <= 0
 	_regrow_timer = clampf(float(data.get("regrow_timer", 0.0)), 0.0, maxf(regrow_seconds, 0.0))
+	nectar_reserve = clampf(float(data.get("nectar_reserve", nectar_capacity)), 0.0, maxf(nectar_capacity, 0.0))
 	scanned = bool(data.get("scanned", false))
 	visible = not _depleted
 	_set_collision_enabled(not _depleted)
