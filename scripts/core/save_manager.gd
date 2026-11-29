@@ -104,6 +104,9 @@ func _world_snapshot(world: Dictionary) -> Dictionary:
     var region_simulation := get_node_or_null("/root/RegionSimulation")
     if region_simulation != null and region_simulation.has_method("snapshot"):
         snapshot["region_simulation"] = region_simulation.call("snapshot")
+    var ecosystem := get_tree().get_first_node_in_group("ecosystem")
+    if ecosystem != null and ecosystem.has_method("get_snapshot"):
+        snapshot["ecosystem"] = ecosystem.call("get_snapshot")
     var resource_states := {}
     for resource_node in get_tree().get_nodes_in_group("resource_nodes"):
         if not is_instance_valid(resource_node) or not resource_node.has_method("get_persistence_state"):
@@ -121,6 +124,10 @@ func _restore_world_snapshot(world: Dictionary) -> void:
         var region_simulation := get_node_or_null("/root/RegionSimulation")
         if region_simulation != null and region_simulation.has_method("restore"):
             region_simulation.call("restore", region_snapshot)
+    var ecosystem_snapshot: Variant = world.get("ecosystem", {})
+    var ecosystem := get_tree().get_first_node_in_group("ecosystem")
+    if typeof(ecosystem_snapshot) == TYPE_DICTIONARY and not ecosystem_snapshot.is_empty() and ecosystem != null and ecosystem.has_method("restore_snapshot"):
+        ecosystem.call("restore_snapshot", ecosystem_snapshot)
     var resource_states: Variant = world.get("resource_nodes", {})
     if typeof(resource_states) != TYPE_DICTIONARY:
         return
