@@ -59,6 +59,7 @@ var _simulation_accumulator := 0.0
 var _forage_target: Node3D
 var _forage_search_timer := 0.0
 var _forage_cooldown := 0.0
+var _predator_threat: Node3D
 
 func set_simulation_interval(value: float) -> void:
     var next_interval := maxf(value, 0.0)
@@ -103,10 +104,24 @@ func _physics_process(delta: float) -> void:
             var crowd_direction := _crowd_avoidance_direction()
             if crowd_direction.length() > 0.1:
                 target_position = global_position + crowd_direction * 3.0
-    if state == &"flee" and _player != null:
-        target_position = global_position - player_delta.normalized() * 5.0
-        _move_toward_target(flee_speed, step_delta)
-        if _wrapped_delta_to(_player.global_position).length() > alert_range * 1.5:
+    if state == &"flee":
+        var threat_position := Vector3.ZERO
+        var has_threat := false
+        if _predator_threat != null and is_instance_valid(_predator_threat):
+            threat_position = _predator_threat.global_position
+            has_threat = true
+        elif _player != null:
+            threat_position = _player.global_position
+            has_threat = true
+        if has_threat:
+            var threat_delta := _wrapped_delta_to(threat_position)
+            target_position = global_position - threat_delta.normalized() * 5.0
+            _move_toward_target(flee_speed, step_delta)
+            if threat_delta.length() > alert_range * 1.5:
+                _predator_threat = null
+                state = &"forage"
+                _state_time = 0.0
+        else:
             state = &"forage"
             _state_time = 0.0
     elif state == &"forage":
@@ -137,6 +152,18 @@ func _physics_process(delta: float) -> void:
 func deter() -> void:
     state = &"flee"
     _state_time = 0.0
+
+## Predator attacks damage persistent organism health and trigger an escape response.
+func take_predator_damage(amount: float, attacker: Node3D = null) -> bool:
+    if health <= 0.0 or amount <= 0.0:
+        return false
+    health = clampf(health - amount, 0.0, max_health)
+    _predator_threat = attacker
+    state = &"flee"
+    _state_time = 0.0
+    if health <= 0.0:
+        queue_free()
+    return true
 
 
 func _update_forage_target() -> void:
