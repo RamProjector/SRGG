@@ -352,7 +352,7 @@ func _test_ecosystem_region_streaming() -> void:
         var forage_resource := load("res://scripts/world/resource_node.gd").new() as SeedriftResourceNode
         forage_resource.name = "GrazerForageTest"
         forage_resource.position = spawn_position + Vector3(0.5, 0.0, 0.0)
-        forage_resource.charges = 1
+        forage_resource.charges = 2
         forage_resource.regrow_seconds = 60.0
         forage_resource.flora_species_id = &"grazer_test_forage"
         _main.add_child(forage_resource)
@@ -366,7 +366,7 @@ func _test_ecosystem_region_streaming() -> void:
         _check(forage_target == forage_resource, "grazer_finds_nearby_forage", "Grazer did not select the nearby edible resource node; candidates=%d distance=%.3f" % [get_nodes_in_group("resource_nodes").size(), test_creature.global_position.distance_to(forage_resource.global_position)])
         _check(simulation.get_flora_population(forage_region, &"grazer_test_forage") == 1, "grazer_forage_registers_flora", "Forage node did not register as regional flora")
         var forage_before: Dictionary = forage_resource.get_persistence_state()
-        _check(not forage_resource.is_depleted() and int(forage_before.get("charges", 0)) == 1, "grazer_forage_initial_state", "Forage resource was depleted before the grazing action")
+        _check(not forage_resource.is_depleted() and int(forage_before.get("charges", 0)) == 1, "grazer_autonomous_forage_consumption", "Active grazer did not consume one charge from the nearby forage node")
         var forage_consumed: bool = forage_resource.graze(1)
         _check(forage_consumed and forage_resource.is_depleted(), "grazer_consumes_forage", "Grazer could not consume a resource charge; consumed=%s charges=%d depleted=%s" % [str(forage_consumed), forage_resource.charges, str(forage_resource.is_depleted())])
         _check(simulation.get_flora_population(forage_region, &"grazer_test_forage") == 0, "grazer_consumption_updates_flora", "Grazing did not update regional flora counts")
