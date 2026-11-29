@@ -281,6 +281,10 @@ func _register(creature: Node3D, species_id: StringName) -> Node3D:
 		creature.global_position = restored_record.get("position", creature.global_position)
 		if creature.has_method("restore_persistence_state"):
 			creature.call("restore_persistence_state", restored_record.get("state", {}))
+		var restored_state: Dictionary = restored_record.get("state", {})
+		var restored_scannable := _find_scannable_for_creature(creature)
+		if restored_scannable != null:
+			restored_scannable.set("scanned", bool(restored_state.get("scanned", false)))
 	if _spatial_index != null:
 		_spatial_index.insert(entity_id, creature.global_position)
 		_indexed_creatures[entity_id] = creature
@@ -302,8 +306,21 @@ func _store_dormant(creature: Node3D) -> void:
 		var captured: Variant = creature.call("get_persistence_state")
 		if typeof(captured) == TYPE_DICTIONARY:
 			state_data = captured
+	var scannable := _find_scannable_for_creature(creature)
+	if scannable != null:
+		state_data["scanned"] = bool(scannable.get("scanned"))
 	_region_simulation.call("store_dormant_entity", entity_id, species_id, creature.global_position, state_data, bool(creature.get_meta("seedrift_persistent_identity", false)))
 
+
+
+func _find_scannable_for_creature(creature: Node3D) -> Node:
+	for candidate in get_tree().get_nodes_in_group("scannables"):
+		var current: Node = candidate
+		while current != null and current != creature:
+			current = current.get_parent()
+		if current == creature:
+			return candidate
+	return null
 
 
 func query_nearby_species(position: Vector3, radius: float, species_id: StringName) -> Array[Node3D]:

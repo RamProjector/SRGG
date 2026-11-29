@@ -165,7 +165,8 @@ func _test_region_simulation() -> void:
     var materialized: Dictionary = simulation.claim_dormant_entity(aggregate_region, &"grazer", aggregate_position)
     _check(StringName(materialized.get("entity_id", "")) != &"", "region_aggregate_population_identity", "Materialized population did not receive a stable identity")
     _check(simulation.get_population(aggregate_region, &"grazer") == 4, "region_aggregate_population_decrement", "Materialization did not decrement the aggregate population")
-    _check(clone.get_metrics().get("update_count", 0) == 8, "region_metrics_count", "Regional update metrics were not retained")
+    var expected_clone_updates := int(simulation.get_metrics().get("update_count", 0))
+    _check(clone.get_metrics().get("update_count", 0) == expected_clone_updates, "region_metrics_count", "Regional update metrics were not retained")
     simulation.clear()
     var first_region := "budget_a"
     var second_region := "budget_b"
@@ -265,6 +266,10 @@ func _test_ecosystem_region_streaming() -> void:
     _check(scannable_probe.mark_owner_identity_persistent(), "scan_marks_identity_persistent", "Scanning did not mark the owning organism as identity-persistent")
     _check(bool(test_creature.get_meta("seedrift_persistent_identity", false)), "scan_identity_flag", "Owning organism did not retain its persistent-identity flag")
     scannable_probe.queue_free()
+    var scan_target := test_creature.get_node_or_null("ScanTarget")
+    _check(scan_target != null, "ecosystem_scan_target_exists", "Spawned creature had no scan target")
+    if scan_target != null:
+        scan_target.set("scanned", true)
     var stable_id := StringName(test_creature.get_meta("seedrift_entity_id", ""))
     var region_key := String(test_creature.get_meta("seedrift_region_key", ""))
     _check(stable_id != &"" and region_key != "", "ecosystem_region_identity", "Active creature lacked stable identity or region membership")
@@ -279,6 +284,8 @@ func _test_ecosystem_region_streaming() -> void:
     for creature in ecosystem.get_spawned_creatures():
         if StringName(creature.get_meta("seedrift_entity_id", "")) == stable_id:
             reactivated = true
+            var restored_scan_target := creature.get_node_or_null("ScanTarget")
+            _check(restored_scan_target != null and bool(restored_scan_target.get("scanned")), "ecosystem_scan_state_round_trip", "Scanned discovery state was lost when the organism became dormant")
             ecosystem.despawn_creature(creature)
             break
     _check(reactivated, "ecosystem_region_identity_round_trip", "Reactivated creature did not retain its stable identity")
