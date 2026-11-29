@@ -266,6 +266,20 @@ func get_flora_population(region_key: String, species_id: StringName) -> int:
     var state: Dictionary = _regions.get(region_key, {})
     return int(state.get("flora_populations", {}).get(String(species_id), 0)) if not state.is_empty() else 0
 
+func get_fungal_biomass(region_key: String, species_id: StringName) -> float:
+	var state: Dictionary = _regions.get(region_key, {})
+	return float(state.get("fungal_biomass", {}).get(String(species_id), 0.0)) if not state.is_empty() else 0.0
+
+func set_fungal_biomass(region_key: String, species_id: StringName, value: float) -> float:
+	if region_key.is_empty() or species_id == &"":
+		return 0.0
+	var state := ensure_region(region_key)
+	var biomass: Dictionary = state.get("fungal_biomass", {})
+	biomass[String(species_id)] = clampf(value, 0.0, 1000000.0)
+	state["fungal_biomass"] = biomass
+	_regions[region_key] = state
+	return float(biomass[String(species_id)])
+
 func get_fungal_population(region_key: String, species_id: StringName) -> int:
     var state: Dictionary = _regions.get(region_key, {})
     return int(state.get("fungal_populations", {}).get(String(species_id), 0)) if not state.is_empty() else 0
@@ -672,11 +686,13 @@ func restore(snapshot_data: Dictionary) -> bool:
         var fungal_populations: Variant = incoming.get("fungal_populations", {})
         var fungal_spores: Variant = incoming.get("fungal_spore_bank", {})
         var fungal_remainders: Variant = incoming.get("fungal_growth_remainder", {})
-        if typeof(fungal_populations) != TYPE_DICTIONARY or typeof(fungal_spores) != TYPE_DICTIONARY or typeof(fungal_remainders) != TYPE_DICTIONARY:
+        var fungal_biomass: Variant = incoming.get("fungal_biomass", {})
+        if typeof(fungal_populations) != TYPE_DICTIONARY or typeof(fungal_spores) != TYPE_DICTIONARY or typeof(fungal_remainders) != TYPE_DICTIONARY or typeof(fungal_biomass) != TYPE_DICTIONARY:
             return false
         normalized["fungal_populations"] = _sanitize_count_dictionary(fungal_populations)
         normalized["fungal_spore_bank"] = _sanitize_float_dictionary(fungal_spores)
         normalized["fungal_growth_remainder"] = _sanitize_float_dictionary(fungal_remainders)
+        normalized["fungal_biomass"] = _sanitize_float_dictionary(fungal_biomass)
         normalized["detritus"] = clampf(float(incoming.get("detritus", 0.0)), 0.0, 1000000.0)
         normalized["nutrient_reserve"] = clampf(float(incoming.get("nutrient_reserve", 0.0)), 0.0, 1000000.0)
         restored[key] = normalized
@@ -1033,6 +1049,7 @@ func _new_region_state() -> Dictionary:
         "fungal_populations": {},
         "fungal_spore_bank": {},
         "fungal_growth_remainder": {},
+        "fungal_biomass": {},
         "detritus": 0.0,
         "nutrient_reserve": 0.0,
     }
