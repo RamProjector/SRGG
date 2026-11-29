@@ -98,7 +98,7 @@ func _test_region_simulation() -> void:
     if planetary_world != null:
         var sampled_biome: Dictionary = planetary_world.call("sample_biome", simulation._region_center(region_key))
         var sampled_terrain: Dictionary = sampled_biome.get("terrain", {})
-        var climate_state: Dictionary = simulation.get_region_state(region_key)
+        var climate_state: Dictionary = simulation.ensure_region(region_key)
         _check(StringName(climate_state.get("biome_id", "")) == StringName(sampled_biome.get("name", "")), "region_climate_biome_source", "Regional climate did not retain its planetary biome")
         _check(absf(float(climate_state.get("base_moisture", -1.0)) - float(sampled_terrain.get("moisture", 0.5))) < 0.001, "region_climate_moisture_source", "Regional moisture did not match the planetary sampler")
         var expected_temperature := 5.0 + float(sampled_terrain.get("temperature", 0.5)) * 35.0
