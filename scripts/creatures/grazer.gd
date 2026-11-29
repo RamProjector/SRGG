@@ -16,7 +16,10 @@ var _simulation_interval := 0.0
 var _simulation_accumulator := 0.0
 
 func set_simulation_interval(value: float) -> void:
-    _simulation_interval = maxf(value, 0.0)
+    var next_interval := maxf(value, 0.0)
+    if is_equal_approx(_simulation_interval, next_interval):
+        return
+    _simulation_interval = next_interval
     _simulation_accumulator = 0.0
 
 func _ready() -> void:
