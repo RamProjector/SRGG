@@ -595,7 +595,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		var scene_path := String(scene_record.get("path", ""))
 		if scene_path.is_empty():
 			continue
-		var scene_creature := get_node_or_null(NodePath(scene_path)) as Node3D
+		var scene_lookup_path := scene_path.trim_prefix("/root/")
+		var scene_creature := get_tree().root.get_node_or_null(NodePath(scene_lookup_path)) as Node3D
 		if scene_creature == null:
 			var root_relative_path := scene_path.trim_prefix("/root/")
 			scene_creature = get_tree().root.get_node_or_null(NodePath(root_relative_path)) as Node3D
@@ -655,7 +656,8 @@ func _validate_restore_snapshot_records(incoming: Array, scene_incoming: Array) 
 		var scene_path := String(record.get("path", ""))
 		if scene_path.is_empty():
 			return false
-		var scene_creature := get_node_or_null(NodePath(scene_path)) as Node3D
+		var scene_lookup_path := scene_path.trim_prefix("/root/")
+		var scene_creature := get_tree().root.get_node_or_null(NodePath(scene_lookup_path)) as Node3D
 		if scene_creature == null or not scene_creature.has_method("restore_persistence_state"):
 			return false
 		if typeof(record.get("state", null)) != TYPE_DICTIONARY:
