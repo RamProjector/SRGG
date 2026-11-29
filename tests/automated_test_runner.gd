@@ -349,7 +349,7 @@ func _test_ecosystem_region_streaming() -> void:
             break
     _check(test_creature != null, "ecosystem_region_active_entity", "Spawned grazer was not registered as an active entity")
     if test_creature != null:
-        var forage_resource := SeedriftResourceNode.new()
+        var forage_resource := load("res://scripts/world/resource_node.gd").new() as SeedriftResourceNode
         forage_resource.name = "GrazerForageTest"
         forage_resource.position = spawn_position + Vector3(0.5, 0.0, 0.0)
         forage_resource.charges = 1
