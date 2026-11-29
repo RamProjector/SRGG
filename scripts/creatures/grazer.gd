@@ -12,6 +12,7 @@ func get_persistence_state() -> Dictionary:
         "age_seconds": age_seconds,
         "genome": get_genome(),
         "reproduction_cooldown": reproduction_cooldown,
+        "behavior_rng_state": _behavior_rng.state,
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
@@ -31,6 +32,8 @@ func restore_persistence_state(data: Dictionary) -> void:
     if typeof(saved_genome) == TYPE_DICTIONARY and not saved_genome.is_empty():
         set_genome(saved_genome)
     reproduction_cooldown = clampf(float(data.get("reproduction_cooldown", 0.0)), 0.0, 3600.0)
+    if data.has("behavior_rng_state"):
+        _behavior_rng.state = int(data.get("behavior_rng_state", _behavior_rng.state))
 
 
 @export var discovery_id: StringName = &"bloomfields_grazer"
@@ -72,6 +75,8 @@ var _forage_target: Node3D
 var _forage_search_timer := 0.0
 var _forage_cooldown := 0.0
 var _predator_threat: Node3D
+var _behavior_rng := RandomNumberGenerator.new()
+var _behavior_rng_initialized := false
 
 func set_simulation_interval(value: float) -> void:
     var next_interval := maxf(value, 0.0)
@@ -87,6 +92,8 @@ func _ready() -> void:
     add_to_group("creatures")
     if genome.is_empty():
         initialize_genome(hash(String(name)))
+    if not _behavior_rng_initialized:
+        set_deterministic_seed(hash(String(name)))
 
 func _physics_process(delta: float) -> void:
     _simulation_accumulator += delta
@@ -157,11 +164,15 @@ func _physics_process(delta: float) -> void:
         else:
             _move_toward_target(walk_speed, step_delta)
             if _wrapped_delta_to(target_position).length() < 0.5 or _state_time > 5.0:
-                target_position = home_position + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
+                target_position = home_position + Vector3(_behavior_rng.randf_range(-4.0, 4.0), 0.0, _behavior_rng.randf_range(-4.0, 4.0))
                 _state_time = 0.0
     else:
         velocity = velocity.move_toward(Vector3.ZERO, 8.0 * step_delta)
         move_and_slide()
+
+func set_deterministic_seed(seed: int) -> void:
+    _behavior_rng.seed = maxi(absi(seed), 1)
+    _behavior_rng_initialized = true
 
 func initialize_genome(seed: int) -> void:
     genome = SeedriftGenome.founder(seed)
