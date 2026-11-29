@@ -73,17 +73,20 @@ func _process(delta: float) -> void:
 # Biome tier (M6)
 # ---------------------------------------------------------------------------
 
+## Use the world's authoritative cyclic metric whenever it is available.
+## The Euclidean fallback keeps isolated test scenes and non-cyclic worlds usable.
+func _distance_between_positions(from_position: Vector3, to_position: Vector3) -> float:
+	if _world != null and _world.has_method("wrapped_distance"):
+		return float(_world.call("wrapped_distance", from_position, to_position))
+	return from_position.distance_to(to_position)
+
 func distance_to_nearest_beacon(position: Vector3) -> float:
 	var nearest := INF
 	for node in get_tree().get_nodes_in_group("field_beacons"):
 		var beacon := node as Node3D
 		if beacon == null:
 			continue
-		var distance: float
-		if _world != null and _world.has_method("wrapped_distance"):
-			distance = _world.call("wrapped_distance", position, beacon.global_position)
-		else:
-			distance = position.distance_to(beacon.global_position)
+		var distance := _distance_between_positions(position, beacon.global_position)
 		nearest = minf(nearest, distance)
 	return nearest if nearest < INF else 0.0
 
@@ -221,7 +224,7 @@ func _despawn_far(player_position: Vector3) -> void:
 	for creature in _spawned:
 		if not is_instance_valid(creature):
 			continue
-		var distance := player_position.distance_to(creature.global_position)
+		var distance := _distance_between_positions(player_position, creature.global_position)
 		if distance > despawn_distance:
 			creature.queue_free()
 		else:
