@@ -207,17 +207,26 @@ func _connect_event_bus() -> void:
 	var event_bus := get_node_or_null("/root/EventBus")
 	if event_bus == null:
 		return
-	event_bus.connect("target_scan_started", Callable(self, "_on_scan_started"))
-	event_bus.connect("target_scan_completed", Callable(self, "_on_scan_completed"))
-	event_bus.connect("sample_started", Callable(self, "_on_sample_started"))
-	event_bus.connect("sample_completed", Callable(self, "_on_sample_completed"))
-	event_bus.connect("sample_cancelled", Callable(self, "_on_sample_cancelled"))
-	event_bus.connect("inventory_changed", Callable(self, "_on_inventory_changed"))
-	event_bus.connect("structure_placed", Callable(self, "_on_structure_placed"))
-	event_bus.connect("notification_requested", Callable(self, "_on_notification"))
-	event_bus.connect("save_completed", Callable(self, "_on_save_completed"))
-	event_bus.connect("load_completed", Callable(self, "_on_load_completed"))
-	event_bus.connect("ui_sound_requested", Callable(self, "_on_ui_sound_requested"))
+	_connect_signal_if_available(event_bus, &"target_scan_started", Callable(self, "_on_scan_started"))
+	_connect_signal_if_available(event_bus, &"target_scan_completed", Callable(self, "_on_scan_completed"))
+	_connect_signal_if_available(event_bus, &"sample_started", Callable(self, "_on_sample_started"))
+	_connect_signal_if_available(event_bus, &"sample_completed", Callable(self, "_on_sample_completed"))
+	_connect_signal_if_available(event_bus, &"sample_cancelled", Callable(self, "_on_sample_cancelled"))
+	_connect_signal_if_available(event_bus, &"inventory_changed", Callable(self, "_on_inventory_changed"))
+	_connect_signal_if_available(event_bus, &"structure_placed", Callable(self, "_on_structure_placed"))
+	_connect_signal_if_available(event_bus, &"notification_requested", Callable(self, "_on_notification"))
+	_connect_signal_if_available(event_bus, &"save_completed", Callable(self, "_on_save_completed"))
+	_connect_signal_if_available(event_bus, &"load_completed", Callable(self, "_on_load_completed"))
+	_connect_signal_if_available(event_bus, &"ui_sound_requested", Callable(self, "_on_ui_sound_requested"))
+
+## Connect only signals actually exposed by the current project service.
+## This keeps optional integrations safe in reduced test scenes and prevents
+## Godot's runtime from emitting connection errors for absent contracts.
+func _connect_signal_if_available(source: Object, signal_name: StringName, callback: Callable) -> void:
+	if source == null or not source.has_signal(signal_name):
+		return
+	if not source.is_connected(signal_name, callback):
+		source.connect(signal_name, callback)
 
 ## Subscribe to the authoritative world state: combat/threat, time of day and
 ## the habitat profile. Gameplay systems push state; the middleware decides how
@@ -225,11 +234,11 @@ func _connect_event_bus() -> void:
 func _connect_world_state() -> void:
 	var game_state := get_node_or_null("/root/GameState")
 	if game_state != null:
-		game_state.connect("threat_changed", Callable(self, "_on_threat_changed"))
-		game_state.connect("time_of_day_changed", Callable(self, "_on_time_of_day_changed"))
+		_connect_signal_if_available(game_state, &"threat_changed", Callable(self, "_on_threat_changed"))
+		_connect_signal_if_available(game_state, &"time_of_day_changed", Callable(self, "_on_time_of_day_changed"))
 	var habitat := get_node_or_null("/root/Habitat")
 	if habitat != null:
-		habitat.connect("habitat_changed", Callable(self, "_on_habitat_changed"))
+		_connect_signal_if_available(habitat, &"habitat_changed", Callable(self, "_on_habitat_changed"))
 
 # ---------------------------------------------------------------------------
 # Mixer construction
