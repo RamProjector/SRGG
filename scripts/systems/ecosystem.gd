@@ -224,7 +224,7 @@ func reproduce_grazer(parent_a: Node3D, parent_b: Node3D) -> Node3D:
 		return null
 	if not is_instance_valid(parent_a) or not is_instance_valid(parent_b):
 		return null
-	if not parent_a is SeedriftGrazer or not parent_b is SeedriftGrazer:
+	if not (parent_a is SeedriftGrazer) or not (parent_b is SeedriftGrazer):
 		return null
 	if _world == null or _spawned.size() >= population_cap:
 		return null
