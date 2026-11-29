@@ -82,11 +82,10 @@ func _world_snapshot(world: Dictionary) -> Dictionary:
 
 func _restore_world_snapshot(world: Dictionary) -> void:
     var region_snapshot: Variant = world.get("region_simulation", {})
-    if typeof(region_snapshot) != TYPE_DICTIONARY or region_snapshot.is_empty():
-        return
-    var region_simulation := get_node_or_null("/root/RegionSimulation")
-    if region_simulation != null and region_simulation.has_method("restore"):
-        region_simulation.call("restore", region_snapshot)
+    if typeof(region_snapshot) == TYPE_DICTIONARY and not region_snapshot.is_empty():
+        var region_simulation := get_node_or_null("/root/RegionSimulation")
+        if region_simulation != null and region_simulation.has_method("restore"):
+            region_simulation.call("restore", region_snapshot)
     var resource_states: Variant = world.get("resource_nodes", {})
     if typeof(resource_states) != TYPE_DICTIONARY:
         return
