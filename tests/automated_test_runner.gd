@@ -165,7 +165,7 @@ func _test_region_simulation() -> void:
     deterministic_a.advance_region(genetics_region, 5.0, 0.95, 0.9, 35.0)
     deterministic_b.advance_region(genetics_region, 5.0, 0.95, 0.9, 35.0)
     _check(deterministic_a.get_species_traits(genetics_region, &"grazer") == deterministic_b.get_species_traits(genetics_region, &"grazer"), "region_genetic_deterministic_replay", "Identical regional states produced different inherited traits")
-    var expected_clone_region_count := simulation.get_region_count()
+    var expected_clone_region_count: int = int(simulation.call("get_region_count"))
     var before_snapshot: Dictionary = simulation.snapshot()
     var expected_clone_updates := int(simulation.get_metrics().get("update_count", 0))
     var clone = load("res://scripts/systems/region_simulation.gd").new()
