@@ -275,6 +275,20 @@ func _test_region_simulation() -> void:
     _check(simulation.get_population(food_web_region, &"predator") >= 2, "region_predator_population_stable", "Predator population collapsed despite available prey")
     _check(simulation.get_population(food_web_region, &"moth") > 3, "region_pollinator_reproduction", "Pollinator population did not reproduce with adequate flora")
     _check(simulation.get_seed_bank(food_web_region, &"reed_grass") > 0.0, "region_pollination", "Pollinators did not increase the regional seed bank")
+
+    var climate_fit_region := "climate_fit_test"
+    var climate_mismatch_region := "climate_mismatch_test"
+    for test_region in [climate_fit_region, climate_mismatch_region]:
+        simulation.set_environment(test_region, 0.9, 4.0, 35.0)
+        simulation.set_flora_population(test_region, &"test_grass", 1000, 0.0)
+        simulation.set_population(test_region, &"grazer", 100)
+    simulation.set_species_traits(climate_fit_region, &"grazer", {"thermal_affinity": 0.9, "moisture_affinity": 0.9, "mobility": 0.5, "diversity": 0.2})
+    simulation.set_species_traits(climate_mismatch_region, &"grazer", {"thermal_affinity": 0.0, "moisture_affinity": 0.0, "mobility": 0.5, "diversity": 0.2})
+    for _i in range(120):
+        simulation.advance_region(climate_fit_region, 1.0, 0.9, 0.8, 35.0)
+        simulation.advance_region(climate_mismatch_region, 1.0, 0.9, 0.8, 35.0)
+    _check(simulation.get_population(climate_fit_region, &"grazer") > simulation.get_population(climate_mismatch_region, &"grazer"), "region_habitat_fitness_affects_population", "Climate-adapted fauna did not outperform a mismatched population")
+
     var aggregate_region := "aggregate_test"
     simulation.set_population(aggregate_region, &"grazer", 5)
     var aggregate_candidates: Array = simulation.get_dormant_entities()
