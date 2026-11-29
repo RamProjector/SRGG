@@ -1008,6 +1008,37 @@ func _test_save_and_load() -> void:
     if region_simulation != null:
         _check(region_simulation.get_flora_population(resource_region_key, &"test_resource_flora") == 0, "save_restores_resource_flora_state", "Regional flora count did not match restored resource depletion state")
     _check(float(resource_node.get_persistence_state().get("regrow_timer", 0.0)) > 0.0, "save_restores_resource_regrow_timer", "Resource regrowth timer was not restored")
+
+    var refreshed_save: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
+    _check(refreshed_save, "save_valid_json_backup_setup", "Could not create a valid primary and backup before testing world-snapshot rejection")
+    var valid_primary_file := FileAccess.open("user://seedrift_save.json", FileAccess.READ)
+    var valid_primary_payload: Dictionary = {}
+    if valid_primary_file != null:
+        var parsed_primary: Variant = JSON.parse_string(valid_primary_file.get_as_text())
+        valid_primary_file.close()
+        if typeof(parsed_primary) == TYPE_DICTIONARY:
+            valid_primary_payload = parsed_primary
+    var invalid_world: Dictionary = valid_primary_payload.get("world", {})
+    var invalid_ecosystem: Dictionary = invalid_world.get("ecosystem", {})
+    if invalid_ecosystem.is_empty():
+        invalid_ecosystem = {"schema": 1, "entities": [], "scene_entities": []}
+    var invalid_entities: Array = invalid_ecosystem.get("entities", []).duplicate(true)
+    invalid_entities.append({
+        "entity_id": "invalid_save_payload_entity",
+        "species_id": "unsupported_species",
+        "position": [0.0, 0.0, 0.0],
+        "state": {},
+    })
+    invalid_ecosystem["entities"] = invalid_entities
+    invalid_world["ecosystem"] = invalid_ecosystem
+    valid_primary_payload["world"] = invalid_world
+    var invalid_primary_file := FileAccess.open("user://seedrift_save.json", FileAccess.WRITE)
+    if invalid_primary_file != null:
+        invalid_primary_file.store_string(JSON.stringify(valid_primary_payload))
+        invalid_primary_file.close()
+    var recovered_from_invalid_world: Dictionary = save_manager.call("load_game")
+    _check(not recovered_from_invalid_world.is_empty() and bool(save_manager.get("last_load_used_backup")), "save_valid_json_invalid_world_backup_recovery", "A JSON-valid but invalid world snapshot did not recover from the valid backup")
+
     resource_node.queue_free()
     _check(not loaded.is_empty(), "load_returns_data", "SaveManager.load_game returned no data")
     _player._restore_save(loaded)
