@@ -878,7 +878,10 @@ func _test_save_and_load() -> void:
     var ecosystem := _main.get_node_or_null("Ecosystem")
     var saved_entity_id := ""
     var saved_genome: Dictionary = {}
+    var original_population_cap := int(ecosystem.get("population_cap")) if ecosystem != null else 0
     if ecosystem != null:
+        ecosystem.call("_bind_world")
+        ecosystem.set("population_cap", maxi(original_population_cap, int(ecosystem.call("get_population")) + 1))
         var spawned := bool(ecosystem.call("spawn_creature", &"grazer", saved_position + Vector3(2.0, 0.0, 0.0)))
         var active_creatures: Array = ecosystem.call("get_spawned_creatures")
         _check(spawned and not active_creatures.is_empty(), "save_active_entity_spawn", "Could not create a dynamic grazer for the active-world save test")
@@ -933,6 +936,8 @@ func _test_save_and_load() -> void:
     _player._restore_save(loaded)
     _check(_player.global_position.distance_to(saved_position) < 0.05, "load_restores_position", "Loaded position was %s" % _player.global_position)
     _check(_inventory.count(&"organic_unit") > 0, "load_restores_inventory", "Loaded inventory lost the sample")
+    if ecosystem != null:
+        ecosystem.set("population_cap", original_population_cap)
 
 func _test_frame_budget() -> void:
     _physics_samples_ms.clear()
