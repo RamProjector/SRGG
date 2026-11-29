@@ -565,7 +565,7 @@ func get_snapshot() -> Dictionary:
 		})
 	return {"schema": 1, "entities": entities, "scene_entities": scene_entities, "genome_birth_serial": _genome_birth_serial, "reproduction_timer": _reproduction_timer}
 
-func restore_snapshot(snapshot: Dictionary) -> bool:
+func validate_snapshot(snapshot: Dictionary) -> bool:
 	var incoming_schema := int(snapshot.get("schema", 0))
 	var incoming: Variant = snapshot.get("entities", null)
 	var scene_incoming: Variant = snapshot.get("scene_entities", [])
@@ -575,9 +575,13 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		_bind_world()
 	if _world == null:
 		return false
-	var records_valid := _validate_restore_snapshot_records(incoming, scene_incoming)
-	if not records_valid:
+	return _validate_restore_snapshot_records(incoming, scene_incoming)
+
+func restore_snapshot(snapshot: Dictionary) -> bool:
+	if not validate_snapshot(snapshot):
 		return false
+	var incoming: Array = snapshot.get("entities", [])
+	var scene_incoming: Array = snapshot.get("scene_entities", [])
 	_genome_birth_serial = maxi(int(snapshot.get("genome_birth_serial", 0)), 0)
 	_reproduction_timer = clampf(float(snapshot.get("reproduction_timer", 10.0)), 0.0, 10.0)
 	for creature in _spawned:
