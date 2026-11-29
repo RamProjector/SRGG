@@ -72,6 +72,27 @@ func get_population(region_key: String, species_id: StringName) -> int:
         return 0
     return int(state.get("populations", {}).get(String(species_id), 0))
 
+func set_flora_population(region_key: String, species_id: StringName, count: int, seed_count: float = 0.0) -> bool:
+    if region_key.is_empty() or species_id == &"":
+        return false
+    var state := ensure_region(region_key)
+    var flora: Dictionary = state["flora_populations"]
+    var seeds: Dictionary = state["seed_bank"]
+    flora[String(species_id)] = maxi(count, 0)
+    seeds[String(species_id)] = maxf(seed_count, 0.0)
+    state["flora_populations"] = flora
+    state["seed_bank"] = seeds
+    _regions[region_key] = state
+    return true
+
+func get_flora_population(region_key: String, species_id: StringName) -> int:
+    var state: Dictionary = _regions.get(region_key, {})
+    return int(state.get("flora_populations", {}).get(String(species_id), 0)) if not state.is_empty() else 0
+
+func get_seed_bank(region_key: String, species_id: StringName) -> float:
+    var state: Dictionary = _regions.get(region_key, {})
+    return float(state.get("seed_bank", {}).get(String(species_id), 0.0)) if not state.is_empty() else 0.0
+
 func set_environment(region_key: String, moisture: float, biomass: float, temperature: float) -> void:
     var state := ensure_region(region_key)
     if state.is_empty():
@@ -102,6 +123,7 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
         biomass = maxf(biomass + growth - consumption, 0.0)
         state["moisture"] = moisture
         state["biomass"] = biomass
+        _advance_flora(state, moisture, light)
         state["simulated_seconds"] = float(state["simulated_seconds"]) + step
         state["update_count"] = int(state["update_count"]) + 1
         state["time_debt"] = maxf(float(state["time_debt"]) - step, 0.0)
@@ -215,7 +237,10 @@ func restore(snapshot_data: Dictionary) -> bool:
             return false
         var incoming: Dictionary = source[key]
         var populations: Variant = incoming.get("populations", {})
-        if typeof(populations) != TYPE_DICTIONARY:
+        var flora: Variant = incoming.get("flora_populations", {})
+        var seeds: Variant = incoming.get("seed_bank", {})
+        var remainders: Variant = incoming.get("flora_growth_remainder", {})
+        if typeof(populations) != TYPE_DICTIONARY or typeof(flora) != TYPE_DICTIONARY or typeof(seeds) != TYPE_DICTIONARY or typeof(remainders) != TYPE_DICTIONARY:
             return false
         var normalized := _new_region_state()
         normalized["moisture"] = clampf(float(incoming.get("moisture", 0.5)), 0.0, 1.0)
@@ -231,6 +256,9 @@ func restore(snapshot_data: Dictionary) -> bool:
                 return false
             safe_populations[species] = maxi(int(populations[species]), 0)
         normalized["populations"] = safe_populations
+        normalized["flora_populations"] = _sanitize_count_dictionary(flora)
+        normalized["seed_bank"] = _sanitize_float_dictionary(seeds)
+        normalized["flora_growth_remainder"] = _sanitize_float_dictionary(remainders)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -279,6 +307,59 @@ func get_total_population() -> int:
         total += _population_total(state.get("populations", {}))
     return total
 
+func get_total_flora_population() -> int:
+    var total := 0
+    for state in _regions.values():
+        total += _population_total(state.get("flora_populations", {}))
+    return total
+
+func _sanitize_count_dictionary(source: Dictionary) -> Dictionary:
+    var result := {}
+    for key in source:
+        if typeof(key) == TYPE_STRING:
+            result[key] = maxi(int(source[key]), 0)
+    return result
+
+func _sanitize_float_dictionary(source: Dictionary) -> Dictionary:
+    var result := {}
+    for key in source:
+        if typeof(key) == TYPE_STRING:
+            result[key] = maxf(float(source[key]), 0.0)
+    return result
+
+func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void:
+    var flora: Dictionary = state.get("flora_populations", {})
+    var seeds: Dictionary = state.get("seed_bank", {})
+    var remainders: Dictionary = state.get("flora_growth_remainder", {})
+    var temperature_suitability := clampf(1.0 - absf(float(state.get("temperature", 20.0)) - 22.0) / 30.0, 0.0, 1.0)
+    var suitability := clampf(moisture * 0.55 + sunlight * 0.25 + temperature_suitability * 0.20, 0.0, 1.0)
+    var carrying_capacity := maxf(5.0, float(state.get("biomass", 0.0)) * 80.0)
+    for species in flora.keys():
+        var count := maxi(int(flora[species]), 0)
+        var seed_count := maxf(float(seeds.get(species, 0.0)), 0.0)
+        var remainder := float(remainders.get(species, 0.0))
+        seed_count += float(count) * 0.0015 * suitability
+        if count == 0 and seed_count >= 1.0 and suitability >= 0.25:
+            count = 1
+            seed_count -= 1.0
+        elif count > 0:
+            var growth_rate := 0.025 * suitability * (1.0 - float(count) / carrying_capacity)
+            remainder += float(count) * growth_rate
+            var whole_growth := maxi(floori(remainder), 0)
+            count += whole_growth
+            remainder -= float(whole_growth)
+            if suitability < 0.08:
+                remainder -= 0.01
+                if remainder <= -1.0 and count > 0:
+                    count -= 1
+                    remainder += 1.0
+        flora[species] = count
+        seeds[species] = seed_count
+        remainders[species] = clampf(remainder, -0.99, 0.99)
+    state["flora_populations"] = flora
+    state["seed_bank"] = seeds
+    state["flora_growth_remainder"] = remainders
+
 func get_metrics() -> Dictionary:
     var debt := 0.0
     var updates := 0
@@ -288,6 +369,7 @@ func get_metrics() -> Dictionary:
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
+        "flora_population_records": get_total_flora_population(),
         "dormant_entity_records": _dormant_entities.size(),
         "pending_simulation_seconds": debt,
         "update_count": updates,
@@ -303,6 +385,9 @@ func _new_region_state() -> Dictionary:
         "update_count": 0,
         "last_simulation_clock": _simulation_clock,
         "populations": {},
+        "flora_populations": {},
+        "seed_bank": {},
+        "flora_growth_remainder": {},
     }
 
 func _population_total(populations: Dictionary) -> int:

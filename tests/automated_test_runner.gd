@@ -107,6 +107,17 @@ func _test_region_simulation() -> void:
     _check(clone.get_population(region_key, &"grazer") == 20, "region_population_persists", "Regional population did not survive snapshot restore")
     _check(clone.get_region_count() == 1, "region_count_persists", "Region count changed during snapshot restore")
     _check(not clone.restore({"schema": 999, "regions": {}}), "region_schema_rejected", "Unknown regional save schema was accepted")
+    simulation.set_environment(region_key, 0.95, 3.0, 22.0)
+    simulation.set_flora_population(region_key, &"glow_fern", 8, 0.0)
+    var flora_before := simulation.get_flora_population(region_key, &"glow_fern")
+    for _i in range(20):
+        simulation.advance_region(region_key, 8.0, 0.95, 1.0)
+    _check(simulation.get_flora_population(region_key, &"glow_fern") > flora_before, "region_flora_growth", "Suitable climate did not grow the regional flora population")
+    _check(simulation.get_seed_bank(region_key, &"glow_fern") > 0.0, "region_seed_bank_replenishes", "Flora reproduction did not replenish the seed bank")
+    var flora_snapshot: Dictionary = simulation.snapshot()
+    var flora_clone = load("res://scripts/systems/region_simulation.gd").new()
+    _check(flora_clone.restore(flora_snapshot), "region_flora_snapshot_restore", "Regional flora state failed snapshot restoration")
+    _check(flora_clone.get_flora_population(region_key, &"glow_fern") == simulation.get_flora_population(region_key, &"glow_fern"), "region_flora_population_persists", "Flora population did not survive snapshot restoration")
     _check(clone.get_metrics().get("update_count", 0) == 8, "region_metrics_count", "Regional update metrics were not retained")
     simulation.clear()
     var first_region := "budget_a"
