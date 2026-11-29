@@ -51,7 +51,6 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_simulation_accumulator += delta
 	if _simulation_interval > 0.0 and _simulation_accumulator < _simulation_interval:
-		move_and_slide()
 		return
 	var step_delta := _simulation_accumulator
 	_simulation_accumulator = 0.0
