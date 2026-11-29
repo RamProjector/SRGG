@@ -97,10 +97,29 @@ func migrate_population(source_region: String, target_region: String, species_id
     target_populations[species_key] = target_count + moved
     source["populations"] = source_populations
     target["populations"] = target_populations
+    _migrate_dormant_records(source_region, target_region, species_key, moved)
     _blend_migrating_gene_pool(source, target, species_key, source_count, target_count, moved)
     _regions[source_region] = source
     _regions[target_region] = target
     return moved
+
+func _migrate_dormant_records(source_region: String, target_region: String, species_key: String, moved: int) -> void:
+    var remaining := maxi(moved, 0)
+    if remaining <= 0:
+        return
+    var target_position := _region_center(target_region)
+    var entity_ids: Array = _dormant_entities.keys()
+    entity_ids.sort()
+    for entity_id in entity_ids:
+        if remaining <= 0:
+            break
+        var record: Dictionary = _dormant_entities[entity_id]
+        if String(record.get("region_key", "")) != source_region or String(record.get("species_id", "")) != species_key:
+            continue
+        record["region_key"] = target_region
+        record["position"] = _vector_to_data(target_position)
+        _dormant_entities[entity_id] = record
+        remaining -= 1
 
 func _blend_migrating_gene_pool(source: Dictionary, target: Dictionary, species_key: String, source_count: int, target_count: int, moved: int) -> void:
     var source_pools: Dictionary = source.get("gene_pools", {})
