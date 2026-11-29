@@ -404,10 +404,19 @@ func _test_save_and_load() -> void:
     var saved_position := Vector3(-1.5, 1.2, 4.0)
     _player.global_position = saved_position
     var save_manager: Node = root.get_node("SaveManager")
+    var region_simulation := root.get_node_or_null("RegionSimulation")
+    var saved_region_key := "save_roundtrip_region"
+    if region_simulation != null:
+        region_simulation.clear()
+        region_simulation.set_population(saved_region_key, &"grazer", 17)
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
+    if region_simulation != null:
+        region_simulation.clear()
     _player.global_position = Vector3(5.0, 1.2, 5.0)
     var loaded: Dictionary = save_manager.call("load_game")
+    if region_simulation != null:
+        _check(region_simulation.get_population(saved_region_key, &"grazer") == 17, "save_restores_region_population", "Region population was not restored by SaveManager.load_game")
     _check(not loaded.is_empty(), "load_returns_data", "SaveManager.load_game returned no data")
     _player._restore_save(loaded)
     _check(_player.global_position.distance_to(saved_position) < 0.05, "load_restores_position", "Loaded position was %s" % _player.global_position)
