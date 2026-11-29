@@ -36,6 +36,7 @@ func _initialize() -> void:
 	_check_lod_defaults()
 	_check_world_environment()
 	_check_audio_autoload()
+	_check_warden_animation_resources()
 	_report()
 	quit(1 if not _failures.is_empty() else 0)
 
@@ -151,3 +152,38 @@ func _check_audio_autoload() -> void:
 		return
 	if load("res://scripts/audio/audio_director.gd") == null:
 		_failures.append("AudioDirector script could not be loaded")
+
+func _check_warden_animation_resources() -> void:
+	var libraries := {
+		"first-person": "res://data/animations/warden_first_person_library.tres",
+		"third-person": "res://data/animations/warden_third_person_library.tres",
+	}
+	var required_animations := {
+		"first-person": ["neutral", "locomotion_sway", "scanner_pose", "scan_loop", "sample_loop"],
+		"third-person": ["idle", "walk", "sprint", "jump_start", "fall", "land", "scan", "sample"],
+	}
+	for rig_name in libraries.keys():
+		_checks += 1
+		var library := load(libraries[rig_name]) as AnimationLibrary
+		if library == null:
+			_failures.append("%s Warden AnimationLibrary failed to load" % rig_name)
+			continue
+		for animation_name in required_animations[rig_name]:
+			_checks += 1
+			if not library.has_animation(animation_name):
+				_failures.append("%s Warden animation missing: %s" % [rig_name, animation_name])
+	var trees := {
+		"first-person": "res://data/animations/warden_first_person_tree.tres",
+		"third-person": "res://data/animations/warden_third_person_tree.tres",
+	}
+	for rig_name in trees.keys():
+		_checks += 1
+		var tree := load(trees[rig_name]) as AnimationNodeStateMachine
+		if tree == null:
+			_failures.append("%s Warden AnimationNodeStateMachine failed to load" % rig_name)
+			continue
+		var required_states: Array = ["neutral", "sway", "scanner", "scan", "sample"] if rig_name == "first-person" else ["idle", "walk", "sprint", "jump_start", "fall", "land"]
+		for state_name in required_states:
+			_checks += 1
+			if not tree.has_node(state_name):
+				_failures.append("%s Warden animation state missing: %s" % [rig_name, state_name])
