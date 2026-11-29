@@ -1,3 +1,5 @@
+class_name SeedriftGrazer
+extends CharacterBody3D
 
 func get_persistence_state() -> Dictionary:
     return {
@@ -18,8 +20,6 @@ func restore_persistence_state(data: Dictionary) -> void:
     if typeof(target) == TYPE_ARRAY and target.size() >= 3:
         target_position = Vector3(float(target[0]), float(target[1]), float(target[2]))
 
-class_name SeedriftGrazer
-extends CharacterBody3D
 
 @export var discovery_id: StringName = &"bloomfields_grazer"
 @export var display_name := "Bloomfields grazer"

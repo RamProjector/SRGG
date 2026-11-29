@@ -1,3 +1,5 @@
+class_name SeedriftLumenMoth
+extends Node3D
 
 func get_persistence_state() -> Dictionary:
     return {
@@ -13,8 +15,6 @@ func restore_persistence_state(data: Dictionary) -> void:
     if typeof(origin) == TYPE_ARRAY and origin.size() >= 3:
         _orbit_origin = Vector3(float(origin[0]), float(origin[1]), float(origin[2]))
 
-class_name SeedriftLumenMoth
-extends Node3D
 ## A harmless nocturnal pollinator that circles the field beacon.
 
 @export var orbit_radius := 2.2

@@ -1,3 +1,5 @@
+class_name SeedriftPredator
+extends CharacterBody3D
 
 func get_persistence_state() -> Dictionary:
     return {
@@ -26,8 +28,6 @@ func restore_persistence_state(data: Dictionary) -> void:
     if typeof(last_known) == TYPE_ARRAY and last_known.size() >= 3:
         _last_known_player = Vector3(float(last_known[0]), float(last_known[1]), float(last_known[2]))
 
-class_name SeedriftPredator
-extends CharacterBody3D
 ## Rift stalker — the Bloomfields/Relay Scar predator.
 ##
 ## A non-lethal pressure source (design pillar P1): it hunts, strikes, and
