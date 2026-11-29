@@ -113,8 +113,8 @@ func _blend_migrating_gene_pool(source: Dictionary, target: Dictionary, species_
     else:
         var existing: Dictionary = _normalize_gene_pool(target_pools[species_key])
         var combined_count := maxi(target_count + moved, 1)
-        for trait in ["thermal_affinity", "moisture_affinity", "mobility", "diversity"]:
-            existing[trait] = (float(existing[trait]) * float(target_count) + float(incoming[trait]) * float(moved)) / float(combined_count)
+        for trait_name in ["thermal_affinity", "moisture_affinity", "mobility", "diversity"]:
+            existing[trait_name] = (float(existing[trait_name]) * float(target_count) + float(incoming[trait_name]) * float(moved)) / float(combined_count)
         existing["generation"] = maxi(int(existing["generation"]), int(incoming["generation"]))
         target_pools[species_key] = existing
     target["gene_pools"] = target_pools
