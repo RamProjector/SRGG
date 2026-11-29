@@ -115,9 +115,14 @@ func _physics_process(delta: float) -> void:
 	_prey_attack_timer = maxf(_prey_attack_timer - step_delta, 0.0)
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
-		if _player == null:
-			_patrol(step_delta)
+	if _player == null:
+		if state in [&"investigate", &"hunt", &"attack", &"retreat"]:
+			_enter(&"patrol")
+		if _update_prey_behavior(step_delta):
+			_update_audio(step_delta, INF)
 			return
+		_patrol(step_delta)
+		return
 	_update_player_speed_sample(step_delta)
 	var player_delta := _wrapped_delta_between(global_position, _player.global_position)
 	var distance := player_delta.length()
