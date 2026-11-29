@@ -3,6 +3,7 @@ extends SceneTree
 
 const GenomeModel = preload("res://scripts/systems/organism_genome.gd")
 const GrazerScript = preload("res://scripts/creatures/grazer.gd")
+const RegionScript = preload("res://scripts/systems/region_simulation.gd")
 
 var failures := 0
 var checks := 0
@@ -41,6 +42,25 @@ func _run() -> void:
 	_check(mutated == mutated_repeat, "mutation_seed_deterministic", "Mutation was not deterministic for a fixed seed")
 	var phenotype: Dictionary = GenomeModel.phenotype(child)
 	_check(phenotype.size() == 4 and phenotype.has("resilience"), "phenotype_expression", "Diploid genome did not express all four trait means")
+
+	var regional_simulation: Node = RegionScript.new()
+	root.add_child(regional_simulation)
+	var genome_region := "individual_genome_feedback"
+	var first_record: Dictionary = regional_simulation.call("record_individual_genome", genome_region, &"grazer", parent_a)
+	var first_phenotype: Dictionary = GenomeModel.phenotype(parent_a)
+	_check(not first_record.is_empty(), "regional_genome_record_accepts_founder", "Regional gene pool rejected a valid individual genome")
+	var first_pool: Dictionary = regional_simulation.call("get_species_traits", genome_region, &"grazer")
+	_check(int(first_pool.get("sample_count", 0)) == 1 and is_equal_approx(float(first_pool.get("thermal_affinity", -1.0)), float(first_phenotype["thermal"])), "regional_gene_pool_first_sample", "First individual genome did not initialize the regional trait mean")
+	var second_record: Dictionary = regional_simulation.call("record_individual_genome", genome_region, &"grazer", parent_b)
+	var second_phenotype: Dictionary = GenomeModel.phenotype(parent_b)
+	var combined_pool: Dictionary = regional_simulation.call("get_species_traits", genome_region, &"grazer")
+	var expected_thermal_mean := (float(first_phenotype["thermal"]) + float(second_phenotype["thermal"])) * 0.5
+	_check(not second_record.is_empty() and int(combined_pool.get("sample_count", 0)) == 2 and is_equal_approx(float(combined_pool.get("thermal_affinity", -1.0)), expected_thermal_mean), "regional_gene_pool_running_mean", "Regional gene pool did not combine individual phenotypes into a running mean")
+	var regional_snapshot: Dictionary = regional_simulation.call("snapshot")
+	var regional_clone: Node = RegionScript.new()
+	root.add_child(regional_clone)
+	_check(bool(regional_clone.call("restore", regional_snapshot)), "regional_gene_pool_snapshot_restore", "Regional gene-pool sample state failed snapshot restoration")
+	_check(regional_clone.call("get_species_traits", genome_region, &"grazer") == combined_pool, "regional_gene_pool_traits_persist", "Regional individual trait means or sample count changed after restoration")
 
 	var low_resilience: Node = GrazerScript.new()
 	var high_resilience: Node = GrazerScript.new()
@@ -92,9 +112,13 @@ func _run() -> void:
 	var ecosystem: Node = load("res://scripts/systems/ecosystem.gd").new()
 	root.add_child(ecosystem)
 	ecosystem.set("_world", world)
-	ecosystem.set("_region_simulation", null)
+	ecosystem.set("_region_simulation", regional_simulation)
 	ecosystem.set("_spatial_index", null)
 	ecosystem.set("population_cap", 8)
+	_check(bool(ecosystem.call("spawn_creature", &"grazer", Vector3(1.0, 1.0, 0.0)), "ecosystem_spawn_feeds_regional_gene_pool", "New active grazer could not be spawned for gene-pool integration"))
+	var initial_gene_pool: Dictionary = regional_simulation.call("get_species_traits", String(regional_simulation.call("region_key_for_position", Vector3(1.0, 1.0, 0.0))), &"grazer")
+	var initial_gene_samples := int(initial_gene_pool.get("sample_count", 0))
+	_check(initial_gene_samples == 1, "ecosystem_records_new_grazer_genome", "Newly spawned grazer genome was not added to its regional gene pool")
 	var parent_one: Node3D = GrazerScript.new()
 	var parent_two: Node3D = GrazerScript.new()
 	parent_one.name = "GenomeParentOne"
@@ -118,6 +142,9 @@ func _run() -> void:
 		_check(offspring_genome.size() == 4, "offspring_has_inherited_genome", "Spawned grazer did not receive a diploid genome")
 		_check(float(parent_one.get("reproduction_cooldown")) > 0.0 and float(parent_two.get("reproduction_cooldown")) > 0.0, "offspring_applies_parent_cooldowns", "Successful reproduction did not apply cooldown to both parents")
 		_check(float(offspring.get("age_seconds")) == 0.0, "offspring_starts_juvenile", "New offspring did not start at age zero")
+		var offspring_region := String(regional_simulation.call("region_key_for_position", offspring.global_position))
+		var offspring_pool: Dictionary = regional_simulation.call("get_species_traits", offspring_region, &"grazer")
+		_check(int(offspring_pool.get("sample_count", 0)) >= initial_gene_samples + 1, "offspring_updates_regional_gene_pool", "Inherited offspring genome did not contribute to the regional gene pool")
 
 	low_resilience.queue_free()
 	high_resilience.queue_free()
@@ -128,6 +155,8 @@ func _run() -> void:
 	parent_one.queue_free()
 	parent_two.queue_free()
 	ecosystem.queue_free()
+	regional_clone.queue_free()
+	regional_simulation.queue_free()
 	world.queue_free()
 	print("GENOME_TESTS: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
