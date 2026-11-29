@@ -160,7 +160,9 @@ func _run() -> void:
 	var placement_seed := hash("%s|%s|%d" % [ordered_parent_ids[0], ordered_parent_ids[1], 1])
 	var first_placement: Dictionary = ecosystem.call("_find_offspring_position", parent_one, parent_two, placement_seed)
 	var repeated_placement: Dictionary = ecosystem.call("_find_offspring_position", parent_one, parent_two, placement_seed)
-	_check(bool(first_placement.get("valid", false)) and first_placement.get("position", Vector3.ZERO).is_equal_approx(repeated_placement.get("position", Vector3.ONE)), "offspring_placement_deterministic", "Identical parent identities produced different offspring placement")
+	var first_placement_position: Vector3 = first_placement.get("position", Vector3.ZERO)
+	var repeated_placement_position: Vector3 = repeated_placement.get("position", Vector3.ONE)
+	_check(bool(first_placement.get("valid", false)) and first_placement_position.is_equal_approx(repeated_placement_position), "offspring_placement_deterministic", "Identical parent identities produced different offspring placement")
 	var offspring := ecosystem.call("reproduce_grazer", parent_one, parent_two) as Node3D
 	_check(offspring != null, "ecosystem_creates_offspring", "Eligible nearby grazers did not produce an offspring")
 	if offspring != null:
