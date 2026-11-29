@@ -12,6 +12,7 @@ const MAX_STEPS_PER_ADVANCE := 8
 @export var world_half_extent := 18.0
 @export var fixed_step_seconds := DEFAULT_FIXED_STEP
 @export_range(1, 64, 1) var max_regions_per_frame := 1
+@export_range(1, 100000, 1) var max_dormant_entity_records := 512
 
 var _regions: Dictionary = {}
 var _region_order: Array[String] = []
@@ -187,18 +188,19 @@ func allocate_entity_id(species_id: StringName) -> StringName:
     _next_entity_serial += 1
     return StringName(entity_id)
 
-func store_dormant_entity(entity_id: StringName, species_id: StringName, position: Vector3, state_data: Dictionary = {}) -> bool:
+func store_dormant_entity(entity_id: StringName, species_id: StringName, position: Vector3, state_data: Dictionary = {}, preserve_identity: bool = false) -> bool:
     if entity_id == &"" or species_id == &"" or _dormant_entities.has(String(entity_id)):
         return false
     var region_key := region_key_for_position(position)
-    var record := {
-        "entity_id": String(entity_id),
-        "species_id": String(species_id),
-        "region_key": region_key,
-        "position": _vector_to_data(position),
-        "state": state_data.duplicate(true),
-    }
-    _dormant_entities[String(entity_id)] = record
+    if preserve_identity and _dormant_entities.size() < max_dormant_entity_records:
+        var record := {
+            "entity_id": String(entity_id),
+            "species_id": String(species_id),
+            "region_key": region_key,
+            "position": _vector_to_data(position),
+            "state": state_data.duplicate(true),
+        }
+        _dormant_entities[String(entity_id)] = record
     adjust_population(region_key, species_id, 1)
     return true
 
@@ -309,6 +311,7 @@ func snapshot() -> Dictionary:
         "simulation_clock": _simulation_clock,
         "round_robin_cursor": _round_robin_cursor,
         "next_entity_serial": _next_entity_serial,
+        "max_dormant_entity_records": max_dormant_entity_records,
         "dormant_entities": _dormant_entities.duplicate(true),
         "regions": _regions.duplicate(true),
     }
@@ -379,6 +382,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         }
     _dormant_entities = restored_dormant
     _next_entity_serial = maxi(int(snapshot_data.get("next_entity_serial", 1)), 1)
+    max_dormant_entity_records = clampi(int(snapshot_data.get("max_dormant_entity_records", max_dormant_entity_records)), 1, 100000)
     _simulation_clock = maxf(float(snapshot_data.get("simulation_clock", 0.0)), 0.0)
     _round_robin_cursor = posmod(int(snapshot_data.get("round_robin_cursor", 0)), maxi(_region_order.size(), 1))
     region_size = maxf(float(snapshot_data.get("region_size", DEFAULT_REGION_SIZE)), 1.0)
@@ -576,6 +580,7 @@ func get_metrics() -> Dictionary:
         "population_records": get_total_population(),
         "flora_population_records": get_total_flora_population(),
         "dormant_entity_records": _dormant_entities.size(),
+        "anonymous_population_records": maxi(get_total_population() - _dormant_entities.size(), 0),
         "pending_simulation_seconds": debt,
         "update_count": updates,
     }

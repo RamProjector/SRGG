@@ -302,7 +302,7 @@ func _store_dormant(creature: Node3D) -> void:
 		var captured: Variant = creature.call("get_persistence_state")
 		if typeof(captured) == TYPE_DICTIONARY:
 			state_data = captured
-	_region_simulation.call("store_dormant_entity", entity_id, species_id, creature.global_position, state_data)
+	_region_simulation.call("store_dormant_entity", entity_id, species_id, creature.global_position, state_data, bool(creature.get_meta("seedrift_persistent_identity", false)))
 
 
 

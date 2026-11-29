@@ -179,7 +179,7 @@ func _test_region_entity_lifecycle() -> void:
     var position := Vector3(3.0, 1.0, 3.0)
     var region_key: String = simulation.region_key_for_position(position)
     _check(entity_id != &"", "region_entity_id_allocated", "Stable entity identity was empty")
-    _check(simulation.store_dormant_entity(entity_id, &"grazer", position, {"state": "forage"}), "region_entity_dormant_store", "Could not store dormant entity record")
+    _check(simulation.store_dormant_entity(entity_id, &"grazer", position, {"state": "forage"}, true), "region_entity_dormant_store", "Could not store dormant entity record")
     _check(simulation.get_dormant_entity_count() == 1, "region_entity_dormant_count", "Dormant entity record was not retained")
     _check(simulation.get_population(region_key, &"grazer") == 1, "region_entity_population_increment", "Dormant record did not increment regional population")
     var snapshot: Dictionary = simulation.snapshot()
@@ -191,6 +191,20 @@ func _test_region_entity_lifecycle() -> void:
     _check(clone.get_population(region_key, &"grazer") == 0, "region_entity_population_claimed", "Claiming a dormant entity did not decrement its regional population")
     _check(clone.get_dormant_entity_count() == 0, "region_entity_claim_removes_record", "Claimed entity remained in dormant storage")
     _check(clone.get_dormant_entities().is_empty(), "region_dormant_query_after_claim", "Claimed entity still appeared in dormant entity query")
+    var anonymous_id: StringName = simulation.allocate_entity_id(&"grazer")
+    _check(simulation.store_dormant_entity(anonymous_id, &"grazer", position), "region_anonymous_population_store", "Untracked organism did not enter compact regional population storage")
+    _check(simulation.get_dormant_entity_count() == 0, "region_anonymous_population_compact", "Untracked organism consumed an individual entity record")
+    _check(simulation.get_population(region_key, &"grazer") == 1, "region_anonymous_population_count", "Compact population count did not include untracked organism")
+    var anonymous_claim: Dictionary = simulation.claim_dormant_entity(region_key, &"grazer", position)
+    _check(StringName(anonymous_claim.get("entity_id", "")) != &"" and StringName(anonymous_claim.get("entity_id", "")) != anonymous_id, "region_anonymous_identity_on_activation", "Aggregate organism did not receive a fresh identity on activation")
+    simulation.max_dormant_entity_records = 1
+    var tracked_a: StringName = simulation.allocate_entity_id(&"grazer")
+    var tracked_b: StringName = simulation.allocate_entity_id(&"grazer")
+    _check(simulation.store_dormant_entity(tracked_a, &"grazer", position, {}, true), "region_identity_budget_first", "First tracked dormant entity was not retained")
+    _check(simulation.store_dormant_entity(tracked_b, &"grazer", position, {}, true), "region_identity_budget_overflow", "Overflow entity was not transferred to aggregate population")
+    _check(simulation.get_dormant_entity_count() == 1, "region_identity_budget_cap", "Individual dormant record budget was exceeded")
+    _check(simulation.get_population(region_key, &"grazer") == 2, "region_identity_budget_population", "Identity cap discarded population count")
+    simulation.max_dormant_entity_records = 512
     simulation.clear()
     var grazer := SeedriftGrazer.new()
     grazer.state = &"alert"
@@ -233,6 +247,7 @@ func _test_ecosystem_region_streaming() -> void:
     if test_creature == null:
         simulation.clear()
         return
+    test_creature.set_meta("seedrift_persistent_identity", true)
     var stable_id := StringName(test_creature.get_meta("seedrift_entity_id", ""))
     var region_key := String(test_creature.get_meta("seedrift_region_key", ""))
     _check(stable_id != &"" and region_key != "", "ecosystem_region_identity", "Active creature lacked stable identity or region membership")

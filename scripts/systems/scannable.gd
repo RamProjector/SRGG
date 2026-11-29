@@ -26,4 +26,7 @@ func get_interaction_prompt() -> String:
 
 func interact(actor: Node) -> void:
     if actor.has_method("start_scan"):
+        var organism := get_parent()
+        if organism != null:
+            organism.set_meta("seedrift_persistent_identity", true)
         actor.start_scan(self)
