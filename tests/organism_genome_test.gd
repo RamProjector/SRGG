@@ -119,7 +119,7 @@ func _run() -> void:
 	ecosystem.set("_region_simulation", regional_simulation)
 	ecosystem.set("_spatial_index", null)
 	ecosystem.set("population_cap", 8)
-	_check(bool(ecosystem.call("spawn_creature", &"grazer", Vector3(1.0, 1.0, 0.0)), "ecosystem_spawn_feeds_regional_gene_pool", "New active grazer could not be spawned for gene-pool integration"))
+	_check(bool(ecosystem.call("spawn_creature", &"grazer", Vector3(1.0, 1.0, 0.0))), "ecosystem_spawn_feeds_regional_gene_pool", "New active grazer could not be spawned for gene-pool integration")
 	var initial_gene_pool: Dictionary = regional_simulation.call("get_species_traits", String(regional_simulation.call("region_key_for_position", Vector3(1.0, 1.0, 0.0))), &"grazer")
 	var initial_gene_samples := int(initial_gene_pool.get("sample_count", 0))
 	_check(initial_gene_samples == 1, "ecosystem_records_new_grazer_genome", "Newly spawned grazer genome was not added to its regional gene pool")
