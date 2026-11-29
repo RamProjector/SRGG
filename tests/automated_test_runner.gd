@@ -908,9 +908,6 @@ func _test_save_and_load() -> void:
             if typeof(scene_record_value) == TYPE_DICTIONARY:
                 var scene_record: Dictionary = scene_record_value
                 var scene_path := String(scene_record.get("path", ""))
-                var scene_id := String(scene_record.get("entity_id", ""))
-                var scene_target: Node = root.get_node_or_null(NodePath(scene_path.trim_prefix("/root/")))
-                print("SAVE PREFLIGHT DEBUG: path=%s id=%s target=%s state=%s" % [scene_path, scene_id, str(scene_target), str(typeof(scene_record.get("state", null)))])
         var malformed_entities: Array = malformed_snapshot.get("entities", []).duplicate(true)
         malformed_entities.append({
             "entity_id": "invalid_snapshot_entity",
