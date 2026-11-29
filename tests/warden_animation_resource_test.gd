@@ -149,6 +149,9 @@ func _test_player_scene_integration() -> void:
 
     var third_playback := third_tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
     var first_playback := first_tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
+    var left_leg := visual.get_node_or_null("SuitBody/LeftLeg") as Node3D
+    var right_arm := visual.get_node_or_null("SuitBody/RightArm") as Node3D
+    _check(left_leg != null and right_arm != null, "third-person animation targets exist in the generated suit rig")
     _check(third_playback != null and first_playback != null, "both AnimationTrees expose state-machine playback")
     if third_playback == null or first_playback == null:
         main.queue_free()
@@ -171,6 +174,9 @@ func _test_player_scene_integration() -> void:
     await process_frame
     _check(first_playback.get_current_node() == &"scan", "first-person tree enters scan loop")
     _check(third_playback.get_current_node() == &"scan", "third-person tree enters scan pose")
+    _check(abs(arms.rotation.x) > 0.1, "first-person scan keyframes animate the arms transform")
+    if right_arm != null:
+        _check(abs(right_arm.rotation.x) > 0.2, "third-person scan keyframes animate the right arm")
 
     animation_state.call("cancel_action")
     await process_frame
@@ -182,6 +188,8 @@ func _test_player_scene_integration() -> void:
     await process_frame
     _check(first_playback.get_current_node() == &"sway", "first-person tree enters locomotion sway")
     _check(third_playback.get_current_node() == &"walk", "third-person tree enters walk cycle")
+    if left_leg != null:
+        _check(abs(left_leg.rotation.x) > 0.1, "third-person walk keyframes animate the left leg")
 
     player.velocity = Vector3(0, 0, -7.0)
     animation_state.call("update_from_player", player, 4.5, 7.0, true)
