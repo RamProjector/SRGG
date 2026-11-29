@@ -44,7 +44,9 @@ func _run() -> void:
 	predator.set("health", 80.0)
 	predator.call("_advance_physiology", 5.0)
 	_check(float(predator.get("health")) < 80.0, "predator_starvation_damage", "Starving predator did not lose health")
+	predator.call("set_deterministic_seed", 77123)
 	var predator_state: Dictionary = predator.call("get_persistence_state")
+	var expected_patrol_roll := (predator.get("_behavior_rng") as RandomNumberGenerator).randf_range(0.0, TAU)
 	if region_simulation != null:
 		var predator_carcass: Node3D = PredatorScript.new()
 		root.add_child(predator_carcass)
@@ -60,6 +62,8 @@ func _run() -> void:
 	root.add_child(predator_clone)
 	predator_clone.call("restore_persistence_state", predator_state)
 	_check(is_equal_approx(float(predator_clone.get("health")), float(predator.get("health"))) and is_equal_approx(float(predator_clone.get("age_seconds")), float(predator.get("age_seconds"))), "predator_life_history_persists", "Predator health or age changed across persistence restore")
+	var replayed_patrol_roll := (predator_clone.get("_behavior_rng") as RandomNumberGenerator).randf_range(0.0, TAU)
+	_check(is_equal_approx(expected_patrol_roll, replayed_patrol_roll), "predator_behavior_rng_persists", "Predator patrol RNG state changed across persistence restore")
 
 	var moth: Node = MothScript.new()
 	root.add_child(moth)
