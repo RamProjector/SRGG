@@ -235,6 +235,17 @@ func get_gene_pool(region_key: String, species_id: StringName) -> Dictionary:
         return {}
     return _normalize_gene_pool(pools[String(species_id)])
 
+## Shared climate suitability query for both aggregate populations and active organisms.
+func get_species_climate_fitness(region_key: String, species_id: StringName) -> float:
+    if region_key.is_empty() or species_id == &"":
+        return 1.0
+    var state: Dictionary = _regions.get(region_key, {})
+    if state.is_empty():
+        return 1.0
+    var pools: Dictionary = state.get("gene_pools", {})
+    var traits: Dictionary = _normalize_gene_pool(pools.get(String(species_id), {}))
+    return clampf(_climate_fitness(state, traits), 0.0, 1.0)
+
 func record_individual_genome(region_key: String, species_id: StringName, genome: Dictionary) -> Dictionary:
     if region_key.is_empty() or species_id == &"" or genome.is_empty():
         return {}
