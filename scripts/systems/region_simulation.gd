@@ -550,6 +550,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["gene_pools"] = _sanitize_gene_pools(gene_pools)
         normalized["grazing_debt"] = maxf(float(incoming.get("grazing_debt", 0.0)), 0.0)
         normalized["predation_debt"] = maxf(float(incoming.get("predation_debt", 0.0)), 0.0)
+        normalized["nectar_reserve"] = maxf(float(incoming.get("nectar_reserve", 0.0)), 0.0)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -707,7 +708,13 @@ func _advance_fauna(state: Dictionary) -> void:
 
     var grazer_food_ratio := clampf(float(flora_total) / maxf(float(grazers) * 2.0, 1.0), 0.0, 1.0)
     var predator_food_ratio := clampf(float(grazers) / maxf(float(predators) * 4.0, 1.0), 0.0, 1.0)
-    var moth_food_ratio := clampf(float(flora_total) / maxf(float(moths) * 2.0, 1.0), 0.0, 1.0)
+    var nectar_reserve := maxf(float(state.get("nectar_reserve", 0.0)), 0.0)
+    nectar_reserve += float(flora_total) * 0.001
+    var moth_food_demand := float(moths) * 0.002
+    var nectar_consumed := minf(nectar_reserve, moth_food_demand)
+    var moth_food_ratio := clampf(nectar_consumed / maxf(moth_food_demand, 0.001), 0.0, 1.0) if moths > 0 else 1.0
+    nectar_reserve = maxf(nectar_reserve - nectar_consumed, 0.0)
+    state["nectar_reserve"] = nectar_reserve
     var grazer_remainder := float(growth_remainders.get("grazer", 0.0)) + float(grazers) * 0.002 * grazer_food_ratio
     var predator_remainder := float(growth_remainders.get("predator", 0.0)) + float(predators) * 0.0015 * predator_food_ratio
     var moth_remainder := float(growth_remainders.get("moth", 0.0)) + float(moths) * 0.002 * moth_food_ratio
@@ -732,9 +739,8 @@ func _advance_fauna(state: Dictionary) -> void:
     else:
         predator_starvation = maxf(predator_starvation - 0.005, 0.0)
     var moth_starvation := float(mortality_remainders.get("moth", 0.0))
-    if flora_total <= 0:
-        moth_starvation += float(moths) * 0.002
-    else:
+    moth_starvation += float(moths) * 0.002 * (1.0 - moth_food_ratio)
+    if moth_food_ratio >= 0.75:
         moth_starvation = maxf(moth_starvation - 0.005, 0.0)
     var grazer_deaths := mini(floori(grazer_starvation), grazers)
     var predator_deaths := mini(floori(predator_starvation), predators)
@@ -861,6 +867,7 @@ func _new_region_state() -> Dictionary:
         "gene_pools": {},
         "grazing_debt": 0.0,
         "predation_debt": 0.0,
+        "nectar_reserve": 0.0,
     }
 
 func _population_total(populations: Dictionary) -> int:
