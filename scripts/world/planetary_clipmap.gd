@@ -42,7 +42,18 @@ var _last_ring_build_ms := 0.0
 func _ready() -> void:
     sampler = SeedriftPlanetSampler.new(planet_seed)
     _create_collision_proxy()
-    _rebuild(Vector3.ZERO)
+    # The player adds itself to its group in _ready(). Defer initialization so
+    # the first visual rings and collision proxy are centered on the real spawn.
+    call_deferred("_initialize_follow")
+
+func _initialize_follow() -> void:
+    if _follow_initialized:
+        return
+    var player := get_tree().get_first_node_in_group("player") as Node3D
+    if player == null:
+        return
+    _rebuild(player.global_position)
+    _follow_initialized = true
 
 func _process(_delta: float) -> void:
     _rebuild_cooldown = max(_rebuild_cooldown - _delta, 0.0)
@@ -54,9 +65,8 @@ func _process(_delta: float) -> void:
         return
     var focus := Vector2i(floor(player.global_position.x / cell_size), floor(player.global_position.z / cell_size))
     if not _follow_initialized:
+        _rebuild(player.global_position)
         _follow_initialized = true
-        _last_focus_cell = focus
-        _last_focus = Vector3(float(focus.x) * cell_size, 0.0, float(focus.y) * cell_size)
         return
     var focus_position := Vector3(float(focus.x) * cell_size, 0.0, float(focus.y) * cell_size)
     if focus != _last_focus_cell and focus_position.distance_to(_last_focus) >= rebuild_distance and _rebuild_cooldown <= 0.0:
@@ -114,11 +124,14 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
     ring.mesh = mesh
     var center_sample := _sample_world(_last_focus.x, _last_focus.z)
     var material := StandardMaterial3D.new()
-    material.albedo_color = BIOME_COLORS[int(center_sample["biome_index"])]
+    var center_color: Color = BIOME_COLORS[int(center_sample["biome_index"])]
+    # Vertex colors already contain the biome palette. A biome-colored albedo
+    # multiplies that palette a second time and makes the terrain nearly black.
+    material.albedo_color = Color.WHITE
     material.vertex_color_use_as_albedo = true
     material.roughness = 0.92
     material.emission_enabled = true
-    material.emission = material.albedo_color * 0.1
+    material.emission = center_color * 0.1
     material.emission_energy_multiplier = 0.7
     ring.material_override = material
     var build_ms := float(Time.get_ticks_usec() - started_usec) / 1000.0
@@ -182,7 +195,10 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
             var b := a + 1
             var c := a + row
             var d := c + 1
-            indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+            # Godot 4 treats clockwise triangles as front-facing. The X/Z
+            # grid is viewed with -Z upward, so this order keeps the terrain's
+            # top faces visible with back-face culling enabled.
+            indices.append_array(PackedInt32Array([a, b, c, b, d, c]))
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -203,6 +219,14 @@ func _sample_world(x: float, z: float) -> Dictionary:
 func _wrap_surface_coordinate(value: float) -> float:
     var span := playable_extent * 2.0
     return fposmod(value + playable_extent, span) - playable_extent
+
+## Returns the visible clipmap surface height in this node's local X/Z space.
+## This is a visual height query; the current gameplay collision proxy remains flat.
+func get_visual_surface_height_at(x: float, z: float) -> float:
+    if sampler == null:
+        sampler = SeedriftPlanetSampler.new(planet_seed)
+    var sample := _sample_world(x, z)
+    return float(sample["elevation"]) * elevation_scale - 0.12
 
 func get_ring_count() -> int:
     return _ring_nodes.size()
