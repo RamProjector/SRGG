@@ -13,6 +13,8 @@ extends SceneTree
 ## Exit code 0 = pass, 1 = at least one failure.
 
 const SHADER_DIR := "res://shaders/"
+const VFX_MANAGER_SCRIPT = preload("res://scripts/vfx/vfx_manager.gd")
+const LOD_MANAGER_SCRIPT = preload("res://scripts/world/lod_manager.gd")
 const EXPECTED_SHADERS := [
 	"terrain_biome.gdshader",
 	"creature_emissive.gdshader",
@@ -73,10 +75,10 @@ func _check_shader_uniforms() -> void:
 
 func _check_vfx_budgets() -> void:
 	_checks += 1
-	var budgets: Dictionary = SeedriftVfxManager.TIER_BUDGETS
-	var mobile: Dictionary = budgets[SeedriftVfxManager.Tier.MOBILE]
-	var desktop: Dictionary = budgets[SeedriftVfxManager.Tier.DESKTOP]
-	var high: Dictionary = budgets[SeedriftVfxManager.Tier.HIGH]
+	var budgets: Dictionary = VFX_MANAGER_SCRIPT.TIER_BUDGETS
+	var mobile: Dictionary = budgets[VFX_MANAGER_SCRIPT.Tier.MOBILE]
+	var desktop: Dictionary = budgets[VFX_MANAGER_SCRIPT.Tier.DESKTOP]
+	var high: Dictionary = budgets[VFX_MANAGER_SCRIPT.Tier.HIGH]
 	if int(mobile["max_particles"]) > 500:
 		_failures.append("mobile VFX particle budget exceeds 500")
 	if int(mobile["max_overdraw"]) > 3:
@@ -87,15 +89,15 @@ func _check_vfx_budgets() -> void:
 		_failures.append("desktop VFX overdraw budget exceeds 6")
 	if not (int(mobile["max_particles"]) <= int(desktop["max_particles"]) and int(desktop["max_particles"]) <= int(high["max_particles"])):
 		_failures.append("VFX particle budgets are not ordered mobile <= desktop <= high")
-	for effect_id in SeedriftVfxManager.EFFECTS.keys():
+	for effect_id in VFX_MANAGER_SCRIPT.EFFECTS.keys():
 		_checks += 1
-		var definition: Dictionary = SeedriftVfxManager.EFFECTS[effect_id]
+		var definition: Dictionary = VFX_MANAGER_SCRIPT.EFFECTS[effect_id]
 		if int(definition["overdraw"]) > int(high["max_overdraw"]):
 			_failures.append("effect '%s' overdraw exceeds the highest tier budget" % effect_id)
 
 func _check_lod_defaults() -> void:
 	_checks += 1
-	var distances: Array = SeedriftLodManager.DEFAULT_DISTANCES
+	var distances: Array = LOD_MANAGER_SCRIPT.DEFAULT_DISTANCES
 	for index in range(1, distances.size()):
 		if float(distances[index]) <= float(distances[index - 1]):
 			_failures.append("LOD default distances are not strictly increasing at index %d" % index)
