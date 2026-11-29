@@ -165,13 +165,17 @@ func _complete_action() -> void:
         _notify("Discovered %s" % current_target.display_name)
     else:
         var item_id := current_target.sample_item_id
-        var added := inventory.add_item(item_id, 1, 1.0)
+        var sample_quality := float(current_target.sample_quality)
+        if not is_finite(sample_quality):
+            sample_quality = 0.7
+        sample_quality = clampf(sample_quality, SeedriftInventory.MIN_SAMPLE_QUALITY, SeedriftInventory.MAX_SAMPLE_QUALITY)
+        var added := inventory.add_item(item_id, 1, 1.0, 20, sample_quality)
         if added > 0:
             _call_game_state("record_sample", [])
-            _emit_event("sample_completed", [target_id, item_id, 1.0])
-            _notify("Collected high-quality sample: %s" % item_id)
+            _emit_event("sample_completed", [target_id, item_id, sample_quality])
+            _notify("Collected sample (%d%% quality): %s" % [roundi(sample_quality * 100.0), item_id])
         else:
-            _notify("Inventory full", &"warning")
+            _notify("Inventory full or invalid sample quality", &"warning")
     animation_state.complete_action()
     mode = &"none"
     progress = 0.0

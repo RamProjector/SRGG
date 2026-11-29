@@ -8,7 +8,7 @@ extends SeedriftInteractable
 @export var sample_item_id: StringName = &"organic_unit"
 @export var scan_range := 8.0
 ## Sample quality (0.15..1.0) scales the analysis payout at a beacon.
-@export var sample_quality := 0.7
+@export_range(0.15, 1.0, 0.01) var sample_quality := 0.7
 var scanned := false
 
 func _ready() -> void:
@@ -17,7 +17,7 @@ func _ready() -> void:
     add_to_group("scannables")
 
 func get_scan_profile() -> Dictionary:
-    return {"id": discovery_id, "display_name": display_name, "habitat": habitat, "risk": risk, "sample_item_id": sample_item_id}
+    return {"id": discovery_id, "display_name": display_name, "habitat": habitat, "risk": risk, "sample_item_id": sample_item_id, "sample_quality": sample_quality}
 
 func get_interaction_prompt() -> String:
     if scanned:

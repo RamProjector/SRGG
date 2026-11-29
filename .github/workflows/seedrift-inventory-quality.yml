@@ -1,0 +1,54 @@
+name: Seedrift Inventory Sample Quality Tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/systems/inventory.gd"
+      - "scripts/systems/expedition_controller.gd"
+      - "scripts/systems/scannable.gd"
+      - "scripts/core/research_ledger.gd"
+      - "tests/inventory_quality_test.gd"
+      - ".github/workflows/seedrift-inventory-quality.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seedrift-inventory-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inventory-quality:
+    name: Godot 4.3 inventory quality tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Verify engine version
+        run: godot --version
+
+      - name: Run inventory sample-quality and analysis tests
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p test-results
+          godot --headless --path . --script res://tests/inventory_quality_test.gd 2>&1 | tee test-results/inventory_sample_quality.log
+
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedrift-inventory-quality-${{ github.run_id }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
