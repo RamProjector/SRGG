@@ -555,7 +555,9 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		_bind_world()
 	if _world == null:
 		return false
-	if not _validate_restore_snapshot_records(incoming, scene_incoming):
+	var records_valid := _validate_restore_snapshot_records(incoming, scene_incoming)
+	print("ECOSYSTEM_RESTORE_VALIDATE: valid=", records_valid, " cap=", population_cap, " incoming=", incoming.size())
+	if not records_valid:
 		return false
 	_genome_birth_serial = maxi(int(snapshot.get("genome_birth_serial", 0)), 0)
 	_reproduction_timer = clampf(float(snapshot.get("reproduction_timer", 10.0)), 0.0, 10.0)
@@ -588,7 +590,9 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		var state_data: Variant = record.get("state", {})
 		if typeof(state_data) != TYPE_DICTIONARY:
 			continue
-		if not spawn_creature(kind, position, record):
+		var spawned_ok := spawn_creature(kind, position, record)
+		print("ECOSYSTEM_RESTORE_DYNAMIC: species=", kind, " id=", saved_entity_id, " success=", spawned_ok, " active=", _spawned.size(), " cap=", population_cap)
+		if not spawned_ok:
 			return false
 	for scene_value in scene_incoming:
 		if typeof(scene_value) != TYPE_DICTIONARY:
