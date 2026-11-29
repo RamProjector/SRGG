@@ -1,0 +1,65 @@
+extends SceneTree
+## Regional fungal decomposition, sporulation, germination and persistence tests.
+
+const RegionScript = preload("res://scripts/systems/region_simulation.gd")
+
+var failures := 0
+var checks := 0
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var simulation: Node = RegionScript.new()
+	root.add_child(simulation)
+	var region := "fungal_lifecycle_test"
+	simulation.call("ensure_region", region)
+	simulation.call("set_environment", region, 0.95, 1.0, 18.0)
+	simulation.call("register_fungal_colony", region, &"low_cyan_fungus")
+	simulation.call("add_detritus", region, 10.0)
+	simulation.call("add_fungal_spores", region, &"low_cyan_fungus", 2.0)
+	var before_detritus := float(simulation.call("get_detritus", region))
+	simulation.call("advance_region", region, 8.0, 0.95, 0.8, 18.0)
+	var after_detritus := float(simulation.call("get_detritus", region))
+	var nutrients := float(simulation.call("get_nutrient_reserve", region))
+	_check(after_detritus < before_detritus, "fungus_decomposes_detritus", "Active fungal population did not consume detritus")
+	_check(nutrients > 0.0, "fungus_releases_nutrients", "Decomposition did not add a nutrient reserve")
+	_check(float(simulation.call("get_fungal_spores", region, &"low_cyan_fungus")) > 0.0, "fungal_spores_remain_viable", "Fungal spore reserve was lost during regional simulation")
+
+	var germination_region := "fungal_germination_test"
+	simulation.call("ensure_region", germination_region)
+	simulation.call("set_environment", germination_region, 0.95, 1.0, 18.0)
+	simulation.call("add_fungal_spores", germination_region, &"low_cyan_fungus", 2.0)
+	simulation.call("advance_region", germination_region, 8.0, 0.95, 0.8, 18.0)
+	_check(int(simulation.call("get_fungal_population", germination_region, &"low_cyan_fungus")) == 1, "fungal_spore_germination", "Viable spores did not establish a new dormant regional colony")
+	_check(float(simulation.call("get_fungal_spores", germination_region, &"low_cyan_fungus")) < 2.0, "fungal_germination_consumes_spores", "Germination did not consume one viable spore")
+
+	var snapshot: Dictionary = simulation.call("snapshot")
+	var restored: Node = RegionScript.new()
+	root.add_child(restored)
+	_check(bool(restored.call("restore", snapshot)), "fungal_state_snapshot_restore", "Region snapshot with fungal state was rejected")
+	_check(int(restored.call("get_fungal_population", region, &"low_cyan_fungus")) == 1, "fungal_population_persists", "Fungal colony count changed after restore")
+	_check(float(restored.call("get_fungal_spores", region, &"low_cyan_fungus")) > 0.0, "fungal_spore_bank_persists", "Fungal spores were lost after restore")
+	_check(float(restored.call("get_detritus", region)) > 0.0 and float(restored.call("get_nutrient_reserve", region)) > 0.0, "fungal_nutrient_cycle_persists", "Detritus or nutrient reserve was lost after restore")
+
+	var replay_a: Dictionary = simulation.call("get_region_state", region)
+	var replay_b: Dictionary = restored.call("get_region_state", region)
+	simulation.call("advance_region", region, 4.0, 0.95, 0.8, 18.0)
+	restored.call("advance_region", region, 4.0, 0.95, 0.8, 18.0)
+	_check(simulation.call("get_region_state", region) == restored.call("get_region_state", region), "fungal_simulation_deterministic_replay", "Identical regional fungal snapshots diverged after the same simulation steps")
+
+	_check(int(simulation.call("register_fungal_colony", region, &"low_cyan_fungus")) == 2, "fungal_colony_registration", "Active colony registration did not update the regional count")
+	_check(int(simulation.call("unregister_fungal_colony", region, &"low_cyan_fungus")) == 1, "fungal_colony_unregistration", "Active colony removal did not update the regional count")
+
+	simulation.queue_free()
+	restored.queue_free()
+	print("FUNGAL_TESTS: %d checks, %d failures" % [checks, failures])
+	quit(1 if failures > 0 else 0)
+
+func _check(condition: bool, name: String, detail: String) -> void:
+	checks += 1
+	if condition:
+		print("PASS: %s — %s" % [name, detail])
+	else:
+		failures += 1
+		push_error("FAIL: %s — %s" % [name, detail])
