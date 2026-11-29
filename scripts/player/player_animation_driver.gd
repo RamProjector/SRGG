@@ -82,9 +82,7 @@ func _set_animation_state(tree: AnimationTree, state_name: StringName) -> void:
     var playback := tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
     if playback == null or playback.get_current_node() == state_name:
         return
-    # Directly select the requested state. This avoids a looping idle/sway node
-    # holding a transition at its end and guarantees input snapshots take effect.
-    playback.start(state_name, true)
+    playback.travel(state_name)
 
 func _apply_visibility(mode: StringName) -> void:
     if _third_person_visual != null:

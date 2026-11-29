@@ -25,7 +25,7 @@ animation = &"stunned"
 animation = &"splice_activation"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="Transition_default"]
-advance_mode = 2
+advance_mode = 1
 switch_mode = 0
 xfade_time = 0.12
 
