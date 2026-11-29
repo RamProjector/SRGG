@@ -128,13 +128,24 @@ func _try_spawn(player_position: Vector3) -> void:
 	else:
 		kind = &"moth" if is_night and not _is_storm() else &"grazer"
 	var position := _spawn_position(player_position)
+	spawn_creature(kind, position)
+
+## Public spawn entry point shared by the runtime scheduler and scripted events.
+## Returns the registered creature, or null when the population budget is full.
+func spawn_creature(kind: StringName, position: Vector3) -> Node3D:
+	_prune()
+	if _world == null or _spawned.size() >= population_cap:
+		return null
 	match kind:
 		&"predator":
 			_spawn_predator(position)
 		&"moth":
 			_spawn_moth(position)
-		_:
+		&"grazer":
 			_spawn_grazer(position)
+		_:
+			return null
+	return _spawned.back() if not _spawned.is_empty() else null
 
 func _spawn_position(player_position: Vector3) -> Vector3:
 	var angle := randf_range(0.0, TAU)

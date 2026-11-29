@@ -142,8 +142,10 @@ func _test_planetary_world() -> void:
     if ecosystem != null:
         await _wait_frames(2)
         ecosystem.set("population_cap", 1)
-        ecosystem.call("_try_spawn", _player.global_position)
-        _check(int(ecosystem.call("get_population")) == 1, "ecosystem_spawn_pipeline", "Ecosystem did not spawn and register a creature")
+        var spawned = ecosystem.call("spawn_creature", &"grazer", _player.global_position + Vector3(20.0, 0.0, 0.0))
+        _check(spawned is Node3D and is_instance_valid(spawned), "ecosystem_spawn_pipeline", "Ecosystem did not spawn and register a creature")
+        _check(spawned != null and spawned.is_in_group("creatures"), "ecosystem_spawn_group", "Spawned creature was not registered with the simulation manager")
+        _check(int(ecosystem.call("get_population")) == 1, "ecosystem_population_tracking", "Ecosystem population count did not include the spawned creature")
     _check(world != null and world.world_half_extent > 0.0, "planetary_world_bounds", "Planetary world bounds were invalid")
     _check(world != null and world.BIOME_NAMES.size() == 12, "planetary_biome_count", "Expected twelve blended planetary biomes")
     _check(world != null and &"tidewater_expanse" in world.BIOME_NAMES, "ocean_biome_present", "Tidewater Expanse biome was missing")
