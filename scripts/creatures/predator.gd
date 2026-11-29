@@ -5,6 +5,7 @@ func get_persistence_state() -> Dictionary:
 	return {
 		"state": String(state),
 		"state_time": _state_time,
+		"prey_attack_timer": _prey_attack_timer,
 		"attack_timer": _attack_timer,
 		"player_speed_avg": _player_speed_avg,
 		"home_position": [home_position.x, home_position.y, home_position.z],
@@ -14,7 +15,9 @@ func get_persistence_state() -> Dictionary:
 
 func restore_persistence_state(data: Dictionary) -> void:
 	var saved_state := StringName(data.get("state", "patrol"))
-	state = saved_state if saved_state in [&"patrol", &"investigate", &"hunt", &"attack", &"retreat"] else &"patrol"
+	state = saved_state if saved_state in [&"patrol", &"investigate", &"hunt", &"attack", &"retreat", &"hunt_prey", &"attack_prey"] else &"patrol"
+	_prey_attack_timer = clampf(float(data.get("prey_attack_timer", 0.0)), 0.0, prey_attack_cooldown)
+	_prey_target = null
 	_state_time = clampf(float(data.get("state_time", 0.0)), 0.0, 3600.0)
 	_attack_timer = clampf(float(data.get("attack_timer", 0.0)), 0.0, attack_cooldown)
 	_player_speed_avg = clampf(float(data.get("player_speed_avg", 0.0)), 0.0, 100.0)
@@ -61,6 +64,12 @@ var _last_known_player := Vector3.ZERO
 var _growl_timer := 0.0
 var _simulation_interval := 0.0
 var _simulation_accumulator := 0.0
+@export var prey_detection_range := 12.0
+@export var prey_attack_range := 1.8
+@export var prey_damage := 18.0
+@export var prey_attack_cooldown := 2.2
+var _prey_target: Node3D
+var _prey_attack_timer := 0.0
 
 func set_simulation_interval(value: float) -> void:
 	var next_interval := maxf(value, 0.0)
@@ -86,6 +95,7 @@ func _physics_process(delta: float) -> void:
 	_simulation_accumulator = 0.0
 	_state_time += step_delta
 	_attack_timer = maxf(_attack_timer - step_delta, 0.0)
+	_prey_attack_timer = maxf(_prey_attack_timer - step_delta, 0.0)
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 		if _player == null:
@@ -95,6 +105,11 @@ func _physics_process(delta: float) -> void:
 	var player_delta := _wrapped_delta_between(global_position, _player.global_position)
 	var distance := player_delta.length()
 	var effective_detection := get_effective_detection_range()
+	if distance >= effective_detection and _update_prey_behavior(step_delta):
+		_update_audio(step_delta, distance)
+		return
+	if distance < effective_detection:
+		_prey_target = null
 
 	match state:
 		&"patrol":
@@ -133,6 +148,54 @@ func _physics_process(delta: float) -> void:
 			if _state_time > 5.0:
 				_enter(&"patrol")
 	_update_audio(step_delta, distance)
+
+func _update_prey_behavior(delta: float) -> bool:
+	if _prey_target == null or not is_instance_valid(_prey_target):
+		_prey_target = _find_nearest_prey()
+	if _prey_target == null:
+		if state in [&"hunt_prey", &"attack_prey"]:
+			_enter(&"patrol")
+		return false
+	var prey_delta := _wrapped_delta_between(global_position, _prey_target.global_position)
+	var prey_distance := prey_delta.length()
+	if prey_distance > maxf(prey_detection_range, 0.0) * 1.6:
+		_prey_target = null
+		_enter(&"patrol")
+		return false
+	if prey_distance <= maxf(prey_attack_range, 0.1):
+		_enter(&"attack_prey")
+		velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
+		move_and_slide()
+		if prey_delta.length() > 0.1:
+			look_at(global_position + Vector3(prey_delta.x, 0.0, prey_delta.z).normalized(), Vector3.UP)
+		if _prey_attack_timer <= 0.0:
+			_prey_attack_timer = maxf(prey_attack_cooldown, 0.1)
+			if _prey_target.has_method("take_predator_damage"):
+				_prey_target.call("take_predator_damage", prey_damage, self)
+			else:
+				_prey_target = null
+	else:
+		_enter(&"hunt_prey")
+		_move_toward(_prey_target.global_position, hunt_speed * 0.85, delta)
+	return true
+
+func _find_nearest_prey() -> Node3D:
+	var ecosystem := get_tree().get_first_node_in_group("ecosystem")
+	if ecosystem == null or not ecosystem.has_method("query_nearby_species"):
+		return null
+	var candidates: Array = ecosystem.call("query_nearby_species", global_position, maxf(prey_detection_range, 0.0), &"grazer")
+	var nearest: Node3D
+	var nearest_distance := maxf(prey_detection_range, 0.0)
+	for candidate_value in candidates:
+		var candidate := candidate_value as Node3D
+		if candidate == null or candidate == self or not is_instance_valid(candidate) or not candidate.has_method("take_predator_damage"):
+			continue
+		var distance := _wrapped_delta_between(global_position, candidate.global_position).length()
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = candidate
+	return nearest
 
 func _enter(next: StringName) -> void:
 	if state == next:
