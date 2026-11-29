@@ -15,7 +15,7 @@ func _run() -> void:
 	var region_simulation := root.get_node_or_null("RegionSimulation")
 	_check(region_simulation != null, "mortality_region_dependency", "RegionSimulation autoload was unavailable for carcass recycling")
 	if region_simulation != null:
-		var grazer_carcass: Node = GrazerScript.new()
+		var grazer_carcass: Node3D = GrazerScript.new()
 		root.add_child(grazer_carcass)
 		grazer_carcass.global_position = Vector3(2.0, 0.0, 2.0)
 		var grazer_region := String(region_simulation.call("region_key_for_position", grazer_carcass.global_position))
@@ -46,7 +46,7 @@ func _run() -> void:
 	_check(float(predator.get("health")) < 80.0, "predator_starvation_damage", "Starving predator did not lose health")
 	var predator_state: Dictionary = predator.call("get_persistence_state")
 	if region_simulation != null:
-		var predator_carcass: Node = PredatorScript.new()
+		var predator_carcass: Node3D = PredatorScript.new()
 		root.add_child(predator_carcass)
 		predator_carcass.global_position = Vector3(4.0, 0.0, 4.0)
 		var predator_region := String(region_simulation.call("region_key_for_position", predator_carcass.global_position))
@@ -80,7 +80,7 @@ func _run() -> void:
 	moth.call("_advance_physiology", 5.0)
 	_check(float(moth.get("health")) < 30.0, "moth_starvation_damage", "Moth starvation did not damage health")
 	if region_simulation != null:
-		var moth_carcass: Node = MothScript.new()
+		var moth_carcass: Node3D = MothScript.new()
 		root.add_child(moth_carcass)
 		moth_carcass.global_position = Vector3(6.0, 0.0, 6.0)
 		var moth_region := String(region_simulation.call("region_key_for_position", moth_carcass.global_position))
