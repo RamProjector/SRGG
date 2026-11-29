@@ -491,6 +491,20 @@ func _test_ecosystem_region_streaming() -> void:
             ecosystem.despawn_creature(creature)
             break
     _check(reactivated, "ecosystem_region_identity_round_trip", "Reactivated creature did not retain its stable identity")
+
+    var dormant_before_death := simulation.get_dormant_entity_count()
+    var death_spawned: bool = ecosystem.call("spawn_creature", &"grazer", _player.global_position + Vector3(0.0, 0.0, 5.0))
+    _check(death_spawned, "ecosystem_starvation_test_spawn", "Ecosystem could not spawn a grazer for the mortality test")
+    if death_spawned:
+        var active_after_death_spawn: Array[Node3D] = ecosystem.get_spawned_creatures()
+        var dying_grazer := active_after_death_spawn.back() as SeedriftGrazer
+        dying_grazer.energy = 0.0
+        dying_grazer.health = 0.1
+        dying_grazer.starvation_damage_per_second = 1.0
+        _check(not dying_grazer._advance_physiology(1.0), "grazer_starvation_death", "A grazer with exhausted reserves and no health did not die")
+        await _wait_frames(10)
+        _check(ecosystem.get_population() == 0, "ecosystem_removes_dead_grazer", "Dead grazer remained in the active population")
+        _check(simulation.get_dormant_entity_count() == dormant_before_death, "ecosystem_does_not_dormant_store_death", "Dead grazer was incorrectly stored as a dormant organism")
     simulation.clear()
 
 func _test_input_map() -> void:
