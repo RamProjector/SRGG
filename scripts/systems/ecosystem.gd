@@ -443,6 +443,7 @@ func _refresh_spatial_index() -> void:
 			creature.set_meta("seedrift_entity_id", entity_id)
 			creature.set_meta("seedrift_species_id", species_id)
 			creature.set_meta("seedrift_persistent_identity", true)
+		_record_scene_genome(creature)
 		if _spatial_index.contains(entity_id):
 			_spatial_index.update(entity_id, creature.global_position)
 		else:
