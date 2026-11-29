@@ -29,7 +29,7 @@ animation = &"splice_activate"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="Transition_default"]
 advance_mode = 2
-switch_mode = 2
+switch_mode = 0
 xfade_time = 0.15
 
 [resource]

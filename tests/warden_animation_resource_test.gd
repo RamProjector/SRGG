@@ -61,7 +61,7 @@ func _test_animation_library(path: String, expected_animations: Array[StringName
         if library.has_animation(animation_name):
             var animation := library.get_animation(animation_name)
             _check(
-                animation != null and animation.track_get_count() > 0,
+                animation != null and animation.get_track_count() > 0,
                 "%s animation %s has at least one authored keyframe track" % [path.get_file(), String(animation_name)]
             )
 
