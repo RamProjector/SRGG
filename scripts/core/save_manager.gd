@@ -5,7 +5,12 @@ const SAVE_VERSION := 1
 const SAVE_PATH := "user://seedrift_save.json"
 const BACKUP_PATH := "user://seedrift_save.backup.json"
 
+var last_load_used_backup := false
+
 func save_game(player: Node, inventory: Node, progression: Dictionary, world: Dictionary) -> bool:
+    if player == null:
+        _emit_save(false)
+        return false
     var payload := {
         "save_version": SAVE_VERSION,
         "timestamp": Time.get_unix_time_from_system(),
@@ -15,34 +20,61 @@ func save_game(player: Node, inventory: Node, progression: Dictionary, world: Di
         "world": _world_snapshot(world),
     }
     var encoded := JSON.stringify(_sanitize(payload))
-    var temp_path := SAVE_PATH + ".tmp"
-    var file := FileAccess.open(temp_path, FileAccess.WRITE)
+    var temp_absolute := ProjectSettings.globalize_path(SAVE_PATH + ".tmp")
+    var save_absolute := ProjectSettings.globalize_path(SAVE_PATH)
+    var backup_absolute := ProjectSettings.globalize_path(BACKUP_PATH)
+    var file := FileAccess.open(SAVE_PATH + ".tmp", FileAccess.WRITE)
     if file == null:
         _emit_save(false)
         return false
     file.store_string(encoded)
+    var write_error := file.get_error()
     file.close()
+    if write_error != OK:
+        DirAccess.remove_absolute(temp_absolute)
+        _emit_save(false)
+        return false
     if FileAccess.file_exists(SAVE_PATH):
-        DirAccess.copy_absolute(SAVE_PATH, BACKUP_PATH)
-    DirAccess.rename_absolute(temp_path, SAVE_PATH)
+        var backup_error := DirAccess.copy_absolute(save_absolute, backup_absolute)
+        if backup_error != OK:
+            DirAccess.remove_absolute(temp_absolute)
+            _emit_save(false)
+            return false
+    var rename_error := DirAccess.rename_absolute(temp_absolute, save_absolute)
+    if rename_error != OK:
+        DirAccess.remove_absolute(temp_absolute)
+        _emit_save(false)
+        return false
     _emit_save(true)
     return true
 
 func load_game() -> Dictionary:
-    if not FileAccess.file_exists(SAVE_PATH):
-        _emit_load(false)
+    last_load_used_backup = false
+    var parsed := _read_save_payload(SAVE_PATH)
+    if parsed.is_empty():
+        parsed = _read_save_payload(BACKUP_PATH)
+        if parsed.is_empty():
+            _emit_load(false)
+            return {}
+        last_load_used_backup = true
+        DirAccess.copy_absolute(ProjectSettings.globalize_path(BACKUP_PATH), ProjectSettings.globalize_path(SAVE_PATH))
+    _restore_world_snapshot(parsed.get("world", {}))
+    _emit_load(true)
+    return parsed
+
+func _read_save_payload(path: String) -> Dictionary:
+    if not FileAccess.file_exists(path):
         return {}
-    var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+    var file := FileAccess.open(path, FileAccess.READ)
     if file == null:
-        _emit_load(false)
         return {}
     var parsed = JSON.parse_string(file.get_as_text())
     file.close()
-    if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("save_version", 0)) > SAVE_VERSION:
-        _emit_load(false)
+    if typeof(parsed) != TYPE_DICTIONARY:
         return {}
-    _restore_world_snapshot(parsed.get("world", {}))
-    _emit_load(true)
+    var version := int(parsed.get("save_version", 0))
+    if version <= 0 or version > SAVE_VERSION:
+        return {}
     return parsed
 
 func _emit_save(success: bool) -> void:

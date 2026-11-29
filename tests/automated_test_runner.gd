@@ -560,7 +560,15 @@ func _test_save_and_load() -> void:
     if weather_controller != null:
         weather_controller.call("set_weather", &"clear", 90.0)
     _player.global_position = Vector3(5.0, 1.2, 5.0)
+    _player.velocity = Vector3.ZERO
+    var second_save: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
+    _check(second_save, "save_backup_generation", "Second save did not create a recoverable backup")
+    var corrupt_primary := FileAccess.open("user://seedrift_save.json", FileAccess.WRITE)
+    if corrupt_primary != null:
+        corrupt_primary.store_string("{ invalid save data")
+        corrupt_primary.close()
     var loaded: Dictionary = save_manager.call("load_game")
+    _check(bool(save_manager.get("last_load_used_backup")), "save_backup_recovery", "Corrupt primary save did not recover from its backup")
     if region_simulation != null:
         _check(region_simulation.get_population(saved_region_key, &"grazer") == 17, "save_restores_region_population", "Region population was not restored by SaveManager.load_game")
     _check(resource_node.is_depleted() and resource_node.charges == 0, "save_restores_depleted_resource", "Resource depletion state was not restored from save")
