@@ -254,16 +254,45 @@ func reproduce_grazer(parent_a: Node3D, parent_b: Node3D) -> Node3D:
 	var parent_ids: Array[String] = [String(first.get_meta("seedrift_entity_id", first.name)), String(second.get_meta("seedrift_entity_id", second.name))]
 	parent_ids.sort()
 	var seed := hash("%s|%s|%d" % [parent_ids[0], parent_ids[1], _genome_birth_serial])
+	var placement: Dictionary = _find_offspring_position(first, second, seed)
+	if not bool(placement.get("valid", false)):
+		return null
+	var child_position: Vector3 = placement.get("position", Vector3.ZERO)
 	var child_genome := SeedriftGenome.inherit(first.get_genome(), second.get_genome(), seed)
-	var offset: Vector3 = _world.call("wrapped_delta", first.global_position, second.global_position) if _world.has_method("wrapped_delta") else second.global_position - first.global_position
-	var child_position: Vector3 = first.global_position + offset * 0.5
-	if _world.has_method("wrap_coordinate"):
-		child_position.x = _world.call("wrap_coordinate", child_position.x)
-		child_position.z = _world.call("wrap_coordinate", child_position.z)
 	var child := _spawn_grazer(child_position, child_genome)
 	first.mark_reproduced()
 	second.mark_reproduced()
 	return child
+
+func _find_offspring_position(first: Node3D, second: Node3D, seed: int) -> Dictionary:
+	var parent_delta: Vector3 = _world.call("wrapped_delta", first.global_position, second.global_position) if _world != null and _world.has_method("wrapped_delta") else second.global_position - first.global_position
+	var midpoint := first.global_position + parent_delta * 0.5
+	var placement_rng := RandomNumberGenerator.new()
+	placement_rng.seed = maxi(absi(seed ^ 0xB17), 1)
+	for _attempt in range(8):
+		var angle := placement_rng.randf_range(0.0, TAU)
+		var radius := placement_rng.randf_range(1.4, 2.2)
+		var candidate := midpoint + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+		if _world != null and _world.has_method("wrap_coordinate"):
+			candidate.x = _world.call("wrap_coordinate", candidate.x)
+			candidate.z = _world.call("wrap_coordinate", candidate.z)
+		if _has_offspring_space(candidate, first, second):
+			return {"valid": true, "position": candidate}
+	return {"valid": false, "position": midpoint}
+
+func _has_offspring_space(position: Vector3, parent_a: Node3D, parent_b: Node3D) -> bool:
+	for value in get_tree().get_nodes_in_group("creatures"):
+		var other := value as Node3D
+		if other == null or not is_instance_valid(other) or other == parent_a or other == parent_b or other.is_queued_for_deletion():
+			continue
+		var species_id := StringName(other.get_meta("seedrift_species_id", ""))
+		if species_id not in [&"grazer", &"predator"]:
+			continue
+		var distance := float(_world.call("wrapped_distance", position, other.global_position)) if _world != null and _world.has_method("wrapped_distance") else position.distance_to(other.global_position)
+		var minimum_distance := 1.25 if species_id == &"grazer" else 3.0
+		if distance < minimum_distance:
+			return false
+	return true
 
 func _try_reproduce_grazers() -> void:
 	if _spatial_index == null or _spawned.size() >= population_cap:
