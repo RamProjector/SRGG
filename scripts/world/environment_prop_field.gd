@@ -43,6 +43,7 @@ var _fungus_cap_mesh: ArrayMesh
 var _root_mesh: ArrayMesh
 var _pool_mesh: ArrayMesh
 var _spore_mesh: ArrayMesh
+var _ground_cover_mesh: ArrayMesh
 var _rock_material: StandardMaterial3D
 var _crystal_material: StandardMaterial3D
 var _reed_material: StandardMaterial3D
@@ -50,6 +51,7 @@ var _relay_material: StandardMaterial3D
 var _fungus_material: StandardMaterial3D
 var _root_material: StandardMaterial3D
 var _pool_material: StandardMaterial3D
+var _ground_cover_material: ShaderMaterial
 
 func _ready() -> void:
     _rng.seed = prop_seed
@@ -78,6 +80,8 @@ func _build_resources() -> void:
     _root_material = _make_material(ROOT_COLOR, ROOT_GLOW, 0.8, 0.55)
     _pool_material = _make_material(POOL_COLOR, POOL_GLOW, 0.18, 1.5)
     _pool_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    _ground_cover_mesh = _make_ground_cover_blade_mesh()
+    _ground_cover_material = _make_ground_cover_material()
 
 func _populate_field() -> void:
     for child in _created_props:
@@ -224,7 +228,7 @@ func _create_biome_ground_cover(center: Vector3, biome: StringName, ground_color
     multimesh.transform_format = MultiMesh.TRANSFORM_3D
     multimesh.use_colors = true
     multimesh.use_custom_data = true
-    multimesh.mesh = _make_ground_cover_blade_mesh()
+    multimesh.mesh = _ground_cover_mesh
     multimesh.instance_count = GROUND_COVER_INSTANCE_COUNT
 
     var cover_rng := RandomNumberGenerator.new()
@@ -248,6 +252,11 @@ func _create_biome_ground_cover(center: Vector3, biome: StringName, ground_color
         )
 
     cover.multimesh = multimesh
+    cover.material_override = _ground_cover_material
+    return cover
+
+
+func _make_ground_cover_material() -> ShaderMaterial:
     var shader := Shader.new()
     shader.code = """
 shader_type spatial;
@@ -267,8 +276,7 @@ void fragment() {
 """
     var material := ShaderMaterial.new()
     material.shader = shader
-    cover.material_override = material
-    return cover
+    return material
 
 
 func _make_ground_cover_blade_mesh() -> ArrayMesh:
