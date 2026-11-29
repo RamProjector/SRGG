@@ -42,8 +42,21 @@ func _run() -> void:
 	_check(float(restored.call("get_fungal_spores", region, &"low_cyan_fungus")) > 0.0, "fungal_spore_bank_persists", "Fungal spores were lost after restore")
 	_check(float(restored.call("get_detritus", region)) > 0.0 and float(restored.call("get_nutrient_reserve", region)) > 0.0, "fungal_nutrient_cycle_persists", "Detritus or nutrient reserve was lost after restore")
 
-	var replay_a: Dictionary = simulation.call("get_region_state", region)
-	var replay_b: Dictionary = restored.call("get_region_state", region)
+	var legacy_snapshot: Dictionary = snapshot.duplicate(true)
+	legacy_snapshot["schema"] = 2
+	for region_value in legacy_snapshot.get("regions", {}).values():
+		var legacy_region: Dictionary = region_value
+		legacy_region.erase("fungal_populations")
+		legacy_region.erase("fungal_spore_bank")
+		legacy_region.erase("fungal_growth_remainder")
+		legacy_region.erase("detritus")
+		legacy_region.erase("nutrient_reserve")
+	var legacy_clone: Node = RegionScript.new()
+	root.add_child(legacy_clone)
+	_check(bool(legacy_clone.call("restore", legacy_snapshot)), "fungal_schema_two_compatibility", "Older regional snapshots without fungal fields were rejected")
+	_check(int(legacy_clone.call("get_fungal_population", region, &"low_cyan_fungus")) == 0, "fungal_legacy_defaults", "Legacy snapshot did not initialize missing fungal fields safely")
+	legacy_clone.queue_free()
+
 	simulation.call("advance_region", region, 4.0, 0.95, 0.8, 18.0)
 	restored.call("advance_region", region, 4.0, 0.95, 0.8, 18.0)
 	_check(simulation.call("get_region_state", region) == restored.call("get_region_state", region), "fungal_simulation_deterministic_replay", "Identical regional fungal snapshots diverged after the same simulation steps")
