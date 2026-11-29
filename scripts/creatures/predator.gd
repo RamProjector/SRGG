@@ -177,13 +177,12 @@ func deter() -> void:
 	_enter(&"retreat")
 
 func _update_audio(delta: float, distance: float) -> void:
+	var audio := SeedriftAudio.singleton
 	_growl_timer -= delta
 	if _growl_timer <= 0.0:
 		_growl_timer = randf_range(3.0, 7.0)
-		if distance < 26.0:
-			var audio := SeedriftAudio.singleton
-			if audio != null:
-				audio.play(&"SFX/Creature/Grazer_Call", global_position, randf_range(0.9, 1.1))
+		if distance < 26.0 and audio != null:
+			audio.play(&"SFX/Creature/Grazer_Call", global_position, randf_range(0.9, 1.1))
 	var proximity := clampf(1.0 - distance / 20.0, 0.0, 1.0)
 	var weight := 0.2
 	match state:
@@ -193,7 +192,6 @@ func _update_audio(delta: float, distance: float) -> void:
 			weight = 1.0
 		&"investigate":
 			weight = 0.55
-	var audio := SeedriftAudio.singleton
 	if audio != null:
 		audio.set_parameter(&"Tension", maxf(audio.get_parameter(&"Tension"), proximity * weight))
 
