@@ -26,6 +26,29 @@ func _run() -> void:
 	_check(nutrients > 0.0, "fungus_releases_nutrients", "Decomposition did not add a nutrient reserve")
 	_check(float(simulation.call("get_fungal_spores", region, &"low_cyan_fungus")) > 0.0, "fungal_spores_remain_viable", "Fungal spore reserve was lost during regional simulation")
 
+	var dispersal_source := "1:1"
+	simulation.call("ensure_region", dispersal_source)
+	var adjacent: Array = simulation.call("_adjacent_region_keys", dispersal_source)
+	if not adjacent.is_empty():
+		var dispersal_neighbor := String(adjacent[0])
+		simulation.call("set_environment", dispersal_source, 0.9, 1.0, 18.0)
+		simulation.call("set_environment", dispersal_neighbor, 0.9, 1.0, 18.0)
+		simulation.call("add_fungal_spores", dispersal_source, &"low_cyan_fungus", 100.0)
+		var source_state: Dictionary = simulation.call("get_region_state", dispersal_source)
+		source_state["update_count"] = 19
+		var prepared_snapshot: Dictionary = simulation.call("snapshot")
+		var prepared_regions: Dictionary = prepared_snapshot.get("regions", {})
+		prepared_regions[dispersal_source] = source_state
+		prepared_snapshot["regions"] = prepared_regions
+		simulation.call("restore", prepared_snapshot)
+		simulation.call("advance_region", dispersal_source, 1.0, 0.9, 1.0, 18.0)
+		var source_spores := float(simulation.call("get_fungal_spores", dispersal_source, &"low_cyan_fungus"))
+		var neighbor_spores := float(simulation.call("get_fungal_spores", dispersal_neighbor, &"low_cyan_fungus"))
+		_check(neighbor_spores > 0.0, "fungal_spores_cross_region", "A mature spore bank did not colonize an adjacent region")
+		_check(is_equal_approx(source_spores + neighbor_spores, 100.0 * pow(0.999, 1.0)), "fungal_spore_transfer_conserves_mass", "Cross-region dispersal duplicated or destroyed viable spores beyond normal decay")
+	else:
+		_check(false, "fungal_spores_cross_region", "No adjacent region was available for the dispersal test")
+
 	var germination_region := "fungal_germination_test"
 	simulation.call("ensure_region", germination_region)
 	simulation.call("set_environment", germination_region, 0.95, 1.0, 18.0)
