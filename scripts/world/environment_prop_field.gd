@@ -217,7 +217,7 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
     add_child(zone)
     _corridor_nodes.append(zone)
 
-const GROUND_COVER_INSTANCE_COUNT := 96
+const GROUND_COVER_INSTANCE_COUNT := 144
 const GROUND_COVER_HALF_EXTENT := Vector2(2.55, 2.75)
 
 func _create_biome_ground_cover(center: Vector3, biome: StringName, ground_color: Color, glow_color: Color) -> MultiMeshInstance3D:
@@ -236,14 +236,14 @@ func _create_biome_ground_cover(center: Vector3, biome: StringName, ground_color
         var local_x := cover_rng.randf_range(-GROUND_COVER_HALF_EXTENT.x, GROUND_COVER_HALF_EXTENT.x)
         var local_z := cover_rng.randf_range(-GROUND_COVER_HALF_EXTENT.y, GROUND_COVER_HALF_EXTENT.y)
         var surface_y := _surface_height_at(center.x + local_x, center.z + local_z) - center.y
-        var width := cover_rng.randf_range(0.045, 0.085)
-        var height := cover_rng.randf_range(0.22, 0.46)
+        var width := cover_rng.randf_range(0.05, 0.095)
+        var height := cover_rng.randf_range(0.28, 0.58)
         var rotation := cover_rng.randf_range(0.0, TAU)
         var basis := Basis(Vector3.UP, rotation).scaled(Vector3(width, height, width))
         multimesh.set_instance_transform(instance_index, Transform3D(basis, Vector3(local_x, surface_y, local_z)))
         multimesh.set_instance_color(
             instance_index,
-            ground_color.lerp(glow_color, cover_rng.randf_range(0.04, 0.16))
+            ground_color.lerp(glow_color, cover_rng.randf_range(0.08, 0.24))
         )
 
     cover.multimesh = multimesh

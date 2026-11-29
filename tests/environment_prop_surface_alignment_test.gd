@@ -315,7 +315,7 @@ func _test_ground_cover(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void
         )
 
 
-const GROUND_COVER_INSTANCE_COUNT := 96
+const GROUND_COVER_INSTANCE_COUNT := 144
 const GROUND_COVER_HALF_EXTENT := Vector2(2.55, 2.75)
 
 
