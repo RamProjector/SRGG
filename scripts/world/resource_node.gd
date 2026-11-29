@@ -10,15 +10,23 @@ extends SeedriftScannable
 
 @export var charges := 2
 @export var regrow_seconds := 45.0
+@export var flora_species_id: StringName = &""
 
 var _depleted := false
 var _regrow_timer := 0.0
 var _max_charges := 2
+var _region_simulation: Node
+var _flora_region_key := ""
 
 func _ready() -> void:
 	super._ready()
 	_max_charges = charges
 	add_to_group("resource_nodes")
+	if flora_species_id != &"":
+		_region_simulation = get_node_or_null("/root/RegionSimulation")
+		if _region_simulation != null:
+			_flora_region_key = String(_region_simulation.call("region_key_for_position", global_position))
+			_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, 1)
 
 func _process(delta: float) -> void:
 	if not _depleted:
@@ -29,18 +37,28 @@ func _process(delta: float) -> void:
 
 ## Called by the expedition controller after a successful sample.
 func on_sampled() -> void:
+	if _depleted:
+		return
 	charges -= 1
 	if charges <= 0:
 		_deplete()
 
 func _deplete() -> void:
+	if _depleted:
+		return
 	_depleted = true
+	if _region_simulation != null and flora_species_id != &"":
+		_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, -1)
 	_regrow_timer = regrow_seconds
 	visible = false
 	_set_collision_enabled(false)
 
 func _regrow() -> void:
+	if not _depleted:
+		return
 	_depleted = false
+	if _region_simulation != null and flora_species_id != &"":
+		_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, 1)
 	charges = _max_charges
 	scanned = false
 	visible = true

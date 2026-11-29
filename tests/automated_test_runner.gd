@@ -537,10 +537,16 @@ func _test_save_and_load() -> void:
     resource_node.name = "PersistenceTestResource"
     resource_node.charges = 1
     resource_node.regrow_seconds = 45.0
+    resource_node.flora_species_id = &"test_resource_flora"
     _main.add_child(resource_node)
     await _wait_frames(1)
+    var resource_region_key := String(region_simulation.call("region_key_for_position", resource_node.global_position)) if region_simulation != null else ""
+    if region_simulation != null:
+        _check(region_simulation.get_flora_population(resource_region_key, &"test_resource_flora") == 1, "resource_registers_regional_flora", "Harvestable plant did not register in regional flora")
     resource_node.on_sampled()
     _check(resource_node.is_depleted(), "resource_depletes_on_sample", "Resource node did not deplete after its final charge")
+    if region_simulation != null:
+        _check(region_simulation.get_flora_population(resource_region_key, &"test_resource_flora") == 0, "resource_depletion_updates_flora", "Harvesting did not decrement regional flora")
     _player.global_position = saved_position
     _player.velocity = Vector3.ZERO
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
@@ -553,6 +559,8 @@ func _test_save_and_load() -> void:
     if region_simulation != null:
         _check(region_simulation.get_population(saved_region_key, &"grazer") == 17, "save_restores_region_population", "Region population was not restored by SaveManager.load_game")
     _check(resource_node.is_depleted() and resource_node.charges == 0, "save_restores_depleted_resource", "Resource depletion state was not restored from save")
+    if region_simulation != null:
+        _check(region_simulation.get_flora_population(resource_region_key, &"test_resource_flora") == 0, "save_restores_resource_flora_state", "Regional flora count did not match restored resource depletion state")
     _check(float(resource_node.get_persistence_state().get("regrow_timer", 0.0)) > 0.0, "save_restores_resource_regrow_timer", "Resource regrowth timer was not restored")
     resource_node.queue_free()
     _check(not loaded.is_empty(), "load_returns_data", "SaveManager.load_game returned no data")

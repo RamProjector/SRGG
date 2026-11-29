@@ -93,6 +93,18 @@ func set_flora_population(region_key: String, species_id: StringName, count: int
     _regions[region_key] = state
     return true
 
+func adjust_flora_population(region_key: String, species_id: StringName, delta: int) -> int:
+    if region_key.is_empty() or species_id == &"":
+        return 0
+    var state := ensure_region(region_key)
+    var flora: Dictionary = state["flora_populations"]
+    var key := String(species_id)
+    var next_count := maxi(int(flora.get(key, 0)) + delta, 0)
+    flora[key] = next_count
+    state["flora_populations"] = flora
+    _regions[region_key] = state
+    return next_count
+
 func get_flora_population(region_key: String, species_id: StringName) -> int:
     var state: Dictionary = _regions.get(region_key, {})
     return int(state.get("flora_populations", {}).get(String(species_id), 0)) if not state.is_empty() else 0
