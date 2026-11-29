@@ -46,4 +46,20 @@ states/stunned/node = SubResource("AnimationNode_stunned")
 states/stunned/position = Vector2(220, 440)
 states/splice/node = SubResource("AnimationNode_splice")
 states/splice/position = Vector2(430, 440)
-transitions = [&"Start", &"neutral", SubResource("Transition_default"), &"neutral", &"sway", SubResource("Transition_default"), &"sway", &"neutral", SubResource("Transition_default"), &"neutral", &"scanner", SubResource("Transition_default"), &"scanner", &"scan", SubResource("Transition_default"), &"scanner", &"sample", SubResource("Transition_default"), &"sway", &"land", SubResource("Transition_default"), &"neutral", &"stunned", SubResource("Transition_default")]
+transitions = [
+&"Start", &"neutral", SubResource("Transition_default"),
+&"neutral", &"sway", SubResource("Transition_default"),
+&"sway", &"neutral", SubResource("Transition_default"),
+&"neutral", &"scanner", SubResource("Transition_default"),
+&"scanner", &"neutral", SubResource("Transition_default"),
+&"neutral", &"scan", SubResource("Transition_default"),
+&"scan", &"neutral", SubResource("Transition_default"),
+&"neutral", &"sample", SubResource("Transition_default"),
+&"sample", &"neutral", SubResource("Transition_default"),
+&"neutral", &"land", SubResource("Transition_default"),
+&"land", &"neutral", SubResource("Transition_default"),
+&"neutral", &"stunned", SubResource("Transition_default"),
+&"stunned", &"neutral", SubResource("Transition_default"),
+&"neutral", &"splice", SubResource("Transition_default"),
+&"splice", &"neutral", SubResource("Transition_default")
+]

@@ -51,4 +51,22 @@ states/sample/node = SubResource("AnimationNode_sample")
 states/sample/position = Vector2(430, 420)
 states/splice_activate/node = SubResource("AnimationNode_splice")
 states/splice_activate/position = Vector2(640, 420)
-transitions = [&"Start", &"idle", SubResource("Transition_default"), &"idle", &"walk", SubResource("Transition_default"), &"walk", &"idle", SubResource("Transition_default"), &"walk", &"sprint", SubResource("Transition_default"), &"sprint", &"walk", SubResource("Transition_default"), &"idle", &"jump_start", SubResource("Transition_default"), &"jump_start", &"fall", SubResource("Transition_default"), &"fall", &"land", SubResource("Transition_default"), &"land", &"idle", SubResource("Transition_default")]
+transitions = [
+&"Start", &"idle", SubResource("Transition_default"),
+&"idle", &"walk", SubResource("Transition_default"),
+&"walk", &"idle", SubResource("Transition_default"),
+&"idle", &"sprint", SubResource("Transition_default"),
+&"sprint", &"idle", SubResource("Transition_default"),
+&"idle", &"jump_start", SubResource("Transition_default"),
+&"jump_start", &"idle", SubResource("Transition_default"),
+&"idle", &"fall", SubResource("Transition_default"),
+&"fall", &"idle", SubResource("Transition_default"),
+&"idle", &"land", SubResource("Transition_default"),
+&"land", &"idle", SubResource("Transition_default"),
+&"idle", &"scan", SubResource("Transition_default"),
+&"scan", &"idle", SubResource("Transition_default"),
+&"idle", &"sample", SubResource("Transition_default"),
+&"sample", &"idle", SubResource("Transition_default"),
+&"idle", &"splice_activate", SubResource("Transition_default"),
+&"splice_activate", &"idle", SubResource("Transition_default")
+]
