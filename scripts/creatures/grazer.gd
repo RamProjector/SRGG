@@ -8,6 +8,8 @@ func get_persistence_state() -> Dictionary:
         "home_position": [home_position.x, home_position.y, home_position.z],
         "target_position": [target_position.x, target_position.y, target_position.z],
         "energy": energy,
+        "health": health,
+        "age_seconds": age_seconds,
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
@@ -21,6 +23,8 @@ func restore_persistence_state(data: Dictionary) -> void:
     if typeof(target) == TYPE_ARRAY and target.size() >= 3:
         target_position = Vector3(float(target[0]), float(target[1]), float(target[2]))
     energy = clampf(float(data.get("energy", energy)), 0.0, max_energy)
+    health = clampf(float(data.get("health", health)), 0.0, max_health)
+    age_seconds = clampf(float(data.get("age_seconds", age_seconds)), 0.0, 100000000.0)
 
 
 @export var discovery_id: StringName = &"bloomfields_grazer"
@@ -34,7 +38,17 @@ func restore_persistence_state(data: Dictionary) -> void:
 @export var energy_decay_per_second := 0.6
 @export var forage_energy_gain := 35.0
 @export var forage_threshold := 75.0
+@export var max_health := 100.0
+@export var starvation_damage_per_second := 1.5
+@export var health_recovery_per_second := 0.35
+@export var health_recovery_energy_threshold := 30.0
+@export var maturity_age_seconds := 120.0
+@export var senescence_age_seconds := 900.0
+@export var senescence_damage_per_second := 0.15
+@export var movement_energy_cost_per_meter := 0.015
 var energy := 100.0
+var health := 100.0
+var age_seconds := 0.0
 var state: StringName = &"forage"
 var home_position := Vector3.ZERO
 var target_position := Vector3.ZERO
@@ -67,7 +81,8 @@ func _physics_process(delta: float) -> void:
     var step_delta := _simulation_accumulator
     _simulation_accumulator = 0.0
     _state_time += step_delta
-    energy = clampf(energy - maxf(energy_decay_per_second, 0.0) * step_delta, 0.0, max_energy)
+    if not _advance_physiology(step_delta):
+        return
     _forage_search_timer = maxf(_forage_search_timer - step_delta, 0.0)
     _forage_cooldown = maxf(_forage_cooldown - step_delta, 0.0)
     if _player == null or not is_instance_valid(_player):
@@ -153,8 +168,36 @@ func _find_forage_target() -> Node3D:
             nearest = resource
     return nearest
 
+func get_life_stage() -> StringName:
+    if age_seconds >= senescence_age_seconds:
+        return &"senescent"
+    if age_seconds >= maturity_age_seconds:
+        return &"adult"
+    return &"juvenile"
+
+func _advance_physiology(delta: float) -> bool:
+    var step := maxf(delta, 0.0)
+    if step <= 0.0:
+        return health > 0.0
+    age_seconds += step
+    var movement_cost := velocity.length() * maxf(movement_energy_cost_per_meter, 0.0) * step
+    energy = clampf(energy - (maxf(energy_decay_per_second, 0.0) * step) - movement_cost, 0.0, max_energy)
+    if energy <= 0.001:
+        health -= maxf(starvation_damage_per_second, 0.0) * step
+    elif energy >= health_recovery_energy_threshold:
+        health += maxf(health_recovery_per_second, 0.0) * step
+    if age_seconds >= senescence_age_seconds:
+        health -= maxf(senescence_damage_per_second, 0.0) * step
+    health = clampf(health, 0.0, max_health)
+    if health <= 0.0:
+        queue_free()
+        return false
+    return true
+
 func get_energy_speed_scale() -> float:
-    return lerpf(0.55, 1.0, clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0))
+    var energy_scale := lerpf(0.55, 1.0, clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0))
+    var age_scale := 0.85 if get_life_stage() == &"senescent" else 1.0
+    return energy_scale * age_scale
 
 func _move_toward_target(speed: float, delta: float) -> void:
     if state == &"forage":
