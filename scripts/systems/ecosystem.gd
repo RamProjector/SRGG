@@ -353,6 +353,7 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 	creature.set_meta("seedrift_species_id", species_id)
 	creature.set_meta("seedrift_region_key", region_key)
 	creature.set_meta("seedrift_persistent_identity", bool(restored_record.get("persistent_identity", false)))
+	_seed_creature_behavior_rng(creature, entity_id)
 	var restored_state: Dictionary = restored_record.get("state", {})
 	var has_saved_genome := restored_state.has("genome")
 	if creature is SeedriftGrazer and not has_saved_genome and not bool(creature.get_meta("seedrift_inherited_genome", false)):
@@ -452,6 +453,7 @@ func _refresh_spatial_index() -> void:
 			creature.set_meta("seedrift_entity_id", entity_id)
 			creature.set_meta("seedrift_species_id", species_id)
 			creature.set_meta("seedrift_persistent_identity", true)
+		_seed_creature_behavior_rng(creature, entity_id)
 		_record_scene_genome(creature)
 		if _spatial_index.contains(entity_id):
 			_spatial_index.update(entity_id, creature.global_position)
@@ -463,6 +465,17 @@ func _refresh_spatial_index() -> void:
 		if not seen.has(entity_id):
 			_spatial_index.remove(entity_id)
 			_indexed_creatures.erase(entity_id)
+
+func _seed_creature_behavior_rng(creature: Node3D, entity_id: StringName) -> void:
+	if creature == null or bool(creature.get_meta("seedrift_behavior_rng_seeded", false)):
+		return
+	if not creature.has_method("set_deterministic_seed"):
+		return
+	var world_seed_value: Variant = _world.get("planet_seed") if _world != null else null
+	var world_seed := int(world_seed_value) if world_seed_value != null else 137
+	var seed_value := hash("%d|%s" % [world_seed, String(entity_id)])
+	creature.call("set_deterministic_seed", seed_value)
+	creature.set_meta("seedrift_behavior_rng_seeded", true)
 
 func _species_for_creature(creature: Node3D) -> StringName:
 	if creature is SeedriftGrazer:
