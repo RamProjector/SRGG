@@ -44,6 +44,7 @@ func _run_suite() -> void:
     if grazer != null:
         grazer.process_mode = Node.PROCESS_MODE_DISABLED
 
+    _test_spatial_index()
     _test_input_map()
     await _test_initial_physics()
     await _test_lumen_moth_content()
@@ -58,6 +59,28 @@ func _run_suite() -> void:
     await _test_save_and_load()
     await _test_frame_budget()
     _finish_suite()
+
+
+func _test_spatial_index() -> void:
+    var index: Node = load("res://scripts/systems/spatial_index.gd").new()
+    index.cell_size = 4.0
+    index.wrap_half_extent = 10.0
+    _check(index.insert(&"grazer_b", Vector3(2.0, 0.0, 2.0)), "spatial_insert_first", "Spatial index rejected a valid entity")
+    index.insert(&"grazer_a", Vector3(3.0, 0.0, 2.0))
+    index.insert(&"predator", Vector3(-4.0, 0.0, -3.0))
+    _check(index.size() == 3, "spatial_index_size", "Spatial index did not retain three unique identities")
+    var nearby: Array[StringName] = index.query_radius(Vector3(2.0, 0.0, 2.0), 2.0)
+    _check(nearby.size() == 2 and nearby[0] == &"grazer_a" and nearby[1] == &"grazer_b", "spatial_radius_query", "Radius query did not return sorted nearby entities")
+    index.update(&"grazer_b", Vector3(7.0, 0.0, 7.0))
+    nearby = index.query_radius(Vector3(2.0, 0.0, 2.0), 2.0)
+    _check(nearby.size() == 1 and nearby[0] == &"grazer_a", "spatial_update_reindexes", "Moving an entity left a stale spatial entry")
+    index.insert(&"seam_entity", Vector3(-9.5, 0.0, 0.0))
+    nearby = index.query_radius(Vector3(9.5, 0.0, 0.0), 1.1)
+    _check(&"seam_entity" in nearby, "spatial_wrapped_seam_query", "Wrapped neighborhood query missed an entity across the world seam")
+    _check(index.remove(&"grazer_a") and not index.remove(&"missing"), "spatial_remove_identity", "Spatial removal did not distinguish present and absent identities")
+    _check(index.size() == 3, "spatial_remove_count", "Spatial index size was incorrect after removal")
+    index.clear()
+    _check(index.size() == 0, "spatial_clear", "Spatial index did not clear all records")
 
 func _test_input_map() -> void:
     var required := [
