@@ -121,11 +121,12 @@ func set_environment(region_key: String, moisture: float, biomass: float, temper
     state["moisture"] = clampf(moisture, 0.0, 1.0)
     state["biomass"] = maxf(biomass, 0.0)
     state["temperature"] = temperature
+    state["temperature_baseline"] = temperature
     _regions[region_key] = state
 
 ## Advances only the requested region and caps catch-up work to a fixed number
 ## of steps. Remaining elapsed time stays as debt for a later call.
-func advance_region(region_key: String, elapsed_seconds: float, target_moisture: float = 0.5, sunlight: float = 0.5) -> Dictionary:
+func advance_region(region_key: String, elapsed_seconds: float, target_moisture: float = 0.5, sunlight: float = 0.5, target_temperature: float = 20.0) -> Dictionary:
     var state := ensure_region(region_key)
     if state.is_empty():
         return {}
@@ -136,6 +137,7 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
     var light := clampf(sunlight, 0.0, 1.0)
     for _i in range(steps):
         var moisture := float(state["moisture"])
+        var temperature := float(state["temperature"])
         var biomass := float(state["biomass"])
         var populations: Dictionary = state["populations"]
         var grazer_count := int(populations.get("grazer", 0))
@@ -143,10 +145,12 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
         var moth_count := int(populations.get("moth", 0))
         var population_total := _population_total(populations)
         moisture = move_toward(moisture, moisture_target, 0.025)
+        temperature = move_toward(temperature, target_temperature, 0.2)
         var growth := moisture * light * 0.012
         var consumption := minf(biomass, float(grazer_count) * 0.0008 + float(predator_count) * 0.0004 + float(moth_count) * 0.0001)
         biomass = maxf(biomass + growth - consumption, 0.0)
         state["moisture"] = moisture
+        state["temperature"] = temperature
         state["biomass"] = biomass
         _advance_flora(state, moisture, light)
         _advance_fauna(state)
@@ -175,7 +179,8 @@ func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) ->
         var region_key := _region_order[_round_robin_cursor]
         var state: Dictionary = _regions.get(region_key, {})
         var elapsed := maxf(_simulation_clock - float(state.get("last_simulation_clock", _simulation_clock)), 0.0)
-        advance_region(region_key, elapsed, environment_targets.x, environment_targets.y)
+        var temperature_target := float(state.get("temperature_baseline", state.get("temperature", 20.0))) + environment_targets.z
+        advance_region(region_key, elapsed, environment_targets.x, environment_targets.y, temperature_target)
         state = _regions.get(region_key, {})
         state["last_simulation_clock"] = _simulation_clock
         _regions[region_key] = state
@@ -286,22 +291,22 @@ func _vector_from_data(value: Variant) -> Vector3:
         return Vector3(float(value[0]), float(value[1]), float(value[2]))
     return Vector3.ZERO
 
-func _get_environment_targets() -> Vector2:
+func _get_environment_targets() -> Vector3:
     var weather := get_node_or_null("/root/WeatherController")
     if weather == null:
-        return Vector2(0.5, 0.5)
+        return Vector3(0.5, 0.5, 0.0)
     var weather_state := String(weather.get("current_weather"))
     match weather_state:
         "clear":
-            return Vector2(0.42, 0.9)
+            return Vector3(0.42, 0.9, 0.0)
         "rain":
-            return Vector2(0.82, 0.55)
+            return Vector3(0.82, 0.55, -2.0)
         "storm":
-            return Vector2(0.95, 0.25)
+            return Vector3(0.95, 0.25, -5.0)
         "spore_fog":
-            return Vector2(0.78, 0.3)
+            return Vector3(0.78, 0.3, -1.5)
         _:
-            return Vector2(0.5, 0.5)
+            return Vector3(0.5, 0.5, 0.0)
 
 func snapshot() -> Dictionary:
     return {
@@ -340,6 +345,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["moisture"] = clampf(float(incoming.get("moisture", 0.5)), 0.0, 1.0)
         normalized["biomass"] = maxf(float(incoming.get("biomass", 1.0)), 0.0)
         normalized["temperature"] = float(incoming.get("temperature", 20.0))
+        normalized["temperature_baseline"] = float(incoming.get("temperature_baseline", incoming.get("temperature", 20.0)))
         normalized["simulated_seconds"] = maxf(float(incoming.get("simulated_seconds", 0.0)), 0.0)
         normalized["time_debt"] = maxf(float(incoming.get("time_debt", 0.0)), 0.0)
         normalized["update_count"] = maxi(int(incoming.get("update_count", 0)), 0)
@@ -590,6 +596,7 @@ func _new_region_state() -> Dictionary:
         "moisture": 0.5,
         "biomass": 1.0,
         "temperature": 20.0,
+        "temperature_baseline": 20.0,
         "simulated_seconds": 0.0,
         "time_debt": 0.0,
         "update_count": 0,
