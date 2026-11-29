@@ -891,12 +891,15 @@ func _test_save_and_load() -> void:
             saved_genome = active_grazer.call("get_genome")
         var live_count_before_rejected_restore: int = int(ecosystem.call("get_population"))
         var malformed_snapshot: Dictionary = ecosystem.call("get_snapshot")
-        for scene_record_value in malformed_snapshot.get("scene_entities", []):
+        var valid_scene_records: Array = malformed_snapshot.get("scene_entities", [])
+        print("SAVE PREFLIGHT VALID: %s active=%d cap=%d" % [str(ecosystem.call("_validate_restore_snapshot_records", malformed_snapshot.get("entities", []), valid_scene_records)), int(ecosystem.call("get_population")), int(ecosystem.get("population_cap"))])
+        for scene_record_value in valid_scene_records:
             if typeof(scene_record_value) == TYPE_DICTIONARY:
                 var scene_record: Dictionary = scene_record_value
                 var scene_path := String(scene_record.get("path", ""))
+                var scene_id := String(scene_record.get("entity_id", ""))
                 var scene_target: Node = root.get_node_or_null(NodePath(scene_path.trim_prefix("/root/")))
-                print("SAVE PREFLIGHT DEBUG: path=%s target=%s" % [scene_path, str(scene_target)])
+                print("SAVE PREFLIGHT DEBUG: path=%s id=%s target=%s state=%s" % [scene_path, scene_id, str(scene_target), str(typeof(scene_record.get("state", null)))])
         var malformed_entities: Array = malformed_snapshot.get("entities", []).duplicate(true)
         malformed_entities.append({
             "entity_id": "invalid_snapshot_entity",
