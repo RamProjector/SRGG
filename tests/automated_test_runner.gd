@@ -284,7 +284,7 @@ func _test_ecosystem_region_streaming() -> void:
     for creature in ecosystem.get_spawned_creatures():
         if StringName(creature.get_meta("seedrift_entity_id", "")) == stable_id:
             reactivated = true
-            var restored_scan_target := creature.get_node_or_null("ScanTarget")
+            var restored_scan_target: Node = creature.get_node_or_null("ScanTarget")
             _check(restored_scan_target != null and bool(restored_scan_target.get("scanned")), "ecosystem_scan_state_round_trip", "Scanned discovery state was lost when the organism became dormant")
             ecosystem.despawn_creature(creature)
             break
