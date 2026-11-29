@@ -52,6 +52,8 @@ func restore_persistence_state(data: Dictionary) -> void:
 @export var senescence_age_seconds := 900.0
 @export var senescence_damage_per_second := 0.15
 @export var movement_energy_cost_per_meter := 0.015
+@export var climate_energy_cost_per_second := 0.2
+@export var climate_health_damage_per_second := 0.25
 var energy := 100.0
 var health := 100.0
 var age_seconds := 0.0
@@ -242,9 +244,14 @@ func _advance_physiology(delta: float) -> bool:
     var movement_cost := velocity.length() * maxf(movement_energy_cost_per_meter, 0.0) * step
     var resilience := float(_phenotype.get("resilience", 0.5))
     var metabolism_scale := lerpf(1.15, 0.85, resilience)
-    energy = clampf(energy - (maxf(energy_decay_per_second, 0.0) * metabolism_scale * step) - movement_cost, 0.0, max_energy)
+    var climate_fitness := get_climate_fitness_for_environment(_current_region_temperature(), _current_region_moisture())
+    var climate_stress := 1.0 - climate_fitness
+    var climate_energy_cost := maxf(climate_energy_cost_per_second, 0.0) * climate_stress * step
+    energy = clampf(energy - (maxf(energy_decay_per_second, 0.0) * metabolism_scale * step) - movement_cost - climate_energy_cost, 0.0, max_energy)
     if energy <= 0.001:
         health -= maxf(starvation_damage_per_second, 0.0) * lerpf(1.2, 0.8, resilience) * step
+    if climate_stress > 0.55:
+        health -= maxf(climate_health_damage_per_second, 0.0) * (climate_stress - 0.55) * step
     elif energy >= health_recovery_energy_threshold:
         health += maxf(health_recovery_per_second, 0.0) * step
     if age_seconds >= senescence_age_seconds:
@@ -254,6 +261,29 @@ func _advance_physiology(delta: float) -> bool:
         queue_free()
         return false
     return true
+
+func get_climate_fitness_for_environment(temperature: float, moisture: float) -> float:
+    var thermal_target := clampf((temperature + 10.0) / 50.0, 0.0, 1.0)
+    var moisture_target := clampf(moisture, 0.0, 1.0)
+    var thermal_error := absf(float(_phenotype.get("thermal", 0.5)) - thermal_target)
+    var moisture_error := absf(float(_phenotype.get("moisture", 0.5)) - moisture_target)
+    return clampf(1.0 - (thermal_error * 0.55 + moisture_error * 0.45), 0.0, 1.0)
+
+func _current_region_temperature() -> float:
+    var region := _current_region_state()
+    return float(region.get("temperature", 20.0))
+
+func _current_region_moisture() -> float:
+    var region := _current_region_state()
+    return float(region.get("moisture", 0.5))
+
+func _current_region_state() -> Dictionary:
+    var simulation := get_node_or_null("/root/RegionSimulation")
+    if simulation == null or not simulation.has_method("region_key_for_position") or not simulation.has_method("get_region_state"):
+        return {}
+    var region_key := String(simulation.call("region_key_for_position", global_position))
+    var region_value: Variant = simulation.call("get_region_state", region_key)
+    return region_value if typeof(region_value) == TYPE_DICTIONARY else {}
 
 func get_energy_speed_scale() -> float:
     var energy_scale := lerpf(0.55, 1.0, clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0))
