@@ -248,7 +248,7 @@ func _create_biome_ground_cover(center: Vector3, biome: StringName, ground_color
         )
         multimesh.set_instance_custom_data(
             instance_index,
-            Color(cover_rng.randf_range(0.0, TAU), cover_rng.randf_range(0.7, 1.2), 0.0, 1.0)
+            Color(cover_rng.randf(), cover_rng.randf_range(0.7, 1.0), 0.0, 1.0)
         )
 
     cover.multimesh = multimesh
@@ -263,7 +263,7 @@ shader_type spatial;
 render_mode cull_disabled;
 
 void vertex() {
-    float phase = INSTANCE_CUSTOM.r;
+    float phase = INSTANCE_CUSTOM.r * 6.2831853;
     float amplitude = INSTANCE_CUSTOM.g;
     VERTEX.x += sin(TIME * 1.35 + phase) * VERTEX.y * 0.08 * amplitude;
 }
