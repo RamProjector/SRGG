@@ -303,7 +303,10 @@ func _test_region_simulation() -> void:
     var materialized: Dictionary = simulation.claim_dormant_entity(aggregate_region, &"grazer", aggregate_position)
     _check(StringName(materialized.get("entity_id", "")) != &"", "region_aggregate_population_identity", "Materialized population did not receive a stable identity")
     _check(simulation.get_population(aggregate_region, &"grazer") == 4, "region_aggregate_population_decrement", "Materialization did not decrement the aggregate population")
+    var regional_metrics: Dictionary = simulation.get_metrics()
     _check(clone.get_metrics().get("update_count", 0) == expected_clone_updates, "region_metrics_count", "Regional update metrics were not retained")
+    _check(int(regional_metrics.get("dormant_identity_capacity", 0)) == simulation.max_dormant_entity_records, "region_identity_capacity_metric", "Dormant identity capacity metric did not match its configured budget")
+    _check(float(regional_metrics.get("dormant_identity_utilization", -1.0)) >= 0.0 and float(regional_metrics.get("dormant_identity_utilization", 2.0)) <= 1.0, "region_identity_utilization_metric", "Dormant identity utilization exceeded its 0..1 range")
     simulation.clear()
     var first_region := "budget_a"
     var second_region := "budget_b"
@@ -426,6 +429,10 @@ func _test_ecosystem_region_streaming() -> void:
     if test_creature != null:
         var nearby_grazers: Array = ecosystem.call("query_nearby_species", spawn_position, 3.0, &"grazer")
         _check(nearby_grazers.has(test_creature), "ecosystem_spatial_species_query", "Spatial index did not return the active grazer")
+        var ecosystem_metrics: Dictionary = ecosystem.call("get_metrics")
+        _check(int(ecosystem_metrics.get("active_spawned_creatures", -1)) == ecosystem.get_population(), "ecosystem_active_population_metric", "Active population metric did not match the spawned creature count")
+        _check(float(ecosystem_metrics.get("population_cap_utilization", -1.0)) >= 0.0 and float(ecosystem_metrics.get("population_cap_utilization", 2.0)) <= 1.0, "ecosystem_population_budget_metric", "Population-cap utilization was outside 0..1")
+        _check(int(ecosystem_metrics.get("indexed_creatures", 0)) >= ecosystem.get_population(), "ecosystem_spatial_index_metric", "Spatial index did not cover all dynamically spawned creatures")
     if test_creature == null:
         simulation.clear()
         return
