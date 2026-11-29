@@ -3,7 +3,7 @@ extends Node
 ## Compact, persistent simulation state for regions without active scene entities.
 ## This layer owns ecological aggregates, not creature nodes or visual assets.
 
-const SAVE_SCHEMA := 2
+const SAVE_SCHEMA := 3
 const DEFAULT_REGION_SIZE := 8.0
 const DEFAULT_FIXED_STEP := 1.0
 const MAX_STEPS_PER_ADVANCE := 8
@@ -266,6 +266,108 @@ func get_flora_population(region_key: String, species_id: StringName) -> int:
     var state: Dictionary = _regions.get(region_key, {})
     return int(state.get("flora_populations", {}).get(String(species_id), 0)) if not state.is_empty() else 0
 
+func get_fungal_population(region_key: String, species_id: StringName) -> int:
+    var state: Dictionary = _regions.get(region_key, {})
+    return int(state.get("fungal_populations", {}).get(String(species_id), 0)) if not state.is_empty() else 0
+
+func register_fungal_colony(region_key: String, species_id: StringName) -> int:
+    if region_key.is_empty() or species_id == &"":
+        return 0
+    var state := ensure_region(region_key)
+    var populations: Dictionary = state.get("fungal_populations", {})
+    var key := String(species_id)
+    populations[key] = mini(maxi(int(populations.get(key, 0)) + 1, 0), 1000000)
+    state["fungal_populations"] = populations
+    _regions[region_key] = state
+    return int(populations[key])
+
+func unregister_fungal_colony(region_key: String, species_id: StringName) -> int:
+    if region_key.is_empty() or species_id == &"":
+        return 0
+    var state: Dictionary = _regions.get(region_key, {})
+    if state.is_empty():
+        return 0
+    var populations: Dictionary = state.get("fungal_populations", {})
+    var key := String(species_id)
+    populations[key] = maxi(int(populations.get(key, 0)) - 1, 0)
+    state["fungal_populations"] = populations
+    _regions[region_key] = state
+    return int(populations[key])
+
+func add_fungal_spores(region_key: String, species_id: StringName, amount: float) -> float:
+    if region_key.is_empty() or species_id == &"" or amount <= 0.0:
+        return get_fungal_spores(region_key, species_id)
+    var state := ensure_region(region_key)
+    var spores: Dictionary = state.get("fungal_spore_bank", {})
+    var key := String(species_id)
+    spores[key] = clampf(float(spores.get(key, 0.0)) + amount, 0.0, 1000000.0)
+    state["fungal_spore_bank"] = spores
+    _regions[region_key] = state
+    return float(spores[key])
+
+func get_fungal_spores(region_key: String, species_id: StringName) -> float:
+    var state: Dictionary = _regions.get(region_key, {})
+    return float(state.get("fungal_spore_bank", {}).get(String(species_id), 0.0)) if not state.is_empty() else 0.0
+
+func add_detritus(region_key: String, amount: float) -> float:
+    if region_key.is_empty() or amount <= 0.0:
+        return get_detritus(region_key)
+    var state := ensure_region(region_key)
+    state["detritus"] = clampf(float(state.get("detritus", 0.0)) + amount, 0.0, 1000000.0)
+    _regions[region_key] = state
+    return float(state["detritus"])
+
+func get_detritus(region_key: String) -> float:
+    var state: Dictionary = _regions.get(region_key, {})
+    return float(state.get("detritus", 0.0)) if not state.is_empty() else 0.0
+
+func get_nutrient_reserve(region_key: String) -> float:
+    var state: Dictionary = _regions.get(region_key, {})
+    return float(state.get("nutrient_reserve", 0.0)) if not state.is_empty() else 0.0
+
+func _advance_fungi(state: Dictionary, step: float) -> void:
+    var populations: Dictionary = state.get("fungal_populations", {})
+    var spores: Dictionary = state.get("fungal_spore_bank", {})
+    var remainders: Dictionary = state.get("fungal_growth_remainder", {})
+    var moisture := clampf(float(state.get("moisture", 0.5)), 0.0, 1.0)
+    var temperature := float(state.get("temperature", 20.0))
+    var thermal_suitability := clampf(1.0 - absf(temperature - 18.0) / 28.0, 0.0, 1.0)
+    var suitability := clampf(moisture * 0.7 + thermal_suitability * 0.3, 0.0, 1.0)
+    var detritus := maxf(float(state.get("detritus", 0.0)), 0.0)
+    var nutrients := maxf(float(state.get("nutrient_reserve", 0.0)), 0.0)
+    var species_keys: Array[String] = []
+    for species in populations.keys():
+        species_keys.append(String(species))
+    for species in spores.keys():
+        if not species_keys.has(String(species)):
+            species_keys.append(String(species))
+    species_keys.sort()
+    for species in species_keys:
+        var count := maxi(int(populations.get(species, 0)), 0)
+        var viable_spores := maxf(float(spores.get(species, 0.0)) * pow(0.999, step), 0.0)
+        var remainder := float(remainders.get(species, 0.0))
+        if count == 0 and viable_spores >= 1.0 and suitability >= 0.35:
+            count = 1
+            viable_spores -= 1.0
+        var decomposition := minf(detritus, float(count) * 0.002 * suitability * step)
+        detritus -= decomposition
+        nutrients = minf(nutrients + decomposition * 0.85, 1000000.0)
+        var nutrient_factor := clampf(nutrients / 5.0, 0.0, 1.0)
+        remainder += float(count) * 0.001 * suitability * nutrient_factor * step
+        var births := mini(floori(remainder), maxi(1000000 - count, 0))
+        count += births
+        remainder -= float(births)
+        var spore_yield := float(count) * 0.0015 * suitability * step
+        viable_spores = clampf(viable_spores + spore_yield, 0.0, 1000000.0)
+        populations[species] = count
+        spores[species] = viable_spores
+        remainders[species] = clampf(remainder, 0.0, 0.99)
+    state["fungal_populations"] = populations
+    state["fungal_spore_bank"] = spores
+    state["fungal_growth_remainder"] = remainders
+    state["detritus"] = detritus
+    state["nutrient_reserve"] = nutrients
+
 func get_seed_bank(region_key: String, species_id: StringName) -> float:
     var state: Dictionary = _regions.get(region_key, {})
     return float(state.get("seed_bank", {}).get(String(species_id), 0.0)) if not state.is_empty() else 0.0
@@ -329,6 +431,7 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
         _advance_flora(state, moisture, light)
         _advance_genetics(state)
         _advance_fauna(state)
+        _advance_fungi(state, step)
         state["simulated_seconds"] = float(state["simulated_seconds"]) + step
         state["update_count"] = int(state["update_count"]) + 1
         state["time_debt"] = maxf(float(state["time_debt"]) - step, 0.0)
@@ -566,6 +669,16 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["grazing_debt"] = maxf(float(incoming.get("grazing_debt", 0.0)), 0.0)
         normalized["predation_debt"] = maxf(float(incoming.get("predation_debt", 0.0)), 0.0)
         normalized["nectar_reserve"] = maxf(float(incoming.get("nectar_reserve", 0.0)), 0.0)
+        var fungal_populations: Variant = incoming.get("fungal_populations", {})
+        var fungal_spores: Variant = incoming.get("fungal_spore_bank", {})
+        var fungal_remainders: Variant = incoming.get("fungal_growth_remainder", {})
+        if typeof(fungal_populations) != TYPE_DICTIONARY or typeof(fungal_spores) != TYPE_DICTIONARY or typeof(fungal_remainders) != TYPE_DICTIONARY:
+            return false
+        normalized["fungal_populations"] = _sanitize_count_dictionary(fungal_populations)
+        normalized["fungal_spore_bank"] = _sanitize_float_dictionary(fungal_spores)
+        normalized["fungal_growth_remainder"] = _sanitize_float_dictionary(fungal_remainders)
+        normalized["detritus"] = clampf(float(incoming.get("detritus", 0.0)), 0.0, 1000000.0)
+        normalized["nutrient_reserve"] = clampf(float(incoming.get("nutrient_reserve", 0.0)), 0.0, 1000000.0)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -711,6 +824,7 @@ func _advance_fauna(state: Dictionary) -> void:
         _consume_flora(flora, grazing_units)
         grazing_debt -= float(grazing_units)
         flora_total -= grazing_units
+        state["detritus"] = clampf(float(state.get("detritus", 0.0)) + float(grazing_units) * 0.015, 0.0, 1000000.0)
     state["grazing_debt"] = grazing_debt
 
     var predation_debt := float(state.get("predation_debt", 0.0))
@@ -722,6 +836,7 @@ func _advance_fauna(state: Dictionary) -> void:
     if prey_lost > 0:
         grazers -= prey_lost
         predation_debt -= float(prey_lost)
+        state["detritus"] = clampf(float(state.get("detritus", 0.0)) + float(prey_lost) * 0.08, 0.0, 1000000.0)
         _remove_dormant_records(String(state.get("region_key", "")), &"grazer", prey_lost)
     state["predation_debt"] = predation_debt
 
@@ -893,6 +1008,11 @@ func _new_region_state() -> Dictionary:
         "grazing_debt": 0.0,
         "predation_debt": 0.0,
         "nectar_reserve": 0.0,
+        "fungal_populations": {},
+        "fungal_spore_bank": {},
+        "fungal_growth_remainder": {},
+        "detritus": 0.0,
+        "nutrient_reserve": 0.0,
     }
 
 func _population_total(populations: Dictionary) -> int:
