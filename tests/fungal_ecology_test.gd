@@ -32,7 +32,9 @@ func _run() -> void:
 	if not adjacent.is_empty():
 		var dispersal_neighbor := String(adjacent[0])
 		simulation.call("set_environment", dispersal_source, 0.9, 1.0, 18.0)
-		simulation.call("set_environment", dispersal_neighbor, 0.9, 1.0, 18.0)
+		simulation.call("register_fungal_colony", dispersal_source, &"low_cyan_fungus")
+		for neighbor_value in adjacent:
+			simulation.call("set_environment", String(neighbor_value), 0.9, 1.0, 18.0)
 		simulation.call("add_fungal_spores", dispersal_source, &"low_cyan_fungus", 100.0)
 		var source_state: Dictionary = simulation.call("get_region_state", dispersal_source)
 		source_state["update_count"] = 19
@@ -43,9 +45,12 @@ func _run() -> void:
 		simulation.call("restore", prepared_snapshot)
 		simulation.call("advance_region", dispersal_source, 1.0, 0.9, 1.0, 18.0)
 		var source_spores := float(simulation.call("get_fungal_spores", dispersal_source, &"low_cyan_fungus"))
-		var neighbor_spores := float(simulation.call("get_fungal_spores", dispersal_neighbor, &"low_cyan_fungus"))
+		var neighbor_spores := 0.0
+		for neighbor_value in adjacent:
+			neighbor_spores += float(simulation.call("get_fungal_spores", String(neighbor_value), &"low_cyan_fungus"))
 		_check(neighbor_spores > 0.0, "fungal_spores_cross_region", "A mature spore bank did not colonize an adjacent region")
-		_check(is_equal_approx(source_spores + neighbor_spores, 100.0 * pow(0.999, 1.0)), "fungal_spore_transfer_conserves_mass", "Cross-region dispersal duplicated or destroyed viable spores beyond normal decay")
+		var expected_spores := 100.0 * pow(0.999, 1.0) + 0.0015 * 0.93
+		_check(is_equal_approx(source_spores + neighbor_spores, expected_spores), "fungal_spore_transfer_conserves_mass", "Cross-region dispersal duplicated or destroyed viable spores beyond decay and one regional sporulation step")
 	else:
 		_check(false, "fungal_spores_cross_region", "No adjacent region was available for the dispersal test")
 
