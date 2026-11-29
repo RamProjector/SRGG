@@ -24,9 +24,19 @@ const HYSTERESIS := 2.5
 var _groups: Dictionary = {}
 var _accumulator := 0.0
 var _camera: Camera3D
+var _world: Node
 
 func _ready() -> void:
 	add_to_group("lod_manager")
+	_world = get_tree().get_first_node_in_group("planetary_world")
+
+## Returns the shortest valid world-space distance, including cyclic seam crossings.
+func distance_between(from_position: Vector3, to_position: Vector3) -> float:
+	if _world == null or not is_instance_valid(_world):
+		_world = get_tree().get_first_node_in_group("planetary_world")
+	if _world != null and _world.has_method("wrapped_distance"):
+		return float(_world.call("wrapped_distance", from_position, to_position))
+	return from_position.distance_to(to_position)
 
 ## Registers a LOD group. `levels` must be ordered LOD0 (highest) .. LODn.
 func register_group(group_id: StringName, levels: Array[Node3D], distances: Array = []) -> void:
@@ -67,7 +77,7 @@ func _process(delta: float) -> void:
 		if levels.is_empty() or not is_instance_valid(levels[0]):
 			continue
 		var anchor: Node3D = levels[0]
-		var distance: float = camera_position.distance_to(anchor.global_position) / maxf(lod_bias, 0.01)
+		var distance: float = distance_between(camera_position, anchor.global_position) / maxf(lod_bias, 0.01)
 		var distances: Array = group["distances"]
 		var current: int = int(group["current"])
 		var target := current

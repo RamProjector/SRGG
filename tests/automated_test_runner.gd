@@ -181,6 +181,11 @@ func _test_planetary_world() -> void:
         _check(seam_delta.length() < 3.0, "planetary_seam_delta", "Wrapped movement delta did not take the shortest seam path")
         _check(seam_delta.is_equal_approx(-reverse_seam_delta), "planetary_seam_delta_symmetric", "Wrapped movement delta was not symmetric")
         _check(abs(seam_delta.y) < 0.001, "planetary_seam_delta_vertical", "Wrapped movement changed vertical separation")
+        var lod_probe := SeedriftLodManager.new()
+        _main.add_child(lod_probe)
+        _check(lod_probe.distance_between(seam_start, seam_end) < 3.0, "lod_distance_wraps_planet", "LOD distance ignored the cyclic planetary seam")
+        _check(abs(lod_probe.distance_between(Vector3.ZERO, Vector3(3.0, 4.0, 0.0)) - 5.0) < 0.001, "lod_distance_preserves_euclidean_fallback", "LOD distance fallback changed ordinary world-space distance")
+        lod_probe.queue_free()
         _player.global_position.x = world.world_half_extent
         await _wait_frames(2)
         _check(_player.global_position.x < 0.0, "planetary_x_wrap", "Player did not wrap across the planetary x boundary")
