@@ -6,6 +6,8 @@ func get_persistence_state() -> Dictionary:
         "orbit_angle": _orbit_angle,
         "wing_phase": _wing_phase,
         "orbit_origin": [_orbit_origin.x, _orbit_origin.y, _orbit_origin.z],
+        "nectar_energy": nectar_energy,
+        "pollen_species_id": String(_pollen_species_id),
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
@@ -14,6 +16,8 @@ func restore_persistence_state(data: Dictionary) -> void:
     var origin: Variant = data.get("orbit_origin", [])
     if typeof(origin) == TYPE_ARRAY and origin.size() >= 3:
         _orbit_origin = Vector3(float(origin[0]), float(origin[1]), float(origin[2]))
+    nectar_energy = clampf(float(data.get("nectar_energy", nectar_energy)), 0.0, max_nectar_energy)
+    _pollen_species_id = StringName(data.get("pollen_species_id", ""))
 
 ## A harmless nocturnal pollinator that circles the field beacon.
 
@@ -22,7 +26,22 @@ func restore_persistence_state(data: Dictionary) -> void:
 @export var orbit_speed := 0.8
 @export var wing_flap_speed := 9.0
 @export var orbit_center_path: NodePath = NodePath("../FieldBeacon")
+@export var max_nectar_energy := 100.0
+@export var nectar_energy_decay_per_second := 0.35
+@export var nectar_energy_gain := 35.0
+@export var feeding_threshold := 75.0
+@export var nectar_search_radius := 8.0
+@export var feeding_distance := 1.1
+@export var flight_speed := 3.0
+@export var pollination_seed_amount := 0.05
+@export var pollination_cooldown_seconds := 4.0
 
+var nectar_energy := 100.0
+var _pollen_species_id: StringName = &""
+var _nectar_target: Node3D
+var _nectar_search_timer := 0.0
+var _pollination_cooldown := 0.0
+var _region_simulation: Node
 var _orbit_angle := 0.0
 var _center: Node3D
 var _orbit_origin := Vector3.ZERO
@@ -43,6 +62,7 @@ func _ready() -> void:
     if _center == null:
         _center = _find_nearest_beacon()
     add_to_group("creatures")
+    _region_simulation = get_node_or_null("/root/RegionSimulation")
     _build_detail_model()
     if _center != null:
         var offset := global_position - _center.global_position
@@ -60,6 +80,29 @@ func _process(delta: float) -> void:
             _center = _find_nearest_beacon()
     _orbit_angle = fmod(_orbit_angle + orbit_speed * step_delta, TAU)
     _wing_phase += wing_flap_speed * step_delta
+    nectar_energy = clampf(nectar_energy - maxf(nectar_energy_decay_per_second, 0.0) * step_delta, 0.0, max_nectar_energy)
+    _nectar_search_timer = maxf(_nectar_search_timer - step_delta, 0.0)
+    _pollination_cooldown = maxf(_pollination_cooldown - step_delta, 0.0)
+    if _nectar_target != null and (not is_instance_valid(_nectar_target) or not _nectar_target.has_method("has_nectar") or not bool(_nectar_target.call("has_nectar"))):
+        _nectar_target = null
+    if nectar_energy <= feeding_threshold and _nectar_target == null and _nectar_search_timer <= 0.0:
+        _nectar_search_timer = 2.0
+        _nectar_target = _find_nectar_target()
+    if _nectar_target != null and is_instance_valid(_nectar_target):
+        var nectar_delta := _wrapped_delta_to(_nectar_target.global_position)
+        if nectar_delta.length() <= feeding_distance:
+            var collected := float(_nectar_target.call("collect_nectar", 1.0))
+            if collected > 0.0:
+                nectar_energy = minf(nectar_energy + collected * maxf(nectar_energy_gain, 0.0), max_nectar_energy)
+                _pollinate_from_resource(_nectar_target)
+            _nectar_target = null
+            _animate_wings()
+            return
+        var approach_position := global_position + nectar_delta.normalized() * maxf(flight_speed, 0.0) * step_delta
+        global_position = _wrap_position(approach_position)
+        look_at(global_position + nectar_delta, Vector3.UP)
+        _animate_wings()
+        return
     var anchor := _center.global_position if _center != null else _orbit_origin
     var center := anchor + Vector3.UP * 0.15
     var next_position := center + Vector3(cos(_orbit_angle) * orbit_radius, orbit_height + sin(_orbit_angle * 2.0) * 0.18, sin(_orbit_angle) * orbit_radius)
@@ -69,6 +112,50 @@ func _process(delta: float) -> void:
         next_position.z = float(world.call("wrap_coordinate", next_position.z))
     global_position = next_position
     look_at(center, Vector3.UP)
+    _animate_wings()
+
+func _find_nectar_target() -> Node3D:
+    var nearest: Node3D
+    var nearest_distance := maxf(nectar_search_radius, 0.0)
+    for candidate in get_tree().get_nodes_in_group("resource_nodes"):
+        var resource := candidate as Node3D
+        if resource == null or not is_instance_valid(resource):
+            continue
+        if not resource.has_method("collect_nectar") or not resource.has_method("has_nectar") or not bool(resource.call("has_nectar")):
+            continue
+        var distance := _wrapped_delta_to(resource.global_position).length()
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = resource
+    return nearest
+
+func _pollinate_from_resource(resource: Node3D) -> void:
+    if resource == null or not is_instance_valid(resource):
+        return
+    var species_id := StringName(resource.get("flora_species_id"))
+    if species_id == &"":
+        return
+    if _pollen_species_id == species_id and _pollination_cooldown <= 0.0 and _region_simulation != null:
+        var region_key := String(_region_simulation.call("region_key_for_position", resource.global_position))
+        _region_simulation.call("add_seed_bank", region_key, species_id, maxf(pollination_seed_amount, 0.0))
+        _pollination_cooldown = maxf(pollination_cooldown_seconds, 0.0)
+    _pollen_species_id = species_id
+
+func _wrapped_delta_to(target: Vector3) -> Vector3:
+    var world := get_tree().get_first_node_in_group("planetary_world")
+    if world != null and world.has_method("wrapped_delta"):
+        return world.call("wrapped_delta", global_position, target)
+    return target - global_position
+
+func _wrap_position(position: Vector3) -> Vector3:
+    var wrapped := position
+    var world := get_tree().get_first_node_in_group("planetary_world")
+    if world != null and world.has_method("wrap_coordinate"):
+        wrapped.x = float(world.call("wrap_coordinate", wrapped.x))
+        wrapped.z = float(world.call("wrap_coordinate", wrapped.z))
+    return wrapped
+
+func _animate_wings() -> void:
     var flap := 0.72 + sin(_wing_phase) * 0.18
     var left_wing := get_node_or_null("LeftWing") as Node3D
     var right_wing := get_node_or_null("RightWing") as Node3D
