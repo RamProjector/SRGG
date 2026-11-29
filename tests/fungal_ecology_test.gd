@@ -85,6 +85,13 @@ func _run() -> void:
 		_check(int(live_simulation.call("get_fungal_population", active_region, &"low_cyan_fungus")) > 0, "active_fungus_registers_regionally", "Active colony did not register in its region")
 		_check(float(live_simulation.call("get_fungal_spores", active_region, &"low_cyan_fungus")) > 0.0, "active_fungus_disperses_spores", "Fruiting active colony did not disperse spores")
 		_check(StringName(controller.call("get_lifecycle_state")) == &"sporulating", "active_fungus_lifecycle_transition", "Fruiting colony did not enter sporulation state")
+		var saved_colony_biomass := float(controller.call("get_colony_biomass"))
+		controller.free()
+		var restored_controller := Node.new()
+		restored_controller.set_script(load("res://scripts/systems/fungal_colony.gd"))
+		restored_controller.set("starting_biomass", 0.2)
+		colony_parent.add_child(restored_controller)
+		_check(is_equal_approx(float(restored_controller.call("get_colony_biomass")), saved_colony_biomass), "active_fungus_biomass_reactivation", "Reactivated colony did not restore its regional biomass")
 		colony_parent.queue_free()
 
 	simulation.queue_free()
