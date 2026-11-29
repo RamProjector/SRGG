@@ -849,6 +849,8 @@ func get_metrics() -> Dictionary:
         "population_records": get_total_population(),
         "flora_population_records": get_total_flora_population(),
         "dormant_entity_records": _dormant_entities.size(),
+        "dormant_identity_capacity": max_dormant_entity_records,
+        "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
         "anonymous_population_records": maxi(get_total_population() - _dormant_entities.size(), 0),
         "pending_simulation_seconds": debt,
         "update_count": updates,
