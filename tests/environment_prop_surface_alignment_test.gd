@@ -194,6 +194,7 @@ func _test_ground_y_fallback() -> void:
 
 func _test_corridor_surface(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void:
     var center := zone.position
+    _test_ground_cover(zone, clipmap)
     var center_height := clipmap.get_visual_surface_height_at(center.x, center.z)
     _check(
         abs(center.y - center_height) <= SURFACE_TOLERANCE,
@@ -238,6 +239,64 @@ func _test_corridor_surface(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> 
             "corridor_patch_vertex_%s_%d" % [zone.name, vertex_index],
             "Patch vertex did not follow sampled terrain"
         )
+
+
+func _test_ground_cover(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void:
+    var cover := zone.get_node_or_null("GroundCover") as MultiMeshInstance3D
+    _check(cover != null, "ground_cover_present_" + zone.name, "Biome corridor has no instanced ground cover")
+    if cover == null:
+        return
+
+    var multimesh := cover.multimesh
+    _check(multimesh != null, "ground_cover_multimesh_" + zone.name, "Ground cover has no MultiMesh resource")
+    if multimesh == null:
+        return
+
+    _check(
+        multimesh.instance_count == GROUND_COVER_INSTANCE_COUNT,
+        "ground_cover_instance_count_" + zone.name,
+        "Expected %d instances, found %d" % [GROUND_COVER_INSTANCE_COUNT, multimesh.instance_count]
+    )
+    _check(multimesh.use_colors, "ground_cover_color_variation_" + zone.name, "Ground cover must use per-instance biome colors")
+    _check(multimesh.use_custom_data, "ground_cover_wind_data_" + zone.name, "Ground cover must provide per-instance wind phase data")
+
+    var material := cover.material_override as ShaderMaterial
+    _check(material != null and material.shader != null, "ground_cover_shader_" + zone.name, "Ground cover shader is missing")
+    if material != null and material.shader != null:
+        _check(
+            material.shader.code.contains("INSTANCE_CUSTOM") and material.shader.code.contains("TIME"),
+            "ground_cover_wind_animation_" + zone.name,
+            "Ground cover shader must use per-instance phase and engine time for wind"
+        )
+
+    for instance_index in range(multimesh.instance_count):
+        var instance_transform := multimesh.get_instance_transform(instance_index)
+        var local_position := instance_transform.origin
+        _check(
+            abs(local_position.x) <= GROUND_COVER_HALF_EXTENT.x
+            and abs(local_position.z) <= GROUND_COVER_HALF_EXTENT.y,
+            "ground_cover_bounds_%s_%d" % [zone.name, instance_index],
+            "Ground cover instance lies outside its biome patch"
+        )
+        var sampled_height := clipmap.get_visual_surface_height_at(
+            zone.position.x + local_position.x,
+            zone.position.z + local_position.z
+        )
+        _check(
+            abs(zone.position.y + local_position.y - sampled_height) <= SURFACE_TOLERANCE,
+            "ground_cover_surface_%s_%d" % [zone.name, instance_index],
+            "Ground cover instance is not grounded on the sampled clipmap surface"
+        )
+        var wind_data := multimesh.get_instance_custom_data(instance_index)
+        _check(
+            wind_data.r >= 0.0 and wind_data.r <= TAU and wind_data.g >= 0.7 and wind_data.g <= 1.2,
+            "ground_cover_wind_phase_%s_%d" % [zone.name, instance_index],
+            "Ground cover wind parameters are outside their configured range"
+        )
+
+
+const GROUND_COVER_INSTANCE_COUNT := 96
+const GROUND_COVER_HALF_EXTENT := Vector2(2.55, 2.75)
 
 
 func _check_surface_height(
