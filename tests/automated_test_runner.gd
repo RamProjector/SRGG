@@ -305,7 +305,7 @@ func _test_region_simulation() -> void:
     _check(simulation.get_population(aggregate_region, &"grazer") == 4, "region_aggregate_population_decrement", "Materialization did not decrement the aggregate population")
     var regional_metrics: Dictionary = simulation.get_metrics()
     _check(clone.get_metrics().get("update_count", 0) == expected_clone_updates, "region_metrics_count", "Regional update metrics were not retained")
-    _check(int(regional_metrics.get("dormant_identity_capacity", 0)) == simulation.max_dormant_entity_records, "region_identity_capacity_metric", "Dormant identity capacity metric did not match its configured budget")
+    _check(int(regional_metrics.get("dormant_identity_capacity", 0)) == int(simulation.get("max_dormant_entity_records")), "region_identity_capacity_metric", "Dormant identity capacity metric did not match its configured budget")
     _check(float(regional_metrics.get("dormant_identity_utilization", -1.0)) >= 0.0 and float(regional_metrics.get("dormant_identity_utilization", 2.0)) <= 1.0, "region_identity_utilization_metric", "Dormant identity utilization exceeded its 0..1 range")
     simulation.clear()
     var first_region := "budget_a"
