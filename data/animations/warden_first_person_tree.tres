@@ -1,4 +1,4 @@
-[gd_resource type="AnimationNodeStateMachine" load_steps=9 format=3]
+[gd_resource type="AnimationNodeStateMachine" load_steps=10 format=3]
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNode_neutral"]
 animation = &"neutral"
@@ -25,10 +25,11 @@ animation = &"stunned"
 animation = &"splice_activation"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="Transition_default"]
-advance_mode = 2
-switch_mode = 2
+advance_mode = 1
+switch_mode = 0
 xfade_time = 0.12
 
+[resource]
 states/neutral/node = SubResource("AnimationNode_neutral")
 states/neutral/position = Vector2(220, 80)
 states/sway/node = SubResource("AnimationNode_sway")
@@ -45,5 +46,20 @@ states/stunned/node = SubResource("AnimationNode_stunned")
 states/stunned/position = Vector2(220, 440)
 states/splice/node = SubResource("AnimationNode_splice")
 states/splice/position = Vector2(430, 440)
-start_node = &"neutral"
-transitions = [&"neutral", &"sway", SubResource("Transition_default"), &"sway", &"neutral", SubResource("Transition_default"), &"neutral", &"scanner", SubResource("Transition_default"), &"scanner", &"scan", SubResource("Transition_default"), &"scanner", &"sample", SubResource("Transition_default"), &"sway", &"land", SubResource("Transition_default"), &"neutral", &"stunned", SubResource("Transition_default")]
+transitions = [
+&"Start", &"neutral", SubResource("Transition_default"),
+&"neutral", &"sway", SubResource("Transition_default"),
+&"sway", &"neutral", SubResource("Transition_default"),
+&"neutral", &"scanner", SubResource("Transition_default"),
+&"scanner", &"neutral", SubResource("Transition_default"),
+&"neutral", &"scan", SubResource("Transition_default"),
+&"scan", &"neutral", SubResource("Transition_default"),
+&"neutral", &"sample", SubResource("Transition_default"),
+&"sample", &"neutral", SubResource("Transition_default"),
+&"neutral", &"land", SubResource("Transition_default"),
+&"land", &"neutral", SubResource("Transition_default"),
+&"neutral", &"stunned", SubResource("Transition_default"),
+&"stunned", &"neutral", SubResource("Transition_default"),
+&"neutral", &"splice", SubResource("Transition_default"),
+&"splice", &"neutral", SubResource("Transition_default")
+]
