@@ -99,6 +99,47 @@ func _run() -> void:
 	moth.set("nectar_energy", 0.0)
 	_check(not bool(moth.call("_advance_physiology", 1.0)), "moth_starvation_death", "Moth with depleted health did not die")
 
+	var climate_predator_match: Node3D
+	var climate_predator_mismatch: Node3D
+	var climate_moth_match: Node3D
+	var climate_moth_mismatch: Node3D
+	if region_simulation != null:
+		var match_position := Vector3(4.0, 0.0, 4.0)
+		var mismatch_position := Vector3(12.0, 0.0, 12.0)
+		var match_region := String(region_simulation.call("region_key_for_position", match_position))
+		var mismatch_region := String(region_simulation.call("region_key_for_position", mismatch_position))
+		var matching_traits := {"thermal_affinity": 0.6, "moisture_affinity": 0.5, "mobility": 0.8, "resilience": 0.8, "diversity": 0.12}
+		var mismatched_traits := {"thermal_affinity": 0.0, "moisture_affinity": 0.0, "mobility": 0.8, "resilience": 0.8, "diversity": 0.12}
+		region_simulation.call("set_environment", match_region, 0.5, 100.0, 20.0)
+		region_simulation.call("set_environment", mismatch_region, 0.5, 100.0, 20.0)
+		for species in [&"predator", &"moth"]:
+			region_simulation.call("set_species_traits", match_region, species, matching_traits)
+			region_simulation.call("set_species_traits", mismatch_region, species, mismatched_traits)
+		climate_predator_match = PredatorScript.new()
+		climate_predator_mismatch = PredatorScript.new()
+		climate_predator_match.global_position = match_position
+		climate_predator_mismatch.global_position = mismatch_position
+		root.add_child(climate_predator_match)
+		root.add_child(climate_predator_mismatch)
+		_check(float(climate_predator_match.call("get_regional_climate_fitness")) > float(climate_predator_mismatch.call("get_regional_climate_fitness")), "predator_regional_climate_fitness", "Predator did not read its region's species climate suitability")
+		_check(float(climate_predator_match.call("get_energy_speed_scale")) > float(climate_predator_mismatch.call("get_energy_speed_scale")), "predator_climate_scales_movement", "Predator movement did not reflect regional climate fitness")
+		climate_moth_match = MothScript.new()
+		climate_moth_mismatch = MothScript.new()
+		climate_moth_match.global_position = match_position
+		climate_moth_mismatch.global_position = mismatch_position
+		root.add_child(climate_moth_match)
+		root.add_child(climate_moth_mismatch)
+		_check(float(climate_moth_match.call("get_regional_climate_fitness")) > float(climate_moth_mismatch.call("get_regional_climate_fitness")), "moth_regional_climate_fitness", "Moth did not read its region's species climate suitability")
+		_check(float(climate_moth_match.call("get_flight_speed_scale")) > float(climate_moth_mismatch.call("get_flight_speed_scale")), "moth_climate_scales_flight", "Moth flight did not reflect regional climate fitness")
+
+	if climate_predator_match != null:
+		climate_predator_match.queue_free()
+	if climate_predator_mismatch != null:
+		climate_predator_mismatch.queue_free()
+	if climate_moth_match != null:
+		climate_moth_match.queue_free()
+	if climate_moth_mismatch != null:
+		climate_moth_mismatch.queue_free()
 	predator.queue_free()
 	predator_clone.queue_free()
 	moth.queue_free()
