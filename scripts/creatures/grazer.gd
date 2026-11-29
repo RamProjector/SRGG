@@ -27,6 +27,7 @@ func restore_persistence_state(data: Dictionary) -> void:
 @export var flee_speed := 4.2
 @export var alert_range := 6.0
 @export var flee_range := 3.0
+@export var forage_radius := 10.0
 var state: StringName = &"forage"
 var home_position := Vector3.ZERO
 var target_position := Vector3.ZERO
@@ -34,6 +35,9 @@ var _state_time := 0.0
 var _player: Node3D
 var _simulation_interval := 0.0
 var _simulation_accumulator := 0.0
+var _forage_target: Node3D
+var _forage_search_timer := 0.0
+var _forage_cooldown := 0.0
 
 func set_simulation_interval(value: float) -> void:
     var next_interval := maxf(value, 0.0)
@@ -56,6 +60,8 @@ func _physics_process(delta: float) -> void:
     var step_delta := _simulation_accumulator
     _simulation_accumulator = 0.0
     _state_time += step_delta
+    _forage_search_timer = maxf(_forage_search_timer - step_delta, 0.0)
+    _forage_cooldown = maxf(_forage_cooldown - step_delta, 0.0)
     if _player == null or not is_instance_valid(_player):
         _player = get_tree().get_first_node_in_group("player") as Node3D
     var player_delta := Vector3.ZERO
@@ -69,9 +75,11 @@ func _physics_process(delta: float) -> void:
         elif state == &"alert" and _state_time > 2.0:
             state = &"forage"
     if state == &"forage":
-        var crowd_direction := _crowd_avoidance_direction()
-        if crowd_direction.length() > 0.1:
-            target_position = global_position + crowd_direction * 3.0
+        _update_forage_target()
+        if _forage_target == null:
+            var crowd_direction := _crowd_avoidance_direction()
+            if crowd_direction.length() > 0.1:
+                target_position = global_position + crowd_direction * 3.0
     if state == &"flee" and _player != null:
         target_position = global_position - player_delta.normalized() * 5.0
         _move_toward_target(flee_speed, step_delta)
@@ -79,10 +87,24 @@ func _physics_process(delta: float) -> void:
             state = &"forage"
             _state_time = 0.0
     elif state == &"forage":
-        _move_toward_target(walk_speed, step_delta)
-        if _wrapped_delta_to(target_position).length() < 0.5 or _state_time > 5.0:
-            target_position = home_position + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
-            _state_time = 0.0
+        if _forage_target != null and is_instance_valid(_forage_target):
+            var forage_delta := _wrapped_delta_to(_forage_target.global_position)
+            if forage_delta.length() <= 1.25:
+                velocity = velocity.move_toward(Vector3.ZERO, 8.0 * step_delta)
+                move_and_slide()
+                if _forage_cooldown <= 0.0:
+                    var consumed := bool(_forage_target.call("graze", 1)) if _forage_target.has_method("graze") else false
+                    _forage_cooldown = 3.0
+                    if not consumed:
+                        _forage_target = null
+            else:
+                target_position = _forage_target.global_position
+                _move_toward_target(walk_speed, step_delta)
+        else:
+            _move_toward_target(walk_speed, step_delta)
+            if _wrapped_delta_to(target_position).length() < 0.5 or _state_time > 5.0:
+                target_position = home_position + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
+                _state_time = 0.0
     else:
         velocity = velocity.move_toward(Vector3.ZERO, 8.0 * step_delta)
         move_and_slide()
@@ -90,6 +112,33 @@ func _physics_process(delta: float) -> void:
 func deter() -> void:
     state = &"flee"
     _state_time = 0.0
+
+
+func _update_forage_target() -> void:
+    if _forage_target != null and is_instance_valid(_forage_target):
+        if _forage_target.has_method("is_depleted") and bool(_forage_target.call("is_depleted")):
+            _forage_target = null
+    else:
+        _forage_target = null
+    if _forage_target != null or _forage_search_timer > 0.0:
+        return
+    _forage_search_timer = 2.0
+    _forage_target = _find_forage_target()
+
+func _find_forage_target() -> Node3D:
+    var nearest: Node3D
+    var nearest_distance := maxf(forage_radius, 0.0)
+    for candidate in get_tree().get_nodes_in_group("resource_nodes"):
+        var resource := candidate as Node3D
+        if resource == null or not is_instance_valid(resource):
+            continue
+        if not resource.has_method("graze") or (resource.has_method("is_depleted") and bool(resource.call("is_depleted"))):
+            continue
+        var distance := _wrapped_delta_to(resource.global_position).length()
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = resource
+    return nearest
 
 func _move_toward_target(speed: float, delta: float) -> void:
     var direction := _wrapped_delta_to(target_position).normalized()

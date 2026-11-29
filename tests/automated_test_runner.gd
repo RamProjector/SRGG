@@ -349,6 +349,22 @@ func _test_ecosystem_region_streaming() -> void:
             break
     _check(test_creature != null, "ecosystem_region_active_entity", "Spawned grazer was not registered as an active entity")
     if test_creature != null:
+        var forage_resource := SeedriftResourceNode.new()
+        forage_resource.name = "GrazerForageTest"
+        forage_resource.position = spawn_position + Vector3(0.5, 0.0, 0.0)
+        forage_resource.charges = 1
+        forage_resource.regrow_seconds = 60.0
+        forage_resource.flora_species_id = &"grazer_test_forage"
+        _main.add_child(forage_resource)
+        await _wait_frames(1)
+        var forage_target: Node3D = test_creature.call("_find_forage_target")
+        _check(forage_target == forage_resource, "grazer_finds_nearby_forage", "Grazer did not select the nearby edible resource node")
+        var forage_region := String(simulation.call("region_key_for_position", forage_resource.global_position))
+        _check(simulation.get_flora_population(forage_region, &"grazer_test_forage") == 1, "grazer_forage_registers_flora", "Forage node did not register as regional flora")
+        _check(forage_resource.graze(1) and forage_resource.is_depleted(), "grazer_consumes_forage", "Grazer could not consume a resource charge")
+        _check(simulation.get_flora_population(forage_region, &"grazer_test_forage") == 0, "grazer_consumption_updates_flora", "Grazing did not update regional flora counts")
+        forage_resource.queue_free()
+    if test_creature != null:
         var nearby_grazers: Array = ecosystem.call("query_nearby_species", spawn_position, 3.0, &"grazer")
         _check(nearby_grazers.has(test_creature), "ecosystem_spatial_species_query", "Spatial index did not return the active grazer")
     if test_creature == null:

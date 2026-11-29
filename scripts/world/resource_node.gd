@@ -37,11 +37,16 @@ func _process(delta: float) -> void:
 
 ## Called by the expedition controller after a successful sample.
 func on_sampled() -> void:
-	if _depleted:
-		return
-	charges -= 1
+	graze(1)
+
+## Active herbivores consume the same finite charges as player harvesting.
+func graze(amount: int = 1) -> bool:
+	if _depleted or amount <= 0:
+		return false
+	charges = maxi(charges - amount, 0)
 	if charges <= 0:
 		_deplete()
+	return true
 
 func _deplete() -> void:
 	if _depleted:
