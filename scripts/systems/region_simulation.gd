@@ -708,8 +708,9 @@ func _advance_fauna(state: Dictionary) -> void:
 
     var grazer_food_ratio := clampf(float(flora_total) / maxf(float(grazers) * 2.0, 1.0), 0.0, 1.0)
     var predator_food_ratio := clampf(float(grazers) / maxf(float(predators) * 4.0, 1.0), 0.0, 1.0)
-    var nectar_reserve := maxf(float(state.get("nectar_reserve", 0.0)), 0.0)
-    nectar_reserve += float(flora_total) * 0.001
+    var nectar_reserve := maxf(float(state.get("nectar_reserve", 0.0)), 0.0) * 0.995
+    var nectar_capacity := maxf(1.0, float(flora_total) * 0.05)
+    nectar_reserve = minf(nectar_reserve + float(flora_total) * 0.001, nectar_capacity)
     var moth_food_demand := float(moths) * 0.002
     var nectar_consumed := minf(nectar_reserve, moth_food_demand)
     var moth_food_ratio := clampf(nectar_consumed / maxf(moth_food_demand, 0.001), 0.0, 1.0) if moths > 0 else 1.0
