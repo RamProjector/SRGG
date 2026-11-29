@@ -34,6 +34,7 @@ func _run() -> void:
 	_check(int(simulation.call("get_fungal_population", germination_region, &"low_cyan_fungus")) == 1, "fungal_spore_germination", "Viable spores did not establish a new dormant regional colony")
 	_check(float(simulation.call("get_fungal_spores", germination_region, &"low_cyan_fungus")) < 2.0, "fungal_germination_consumes_spores", "Germination did not consume one viable spore")
 
+	simulation.call("set_fungal_biomass", region, &"low_cyan_fungus", 0.73)
 	var snapshot: Dictionary = simulation.call("snapshot")
 	var restored: Node = RegionScript.new()
 	root.add_child(restored)
@@ -41,6 +42,7 @@ func _run() -> void:
 	_check(int(restored.call("get_fungal_population", region, &"low_cyan_fungus")) == 1, "fungal_population_persists", "Fungal colony count changed after restore")
 	_check(float(restored.call("get_fungal_spores", region, &"low_cyan_fungus")) > 0.0, "fungal_spore_bank_persists", "Fungal spores were lost after restore")
 	_check(float(restored.call("get_detritus", region)) > 0.0 and float(restored.call("get_nutrient_reserve", region)) > 0.0, "fungal_nutrient_cycle_persists", "Detritus or nutrient reserve was lost after restore")
+	_check(is_equal_approx(float(restored.call("get_fungal_biomass", region, &"low_cyan_fungus")), 0.73), "fungal_colony_biomass_persists", "Active colony biomass changed after snapshot restore")
 
 	var legacy_snapshot: Dictionary = snapshot.duplicate(true)
 	legacy_snapshot["schema"] = 2
@@ -49,6 +51,7 @@ func _run() -> void:
 		legacy_region.erase("fungal_populations")
 		legacy_region.erase("fungal_spore_bank")
 		legacy_region.erase("fungal_growth_remainder")
+		legacy_region.erase("fungal_biomass")
 		legacy_region.erase("detritus")
 		legacy_region.erase("nutrient_reserve")
 	var legacy_clone: Node = RegionScript.new()
