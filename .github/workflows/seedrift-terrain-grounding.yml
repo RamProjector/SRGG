@@ -5,6 +5,12 @@ on:
     paths:
       - "scripts/world/planetary_clipmap.gd"
       - "scripts/world/environment_prop_field.gd"
+      - "scripts/creatures/grazer.gd"
+      - "scripts/creatures/predator.gd"
+      - "scripts/creatures/lumen_moth.gd"
+      - "scripts/systems/creature_simulation_manager.gd"
+      - "scenes/main/main.tscn"
+      - "shaders/ground_cover_wind.gdshader"
       - "tests/environment_prop_surface_alignment_test.gd"
       - "tests/automated_test_runner.gd"
       - "tests/visual_review_runner.gd"
@@ -87,6 +93,10 @@ jobs:
           test -f terrain-grounding-results/visual-review/startup.png
           test -f terrain-grounding-results/visual-review/planetary_wrap.png
           test -f terrain-grounding-results/visual-review/movement.png
+          if grep -q "SHADER ERROR:" terrain-grounding-results/visual-review/visual_review_console.log; then
+            echo "Rendered review detected a shader compilation error." >&2
+            exit 1
+          fi
           exit "$run_status"
 
       - name: Upload terrain grounding and visual review
