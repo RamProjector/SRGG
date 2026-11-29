@@ -500,10 +500,6 @@ func _test_save_and_load() -> void:
     if region_simulation != null:
         region_simulation.clear()
         region_simulation.set_population(saved_region_key, &"grazer", 17)
-    var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
-    _check(saved, "save_succeeds", "SaveManager.save_game returned false")
-    if region_simulation != null:
-        region_simulation.clear()
     var resource_node := SeedriftResourceNode.new()
     resource_node.name = "PersistenceTestResource"
     resource_node.charges = 1
@@ -512,6 +508,11 @@ func _test_save_and_load() -> void:
     await _wait_frames(1)
     resource_node.on_sampled()
     _check(resource_node.is_depleted(), "resource_depletes_on_sample", "Resource node did not deplete after its final charge")
+    var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
+    _check(saved, "save_succeeds", "SaveManager.save_game returned false")
+    if region_simulation != null:
+        region_simulation.clear()
+    resource_node._regrow()
     _player.global_position = Vector3(5.0, 1.2, 5.0)
     var loaded: Dictionary = save_manager.call("load_game")
     if region_simulation != null:
