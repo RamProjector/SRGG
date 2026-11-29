@@ -138,7 +138,7 @@ func _update_player_speed_sample(delta: float) -> void:
 
 func _patrol(delta: float) -> void:
 	_move_toward(target_position, patrol_speed, delta)
-	if global_position.distance_to(target_position) < 0.6 or _state_time > 6.0:
+	if _wrapped_delta_between(global_position, target_position).length() < 0.6 or _state_time > 6.0:
 		var angle := randf_range(0.0, TAU)
 		var radius := randf_range(2.0, home_radius)
 		target_position = home_position + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)

@@ -46,7 +46,7 @@ func _run_suite() -> void:
 
     _test_input_map()
     await _test_initial_physics()
-    _test_lumen_moth_content()
+    await _test_lumen_moth_content()
     _test_fungus_content()
     _test_signal_shard_content()
     _test_map_progression()
@@ -86,6 +86,20 @@ func _test_lumen_moth_content() -> void:
         _check(target.discovery_id == &"lumen_moth", "lumen_moth_discovery_id", "Unexpected discovery id: %s" % target.discovery_id)
         _check(target.sample_item_id == &"lumen_dust", "lumen_moth_sample_item", "Unexpected sample item: %s" % target.sample_item_id)
     _check(moth != null and moth.get_child_count() >= 8, "lumen_moth_detail_model", "Lumen Moth detail model was not assembled")
+    var beacon := _main.get_node_or_null("FieldBeacon")
+    var had_beacon_group := beacon != null and beacon.is_in_group("field_beacons")
+    if had_beacon_group:
+        beacon.remove_from_group("field_beacons")
+    var free_moth := SeedriftLumenMoth.new()
+    free_moth.orbit_center_path = NodePath("../MissingBeacon")
+    free_moth.position = Vector3(5.0, 2.0, 5.0)
+    _main.add_child(free_moth)
+    var start_position := free_moth.global_position
+    await _wait_frames(4)
+    _check(free_moth.global_position.distance_to(start_position) > 0.01, "lumen_moth_fallback_orbit", "A spawned moth without a beacon anchor remained stationary")
+    free_moth.queue_free()
+    if had_beacon_group:
+        beacon.add_to_group("field_beacons")
 
 func _test_fungus_content() -> void:
     var fungus := _main.get_node_or_null("LowCyanFungus")

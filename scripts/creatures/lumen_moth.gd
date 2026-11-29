@@ -10,6 +10,7 @@ extends Node3D
 
 var _orbit_angle := 0.0
 var _center: Node3D
+var _orbit_origin := Vector3.ZERO
 var _wing_phase := 0.0
 var _simulation_interval := 0.0
 var _simulation_accumulator := 0.0
@@ -22,7 +23,10 @@ func set_simulation_interval(value: float) -> void:
     _simulation_accumulator = 0.0
 
 func _ready() -> void:
+    _orbit_origin = global_position
     _center = get_node_or_null(orbit_center_path) as Node3D
+    if _center == null:
+        _center = _find_nearest_beacon()
     add_to_group("creatures")
     _build_detail_model()
     if _center != null:
@@ -37,15 +41,30 @@ func _process(delta: float) -> void:
     _simulation_accumulator = 0.0
     if _center == null or not is_instance_valid(_center):
         _center = get_node_or_null(orbit_center_path) as Node3D
-        return
+        if _center == null:
+            _center = _find_nearest_beacon()
     _orbit_angle = fmod(_orbit_angle + orbit_speed * step_delta, TAU)
     _wing_phase += wing_flap_speed * step_delta
-    var center := _center.global_position + Vector3.UP * 0.15
+    var anchor := _center.global_position if _center != null else _orbit_origin
+    var center := anchor + Vector3.UP * 0.15
     global_position = center + Vector3(cos(_orbit_angle) * orbit_radius, orbit_height + sin(_orbit_angle * 2.0) * 0.18, sin(_orbit_angle) * orbit_radius)
     look_at(center, Vector3.UP)
     var flap := 0.72 + sin(_wing_phase) * 0.18
     $LeftWing.scale.y = flap
     $RightWing.scale.y = flap
+
+func _find_nearest_beacon() -> Node3D:
+    var nearest: Node3D
+    var nearest_distance := INF
+    for candidate in get_tree().get_nodes_in_group("field_beacons"):
+        var beacon := candidate as Node3D
+        if beacon == null:
+            continue
+        var distance := global_position.distance_squared_to(beacon.global_position)
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = beacon
+    return nearest
 
 func _build_detail_model() -> void:
     var glow_material := StandardMaterial3D.new()
