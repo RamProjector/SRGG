@@ -20,6 +20,8 @@ const PROP_PREFIXES := [
 
 var _checks := 0
 var _failures := 0
+var _shared_ground_cover_mesh: Mesh
+var _shared_ground_cover_material: Material
 
 
 func _initialize() -> void:
@@ -251,6 +253,30 @@ func _test_ground_cover(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void
     _check(multimesh != null, "ground_cover_multimesh_" + zone.name, "Ground cover has no MultiMesh resource")
     if multimesh == null:
         return
+
+    if _shared_ground_cover_mesh == null:
+        _shared_ground_cover_mesh = multimesh.mesh
+    else:
+        _check(
+            multimesh.mesh == _shared_ground_cover_mesh,
+            "ground_cover_mesh_shared_" + zone.name,
+            "Biome zones must reuse the shared blade mesh resource"
+        )
+    if _shared_ground_cover_material == null:
+        _shared_ground_cover_material = cover.material_override
+    else:
+        _check(
+            cover.material_override == _shared_ground_cover_material,
+            "ground_cover_material_shared_" + zone.name,
+            "Biome zones must reuse the shared wind material resource"
+        )
+    _check(multimesh.mesh != null, "ground_cover_blade_mesh_" + zone.name, "Ground cover blade mesh is missing")
+    if multimesh.mesh != null:
+        _check(
+            multimesh.mesh.get_surface_count() == 1,
+            "ground_cover_blade_surface_" + zone.name,
+            "Crossed grass blades should use one shared mesh surface"
+        )
 
     _check(
         multimesh.instance_count == GROUND_COVER_INSTANCE_COUNT,
