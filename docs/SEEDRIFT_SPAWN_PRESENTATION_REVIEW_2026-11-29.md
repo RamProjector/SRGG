@@ -32,6 +32,26 @@ All checks below completed successfully on commit `62cecf01df3ca46d0321b3b58f603
 
 The rendered captures were produced with Godot 4.3 Compatibility on Mesa llvmpipe under Xvfb. They are visual regression evidence, not a hardware performance benchmark.
 
+## Clipmap ring continuity follow-up
+
+The next rendered review exposed dark breaks around the LOD ring boundaries. Source inspection found that the rings used circular inclusion tests with different cell spacing, while their vertex sampling and triangle inclusion did not guarantee a continuous shared edge.
+
+The clipmap now uses aligned square LOD rings with boundaries at **8 m, 16 m, and 24 m**, using 1 m, 2 m, and 4 m cell spacing. Triangle inclusion uses the same square metric, and boundary vertices retain sampler-derived heights/colors with a sampling margin so triangles at the LOD edges do not reference zero-height fallback vertices.
+
+The focused terrain regression now checks projected triangle coverage around all four sides of both LOD boundaries and verifies that every vertex referenced by a rendered triangle has sampled biome data.
+
+## Validation
+
+All checks below completed successfully on code commit `3ed494812e1c0a25a3ddbd8c0ae98dbe05557b4b`:
+
+- [Full playable-slice suite and rendered terrain review](https://github.com/RamProjector/SRGG/actions/runs/46239912538): **176 checks, 0 failures**; focused terrain/prop/spawn/clipmap suite: **1,618 checks, 0 failures**.
+- [Camera orientation and scripted review](https://github.com/RamProjector/SRGG/actions/runs/46239912531): **7 checks, 0 failures**; three 1280×720 Compatibility captures saved and a 125-frame 30 FPS scripted review video verified.
+- [Godot 4.3 Linux build/export](https://github.com/RamProjector/SRGG/actions/runs/46239912545): passed project import and Linux export.
+
+The rendered captures use Mesa llvmpipe under Xvfb. They are regression evidence, not a hardware performance benchmark.
+
 ## Remaining presentation work
 
-The landing area is less obstructed and the biome labels are proximity-filtered, but the screenshots still show low-poly formations, a broad visually flat surface, and some distant props that appear detached from the horizon. These are not considered resolved by the spawn-layout change. The next visual investigation should target clipmap ring continuity and the terrain/background transition before increasing asset density.
+The ring coverage checks now pass and the screenshots show a continuous terrain surface across the tested LOD boundaries. However, the terrain still has low relief, strong color transitions, dark contact marks, and distant formations that can appear detached from the horizon. The tests prove projected triangle coverage and sampled boundary vertices; they do not prove final visual quality or physical terrain collision.
+
+Next, investigate terrain relief and the terrain/sky horizon transition, and distinguish actual geometry gaps from shadow/contact artifacts before changing materials or increasing asset density. The gameplay collision surface remains the existing flat proxy.

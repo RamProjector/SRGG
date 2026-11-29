@@ -393,3 +393,25 @@ Validation on PR #92 head `67e4df65b16a04194ab50857bffcc3aba79a2ed1`:
 An earlier run on commit `adfa94058c18a380acde4c0cc093654fa2a46700` recorded a 10.866 ms worst-physics outlier and failed the 8 ms gate. The subsequent full run on the current head passed at 6.921 ms; the budget was not raised. Keep monitoring this metric rather than treating one successful sample as proof of a permanent margin.
 
 Remaining limitations: terrain collision is still represented by the existing flat gameplay proxy, and the low-poly seam/biome-patch/prop presentation still needs a separate art-direction pass. Do not claim full terrain collision, foot IK, or final AAA presentation. The next priority is camera and environment presentation review, with the current player movement, scan, save, and world-wrap contracts preserved.
+
+
+### Update 2026-11-29 — camera startup, landing-area readability, and clipmap continuity (PR #94)
+
+PR [#94](https://github.com/RamProjector/SRGG/pull/94) remains in draft and is based on the current `main` commit. It consolidates the camera, spawn presentation, and clipmap seam work in one review branch:
+
+- Camera startup now applies its stored yaw/pitch immediately, using the same helper as mouse-look.
+- The twelve biome showcase zones are arranged around a clear landing area, with Bloomfields nearest the spawn. Only the nearest zone's title is shown; its climate tagline and ecology readout appear at shorter ranges.
+- The visual clipmap uses aligned square LOD rings at 8 m, 16 m, and 24 m with 1 m, 2 m, and 4 m cell spacing. Boundary vertices retain sampled terrain/biome data, and the focused test checks seam coverage around the 8 m and 16 m transitions.
+- New regression assertions cover camera startup orientation, spawn/patch clearance, starting-landmark placement, proximity labels, active ring-vertex sampling, and projected triangle coverage.
+
+Validation on code commit `3ed494812e1c0a25a3ddbd8c0ae98dbe05557b4b`:
+- Full playable-slice suite: **176 checks, 0 failures**.
+- Focused terrain/prop/spawn/clipmap suite: **1,618 checks, 0 failures**.
+- Camera orientation regression: **7 checks, 0 failures**.
+- Godot 4.3 import and Linux export passed.
+- Startup, planetary-wrap, and movement Compatibility captures saved at **1280×720**. A scripted **125-frame, 30 FPS** review video was generated and verified.
+- Workflow runs: [terrain + playable-slice validation](https://github.com/RamProjector/SRGG/actions/runs/46239912538), [camera/rendered review](https://github.com/RamProjector/SRGG/actions/runs/46239912531), [Linux build/export](https://github.com/RamProjector/SRGG/actions/runs/46239912545).
+
+The first strict-type CI attempt on an intermediate clipmap commit failed because GDScript inferred Variant types from generic `max()` and an untyped array access. The code now uses explicit float/vector types and typed math helpers; all final workflows pass. The test budgets were not relaxed.
+
+Remaining limitations: the gameplay collision surface is still a flat proxy; terrain relief and the horizon/sky transition remain visually weak; dark contact marks and distant props need separate diagnosis. These results do not establish AAA presentation or hardware performance. The next priority is to measure and improve terrain relief/horizon readability, then implement heightfield collision under the existing physics budget.
