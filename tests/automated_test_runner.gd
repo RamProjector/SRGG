@@ -221,24 +221,51 @@ func _diagnose_start_biome_offset() -> void:
     var world := _main as SeedriftPlanetaryWorld
     if world == null or _player == null:
         return
-    var best_position := Vector3.ZERO
+    var coordinates := world.world_to_planetary(_player.global_position)
+    var sampler := SeedriftPlanetSampler.new(world.planet_seed)
+    var best_longitude_offset: float = 0.0
+    var best_latitude_offset: float = 0.0
     var best_distance: float = INF
     var found := false
-    for z_index in range(-32, 33):
-        for x_index in range(-32, 33):
-            var candidate := Vector3(float(x_index) * 0.5, 0.0, float(z_index) * 0.5)
-            var sample: Dictionary = world.sample_biome(candidate)
-            if sample["name"] != &"bloomfields":
+    for latitude_step in range(-31, 32):
+        var latitude_offset: float = float(latitude_step) * 0.05
+        for longitude_step in range(-63, 64):
+            var longitude_offset: float = float(longitude_step) * 0.05
+            var sample: Dictionary = sampler.sample(
+                coordinates.x + longitude_offset,
+                clampf(coordinates.y + latitude_offset, -PI * 0.5, PI * 0.5)
+            )
+            if int(sample["biome_index"]) != 0:
                 continue
-            var distance := Vector2(candidate.x - _player.global_position.x, candidate.z - _player.global_position.z).length()
-            if distance < best_distance:
-                best_distance = distance
-                best_position = candidate
+            var angular_distance := Vector2(longitude_offset * cos(coordinates.y), latitude_offset).length()
+            if angular_distance < best_distance:
+                best_distance = angular_distance
+                best_longitude_offset = longitude_offset
+                best_latitude_offset = latitude_offset
                 found = true
-    var origin_sample: Dictionary = world.sample_biome(Vector3.ZERO)
+    if found:
+        var refined_longitude: float = best_longitude_offset
+        var refined_latitude: float = best_latitude_offset
+        for latitude_step in range(-10, 11):
+            var latitude_offset: float = best_latitude_offset + float(latitude_step) * 0.005
+            for longitude_step in range(-10, 11):
+                var longitude_offset: float = best_longitude_offset + float(longitude_step) * 0.005
+                var sample: Dictionary = sampler.sample(
+                    coordinates.x + longitude_offset,
+                    clampf(coordinates.y + latitude_offset, -PI * 0.5, PI * 0.5)
+                )
+                if int(sample["biome_index"]) != 0:
+                    continue
+                var angular_distance := Vector2(longitude_offset * cos(coordinates.y), latitude_offset).length()
+                if angular_distance < best_distance:
+                    best_distance = angular_distance
+                    refined_longitude = longitude_offset
+                    refined_latitude = latitude_offset
+        best_longitude_offset = refined_longitude
+        best_latitude_offset = refined_latitude
     print(
-        "START_BIOME_POSITION_CANDIDATE: found=%s position=%s distance=%.3f origin=%s current=%s"
-        % [str(found), best_position, best_distance, str(origin_sample["name"]), str(_game_state.get("current_biome")) if _game_state != null else "missing"]
+        "START_BIOME_ORIENTATION_CANDIDATE: found=%s longitude=%.5f latitude=%.5f angular_distance=%.5f current=%s"
+        % [str(found), best_longitude_offset, best_latitude_offset, best_distance, str(_game_state.get("current_biome")) if _game_state != null else "missing"]
     )
 
 
