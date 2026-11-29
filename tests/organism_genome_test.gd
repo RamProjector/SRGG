@@ -77,9 +77,47 @@ func _run() -> void:
 	restored.set("health", 90.0)
 	_check(bool(restored.call("can_reproduce")), "reproduction_cooldown_expires", "Reproduction cooldown did not expire")
 
+	var world := Node3D.new()
+	root.add_child(world)
+	var ecosystem: Node = load("res://scripts/systems/ecosystem.gd").new()
+	root.add_child(ecosystem)
+	ecosystem.set("_world", world)
+	ecosystem.set("_region_simulation", null)
+	ecosystem.set("_spatial_index", null)
+	ecosystem.set("population_cap", 8)
+	var parent_one: Node3D = GrazerScript.new()
+	var parent_two: Node3D = GrazerScript.new()
+	parent_one.name = "GenomeParentOne"
+	parent_two.name = "GenomeParentTwo"
+	parent_one.position = Vector3(0.0, 1.0, 0.0)
+	parent_two.position = Vector3(2.0, 1.0, 0.0)
+	world.add_child(parent_one)
+	world.add_child(parent_two)
+	parent_one.call("set_genome", parent_a)
+	parent_two.call("set_genome", parent_b)
+	parent_one.set("age_seconds", 200.0)
+	parent_two.set("age_seconds", 200.0)
+	parent_one.set("energy", 90.0)
+	parent_two.set("energy", 90.0)
+	parent_one.set("health", 90.0)
+	parent_two.set("health", 90.0)
+	var offspring := ecosystem.call("reproduce_grazer", parent_one, parent_two) as Node3D
+	_check(offspring != null, "ecosystem_creates_offspring", "Eligible nearby grazers did not produce an offspring")
+	if offspring != null:
+		var offspring_genome: Dictionary = offspring.call("get_genome")
+		_check(offspring_genome.size() == 4, "offspring_has_inherited_genome", "Spawned grazer did not receive a diploid genome")
+		_check(float(parent_one.get("reproduction_cooldown")) > 0.0 and float(parent_two.get("reproduction_cooldown")) > 0.0, "offspring_applies_parent_cooldowns", "Successful reproduction did not apply cooldown to both parents")
+		_check(float(offspring.get("age_seconds")) == 0.0, "offspring_starts_juvenile", "New offspring did not start at age zero")
+
 	low_resilience.queue_free()
 	high_resilience.queue_free()
 	restored.queue_free()
+	if offspring != null:
+		offspring.queue_free()
+	parent_one.queue_free()
+	parent_two.queue_free()
+	ecosystem.queue_free()
+	world.queue_free()
 	print("GENOME_TESTS: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
