@@ -615,6 +615,11 @@ func _test_fungus_content() -> void:
     if target != null:
         _check(target.discovery_id == &"low_cyan_fungus", "low_cyan_fungus_discovery_id", "Unexpected discovery id: %s" % target.discovery_id)
         _check(target.sample_item_id == &"spore_cluster", "low_cyan_fungus_sample_item", "Unexpected sample item: %s" % target.sample_item_id)
+    var colony_controller := fungus.get_node_or_null("ColonySimulation") if fungus != null else null
+    _check(colony_controller != null, "fungus_colony_lifecycle_controller", "Low-cyan fungus has no active lifecycle controller")
+    if colony_controller != null:
+        _check(colony_controller.has_method("get_lifecycle_state") and colony_controller.has_method("get_colony_biomass"), "fungus_lifecycle_api", "Fungal colony lifecycle API is incomplete")
+        _check(StringName(colony_controller.call("get_lifecycle_state")) in [&"growing", &"dormant", &"fruiting", &"sporulating"], "fungus_lifecycle_state", "Fungal colony reported an unknown lifecycle state")
 
 func _test_signal_shard_content() -> void:
     var shard := _main.get_node_or_null("SignalShard") as SeedriftScannable
