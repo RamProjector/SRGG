@@ -55,6 +55,21 @@ func _run() -> void:
 	var expected_thermal_mean := (float(phenotype_a["thermal"]) + float(phenotype_b["thermal"])) * 0.5
 	_check(int(pool_after_b.get("sample_count", 0)) == 2 and is_equal_approx(float(pool_after_b.get("thermal_affinity", -1.0)), expected_thermal_mean), "regional_gene_pool_weighted_mean", "Regional trait means did not blend individual genome samples")
 	_check(is_equal_approx(float(pool_after_b.get("resilience", -1.0)), (float(phenotype_a["resilience"]) + float(phenotype_b["resilience"])) * 0.5), "regional_gene_pool_resilience", "Regional pool did not preserve resilience phenotype")
+	_check(float(pool_after_b.get("diversity", 0.0)) > float(pool_after_a.get("diversity", 0.0)), "regional_gene_pool_diversity_feedback", "Allele heterozygosity and between-genome variation did not increase regional diversity")
+	var migration_source := "genome_migration_source"
+	var migration_target := "genome_migration_target"
+	regional_simulation.call("set_population", migration_source, &"grazer", 10)
+	regional_simulation.call("set_population", migration_target, &"grazer", 5)
+	for _sample in range(10):
+		regional_simulation.call("record_individual_genome", migration_source, &"grazer", parent_a)
+	for _sample in range(5):
+		regional_simulation.call("record_individual_genome", migration_target, &"grazer", parent_b)
+	_check(int(regional_simulation.call("migrate_population", migration_source, migration_target, &"grazer", 4)) == 4, "regional_genome_sample_migration", "Regional gene-pool migration did not move the requested population")
+	var source_pool_after_migration: Dictionary = regional_simulation.call("get_gene_pool", migration_source, &"grazer")
+	var target_pool_after_migration: Dictionary = regional_simulation.call("get_gene_pool", migration_target, &"grazer")
+	_check(int(source_pool_after_migration.get("sample_count", 0)) == 6 and int(target_pool_after_migration.get("sample_count", 0)) == 9, "regional_genome_sample_conservation", "Individual genome sample counts were not apportioned with migrating populations")
+	var expected_migrated_thermal := (float(phenotype_b["thermal"]) * 5.0 + float(phenotype_a["thermal"]) * 4.0) / 9.0
+	_check(is_equal_approx(float(target_pool_after_migration.get("thermal_affinity", -1.0)), expected_migrated_thermal), "regional_genome_migration_weighting", "Destination gene-pool mean did not blend resident and migrant traits by population")
 	var regional_metrics: Dictionary = regional_simulation.call("get_metrics")
 	_check(int(regional_metrics.get("tracked_genome_samples", 0)) == 2, "regional_genome_sample_metrics", "Regional metrics did not count tracked individual genome samples")
 	var regional_snapshot: Dictionary = regional_simulation.call("snapshot")
