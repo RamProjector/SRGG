@@ -159,6 +159,7 @@ func _run() -> void:
 	parent_one.queue_free()
 	parent_two.queue_free()
 	ecosystem.queue_free()
+	regional_restore.queue_free()
 	regional_simulation.queue_free()
 	world.queue_free()
 	print("GENOME_TESTS: %d checks, %d failures" % [checks, failures])
