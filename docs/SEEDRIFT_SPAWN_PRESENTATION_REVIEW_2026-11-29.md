@@ -24,5 +24,14 @@ The source confirmed two causes:
 
 ## Validation
 
-- The existing terrain-grounding workflow will run the full playable-slice suite, the focused environment alignment suite, and rendered Compatibility captures for this change.
-- Final test counts, workflow run IDs, and the resulting screenshots will be recorded after CI completes.
+All checks below completed successfully on commit `62cecf01df3ca46d0321b3b58f6033da49e9ede2`:
+
+- [Full playable-slice suite and rendered terrain review](https://github.com/RamProjector/SRGG/actions/runs/46238921248): **176 checks, 0 failures**; the focused terrain/prop/spawn alignment suite passed **1,203 checks**.
+- [Camera orientation and scripted review](https://github.com/RamProjector/SRGG/actions/runs/46238921241): **7 checks, 0 failures**; all three 1280×720 Compatibility captures saved; a 125-frame 30 FPS scripted review video was encoded and verified.
+- [Godot 4.3 Linux build/export](https://github.com/RamProjector/SRGG/actions/runs/46238921253): passed project import and Linux export.
+
+The rendered captures were produced with Godot 4.3 Compatibility on Mesa llvmpipe under Xvfb. They are visual regression evidence, not a hardware performance benchmark.
+
+## Remaining presentation work
+
+The landing area is less obstructed and the biome labels are proximity-filtered, but the screenshots still show low-poly formations, a broad visually flat surface, and some distant props that appear detached from the horizon. These are not considered resolved by the spawn-layout change. The next visual investigation should target clipmap ring continuity and the terrain/background transition before increasing asset density.
