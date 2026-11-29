@@ -33,6 +33,7 @@ var _spatial_index: SeedriftSpatialIndex
 var _indexed_creatures: Dictionary = {}
 var _spatial_refresh_timer := 0.0
 var _genome_birth_serial := 0
+var _reproduction_timer := 10.0
 const SPATIAL_REFRESH_INTERVAL := 0.1
 
 func _ready() -> void:
@@ -85,6 +86,10 @@ func _process(delta: float) -> void:
 		_spawn_timer = spawn_interval
 		_try_spawn(player.global_position)
 	_despawn_far(player.global_position)
+	_reproduction_timer -= delta
+	if _reproduction_timer <= 0.0:
+		_reproduction_timer = 10.0
+		_try_reproduce_grazers()
 
 # ---------------------------------------------------------------------------
 # Biome tier (M6)
@@ -236,7 +241,9 @@ func reproduce_grazer(parent_a: Node3D, parent_b: Node3D) -> Node3D:
 	if separation > 8.0:
 		return null
 	_genome_birth_serial += 1
-	var seed := hash("%s|%s|%d" % [String(first.get_meta("seedrift_entity_id", first.name)), String(second.get_meta("seedrift_entity_id", second.name)), _genome_birth_serial])
+	var parent_ids: Array[String] = [String(first.get_meta("seedrift_entity_id", first.name)), String(second.get_meta("seedrift_entity_id", second.name))]
+	parent_ids.sort()
+	var seed := hash("%s|%s|%d" % [parent_ids[0], parent_ids[1], _genome_birth_serial])
 	var child_genome := SeedriftGenome.inherit(first.get_genome(), second.get_genome(), seed)
 	var offset := _world.call("wrapped_delta", first.global_position, second.global_position) if _world.has_method("wrapped_delta") else second.global_position - first.global_position
 	var child_position: Vector3 = first.global_position + offset * 0.5
@@ -247,6 +254,25 @@ func reproduce_grazer(parent_a: Node3D, parent_b: Node3D) -> Node3D:
 	first.mark_reproduced()
 	second.mark_reproduced()
 	return child
+
+func _try_reproduce_grazers() -> void:
+	if _spatial_index == null or _spawned.size() >= population_cap:
+		return
+	for value in _spawned:
+		var parent := value as SeedriftGrazer
+		if parent == null or not is_instance_valid(parent) or not parent.can_reproduce():
+			continue
+		var parent_id := StringName(parent.get_meta("seedrift_entity_id", ""))
+		for neighbor_id in _spatial_index.query_radius(parent.global_position, 8.0):
+			if neighbor_id == parent_id:
+				continue
+			var candidate := _indexed_creatures.get(neighbor_id) as Node3D
+			if candidate == null or not is_instance_valid(candidate):
+				continue
+			if StringName(candidate.get_meta("seedrift_species_id", "")) != &"grazer":
+				continue
+			if reproduce_grazer(parent, candidate) != null:
+				return
 
 func _spawn_predator(position: Vector3) -> Node3D:
 	var creature := SeedriftPredator.new()
