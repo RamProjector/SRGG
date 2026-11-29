@@ -35,6 +35,7 @@ func _initialize() -> void:
 	_check_vfx_budgets()
 	_check_lod_defaults()
 	_check_world_environment()
+	_check_audio_autoload()
 	_report()
 	quit(1 if not _failures.is_empty() else 0)
 
@@ -136,3 +137,17 @@ func _check_world_environment() -> void:
 	if environment.sky == null or not (environment.sky.sky_material is ProceduralSkyMaterial):
 		_failures.append("main WorldEnvironment must use a ProceduralSkyMaterial")
 	scene_root.free()
+
+func _check_audio_autoload() -> void:
+	_checks += 1
+	var config := ConfigFile.new()
+	var error := config.load("res://project.godot")
+	if error != OK:
+		_failures.append("project.godot could not be loaded for audio autoload validation")
+		return
+	var audio_path := String(config.get_value("autoload", "AudioDirector", ""))
+	if audio_path != "*res://scripts/audio/audio_director.gd":
+		_failures.append("AudioDirector autoload is missing or points to the wrong script")
+		return
+	if load("res://scripts/audio/audio_director.gd") == null:
+		_failures.append("AudioDirector script could not be loaded")

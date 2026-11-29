@@ -110,10 +110,13 @@ func _enter(next: StringName) -> void:
 		return
 	state = next
 	_state_time = 0.0
+	var audio := SeedriftAudio.singleton
+	if audio == null:
+		return
 	if next == &"hunt":
-		SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Alert", global_position)
+		audio.play(&"SFX/Creature/Grazer_Alert", global_position)
 	elif next == &"attack":
-		SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Flee", global_position)
+		audio.play(&"SFX/Creature/Grazer_Flee", global_position)
 
 func get_effective_detection_range() -> float:
 	var speed_ratio: float = clampf(_player_speed_avg / 7.0, 0.0, 1.0)
@@ -163,7 +166,9 @@ func _face_player(delta: float) -> void:
 
 func _strike() -> void:
 	_attack_timer = attack_cooldown
-	SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Flee", global_position)
+	var audio := SeedriftAudio.singleton
+	if audio != null:
+		audio.play(&"SFX/Creature/Grazer_Flee", global_position)
 	if _player != null and _player.has_method("take_damage"):
 		_player.call("take_damage", attack_damage, global_position)
 
@@ -176,7 +181,9 @@ func _update_audio(delta: float, distance: float) -> void:
 	if _growl_timer <= 0.0:
 		_growl_timer = randf_range(3.0, 7.0)
 		if distance < 26.0:
-			SeedriftAudio.singleton.play(&"SFX/Creature/Grazer_Call", global_position, randf_range(0.9, 1.1))
+			var audio := SeedriftAudio.singleton
+			if audio != null:
+				audio.play(&"SFX/Creature/Grazer_Call", global_position, randf_range(0.9, 1.1))
 	var proximity := clampf(1.0 - distance / 20.0, 0.0, 1.0)
 	var weight := 0.2
 	match state:
@@ -186,7 +193,9 @@ func _update_audio(delta: float, distance: float) -> void:
 			weight = 1.0
 		&"investigate":
 			weight = 0.55
-	SeedriftAudio.singleton.set_parameter(&"Tension", maxf(SeedriftAudio.singleton.get_parameter(&"Tension"), proximity * weight))
+	var audio := SeedriftAudio.singleton
+	if audio != null:
+		audio.set_parameter(&"Tension", maxf(audio.get_parameter(&"Tension"), proximity * weight))
 
 func _wrapped_delta_between(from_position: Vector3, to_position: Vector3) -> Vector3:
 	var world := get_tree().get_first_node_in_group("planetary_world")
