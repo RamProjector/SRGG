@@ -147,7 +147,20 @@ func _test_planetary_world() -> void:
         _check(playable_terrain.collision_enabled, "clipmap_collision_mode", "Clipmap collision mode was not enabled")
         _check(playable_terrain.get_ring_count() == 3, "clipmap_ring_count", "Expected three concentric terrain rings")
         var collision_ring := playable_terrain.get_collision_ring()
-        _check(collision_ring != null and collision_ring.get_node_or_null("Collision/CollisionShape3D") != null, "clipmap_collision_mesh", "Inner clipmap ring has no collision shape")
+        var collision_shape := collision_ring.get_node_or_null("Collision/CollisionShape3D") as CollisionShape3D if collision_ring != null else null
+        _check(collision_shape != null, "clipmap_collision_mesh", "Inner clipmap ring has no collision shape")
+        var heightmap: HeightMapShape3D
+        if collision_shape != null:
+            heightmap = collision_shape.shape as HeightMapShape3D
+        _check(heightmap != null, "clipmap_heightmap_collision", "Inner terrain collision is not a HeightMapShape3D")
+        if heightmap != null and collision_ring != null:
+            var map_data: PackedFloat32Array = heightmap.map_data
+            _check(heightmap.map_width == 17 and heightmap.map_depth == 17, "clipmap_heightmap_dimensions", "Heightmap does not match the 17x17 inner terrain grid")
+            _check(map_data.size() == 289, "clipmap_heightmap_sample_count", "Heightmap must contain 289 terrain samples")
+            var center_height: float = map_data[8 * 17 + 8]
+            var expected_center_height: float = playable_terrain.get_visual_surface_height_at(collision_ring.position.x, collision_ring.position.z)
+            _check(absf(center_height - expected_center_height) < 0.0001, "clipmap_heightmap_visual_alignment", "Collision center does not match the visible terrain height")
+            _check(heightmap.get_max_height() - heightmap.get_min_height() > 0.05, "clipmap_heightmap_has_relief", "Terrain collision is still a flat plane")
     var environment_props := _main.get_node_or_null("EnvironmentProps") as SeedriftEnvironmentPropField
     _check(environment_props != null, "environment_prop_field", "3D environment prop field was not instantiated")
     if environment_props != null:
@@ -191,6 +204,11 @@ func _test_planetary_world() -> void:
         _player.global_position.x = world.world_half_extent
         await _wait_frames(2)
         _check(_player.global_position.x < 0.0, "planetary_x_wrap", "Player did not wrap across the planetary x boundary")
+        if playable_terrain != null and collision_ring != null and heightmap != null:
+            var refreshed_data: PackedFloat32Array = heightmap.map_data
+            var refreshed_center: float = refreshed_data[8 * 17 + 8]
+            var refreshed_expected: float = playable_terrain.get_visual_surface_height_at(collision_ring.position.x, collision_ring.position.z)
+            _check(absf(refreshed_center - refreshed_expected) < 0.0001, "clipmap_heightmap_recentered_after_wrap", "Terrain collision data did not follow the wrapped player focus")
         var clipmap_metrics := playable_terrain.get_streaming_metrics() if playable_terrain != null else {}
         _results.append({"name": "clipmap_streaming_metrics", "passed": true, "detail": JSON.stringify(clipmap_metrics)})
         print("PASS: clipmap_streaming_metrics — %s" % JSON.stringify(clipmap_metrics))

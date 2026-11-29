@@ -25,6 +25,7 @@ const BIOME_COLORS := [
 var sampler: SeedriftPlanetSampler
 var _ring_nodes: Array[MeshInstance3D] = []
 var _collision_proxy: StaticBody3D
+var _heightmap_shape: HeightMapShape3D
 var _last_focus_cell := Vector2i(999999, 999999)
 var _last_focus := Vector3.ZERO
 var _rebuild_cooldown := 0.0
@@ -78,6 +79,7 @@ func _rebuild(focus_position: Vector3) -> void:
     _last_focus_cell = focus_cell
     _last_focus = Vector3(float(focus_cell.x) * cell_size, 0.0, float(focus_cell.y) * cell_size)
     _move_collision_proxy()
+    _update_collision_heightmap()
     for ring in _ring_nodes:
         if is_instance_valid(ring):
             ring.queue_free()
@@ -92,6 +94,7 @@ func _schedule_rebuild(focus_position: Vector3) -> void:
     _last_focus_cell = focus_cell
     _last_focus = Vector3(float(focus_cell.x) * cell_size, 0.0, float(focus_cell.y) * cell_size)
     _move_collision_proxy()
+    _update_collision_heightmap()
     _rebuild_focus = focus_position
     _rebuild_ring_index = 0
     _rebuild_pending = true
@@ -148,19 +151,39 @@ func _create_collision_proxy() -> void:
     _collision_proxy.name = "CollisionRing"
     var body := StaticBody3D.new()
     body.name = "Collision"
-    var shape := CollisionShape3D.new()
-    shape.name = "CollisionShape3D"
-    var floor_shape := BoxShape3D.new()
-    floor_shape.size = Vector3(float(RINGS[0]["outer"]) * 2.0, 0.2, float(RINGS[0]["outer"]) * 2.0)
-    shape.shape = floor_shape
-    shape.position.y = -0.22
-    body.add_child(shape)
+    var collision_shape := CollisionShape3D.new()
+    collision_shape.name = "CollisionShape3D"
+    var inner_ring: Dictionary = RINGS[0]
+    var collision_cells := int(inner_ring["cells"])
+    _heightmap_shape = HeightMapShape3D.new()
+    _heightmap_shape.map_width = collision_cells + 1
+    _heightmap_shape.map_depth = collision_cells + 1
+    collision_shape.shape = _heightmap_shape
+    body.add_child(collision_shape)
     _collision_proxy.add_child(body)
     add_child(_collision_proxy)
 
 func _move_collision_proxy() -> void:
     if _collision_proxy != null:
         _collision_proxy.position = _last_focus
+
+func _update_collision_heightmap() -> void:
+    if _heightmap_shape == null or sampler == null:
+        return
+    var inner_ring: Dictionary = RINGS[0]
+    var cells := int(inner_ring["cells"])
+    var half_extent := float(inner_ring["outer"])
+    var step := (half_extent * 2.0) / float(cells)
+    var width := cells + 1
+    var heights := PackedFloat32Array()
+    heights.resize(width * width)
+    for z in range(width):
+        for x in range(width):
+            var local_x := -half_extent + float(x) * step
+            var local_z := -half_extent + float(z) * step
+            var sample := _sample_world(_last_focus.x + local_x, _last_focus.z + local_z)
+            heights[z * width + x] = float(sample["elevation"]) * elevation_scale - 0.12
+    _heightmap_shape.map_data = heights
 
 func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
     var vertices := PackedVector3Array()
