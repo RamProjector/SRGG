@@ -889,6 +889,18 @@ func _test_save_and_load() -> void:
             var active_grazer: Node3D = active_creatures[active_creatures.size() - 1]
             saved_entity_id = String(active_grazer.get_meta("seedrift_entity_id", ""))
             saved_genome = active_grazer.call("get_genome")
+        var live_count_before_rejected_restore: int = int(ecosystem.call("get_population"))
+        var malformed_snapshot: Dictionary = ecosystem.call("get_snapshot")
+        var malformed_entities: Array = malformed_snapshot.get("entities", []).duplicate(true)
+        malformed_entities.append({
+            "entity_id": "invalid_snapshot_entity",
+            "species_id": "unsupported_species",
+            "position": [0.0, 0.0, 0.0],
+            "state": {},
+        })
+        malformed_snapshot["entities"] = malformed_entities
+        _check(not bool(ecosystem.call("restore_snapshot", malformed_snapshot)), "ecosystem_rejects_invalid_snapshot", "Unsupported species record was accepted during restore")
+        _check(int(ecosystem.call("get_population")) == live_count_before_rejected_restore, "ecosystem_invalid_snapshot_preserves_live_population", "Rejected save erased or partially replaced the live ecosystem")
     var scene_grazer := _main.get_node_or_null("Grazer") as SeedriftGrazer
     var scene_moth := _main.get_node_or_null("LumenMoth") as SeedriftLumenMoth
     var saved_scene_genome: Dictionary = {}
