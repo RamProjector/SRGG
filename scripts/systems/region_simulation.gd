@@ -472,6 +472,48 @@ func _advance_fungi(state: Dictionary, step: float) -> void:
     state["detritus"] = detritus
     state["nutrient_reserve"] = nutrients
 
+
+## Deterministic, low-frequency fungal dispersal between adjacent regions.
+## Spores are transferred, never duplicated; inactive regions remain aggregate-only.
+func _disperse_fungal_spores(source_region: String, source_state: Dictionary) -> void:
+    var neighbors := _adjacent_region_keys(source_region)
+    if neighbors.is_empty():
+        return
+    var spores: Dictionary = source_state.get("fungal_spore_bank", {})
+    var species_keys: Array = spores.keys()
+    species_keys.sort()
+    for species_value in species_keys:
+        var species := String(species_value)
+        var available := maxf(float(spores.get(species, 0.0)), 0.0)
+        if available < 5.0:
+            continue
+        var best_region := ""
+        var best_score := -INF
+        for neighbor_key in neighbors:
+            var neighbor_state: Dictionary = ensure_region(neighbor_key)
+            var score := _fungal_climate_suitability(neighbor_state)
+            if score > best_score or (is_equal_approx(score, best_score) and (best_region.is_empty() or neighbor_key < best_region)):
+                best_score = score
+                best_region = neighbor_key
+        if best_region.is_empty():
+            continue
+        var transported := minf(available * 0.02, 2.0)
+        if transported <= 0.0:
+            continue
+        spores[species] = maxf(available - transported, 0.0)
+        var target_state: Dictionary = ensure_region(best_region)
+        var target_spores: Dictionary = target_state.get("fungal_spore_bank", {})
+        target_spores[species] = clampf(float(target_spores.get(species, 0.0)) + transported, 0.0, 1000000.0)
+        target_state["fungal_spore_bank"] = target_spores
+        _regions[best_region] = target_state
+    source_state["fungal_spore_bank"] = spores
+
+func _fungal_climate_suitability(state: Dictionary) -> float:
+    var moisture := clampf(float(state.get("moisture", 0.5)), 0.0, 1.0)
+    var temperature := float(state.get("temperature", 20.0))
+    var thermal := clampf(1.0 - absf(temperature - 18.0) / 28.0, 0.0, 1.0)
+    return clampf(moisture * 0.7 + thermal * 0.3, 0.0, 1.0)
+
 func get_seed_bank(region_key: String, species_id: StringName) -> float:
     var state: Dictionary = _regions.get(region_key, {})
     return float(state.get("seed_bank", {}).get(String(species_id), 0.0)) if not state.is_empty() else 0.0
@@ -538,6 +580,8 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
         _advance_fungi(state, step)
         state["simulated_seconds"] = float(state["simulated_seconds"]) + step
         state["update_count"] = int(state["update_count"]) + 1
+        if int(state["update_count"]) % 20 == 0:
+            _disperse_fungal_spores(region_key, state)
         state["time_debt"] = maxf(float(state["time_debt"]) - step, 0.0)
     _regions[region_key] = state
     var current_update_count := int(state.get("update_count", 0))
