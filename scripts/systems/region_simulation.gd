@@ -25,6 +25,13 @@ func _process(delta: float) -> void:
 
 func region_key_for_position(position: Vector3) -> String:
     var normalized := _normalize_position(position)
+    if world_half_extent > 0.0:
+        var span := world_half_extent * 2.0
+        var cell_count := maxi(ceili(span / maxf(region_size, 1.0)), 1)
+        var cell_size := span / float(cell_count)
+        var x := clampi(floori((normalized.x + world_half_extent) / cell_size), 0, cell_count - 1)
+        var z := clampi(floori((normalized.z + world_half_extent) / cell_size), 0, cell_count - 1)
+        return "%d:%d" % [x, z]
     var x := floori(normalized.x / maxf(region_size, 1.0))
     var z := floori(normalized.z / maxf(region_size, 1.0))
     return "%d:%d" % [x, z]
@@ -34,6 +41,7 @@ func ensure_region(region_key: String) -> Dictionary:
         return {}
     if not _regions.has(region_key):
         var state := _new_region_state()
+        state["region_key"] = region_key
         state["last_simulation_clock"] = _simulation_clock
         _regions[region_key] = state
         _region_order.append(region_key)
@@ -247,6 +255,11 @@ func _region_center(region_key: String) -> Vector3:
         return Vector3.ZERO
     var x := int(coordinates[0])
     var z := int(coordinates[1])
+    if world_half_extent > 0.0:
+        var span := world_half_extent * 2.0
+        var cell_count := maxi(ceili(span / maxf(region_size, 1.0)), 1)
+        var cell_size := span / float(cell_count)
+        return Vector3(-world_half_extent + (float(x) + 0.5) * cell_size, 1.0, -world_half_extent + (float(z) + 0.5) * cell_size)
     return Vector3((float(x) + 0.5) * region_size, 1.0, (float(z) + 0.5) * region_size)
 
 func _vector_to_data(value: Vector3) -> Dictionary:
@@ -408,7 +421,11 @@ func _advance_fauna(state: Dictionary) -> void:
     var moths := maxi(int(populations.get("moth", 0)), 0)
     var flora_total := _population_total(flora)
 
-    var grazing_debt := float(state.get("grazing_debt", 0.0)) + float(grazers) * 0.01
+    var grazing_debt := float(state.get("grazing_debt", 0.0))
+    if flora_total > 0:
+        grazing_debt += float(grazers) * 0.01
+    else:
+        grazing_debt = minf(grazing_debt, 0.99)
     var grazing_units := mini(floori(grazing_debt), flora_total)
     if grazing_units > 0:
         _consume_flora(flora, grazing_units)
@@ -416,7 +433,11 @@ func _advance_fauna(state: Dictionary) -> void:
         flora_total -= grazing_units
     state["grazing_debt"] = grazing_debt
 
-    var predation_debt := float(state.get("predation_debt", 0.0)) + float(predators) * 0.005
+    var predation_debt := float(state.get("predation_debt", 0.0))
+    if grazers > 0:
+        predation_debt += float(predators) * 0.005
+    else:
+        predation_debt = minf(predation_debt, 0.99)
     var prey_lost := mini(floori(predation_debt), grazers)
     if prey_lost > 0:
         grazers -= prey_lost
