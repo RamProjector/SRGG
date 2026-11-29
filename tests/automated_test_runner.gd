@@ -347,8 +347,10 @@ func _test_region_entity_lifecycle() -> void:
     grazer.state = &"alert"
     grazer.home_position = Vector3(1.0, 2.0, 3.0)
     grazer.target_position = Vector3(4.0, 5.0, 6.0)
+    grazer.energy = 42.0
     grazer.restore_persistence_state(grazer.get_persistence_state())
     _check(grazer.state == &"alert" and grazer.home_position == Vector3(1.0, 2.0, 3.0), "grazer_ai_state_round_trip", "Grazer AI state did not round-trip")
+    _check(is_equal_approx(grazer.energy, 42.0), "grazer_energy_round_trip", "Grazer energy did not survive persistence")
     var predator := SeedriftPredator.new()
     predator.state = &"hunt"
     predator.restore_persistence_state(predator.get_persistence_state())
@@ -379,6 +381,7 @@ func _test_ecosystem_region_streaming() -> void:
             break
     _check(test_creature != null, "ecosystem_region_active_entity", "Spawned grazer was not registered as an active entity")
     if test_creature != null:
+        (test_creature as SeedriftGrazer).energy = 10.0
         var forage_resource := load("res://scripts/world/resource_node.gd").new() as SeedriftResourceNode
         forage_resource.name = "GrazerForageTest"
         forage_resource.position = spawn_position + Vector3(0.5, 0.0, 0.0)
@@ -397,6 +400,7 @@ func _test_ecosystem_region_streaming() -> void:
         _check(simulation.get_flora_population(forage_region, &"grazer_test_forage") == 1, "grazer_forage_registers_flora", "Forage node did not register as regional flora")
         var forage_before: Dictionary = forage_resource.get_persistence_state()
         _check(not forage_resource.is_depleted() and int(forage_before.get("charges", 0)) == 1, "grazer_autonomous_forage_consumption", "Active grazer did not consume one charge from the nearby forage node")
+        _check((test_creature as SeedriftGrazer).energy > 10.0, "grazer_forage_restores_energy", "Successful foraging did not restore grazer energy")
         var forage_consumed: bool = forage_resource.graze(1)
         _check(forage_consumed and forage_resource.is_depleted(), "grazer_consumes_forage", "Grazer could not consume a resource charge; consumed=%s charges=%d depleted=%s" % [str(forage_consumed), forage_resource.charges, str(forage_resource.is_depleted())])
         _check(simulation.get_flora_population(forage_region, &"grazer_test_forage") == 0, "grazer_consumption_updates_flora", "Grazing did not update regional flora counts")
