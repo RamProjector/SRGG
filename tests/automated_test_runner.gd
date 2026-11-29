@@ -122,6 +122,13 @@ func _test_map_progression() -> void:
 func _test_planetary_world() -> void:
     var world := _main as SeedriftPlanetaryWorld
     _check(world != null, "planetary_world_instantiated", "Planetary world controller was not instantiated")
+    _check(_main.name == "SeedriftWorld", "main_scene_is_game_world", "Main scene root still identifies as a camera-test fixture")
+    for legacy_node_name in ["Floor", "WestWall", "EastWall", "NorthPillar"]:
+        _check(
+            _main.get_node_or_null(legacy_node_name) == null,
+            "legacy_arena_geometry_removed_" + legacy_node_name,
+            "Main world still contains obsolete test-room geometry: %s" % legacy_node_name
+        )
     _check(world != null and world.world_half_extent > 0.0, "planetary_world_bounds", "Planetary world bounds were invalid")
     _check(world != null and world.BIOME_NAMES.size() == 12, "planetary_biome_count", "Expected twelve blended planetary biomes")
     _check(world != null and &"tidewater_expanse" in world.BIOME_NAMES, "ocean_biome_present", "Tidewater Expanse biome was missing")

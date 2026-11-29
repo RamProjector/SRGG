@@ -41,15 +41,11 @@ const BIOME_AMBIENT := [
 ]
 
 var _last_biome: StringName = &""
-var _floor_material: StandardMaterial3D
 var _environment: Environment
 var _sampler: SeedriftPlanetSampler
 
 func _ready() -> void:
     _sampler = SeedriftPlanetSampler.new(planet_seed)
-    var floor_mesh := get_node_or_null("Floor/Mesh") as MeshInstance3D
-    if floor_mesh != null:
-        _floor_material = floor_mesh.material_override as StandardMaterial3D
     var world_environment := get_node_or_null("WorldEnvironment") as WorldEnvironment
     if world_environment != null:
         _environment = world_environment.environment
@@ -107,10 +103,7 @@ func _refresh_biome(position: Vector3) -> void:
     var blend: float = sample["blend"]
     var next_index := (index + 1) % BIOME_NAMES.size()
     var biome_name := BIOME_NAMES[index]
-    var floor_color: Color = BIOME_COLORS[index].lerp(BIOME_COLORS[next_index], blend)
     var ambient_color: Color = BIOME_AMBIENT[index].lerp(BIOME_AMBIENT[next_index], blend)
-    if _floor_material != null:
-        _floor_material.albedo_color = floor_color
     if _environment != null:
         _environment.ambient_light_color = ambient_color
         var atmospheric_biome := biome_name == &"tidewater_expanse" or biome_name == &"deepsea_shelf" or biome_name == &"hollowroot_caverns" or biome_name == &"crystal_grotto"
