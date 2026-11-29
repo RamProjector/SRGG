@@ -185,8 +185,8 @@ func _test_clipmap_ring_coverage(clipmap: SeedriftPlanetaryClipmap, player: Node
         floor(player_local.x / clipmap.cell_size) * clipmap.cell_size,
         floor(player_local.z / clipmap.cell_size) * clipmap.cell_size
     )
-    var boundaries := [8.0, 16.0]
-    var normal_vectors := [
+    var boundaries: Array[float] = [8.0, 16.0]
+    var normal_vectors: Array[Vector2] = [
         Vector2(0.0, -1.0),
         Vector2(0.0, 1.0),
         Vector2(-1.0, 0.0),
@@ -195,7 +195,7 @@ func _test_clipmap_ring_coverage(clipmap: SeedriftPlanetaryClipmap, player: Node
     for boundary in boundaries:
         for side in range(4):
             for sample_index in range(17):
-                var along := lerp(-boundary, boundary, float(sample_index) / 16.0)
+                var along: float = lerpf(-boundary, boundary, float(sample_index) / 16.0)
                 var edge_point: Vector2
                 if side == 0:
                     edge_point = Vector2(along, -boundary)
@@ -207,7 +207,7 @@ func _test_clipmap_ring_coverage(clipmap: SeedriftPlanetaryClipmap, player: Node
                     edge_point = Vector2(boundary, along)
 
                 for offset in [-0.25, 0.0, 0.25]:
-                    var sample_point := focus + edge_point + normal_vectors[side] * float(offset)
+                    var sample_point: Vector2 = focus + edge_point + normal_vectors[side] * float(offset)
                     _check(
                         _clipmap_point_is_covered(sample_point, ring_meshes),
                         "clipmap_ring_seam_coverage_%d_%d_%d" % [int(boundary), side, sample_index * 3 + int((offset + 0.25) * 2.0)],

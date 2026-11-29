@@ -176,7 +176,7 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
             # Square clipmap rings share aligned boundaries (8, 16, 24 m).
             # A Chebyshev distance keeps each LOD ring on a square grid so
             # adjacent levels meet instead of leaving circular sampling gaps.
-            var distance := max(abs(local_x), abs(local_z))
+            var distance: float = maxf(absf(local_x), absf(local_z))
             var height := 0.0
             if distance >= inner and distance <= outer:
                 var sample := _sample_world(_last_focus.x + local_x, _last_focus.z + local_z)
@@ -191,7 +191,7 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
     for z in range(cells):
         for x in range(cells):
             var center := Vector2(-half + (float(x) + 0.5) * step, -half + (float(z) + 0.5) * step)
-            var distance := max(abs(center.x), abs(center.y))
+            var distance: float = maxf(absf(center.x), absf(center.y))
             if distance < inner or distance > outer:
                 continue
             var row := cells + 1
