@@ -418,11 +418,12 @@ func _refresh_spatial_index() -> void:
 		if creature == null:
 			continue
 		var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
-		if entity_id == &"":
+		if entity_id == &"" or String(entity_id).begins_with("scene-"):
 			var species_id := _species_for_creature(creature)
-			entity_id = StringName("scene-%d" % creature.get_instance_id())
+			entity_id = StringName("scene:%s" % String(creature.get_path()))
 			creature.set_meta("seedrift_entity_id", entity_id)
 			creature.set_meta("seedrift_species_id", species_id)
+			creature.set_meta("seedrift_persistent_identity", true)
 		if _spatial_index.contains(entity_id):
 			_spatial_index.update(entity_id, creature.global_position)
 		else:
@@ -493,7 +494,9 @@ func _is_storm() -> bool:
 
 func get_snapshot() -> Dictionary:
 	_prune()
+	_refresh_spatial_index()
 	var entities: Array[Dictionary] = []
+	var scene_entities: Array[Dictionary] = []
 	for creature in _spawned:
 		if not is_instance_valid(creature):
 			continue
@@ -512,12 +515,33 @@ func get_snapshot() -> Dictionary:
 			"state": state_data,
 			"persistent_identity": bool(creature.get_meta("seedrift_persistent_identity", false)),
 		})
-	return {"schema": 1, "entities": entities, "genome_birth_serial": _genome_birth_serial, "reproduction_timer": _reproduction_timer}
+	for node in get_tree().get_nodes_in_group("creatures"):
+		var creature := node as Node3D
+		if creature == null or not is_instance_valid(creature) or _spawned.has(creature):
+			continue
+		var scene_state: Dictionary = {}
+		if creature.has_method("get_persistence_state"):
+			var captured_scene: Variant = creature.call("get_persistence_state")
+			if typeof(captured_scene) == TYPE_DICTIONARY:
+				scene_state = captured_scene
+		var scene_scannable := _find_scannable_for_creature(creature)
+		if scene_scannable != null:
+			scene_state["scanned"] = bool(scene_scannable.get("scanned"))
+		scene_entities.append({
+			"entity_id": String(creature.get_meta("seedrift_entity_id", "")),
+			"species_id": String(creature.get_meta("seedrift_species_id", _species_for_creature(creature))),
+			"path": String(creature.get_path()),
+			"position": [creature.global_position.x, creature.global_position.y, creature.global_position.z],
+			"state": scene_state,
+			"persistent_identity": true,
+		})
+	return {"schema": 1, "entities": entities, "scene_entities": scene_entities, "genome_birth_serial": _genome_birth_serial, "reproduction_timer": _reproduction_timer}
 
 func restore_snapshot(snapshot: Dictionary) -> bool:
 	var incoming_schema := int(snapshot.get("schema", 0))
 	var incoming: Variant = snapshot.get("entities", null)
-	if incoming_schema != 1 or typeof(incoming) != TYPE_ARRAY:
+	var scene_incoming: Variant = snapshot.get("scene_entities", [])
+	if incoming_schema != 1 or typeof(incoming) != TYPE_ARRAY or typeof(scene_incoming) != TYPE_ARRAY:
 		return false
 	if _world == null:
 		_bind_world()
@@ -556,6 +580,32 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 			continue
 		if not spawn_creature(kind, position, record):
 			return false
+	for scene_value in scene_incoming:
+		if typeof(scene_value) != TYPE_DICTIONARY:
+			continue
+		var scene_record: Dictionary = scene_value
+		var scene_path := String(scene_record.get("path", ""))
+		if scene_path.is_empty():
+			continue
+		var scene_creature := get_node_or_null(NodePath(scene_path)) as Node3D
+		if scene_creature == null or not scene_creature.has_method("restore_persistence_state"):
+			continue
+		var scene_entity_id := StringName(scene_record.get("entity_id", ""))
+		if scene_entity_id != &"":
+			scene_creature.set_meta("seedrift_entity_id", scene_entity_id)
+		scene_creature.set_meta("seedrift_species_id", StringName(scene_record.get("species_id", _species_for_creature(scene_creature))))
+		scene_creature.set_meta("seedrift_persistent_identity", true)
+		var scene_position: Variant = scene_record.get("position", [])
+		if typeof(scene_position) == TYPE_ARRAY and scene_position.size() >= 3:
+			scene_creature.global_position = Vector3(float(scene_position[0]), float(scene_position[1]), float(scene_position[2]))
+		var scene_state: Variant = scene_record.get("state", {})
+		if typeof(scene_state) == TYPE_DICTIONARY:
+			scene_creature.call("restore_persistence_state", scene_state)
+			var scene_scannable := _find_scannable_for_creature(scene_creature)
+			if scene_scannable != null:
+				scene_scannable.set("scanned", bool(scene_state.get("scanned", false)))
+	_reproduction_timer = clampf(_reproduction_timer, 0.0, 10.0)
+	_refresh_spatial_index()
 	return _spawned.size() == incoming.size()
 
 func get_population() -> int:
