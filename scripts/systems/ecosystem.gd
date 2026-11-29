@@ -36,6 +36,7 @@ var _genome_birth_serial := 0
 var _reproduction_timer := 10.0
 var _spawn_rng := RandomNumberGenerator.new()
 var _spawn_rng_initialized := false
+var _spawn_rng_initial_state: int = 0
 const SPATIAL_REFRESH_INTERVAL := 0.1
 
 func _ready() -> void:
@@ -74,6 +75,7 @@ func _bind_world() -> void:
 		var world_seed_value: Variant = _world.get("planet_seed")
 		var world_seed := int(world_seed_value) if world_seed_value != null else 137
 		_spawn_rng.seed = maxi(absi(world_seed ^ 0x5EED), 1)
+		_spawn_rng_initial_state = _spawn_rng.state
 		_spawn_rng_initialized = true
 
 func _process(delta: float) -> void:
@@ -593,6 +595,9 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	_reproduction_timer = clampf(float(snapshot.get("reproduction_timer", 10.0)), 0.0, 10.0)
 	if snapshot.has("spawn_rng_state"):
 		_spawn_rng.state = int(snapshot.get("spawn_rng_state", _spawn_rng.state))
+	else:
+		# Legacy saves predate RNG persistence; restart from the planet-derived seed.
+		_spawn_rng.state = _spawn_rng_initial_state
 	for creature in _spawned:
 		if is_instance_valid(creature):
 			var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
