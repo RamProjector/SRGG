@@ -46,6 +46,8 @@ func _run_suite() -> void:
         _finish_suite()
         return
 
+    _test_clipmap_vertex_color_material(clipmap)
+
     var prop_count := 0
     var corridor_count := 0
     for child in field.get_children():
@@ -70,6 +72,33 @@ func _run_suite() -> void:
     _check(prop_count == field.get_created_prop_count(), "all_field_props_checked", "Checked %d of %d generated props" % [prop_count, field.get_created_prop_count()])
     _check(corridor_count == 12, "all_biome_corridors_present", "Expected 12 biome corridors, found %d" % corridor_count)
     _finish_suite()
+
+
+func _test_clipmap_vertex_color_material(clipmap: SeedriftPlanetaryClipmap) -> void:
+    var ring := clipmap.get_node_or_null("ClipmapRing_0_8") as MeshInstance3D
+    _check(ring != null, "clipmap_vertex_color_ring", "Inner visual terrain ring was not created")
+    if ring == null:
+        return
+
+    var material := ring.material_override as StandardMaterial3D
+    _check(
+        material != null and material.vertex_color_use_as_albedo,
+        "clipmap_vertex_color_enabled",
+        "Terrain material must use its sampler-generated vertex colors"
+    )
+    if material != null:
+        _check(
+            material.albedo_color.is_equal_approx(Color.WHITE),
+            "clipmap_vertex_color_no_double_tint",
+            "Biome albedo must be white so vertex colors are not multiplied by a second biome tint"
+        )
+
+    var mesh := ring.mesh as ArrayMesh
+    _check(mesh != null and mesh.get_surface_count() > 0, "clipmap_vertex_color_mesh", "Inner terrain ring has no mesh surface")
+    if mesh != null and mesh.get_surface_count() > 0:
+        var arrays: Array = mesh.surface_get_arrays(0)
+        var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+        _check(colors.size() > 0, "clipmap_vertex_color_data", "Inner terrain ring has no generated biome vertex colors")
 
 
 func _test_corridor_surface(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void:

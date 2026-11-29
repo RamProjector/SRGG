@@ -114,11 +114,14 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
     ring.mesh = mesh
     var center_sample := _sample_world(_last_focus.x, _last_focus.z)
     var material := StandardMaterial3D.new()
-    material.albedo_color = BIOME_COLORS[int(center_sample["biome_index"])]
+    var center_color: Color = BIOME_COLORS[int(center_sample["biome_index"])]
+    # Vertex colors already contain the biome palette. A biome-colored albedo
+    # multiplies that palette a second time and makes the terrain nearly black.
+    material.albedo_color = Color.WHITE
     material.vertex_color_use_as_albedo = true
     material.roughness = 0.92
     material.emission_enabled = true
-    material.emission = material.albedo_color * 0.1
+    material.emission = center_color * 0.1
     material.emission_energy_multiplier = 0.7
     ring.material_override = material
     var build_ms := float(Time.get_ticks_usec() - started_usec) / 1000.0
