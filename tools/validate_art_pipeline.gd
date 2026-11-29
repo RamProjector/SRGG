@@ -17,6 +17,7 @@ const VFX_MANAGER_SCRIPT = preload("res://scripts/vfx/vfx_manager.gd")
 const LOD_MANAGER_SCRIPT = preload("res://scripts/world/lod_manager.gd")
 const EXPECTED_SHADERS := [
 	"terrain_biome.gdshader",
+	"ground_cover_wind.gdshader",
 	"creature_emissive.gdshader",
 	"water_pool.gdshader",
 	"reed_wind.gdshader",
@@ -52,6 +53,7 @@ func _check_shader_files() -> void:
 
 func _check_shader_uniforms() -> void:
 	var expectations := {
+		"ground_cover_wind.gdshader": [],
 		"terrain_biome.gdshader": ["base_tint", "biome_blend_sharpness", "detail_fade_start", "detail_fade_end", "slope_rock_start", "rock_tint", "emissive_tint", "emissive_strength", "night_glow"],
 		"creature_emissive.gdshader": ["albedo_color", "emissive_color", "emissive_energy", "rim_strength", "rim_power", "pulse_speed", "pulse_amount", "night_boost"],
 		"water_pool.gdshader": ["shallow_color", "deep_color", "glow_color", "wave_speed", "wave_scale", "wave_height", "glow_energy", "fresnel_power"],

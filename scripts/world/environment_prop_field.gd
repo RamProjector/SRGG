@@ -252,26 +252,8 @@ func _create_biome_ground_cover(center: Vector3, biome: StringName, ground_color
 
 
 func _make_ground_cover_material() -> ShaderMaterial:
-    var shader := Shader.new()
-    shader.code = """
-shader_type spatial;
-render_mode cull_disabled;
-
-void vertex() {
-    float instance_index = float(INSTANCE_ID);
-    float phase = fract(instance_index * 0.6180339) * 6.2831853;
-    float amplitude = 0.8 + fract(instance_index * 0.41421356) * 0.2;
-    VERTEX.x += sin(TIME * 1.35 + phase) * VERTEX.y * 0.08 * amplitude;
-}
-
-void fragment() {
-    ALBEDO = COLOR.rgb;
-    ROUGHNESS = 1.0;
-    EMISSION = COLOR.rgb * 0.035;
-}
-"""
     var material := ShaderMaterial.new()
-    material.shader = shader
+    material.shader = load("res://shaders/ground_cover_wind.gdshader") as Shader
     return material
 
 
