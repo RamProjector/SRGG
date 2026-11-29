@@ -35,11 +35,15 @@ func save_game(player: Node, inventory: Node, progression: Dictionary, world: Di
         _emit_save(false)
         return false
     if FileAccess.file_exists(SAVE_PATH):
-        var backup_error := DirAccess.copy_absolute(save_absolute, backup_absolute)
-        if backup_error != OK:
-            DirAccess.remove_absolute(temp_absolute)
-            _emit_save(false)
-            return false
+        var previous_payload := _read_save_payload(SAVE_PATH)
+        var previous_world: Variant = previous_payload.get("world", {})
+        var previous_is_valid := not previous_payload.is_empty() and typeof(previous_world) == TYPE_DICTIONARY and _validate_world_snapshot(previous_world)
+        if previous_is_valid:
+            var backup_error := DirAccess.copy_absolute(save_absolute, backup_absolute)
+            if backup_error != OK:
+                DirAccess.remove_absolute(temp_absolute)
+                _emit_save(false)
+                return false
     var rename_error := DirAccess.rename_absolute(temp_absolute, save_absolute)
     if rename_error != OK:
         DirAccess.remove_absolute(temp_absolute)
