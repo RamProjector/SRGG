@@ -136,17 +136,15 @@ func spawn_creature(kind: StringName, position: Vector3) -> Node3D:
 	_prune()
 	if _world == null or _spawned.size() >= population_cap:
 		return null
-	var spawned: Node3D
 	match kind:
 		&"predator":
-			spawned = _spawn_predator(position)
+			return _spawn_predator(position)
 		&"moth":
-			spawned = _spawn_moth(position)
+			return _spawn_moth(position)
 		&"grazer":
-			spawned = _spawn_grazer(position)
+			return _spawn_grazer(position)
 		_:
 			return null
-	return spawned
 
 func _spawn_position(player_position: Vector3) -> Vector3:
 	var angle := randf_range(0.0, TAU)
