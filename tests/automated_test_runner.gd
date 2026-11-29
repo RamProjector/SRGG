@@ -914,6 +914,19 @@ func _test_save_and_load() -> void:
         scene_moth.nectar_energy = 43.0
         scene_moth.health = 29.0
         scene_moth.age_seconds = 90.0
+    if ecosystem != null:
+        var ecosystem_snapshot_before_save: Dictionary = ecosystem.call("get_snapshot")
+        var scene_records: Array = ecosystem_snapshot_before_save.get("scene_entities", [])
+        var captured_scene_grazer := false
+        var captured_scene_moth := false
+        for scene_value in scene_records:
+            if typeof(scene_value) != TYPE_DICTIONARY:
+                continue
+            var scene_path := String(scene_value.get("path", ""))
+            captured_scene_grazer = captured_scene_grazer or scene_path.ends_with("/Grazer")
+            captured_scene_moth = captured_scene_moth or scene_path.ends_with("/LumenMoth")
+        _check(captured_scene_grazer, "save_captures_scene_grazer", "Scene-authored grazer was not included in ecosystem snapshot")
+        _check(captured_scene_moth, "save_captures_scene_moth", "Scene-authored moth was not included in ecosystem snapshot")
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
     if scene_grazer != null:
