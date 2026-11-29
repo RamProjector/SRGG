@@ -221,7 +221,11 @@ func _despawn_far(player_position: Vector3) -> void:
 	for creature in _spawned:
 		if not is_instance_valid(creature):
 			continue
-		var distance := player_position.distance_to(creature.global_position)
+		var distance: float
+		if _world != null and _world.has_method("wrapped_distance"):
+			distance = float(_world.call("wrapped_distance", player_position, creature.global_position))
+		else:
+			distance = player_position.distance_to(creature.global_position)
 		if distance > despawn_distance:
 			creature.queue_free()
 		else:

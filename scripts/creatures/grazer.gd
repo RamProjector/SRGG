@@ -24,7 +24,8 @@ func _physics_process(delta: float) -> void:
     if _player == null or not is_instance_valid(_player):
         _player = get_tree().get_first_node_in_group("player") as Node3D
     if _player != null:
-        var distance := global_position.distance_to(_player.global_position)
+        var player_delta := _wrapped_delta_to(_player.global_position)
+        var distance := player_delta.length()
         if distance < flee_range:
             state = &"flee"
         elif distance < alert_range:
@@ -32,14 +33,14 @@ func _physics_process(delta: float) -> void:
         elif state == &"alert" and _state_time > 2.0:
             state = &"forage"
     if state == &"flee" and _player != null:
-        target_position = global_position + (global_position - _player.global_position).normalized() * 5.0
+        target_position = global_position - player_delta.normalized() * 5.0
         _move_toward_target(flee_speed, delta)
-        if global_position.distance_to(_player.global_position) > alert_range * 1.5:
+        if _wrapped_delta_to(_player.global_position).length() > alert_range * 1.5:
             state = &"forage"
             _state_time = 0.0
     elif state == &"forage":
         _move_toward_target(walk_speed, delta)
-        if global_position.distance_to(target_position) < 0.5 or _state_time > 5.0:
+        if _wrapped_delta_to(target_position).length() < 0.5 or _state_time > 5.0:
             target_position = home_position + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
             _state_time = 0.0
     else:
@@ -51,9 +52,16 @@ func deter() -> void:
     _state_time = 0.0
 
 func _move_toward_target(speed: float, delta: float) -> void:
-    var direction := global_position.direction_to(target_position)
+    var direction := _wrapped_delta_to(target_position).normalized()
     velocity.x = move_toward(velocity.x, direction.x * speed, 5.0 * delta)
     velocity.z = move_toward(velocity.z, direction.z * speed, 5.0 * delta)
     if direction.length() > 0.1:
         look_at(global_position + Vector3(direction.x, 0, direction.z), Vector3.UP)
     move_and_slide()
+
+func _wrapped_delta_to(target: Vector3) -> Vector3:
+    var world := get_tree().get_first_node_in_group("planetary_world")
+    if world != null and world.has_method("wrapped_delta"):
+        var delta: Vector3 = world.call("wrapped_delta", global_position, target)
+        return delta
+    return target - global_position

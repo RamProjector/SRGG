@@ -35,7 +35,7 @@ func _ready() -> void:
 	home_position = global_position
 	target_position = home_position
 	_player = get_tree().get_first_node_in_group("player") as Node3D
-	_player_last_position = global_position
+	_player_last_position = _player.global_position if _player != null else global_position
 	add_to_group("creatures")
 	add_to_group("predators")
 
@@ -48,7 +48,8 @@ func _physics_process(delta: float) -> void:
 			_patrol(delta)
 			return
 	_update_player_speed_sample(delta)
-	var distance := global_position.distance_to(_player.global_position)
+	var player_delta := _wrapped_delta_between(global_position, _player.global_position)
+	var distance := player_delta.length()
 	var effective_detection := get_effective_detection_range()
 
 	match state:
@@ -83,7 +84,7 @@ func _physics_process(delta: float) -> void:
 			elif _attack_timer <= 0.0:
 				_strike()
 		&"retreat":
-			var away := global_position + (global_position - _player.global_position).normalized() * 8.0
+			var away := global_position - player_delta.normalized() * 8.0
 			_move_toward(away, hunt_speed, delta)
 			if _state_time > 5.0:
 				_enter(&"patrol")
@@ -115,7 +116,7 @@ func _weather_noise_multiplier() -> float:
 func _update_player_speed_sample(delta: float) -> void:
 	if _player == null:
 		return
-	var moved: float = _player.global_position.distance_to(_player_last_position)
+	var moved: float = _wrapped_delta_between(_player_last_position, _player.global_position).length()
 	_player_last_position = _player.global_position
 	var instantaneous: float = moved / maxf(delta, 0.001)
 	_player_speed_avg = lerpf(_player_speed_avg, instantaneous, 0.1)
@@ -129,7 +130,7 @@ func _patrol(delta: float) -> void:
 		_state_time = 0.0
 
 func _move_toward(destination: Vector3, speed: float, delta: float) -> void:
-	var direction := global_position.direction_to(destination)
+	var direction := _wrapped_delta_between(global_position, destination).normalized()
 	velocity.x = move_toward(velocity.x, direction.x * speed, 6.0 * delta)
 	velocity.z = move_toward(velocity.z, direction.z * speed, 6.0 * delta)
 	if direction.length() > 0.1:
@@ -141,7 +142,7 @@ func _face_player(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
 	move_and_slide()
 	if _player != null:
-		var toward := _player.global_position - global_position
+		var toward := _wrapped_delta_between(global_position, _player.global_position)
 		if toward.length() > 0.1:
 			look_at(global_position + Vector3(toward.x, 0.0, toward.z).normalized(), Vector3.UP)
 
@@ -171,3 +172,10 @@ func _update_audio(delta: float, distance: float) -> void:
 		&"investigate":
 			weight = 0.55
 	SeedriftAudio.singleton.set_parameter(&"Tension", maxf(SeedriftAudio.singleton.get_parameter(&"Tension"), proximity * weight))
+
+func _wrapped_delta_between(from_position: Vector3, to_position: Vector3) -> Vector3:
+	var world := get_tree().get_first_node_in_group("planetary_world")
+	if world != null and world.has_method("wrapped_delta"):
+		var delta: Vector3 = world.call("wrapped_delta", from_position, to_position)
+		return delta
+	return to_position - from_position

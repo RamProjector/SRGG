@@ -73,7 +73,7 @@ func wrap_coordinate(value: float, limit: float = -1.0) -> float:
     var span := effective_limit * 2.0
     return fposmod(value + effective_limit, span) - effective_limit
 
-func wrapped_distance(from_position: Vector3, to_position: Vector3) -> float:
+func wrapped_delta(from_position: Vector3, to_position: Vector3) -> Vector3:
     var limit := world_half_extent - wrap_margin
     var span := limit * 2.0
     var delta := to_position - from_position
@@ -81,7 +81,10 @@ func wrapped_distance(from_position: Vector3, to_position: Vector3) -> float:
         delta.x -= sign(delta.x) * span
     if abs(delta.z) > limit:
         delta.z -= sign(delta.z) * span
-    return delta.length()
+    return delta
+
+func wrapped_distance(from_position: Vector3, to_position: Vector3) -> float:
+    return wrapped_delta(from_position, to_position).length()
 
 func world_to_planetary(position: Vector3) -> Vector2:
     var longitude: float = clamp(position.x / max(world_half_extent, 0.001), -1.0, 1.0) * PI
