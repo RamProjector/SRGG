@@ -6,6 +6,7 @@ func get_persistence_state() -> Dictionary:
 		"state": String(state),
 		"state_time": _state_time,
 		"prey_attack_timer": _prey_attack_timer,
+		"scavenge_timer": _scavenge_timer,
 		"energy": energy,
 		"health": health,
 		"age_seconds": age_seconds,
@@ -20,6 +21,7 @@ func restore_persistence_state(data: Dictionary) -> void:
 	var saved_state := StringName(data.get("state", "patrol"))
 	state = saved_state if saved_state in [&"patrol", &"investigate", &"hunt", &"attack", &"retreat", &"hunt_prey", &"attack_prey"] else &"patrol"
 	_prey_attack_timer = clampf(float(data.get("prey_attack_timer", 0.0)), 0.0, prey_attack_cooldown)
+	_scavenge_timer = clampf(float(data.get("scavenge_timer", 0.0)), 0.0, scavenging_cooldown)
 	energy = clampf(float(data.get("energy", energy)), 0.0, max_energy)
 	health = clampf(float(data.get("health", health)), 0.0, max_health)
 	age_seconds = clampf(float(data.get("age_seconds", age_seconds)), 0.0, 100000000.0)
@@ -79,6 +81,9 @@ var _simulation_accumulator := 0.0
 @export var starvation_damage_per_second := 0.4
 @export var prey_energy_gain := 35.0
 @export var prey_hunger_threshold := 68.0
+@export var scavenging_amount := 0.04
+@export var scavenging_energy_per_unit := 180.0
+@export var scavenging_cooldown := 4.0
 @export var max_health := 100.0
 @export var maturity_age_seconds := 180.0
 @export var senescence_age_seconds := 1800.0
@@ -90,6 +95,7 @@ var health := 100.0
 var age_seconds := 0.0
 var _prey_target: Node3D
 var _prey_attack_timer := 0.0
+var _scavenge_timer := 0.0
 var _carcass_deposited := false
 var _region_simulation: Node
 
@@ -190,7 +196,7 @@ func _update_prey_behavior(delta: float) -> bool:
 	if _prey_target == null:
 		if state in [&"hunt_prey", &"attack_prey"]:
 			_enter(&"patrol")
-		return false
+		return _try_scavenge_detritus(delta)
 	var prey_delta := _wrapped_delta_between(global_position, _prey_target.global_position)
 	var prey_distance := prey_delta.length()
 	if prey_distance > maxf(prey_detection_range, 0.0) * 1.6:
@@ -217,6 +223,22 @@ func _update_prey_behavior(delta: float) -> bool:
 	else:
 		_enter(&"hunt_prey")
 		_move_toward(_prey_target.global_position, hunt_speed * 0.85, delta)
+	return true
+
+func _try_scavenge_detritus(delta: float) -> bool:
+	if _scavenge_timer > 0.0:
+		_scavenge_timer = maxf(_scavenge_timer - maxf(delta, 0.0), 0.0)
+		return true
+	if _region_simulation == null or not is_instance_valid(_region_simulation):
+		_region_simulation = get_node_or_null("/root/RegionSimulation")
+	if _region_simulation == null or not _region_simulation.has_method("region_key_for_position") or not _region_simulation.has_method("consume_detritus"):
+		return false
+	var region_key := String(_region_simulation.call("region_key_for_position", global_position))
+	var consumed := float(_region_simulation.call("consume_detritus", region_key, maxf(scavenging_amount, 0.0)))
+	if consumed <= 0.0:
+		return false
+	energy = minf(energy + consumed * maxf(scavenging_energy_per_unit, 0.0), max_energy)
+	_scavenge_timer = maxf(scavenging_cooldown, 0.1)
 	return true
 
 func get_regional_climate_fitness() -> float:
