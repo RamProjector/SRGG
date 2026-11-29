@@ -596,7 +596,14 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		if scene_path.is_empty():
 			continue
 		var scene_creature := get_node_or_null(NodePath(scene_path)) as Node3D
-		if scene_creature == null or not scene_creature.has_method("restore_persistence_state"):
+		if scene_creature == null:
+			var root_relative_path := scene_path.trim_prefix("/root/")
+			scene_creature = get_tree().root.get_node_or_null(NodePath(root_relative_path)) as Node3D
+		if scene_creature == null:
+			push_warning("Skipped saved scene creature because its path no longer exists: %s" % scene_path)
+			continue
+		if not scene_creature.has_method("restore_persistence_state"):
+			push_warning("Skipped saved scene creature without persistence support: %s" % scene_path)
 			continue
 		var scene_entity_id := StringName(scene_record.get("entity_id", ""))
 		if scene_entity_id != &"":
