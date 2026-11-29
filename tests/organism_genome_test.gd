@@ -60,6 +60,16 @@ func _run() -> void:
 	high_resilience.call("_advance_physiology", 1.0)
 	_check(float(high_resilience.get("health")) > float(low_resilience.get("health")), "resilience_phenotype_affects_starvation", "Resilience alleles did not reduce starvation damage")
 
+	var climate_grazer: Node = GrazerScript.new()
+	root.add_child(climate_grazer)
+	climate_grazer.call("set_genome", {
+		"thermal": [0.6, 0.6], "moisture": [0.5, 0.5],
+		"mobility": [0.5, 0.5], "resilience": [0.5, 0.5],
+	})
+	var matched_climate := float(climate_grazer.call("get_climate_fitness_for_environment", 20.0, 0.5))
+	var mismatched_climate := float(climate_grazer.call("get_climate_fitness_for_environment", -10.0, 1.0))
+	_check(matched_climate > mismatched_climate, "climate_genes_affect_fitness", "Thermal and moisture alleles did not change environmental suitability")
+
 	var saved: Dictionary = high_resilience.call("get_persistence_state")
 	var restored: Node = GrazerScript.new()
 	root.add_child(restored)
@@ -111,6 +121,7 @@ func _run() -> void:
 
 	low_resilience.queue_free()
 	high_resilience.queue_free()
+	climate_grazer.queue_free()
 	restored.queue_free()
 	if offspring != null:
 		offspring.queue_free()
