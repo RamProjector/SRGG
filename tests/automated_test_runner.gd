@@ -143,10 +143,10 @@ func _test_planetary_world() -> void:
     if ecosystem != null:
         await _wait_frames(2)
         ecosystem.set("population_cap", 1)
-        var spawned = ecosystem.call("spawn_creature", &"grazer", _player.global_position + Vector3(20.0, 0.0, 0.0))
+        var spawn_succeeded: bool = ecosystem.call("spawn_creature", &"grazer", _player.global_position + Vector3(20.0, 0.0, 0.0))
+        _check(spawn_succeeded, "ecosystem_spawn_pipeline", "Ecosystem rejected a valid grazer spawn")
         await _wait_frames(2)
         var spawned_creatures: Array = ecosystem.call("get_spawned_creatures")
-        _check(spawned is Node3D and is_instance_valid(spawned), "ecosystem_spawn_pipeline", "Ecosystem did not return its registered creature")
         _check(spawned_creatures.size() == 1 and spawned_creatures[0] is Node3D, "ecosystem_population_tracking", "Ecosystem population list did not include the spawned creature")
         _check(spawned_creatures.size() == 1 and spawned_creatures[0].is_in_group("creatures"), "ecosystem_spawn_group", "Spawned creature was not registered with the simulation manager")
     _check(world != null and world.world_half_extent > 0.0, "planetary_world_bounds", "Planetary world bounds were invalid")

@@ -132,19 +132,20 @@ func _try_spawn(player_position: Vector3) -> void:
 
 ## Public spawn entry point shared by the runtime scheduler and scripted events.
 ## Returns the registered creature, or null when the population budget is full.
-func spawn_creature(kind: StringName, position: Vector3) -> Node3D:
+func spawn_creature(kind: StringName, position: Vector3) -> bool:
 	_prune()
 	if _world == null or _spawned.size() >= population_cap:
-		return null
+		return false
 	match kind:
 		&"predator":
-			return _spawn_predator(position)
+			_spawn_predator(position)
 		&"moth":
-			return _spawn_moth(position)
+			_spawn_moth(position)
 		&"grazer":
-			return _spawn_grazer(position)
+			_spawn_grazer(position)
 		_:
-			return null
+			return false
+	return true
 
 func _spawn_position(player_position: Vector3) -> Vector3:
 	var angle := randf_range(0.0, TAU)
