@@ -636,6 +636,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 ## A malformed or incompatible save must not erase the live ecosystem first.
 func _validate_restore_snapshot_records(incoming: Array, scene_incoming: Array) -> bool:
 	if incoming.size() > maxi(population_cap, 0):
+		print("RESTORE_VALIDATE_FAIL: active count exceeds cap", incoming.size(), population_cap)
 		return false
 	var seen_ids: Dictionary = {}
 	for value in incoming:
@@ -647,6 +648,7 @@ func _validate_restore_snapshot_records(incoming: Array, scene_incoming: Array) 
 			return false
 		var entity_id := String(record.get("entity_id", ""))
 		if entity_id.is_empty() or seen_ids.has(entity_id):
+			print("RESTORE_VALIDATE_FAIL: empty or duplicate active id", entity_id)
 			return false
 		seen_ids[entity_id] = true
 		var position: Variant = record.get("position", null)
@@ -667,6 +669,7 @@ func _validate_restore_snapshot_records(incoming: Array, scene_incoming: Array) 
 		var scene_lookup_path := scene_path.trim_prefix("/root/")
 		var scene_creature := get_tree().root.get_node_or_null(NodePath(scene_lookup_path)) as Node3D
 		if scene_creature == null or not scene_creature.has_method("restore_persistence_state"):
+			print("RESTORE_VALIDATE_FAIL: missing scene node or persistence method", scene_path, scene_creature)
 			return false
 		if typeof(record.get("state", null)) != TYPE_DICTIONARY:
 			return false
@@ -679,6 +682,7 @@ func _validate_restore_snapshot_records(incoming: Array, scene_incoming: Array) 
 		var entity_id := String(record.get("entity_id", ""))
 		if not entity_id.is_empty():
 			if seen_ids.has(entity_id):
+				print("RESTORE_VALIDATE_FAIL: duplicate scene id", entity_id)
 				return false
 			seen_ids[entity_id] = true
 	return true
