@@ -892,7 +892,12 @@ func _test_save_and_load() -> void:
         var live_count_before_rejected_restore: int = int(ecosystem.call("get_population"))
         var malformed_snapshot: Dictionary = ecosystem.call("get_snapshot")
         var valid_scene_records: Array = malformed_snapshot.get("scene_entities", [])
-        print("SAVE PREFLIGHT VALID: %s active=%d cap=%d" % [str(ecosystem.call("_validate_restore_snapshot_records", malformed_snapshot.get("entities", []), valid_scene_records)), int(ecosystem.call("get_population")), int(ecosystem.get("population_cap"))])
+        var dynamic_records: Array = malformed_snapshot.get("entities", [])
+        var dynamic_ids: Array[String] = []
+        for dynamic_value in dynamic_records:
+            if typeof(dynamic_value) == TYPE_DICTIONARY:
+                dynamic_ids.append(String(dynamic_value.get("entity_id", "")))
+        print("SAVE PREFLIGHT VALID: %s active=%d cap=%d dynamic_count=%d dynamic_ids=%s" % [str(ecosystem.call("_validate_restore_snapshot_records", dynamic_records, valid_scene_records)), int(ecosystem.call("get_population")), int(ecosystem.get("population_cap")), dynamic_records.size(), str(dynamic_ids)])
         for scene_record_value in valid_scene_records:
             if typeof(scene_record_value) == TYPE_DICTIONARY:
                 var scene_record: Dictionary = scene_record_value
