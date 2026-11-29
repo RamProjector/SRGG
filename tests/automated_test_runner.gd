@@ -109,6 +109,18 @@ func _test_region_simulation() -> void:
     _check(simulation.adjust_population(region_key, &"grazer", 12) == 12, "region_population_add", "Regional population addition failed")
     _check(simulation.adjust_population(region_key, &"grazer", -3) == 9, "region_population_remove", "Regional population decrement failed")
     _check(simulation.adjust_population(region_key, &"grazer", -99) == 0, "region_population_floor", "Regional population became negative")
+    var migration_source := "migration_source"
+    var migration_target := "migration_target"
+    simulation.set_population(migration_source, &"grazer", 7)
+    simulation.set_population(migration_target, &"grazer", 2)
+    simulation.set_species_traits(migration_source, &"grazer", {"thermal_affinity": 0.8, "moisture_affinity": 0.6, "mobility": 0.9, "diversity": 0.2, "generation": 4})
+    simulation.set_species_traits(migration_target, &"grazer", {"thermal_affinity": 0.2, "moisture_affinity": 0.4, "mobility": 0.3, "diversity": 0.1, "generation": 2})
+    _check(simulation.migrate_population(migration_source, migration_target, &"grazer", 3) == 3, "region_migration_transfer", "Regional migration did not transfer the requested population")
+    _check(simulation.get_population(migration_source, &"grazer") == 4 and simulation.get_population(migration_target, &"grazer") == 5, "region_migration_conservation", "Regional migration did not conserve total population")
+    var migrated_traits: Dictionary = simulation.get_species_traits(migration_target, &"grazer")
+    _check(absf(float(migrated_traits.get("thermal_affinity", 0.0)) - 0.56) < 0.001, "region_migration_inheritance", "Migrants' inherited traits were not blended into the destination gene pool")
+    _check(simulation.migrate_population(migration_source, migration_target, &"grazer", 99) == 4, "region_migration_clamped", "Migration transferred more organisms than the source population contained")
+    _check(simulation.migrate_population(migration_source, migration_source, &"grazer", 1) == 0, "region_migration_same_region_rejected", "Migration within the same region should not change population")
     simulation.set_population(region_key, &"grazer", 20)
     simulation.set_environment(region_key, 0.2, 1.0, 18.0)
     var advance: Dictionary = simulation.advance_region(region_key, 20.0, 0.8, 0.9)
