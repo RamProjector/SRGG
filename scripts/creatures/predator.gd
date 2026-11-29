@@ -91,6 +91,7 @@ var age_seconds := 0.0
 var _prey_target: Node3D
 var _prey_attack_timer := 0.0
 var _carcass_deposited := false
+var _region_simulation: Node
 
 func set_simulation_interval(value: float) -> void:
 	var next_interval := maxf(value, 0.0)
@@ -106,6 +107,7 @@ func _ready() -> void:
 	_player_last_position = _player.global_position if _player != null else global_position
 	add_to_group("creatures")
 	add_to_group("predators")
+	_region_simulation = get_node_or_null("/root/RegionSimulation")
 
 func _physics_process(delta: float) -> void:
 	_simulation_accumulator += delta
@@ -217,17 +219,27 @@ func _update_prey_behavior(delta: float) -> bool:
 		_move_toward(_prey_target.global_position, hunt_speed * 0.85, delta)
 	return true
 
+func get_regional_climate_fitness() -> float:
+	if _region_simulation == null or not is_instance_valid(_region_simulation):
+		_region_simulation = get_node_or_null("/root/RegionSimulation")
+	if _region_simulation == null or not _region_simulation.has_method("region_key_for_position") or not _region_simulation.has_method("get_species_climate_fitness"):
+		return 1.0
+	var region_key := String(_region_simulation.call("region_key_for_position", global_position))
+	return clampf(float(_region_simulation.call("get_species_climate_fitness", region_key, &"predator")), 0.0, 1.0)
+
 func _advance_physiology(delta: float) -> bool:
 	var step := maxf(delta, 0.0)
 	if step <= 0.0:
 		return health > 0.0
 	age_seconds += step
-	var movement_cost := velocity.length() * 0.01 * step
-	energy = clampf(energy - maxf(energy_decay_per_second, 0.0) * step - movement_cost, 0.0, max_energy)
+	var climate_fitness := get_regional_climate_fitness()
+	var climate_cost_scale := lerpf(1.3, 0.85, climate_fitness)
+	var movement_cost := velocity.length() * 0.01 * step * lerpf(1.2, 0.85, climate_fitness)
+	energy = clampf(energy - maxf(energy_decay_per_second, 0.0) * climate_cost_scale * step - movement_cost, 0.0, max_energy)
 	if energy <= 0.001:
 		health = maxf(health - maxf(starvation_damage_per_second, 0.0) * step, 0.0)
 	elif energy >= health_recovery_energy_threshold:
-		health = minf(health + maxf(health_recovery_per_second, 0.0) * step, max_health)
+		health = minf(health + maxf(health_recovery_per_second, 0.0) * step * lerpf(0.5, 1.0, climate_fitness), max_health)
 	if age_seconds >= senescence_age_seconds:
 		health = maxf(health - maxf(senescence_damage_per_second, 0.0) * step, 0.0)
 	if health <= 0.0:
@@ -256,7 +268,8 @@ func get_life_stage() -> StringName:
 func get_energy_speed_scale() -> float:
 	var energy_scale := lerpf(0.6, 1.0, clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0))
 	var age_scale := 0.82 if get_life_stage() == &"senescent" else 1.0
-	return energy_scale * age_scale
+	var climate_scale := lerpf(0.75, 1.05, get_regional_climate_fitness())
+	return energy_scale * age_scale * climate_scale
 
 func get_hunger_ratio() -> float:
 	return 1.0 - clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0)
