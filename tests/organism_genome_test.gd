@@ -56,6 +56,8 @@ func _run() -> void:
 	var expected_thermal_mean := (float(phenotype_a["thermal"]) + float(phenotype_b["thermal"])) * 0.5
 	_check(int(pool_after_b.get("sample_count", 0)) == 2 and is_equal_approx(float(pool_after_b.get("thermal_affinity", -1.0)), expected_thermal_mean), "regional_gene_pool_weighted_mean", "Regional trait means did not blend individual genome samples")
 	_check(is_equal_approx(float(pool_after_b.get("resilience", -1.0)), (float(phenotype_a["resilience"]) + float(phenotype_b["resilience"])) * 0.5), "regional_gene_pool_resilience", "Regional pool did not preserve resilience phenotype")
+	var regional_metrics: Dictionary = regional_simulation.call("get_metrics")
+	_check(int(regional_metrics.get("tracked_genome_samples", 0)) == 2, "regional_genome_sample_metrics", "Regional metrics did not count tracked individual genome samples")
 	var regional_snapshot: Dictionary = regional_simulation.call("snapshot")
 	var regional_restore: Node = RegionScript.new()
 	root.add_child(regional_restore)
