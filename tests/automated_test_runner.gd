@@ -94,6 +94,15 @@ func _test_region_simulation() -> void:
     simulation.clear()
     var region_key: String = simulation.region_key_for_position(Vector3(4.0, 0.0, 4.0))
     _check(region_key == simulation.region_key_for_position(Vector3(4.0, 0.0, 4.0)), "region_key_deterministic", "Identical positions produced different region keys")
+    var planetary_world := root.get_first_node_in_group("planetary_world")
+    if planetary_world != null:
+        var sampled_biome: Dictionary = planetary_world.call("sample_biome", simulation._region_center(region_key))
+        var sampled_terrain: Dictionary = sampled_biome.get("terrain", {})
+        var climate_state: Dictionary = simulation.get_region_state(region_key)
+        _check(StringName(climate_state.get("biome_id", "")) == StringName(sampled_biome.get("name", "")), "region_climate_biome_source", "Regional climate did not retain its planetary biome")
+        _check(absf(float(climate_state.get("base_moisture", -1.0)) - float(sampled_terrain.get("moisture", 0.5))) < 0.001, "region_climate_moisture_source", "Regional moisture did not match the planetary sampler")
+        var expected_temperature := 5.0 + float(sampled_terrain.get("temperature", 0.5)) * 35.0
+        _check(absf(float(climate_state.get("temperature_baseline", -1.0)) - expected_temperature) < 0.01, "region_climate_temperature_source", "Regional temperature did not match the planetary sampler")
     var seam_region_key: String = String(simulation.call("region_key_for_position", Vector3(17.9, 0.0, 17.9)))
     var seam_region_center: Vector3 = simulation._region_center(seam_region_key)
     _check(simulation.region_key_for_position(seam_region_center) == seam_region_key, "region_seam_center_round_trip", "Cyclic region center mapped to a different region key")

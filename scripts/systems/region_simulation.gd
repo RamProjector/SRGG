@@ -43,6 +43,7 @@ func ensure_region(region_key: String) -> Dictionary:
     if not _regions.has(region_key):
         var state := _new_region_state()
         state["region_key"] = region_key
+        _sample_region_climate(state, region_key)
         state["last_simulation_clock"] = _simulation_clock
         _regions[region_key] = state
         _region_order.append(region_key)
@@ -119,8 +120,10 @@ func set_environment(region_key: String, moisture: float, biomass: float, temper
     if state.is_empty():
         return
     state["moisture"] = clampf(moisture, 0.0, 1.0)
+    state["base_moisture"] = clampf(moisture, 0.0, 1.0)
     state["biomass"] = maxf(biomass, 0.0)
     state["temperature"] = temperature
+    state["temperature_baseline"] = temperature
     state["temperature_baseline"] = temperature
     _regions[region_key] = state
 
@@ -179,8 +182,10 @@ func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) ->
         var region_key := _region_order[_round_robin_cursor]
         var state: Dictionary = _regions.get(region_key, {})
         var elapsed := maxf(_simulation_clock - float(state.get("last_simulation_clock", _simulation_clock)), 0.0)
+        var base_moisture := float(state.get("base_moisture", state.get("moisture", 0.5)))
+        var moisture_target := lerpf(base_moisture, environment_targets.x, 0.35)
         var temperature_target := float(state.get("temperature_baseline", state.get("temperature", 20.0))) + environment_targets.z
-        advance_region(region_key, elapsed, environment_targets.x, environment_targets.y, temperature_target)
+        advance_region(region_key, elapsed, moisture_target, environment_targets.y, temperature_target)
         state = _regions.get(region_key, {})
         state["last_simulation_clock"] = _simulation_clock
         _regions[region_key] = state
@@ -291,6 +296,21 @@ func _vector_from_data(value: Variant) -> Vector3:
         return Vector3(float(value[0]), float(value[1]), float(value[2]))
     return Vector3.ZERO
 
+func _sample_region_climate(state: Dictionary, region_key: String) -> void:
+    var world := get_tree().get_first_node_in_group("planetary_world")
+    if world == null or not world.has_method("sample_biome"):
+        return
+    var biome_sample: Dictionary = world.call("sample_biome", _region_center(region_key))
+    var terrain_sample: Dictionary = biome_sample.get("terrain", {})
+    var moisture := clampf(float(terrain_sample.get("moisture", 0.5)), 0.0, 1.0)
+    var normalized_temperature := clampf(float(terrain_sample.get("temperature", 0.5)), 0.0, 1.0)
+    var temperature := 5.0 + normalized_temperature * 35.0
+    state["moisture"] = moisture
+    state["base_moisture"] = moisture
+    state["temperature"] = temperature
+    state["temperature_baseline"] = temperature
+    state["biome_id"] = StringName(biome_sample.get("name", "unknown"))
+
 func _get_environment_targets() -> Vector3:
     var weather := get_node_or_null("/root/WeatherController")
     if weather == null:
@@ -343,6 +363,8 @@ func restore(snapshot_data: Dictionary) -> bool:
         var normalized := _new_region_state()
         normalized["region_key"] = String(key)
         normalized["moisture"] = clampf(float(incoming.get("moisture", 0.5)), 0.0, 1.0)
+        normalized["base_moisture"] = clampf(float(incoming.get("base_moisture", incoming.get("moisture", 0.5))), 0.0, 1.0)
+        normalized["biome_id"] = StringName(incoming.get("biome_id", "unknown"))
         normalized["biomass"] = maxf(float(incoming.get("biomass", 1.0)), 0.0)
         normalized["temperature"] = float(incoming.get("temperature", 20.0))
         normalized["temperature_baseline"] = float(incoming.get("temperature_baseline", incoming.get("temperature", 20.0)))
@@ -594,6 +616,8 @@ func get_metrics() -> Dictionary:
 func _new_region_state() -> Dictionary:
     return {
         "moisture": 0.5,
+        "base_moisture": 0.5,
+        "biome_id": &"unknown",
         "biomass": 1.0,
         "temperature": 20.0,
         "temperature_baseline": 20.0,
