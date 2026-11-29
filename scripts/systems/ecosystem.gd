@@ -31,6 +31,7 @@ var _spawned: Array[Node3D] = []
 var _region_simulation: Node
 
 func _ready() -> void:
+	add_to_group("ecosystem")
 	_load_balance()
 	_region_simulation = get_node_or_null("/root/RegionSimulation")
 	_spawn_timer = spawn_interval

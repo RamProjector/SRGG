@@ -78,7 +78,9 @@ func _process(delta: float) -> void:
 		set_weather(_roll_next(_current_tier()))
 
 func _current_tier() -> int:
-	var ecosystem := get_node_or_null("/root/Ecosystem")
+	var ecosystem := get_tree().get_first_node_in_group("ecosystem")
+	if ecosystem == null:
+		ecosystem = get_node_or_null("/root/Ecosystem")
 	if ecosystem != null and ecosystem.has_method("current_tier"):
 		return int(ecosystem.call("current_tier"))
 	return 1

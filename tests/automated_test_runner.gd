@@ -88,6 +88,7 @@ func _test_spatial_index() -> void:
 func _test_region_simulation() -> void:
     var simulation := root.get_node_or_null("RegionSimulation")
     _check(simulation != null, "region_simulation_autoload", "RegionSimulation autoload was unavailable")
+    _check(root.get_node_or_null("WeatherController") != null, "weather_controller_autoload", "WeatherController autoload was unavailable")
     if simulation == null:
         return
     simulation.clear()
