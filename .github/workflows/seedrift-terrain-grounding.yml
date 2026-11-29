@@ -6,6 +6,8 @@ on:
       - "scripts/world/planetary_clipmap.gd"
       - "scripts/world/environment_prop_field.gd"
       - "scripts/creatures/grazer.gd"
+      - "scripts/systems/organism_genome.gd"
+      - "tests/organism_genome_test.gd"
       - "scripts/creatures/predator.gd"
       - "scripts/creatures/lumen_moth.gd"
       - "scripts/systems/ecosystem.gd"
@@ -62,6 +64,19 @@ jobs:
           fi
           if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/automated-suite/console.log; then
             echo "Godot emitted a script or parser error during the playable-slice suite." >&2
+            exit 1
+          fi
+          exit "$test_status"
+
+      - name: Run organism genome and inheritance regression
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p terrain-grounding-results/genome
+          godot --headless --path . --script res://tests/organism_genome_test.gd 2>&1 | tee terrain-grounding-results/genome/console.log
+          test_status=${PIPESTATUS[0]}
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/genome/console.log; then
+            echo "Godot emitted a script or parser error during genome regression." >&2
             exit 1
           fi
           exit "$test_status"
