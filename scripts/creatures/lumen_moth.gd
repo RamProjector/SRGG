@@ -152,21 +152,32 @@ func get_life_stage() -> StringName:
         return &"adult"
     return &"juvenile"
 
+func get_regional_climate_fitness() -> float:
+    if _region_simulation == null or not is_instance_valid(_region_simulation):
+        _region_simulation = get_node_or_null("/root/RegionSimulation")
+    if _region_simulation == null or not _region_simulation.has_method("region_key_for_position") or not _region_simulation.has_method("get_species_climate_fitness"):
+        return 1.0
+    var region_key := String(_region_simulation.call("region_key_for_position", global_position))
+    return clampf(float(_region_simulation.call("get_species_climate_fitness", region_key, &"moth")), 0.0, 1.0)
+
 func get_flight_speed_scale() -> float:
     var energy_scale := lerpf(0.55, 1.0, clampf(nectar_energy / maxf(max_nectar_energy, 0.001), 0.0, 1.0))
     var age_scale := 0.8 if get_life_stage() == &"senescent" else 1.0
-    return energy_scale * age_scale
+    var climate_scale := lerpf(0.75, 1.1, get_regional_climate_fitness())
+    return energy_scale * age_scale * climate_scale
 
 func _advance_physiology(delta: float) -> bool:
     var step := maxf(delta, 0.0)
     if step <= 0.0:
         return health > 0.0
     age_seconds += step
-    nectar_energy = clampf(nectar_energy - maxf(nectar_energy_decay_per_second, 0.0) * step, 0.0, max_nectar_energy)
+    var climate_fitness := get_regional_climate_fitness()
+    var climate_cost_scale := lerpf(1.25, 0.85, climate_fitness)
+    nectar_energy = clampf(nectar_energy - maxf(nectar_energy_decay_per_second, 0.0) * climate_cost_scale * step, 0.0, max_nectar_energy)
     if nectar_energy <= 0.001:
         health = maxf(health - maxf(starvation_damage_per_second, 0.0) * step, 0.0)
     elif nectar_energy >= health_recovery_energy_threshold:
-        health = minf(health + maxf(health_recovery_per_second, 0.0) * step, max_health)
+        health = minf(health + maxf(health_recovery_per_second, 0.0) * step * lerpf(0.5, 1.0, climate_fitness), max_health)
     if age_seconds >= senescence_age_seconds:
         health = maxf(health - maxf(senescence_damage_per_second, 0.0) * step, 0.0)
     if health <= 0.0:
@@ -198,7 +209,11 @@ func _pollinate_from_resource(resource: Node3D) -> void:
         return
     if _pollen_species_id == species_id and _pollination_cooldown <= 0.0 and _region_simulation != null:
         var region_key := String(_region_simulation.call("region_key_for_position", resource.global_position))
-        _region_simulation.call("add_seed_bank", region_key, species_id, maxf(pollination_seed_amount, 0.0))
+        var pollination_fitness := 1.0
+        if _region_simulation.has_method("get_species_climate_fitness"):
+            pollination_fitness = clampf(float(_region_simulation.call("get_species_climate_fitness", region_key, &"moth")), 0.0, 1.0)
+        var adapted_seed_amount := maxf(pollination_seed_amount, 0.0) * lerpf(0.75, 1.15, pollination_fitness)
+        _region_simulation.call("add_seed_bank", region_key, species_id, adapted_seed_amount)
         _pollination_cooldown = maxf(pollination_cooldown_seconds, 0.0)
     _pollen_species_id = species_id
 
