@@ -2,31 +2,31 @@ class_name SeedriftPredator
 extends CharacterBody3D
 
 func get_persistence_state() -> Dictionary:
-    return {
-        "state": String(state),
-        "state_time": _state_time,
-        "attack_timer": _attack_timer,
-        "player_speed_avg": _player_speed_avg,
-        "home_position": [home_position.x, home_position.y, home_position.z],
-        "target_position": [target_position.x, target_position.y, target_position.z],
-        "last_known_player": [_last_known_player.x, _last_known_player.y, _last_known_player.z],
-    }
+	return {
+	    "state": String(state),
+	    "state_time": _state_time,
+	    "attack_timer": _attack_timer,
+	    "player_speed_avg": _player_speed_avg,
+	    "home_position": [home_position.x, home_position.y, home_position.z],
+	    "target_position": [target_position.x, target_position.y, target_position.z],
+	    "last_known_player": [_last_known_player.x, _last_known_player.y, _last_known_player.z],
+	}
 
 func restore_persistence_state(data: Dictionary) -> void:
-    var saved_state := StringName(data.get("state", "patrol"))
-    state = saved_state if saved_state in [&"patrol", &"investigate", &"hunt", &"attack", &"retreat"] else &"patrol"
-    _state_time = clampf(float(data.get("state_time", 0.0)), 0.0, 3600.0)
-    _attack_timer = clampf(float(data.get("attack_timer", 0.0)), 0.0, attack_cooldown)
-    _player_speed_avg = clampf(float(data.get("player_speed_avg", 0.0)), 0.0, 100.0)
-    var home: Variant = data.get("home_position", [])
-    if typeof(home) == TYPE_ARRAY and home.size() >= 3:
-        home_position = Vector3(float(home[0]), float(home[1]), float(home[2]))
-    var target: Variant = data.get("target_position", [])
-    if typeof(target) == TYPE_ARRAY and target.size() >= 3:
-        target_position = Vector3(float(target[0]), float(target[1]), float(target[2]))
-    var last_known: Variant = data.get("last_known_player", [])
-    if typeof(last_known) == TYPE_ARRAY and last_known.size() >= 3:
-        _last_known_player = Vector3(float(last_known[0]), float(last_known[1]), float(last_known[2]))
+	var saved_state := StringName(data.get("state", "patrol"))
+	state = saved_state if saved_state in [&"patrol", &"investigate", &"hunt", &"attack", &"retreat"] else &"patrol"
+	_state_time = clampf(float(data.get("state_time", 0.0)), 0.0, 3600.0)
+	_attack_timer = clampf(float(data.get("attack_timer", 0.0)), 0.0, attack_cooldown)
+	_player_speed_avg = clampf(float(data.get("player_speed_avg", 0.0)), 0.0, 100.0)
+	var home: Variant = data.get("home_position", [])
+	if typeof(home) == TYPE_ARRAY and home.size() >= 3:
+	    home_position = Vector3(float(home[0]), float(home[1]), float(home[2]))
+	var target: Variant = data.get("target_position", [])
+	if typeof(target) == TYPE_ARRAY and target.size() >= 3:
+	    target_position = Vector3(float(target[0]), float(target[1]), float(target[2]))
+	var last_known: Variant = data.get("last_known_player", [])
+	if typeof(last_known) == TYPE_ARRAY and last_known.size() >= 3:
+	    _last_known_player = Vector3(float(last_known[0]), float(last_known[1]), float(last_known[2]))
 
 ## Rift stalker — the Bloomfields/Relay Scar predator.
 ##
@@ -36,6 +36,7 @@ func restore_persistence_state(data: Dictionary) -> void:
 ##
 ## State machine: patrol -> investigate -> hunt -> attack -> retreat.
 ## Player noise (sprint) widens detection, so sneaking is the safe play.
+
 
 @export var discovery_id: StringName = &"rift_stalker"
 @export var display_name := "Rift stalker"
