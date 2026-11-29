@@ -51,6 +51,7 @@ func _run_suite() -> void:
     _test_signal_shard_content()
     _test_map_progression()
     _test_planetary_world()
+    _diagnose_start_biome_offset()
     await _test_hud_presentation()
     await _test_movement_and_sprint()
     await _test_jump_and_camera()
@@ -122,18 +123,48 @@ func _test_map_progression() -> void:
 func _test_planetary_world() -> void:
     var world := _main as SeedriftPlanetaryWorld
     _check(world != null, "planetary_world_instantiated", "Planetary world controller was not instantiated")
+    _check(_main.name == "SeedriftWorld", "main_scene_is_game_world", "Main scene root still identifies as a camera-test fixture")
+    for legacy_node_name in ["Floor", "WestWall", "EastWall", "NorthPillar"]:
+        _check(
+            _main.get_node_or_null(legacy_node_name) == null,
+            "legacy_arena_geometry_removed_" + legacy_node_name,
+            "Main world still contains obsolete test-room geometry: %s" % legacy_node_name
+        )
     _check(world != null and world.world_half_extent > 0.0, "planetary_world_bounds", "Planetary world bounds were invalid")
     _check(world != null and world.BIOME_NAMES.size() == 12, "planetary_biome_count", "Expected twelve blended planetary biomes")
+    var world_environment := _main.get_node_or_null("WorldEnvironment") as WorldEnvironment
+    _check(world_environment != null and world_environment.environment != null, "planetary_environment_present", "World environment resource was missing")
+    if world_environment != null and world_environment.environment != null:
+        var environment := world_environment.environment
+        _check(environment.background_mode == Environment.BG_SKY, "procedural_sky_background", "World background is not using a sky resource")
+        _check(environment.sky != null and environment.sky.sky_material is ProceduralSkyMaterial, "procedural_sky_material", "A lightweight procedural sky material was not assigned")
+        _check(environment.fog_enabled and environment.fog_density > 0.0, "baseline_horizon_atmosphere", "Baseline horizon fog was not enabled")
     _check(world != null and &"tidewater_expanse" in world.BIOME_NAMES, "ocean_biome_present", "Tidewater Expanse biome was missing")
     _check(world != null and &"hollowroot_caverns" in world.BIOME_NAMES, "cave_biome_present", "Hollowroot Caverns biome was missing")
     _check(_game_state != null and _game_state.get("current_biome") != &"", "planetary_biome_state", "Current biome was not assigned")
     var playable_terrain := _main.get_node_or_null("PlayableTerrain") as SeedriftPlanetaryClipmap
+    var collision_ring: Node3D
+    var heightmap: HeightMapShape3D
     _check(playable_terrain != null, "planetary_clipmap", "Planetary clipmap was not instantiated")
     if playable_terrain != null:
         _check(playable_terrain.collision_enabled, "clipmap_collision_mode", "Clipmap collision mode was not enabled")
         _check(playable_terrain.get_ring_count() == 3, "clipmap_ring_count", "Expected three concentric terrain rings")
-        var collision_ring := playable_terrain.get_collision_ring()
-        _check(collision_ring != null and collision_ring.get_node_or_null("Collision/CollisionShape3D") != null, "clipmap_collision_mesh", "Inner clipmap ring has no collision shape")
+        collision_ring = playable_terrain.get_collision_ring()
+        var collision_shape: CollisionShape3D
+        if collision_ring != null:
+            collision_shape = collision_ring.get_node_or_null("Collision/CollisionShape3D") as CollisionShape3D
+        _check(collision_shape != null, "clipmap_collision_mesh", "Inner clipmap ring has no collision shape")
+        if collision_shape != null:
+            heightmap = collision_shape.shape as HeightMapShape3D
+        _check(heightmap != null, "clipmap_heightmap_collision", "Inner terrain collision is not a HeightMapShape3D")
+        if heightmap != null and collision_ring != null:
+            var map_data: PackedFloat32Array = heightmap.map_data
+            _check(heightmap.map_width == 17 and heightmap.map_depth == 17, "clipmap_heightmap_dimensions", "Heightmap does not match the 17x17 inner terrain grid")
+            _check(map_data.size() == 289, "clipmap_heightmap_sample_count", "Heightmap must contain 289 terrain samples")
+            var center_height: float = map_data[8 * 17 + 8]
+            var expected_center_height: float = playable_terrain.get_visual_surface_height_at(collision_ring.position.x, collision_ring.position.z)
+            _check(absf(center_height - expected_center_height) < 0.0001, "clipmap_heightmap_visual_alignment", "Collision center does not match the visible terrain height")
+            _check(heightmap.get_max_height() - heightmap.get_min_height() > 0.05, "clipmap_heightmap_has_relief", "Terrain collision is still a flat plane")
     var environment_props := _main.get_node_or_null("EnvironmentProps") as SeedriftEnvironmentPropField
     _check(environment_props != null, "environment_prop_field", "3D environment prop field was not instantiated")
     if environment_props != null:
@@ -177,9 +208,66 @@ func _test_planetary_world() -> void:
         _player.global_position.x = world.world_half_extent
         await _wait_frames(2)
         _check(_player.global_position.x < 0.0, "planetary_x_wrap", "Player did not wrap across the planetary x boundary")
+        if playable_terrain != null and collision_ring != null and heightmap != null:
+            var refreshed_data: PackedFloat32Array = heightmap.map_data
+            var refreshed_center: float = refreshed_data[8 * 17 + 8]
+            var refreshed_expected: float = playable_terrain.get_visual_surface_height_at(collision_ring.position.x, collision_ring.position.z)
+            _check(absf(refreshed_center - refreshed_expected) < 0.0001, "clipmap_heightmap_recentered_after_wrap", "Terrain collision data did not follow the wrapped player focus")
         var clipmap_metrics := playable_terrain.get_streaming_metrics() if playable_terrain != null else {}
         _results.append({"name": "clipmap_streaming_metrics", "passed": true, "detail": JSON.stringify(clipmap_metrics)})
         print("PASS: clipmap_streaming_metrics — %s" % JSON.stringify(clipmap_metrics))
+
+func _diagnose_start_biome_offset() -> void:
+    var world := _main as SeedriftPlanetaryWorld
+    if world == null or _player == null:
+        return
+    var coordinates := world.world_to_planetary(_player.global_position)
+    var sampler := SeedriftPlanetSampler.new(world.planet_seed)
+    var best_longitude_offset: float = 0.0
+    var best_latitude_offset: float = 0.0
+    var best_distance: float = INF
+    var found := false
+    for latitude_step in range(-31, 32):
+        var latitude_offset: float = float(latitude_step) * 0.05
+        for longitude_step in range(-63, 64):
+            var longitude_offset: float = float(longitude_step) * 0.05
+            var sample: Dictionary = sampler.sample(
+                coordinates.x + longitude_offset,
+                clampf(coordinates.y + latitude_offset, -PI * 0.5, PI * 0.5)
+            )
+            if int(sample["biome_index"]) != 0:
+                continue
+            var angular_distance := Vector2(longitude_offset * cos(coordinates.y), latitude_offset).length()
+            if angular_distance < best_distance:
+                best_distance = angular_distance
+                best_longitude_offset = longitude_offset
+                best_latitude_offset = latitude_offset
+                found = true
+    if found:
+        var refined_longitude: float = best_longitude_offset
+        var refined_latitude: float = best_latitude_offset
+        for latitude_step in range(-10, 11):
+            var latitude_offset: float = best_latitude_offset + float(latitude_step) * 0.005
+            for longitude_step in range(-10, 11):
+                var longitude_offset: float = best_longitude_offset + float(longitude_step) * 0.005
+                var sample: Dictionary = sampler.sample(
+                    coordinates.x + longitude_offset,
+                    clampf(coordinates.y + latitude_offset, -PI * 0.5, PI * 0.5)
+                )
+                if int(sample["biome_index"]) != 0:
+                    continue
+                var angular_distance := Vector2(longitude_offset * cos(coordinates.y), latitude_offset).length()
+                if angular_distance < best_distance:
+                    best_distance = angular_distance
+                    refined_longitude = longitude_offset
+                    refined_latitude = latitude_offset
+        best_longitude_offset = refined_longitude
+        best_latitude_offset = refined_latitude
+    print(
+        "START_BIOME_ORIENTATION_CANDIDATE: found=%s longitude=%.5f latitude=%.5f angular_distance=%.5f current=%s"
+        % [str(found), best_longitude_offset, best_latitude_offset, best_distance, str(_game_state.get("current_biome")) if _game_state != null else "missing"]
+    )
+
 
 func _test_hud_presentation() -> void:
     var hud := _main.get_node_or_null("HUD") as CanvasLayer

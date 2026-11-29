@@ -28,10 +28,17 @@ const ROOT_COLOR := Color(0.16, 0.22, 0.18, 1.0)
 const ROOT_GLOW := Color(0.05, 0.34, 0.28, 1.0)
 const POOL_COLOR := Color(0.04, 0.42, 0.5, 0.72)
 const POOL_GLOW := Color(0.02, 0.75, 0.85, 1.0)
+const CORRIDOR_RADIUS := 12.5
+const CORRIDOR_LABEL_INTERVAL := 0.2
+const CORRIDOR_LABEL_MAX_DISTANCE := 14.0
+const CORRIDOR_SUBTITLE_MAX_DISTANCE := 10.0
+const CORRIDOR_READOUT_MAX_DISTANCE := 7.0
 
 var _rng := RandomNumberGenerator.new()
 var _sampler: SeedriftPlanetSampler
+var _world: SeedriftPlanetaryWorld
 var _clipmap: SeedriftPlanetaryClipmap
+var _label_update_timer := 0.0
 var _created_props: Array[Node3D] = []
 var _corridor_nodes: Array[Node3D] = []
 var _rock_mesh: ArrayMesh
@@ -54,11 +61,47 @@ var _pool_material: StandardMaterial3D
 func _ready() -> void:
     _rng.seed = prop_seed
     _sampler = SeedriftPlanetSampler.new(prop_seed)
-    var world := get_parent() as SeedriftPlanetaryWorld
-    if world != null:
-        _clipmap = world.get_node_or_null("PlayableTerrain") as SeedriftPlanetaryClipmap
+    _world = get_parent() as SeedriftPlanetaryWorld
+    if _world != null:
+        _clipmap = _world.get_node_or_null("PlayableTerrain") as SeedriftPlanetaryClipmap
     _build_resources()
     _populate_field()
+
+func _process(delta: float) -> void:
+    _label_update_timer -= delta
+    if _label_update_timer > 0.0:
+        return
+    _label_update_timer = CORRIDOR_LABEL_INTERVAL
+    _update_corridor_labels()
+
+func _update_corridor_labels() -> void:
+    var player := get_tree().get_first_node_in_group("player") as Node3D
+    if player == null or _corridor_nodes.is_empty():
+        return
+
+    var nearest_zone: Node3D
+    var nearest_distance: float = INF
+    for zone in _corridor_nodes:
+        if not is_instance_valid(zone):
+            continue
+        var distance := _world.wrapped_distance(player.global_position, zone.global_position) if _world != null else player.global_position.distance_to(zone.global_position)
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest_zone = zone
+
+    for zone in _corridor_nodes:
+        if not is_instance_valid(zone):
+            continue
+        var is_nearest := zone == nearest_zone
+        var title := zone.get_node_or_null("BiomeLabel") as Label3D
+        var subtitle := zone.get_node_or_null("ClimateTagline") as Label3D
+        var readout := zone.get_node_or_null("EcologyReadout") as Label3D
+        if title != null:
+            title.visible = is_nearest and nearest_distance <= CORRIDOR_LABEL_MAX_DISTANCE
+        if subtitle != null:
+            subtitle.visible = is_nearest and nearest_distance <= CORRIDOR_SUBTITLE_MAX_DISTANCE
+        if readout != null:
+            readout.visible = is_nearest and nearest_distance <= CORRIDOR_READOUT_MAX_DISTANCE
 
 func _build_resources() -> void:
     _rock_mesh = _make_rock_mesh()
@@ -130,18 +173,26 @@ func _build_biome_corridor() -> void:
         if is_instance_valid(node):
             node.queue_free()
     _corridor_nodes.clear()
-    _create_corridor_zone(&"aurora_tundra", Vector3(-15.0, ground_y, -4.0), Color(0.16, 0.34, 0.52, 1.0), Color(0.35, 0.82, 1.0, 1.0), [&"rock", &"crystal", &"crystal", &"relay", &"rock"])
-    _create_corridor_zone(&"crystal_canopy", Vector3(-9.0, ground_y, -4.0), Color(0.11, 0.28, 0.30, 1.0), Color(0.18, 0.85, 0.78, 1.0), [&"crystal", &"crystal", &"root_arch", &"spore_motes", &"crystal"])
-    _create_corridor_zone(&"fungal_wetland", Vector3(-3.0, ground_y, -4.0), Color(0.14, 0.25, 0.24, 1.0), Color(0.55, 0.22, 0.86, 1.0), [&"fungus", &"pool", &"reed", &"fungus", &"spore_motes"])
-    _create_corridor_zone(&"tidewater_expanse", Vector3(3.0, ground_y, -4.0), Color(0.04, 0.24, 0.34, 1.0), Color(0.12, 0.72, 0.94, 1.0), [&"pool", &"reed", &"pool", &"crystal", &"reed"])
-    _create_corridor_zone(&"saltwind_dunes", Vector3(9.0, ground_y, -4.0), Color(0.42, 0.30, 0.12, 1.0), Color(0.95, 0.48, 0.12, 1.0), [&"rock", &"rock", &"crystal", &"relay", &"rock"])
-    _create_corridor_zone(&"hollowroot_caverns", Vector3(15.0, ground_y, -4.0), Color(0.10, 0.08, 0.16, 1.0), Color(0.56, 0.18, 0.88, 1.0), [&"root_arch", &"fungus", &"spore_motes", &"root_arch", &"fungus"])
-    _create_corridor_zone(&"bloomfields", Vector3(-15.0, ground_y, 4.0), Color(0.16, 0.34, 0.20, 1.0), Color(0.35, 0.95, 0.52, 1.0), [&"reed", &"rock", &"spore_motes", &"root_arch", &"reed"])
-    _create_corridor_zone(&"relay_scar", Vector3(-9.0, ground_y, 4.0), Color(0.20, 0.18, 0.16, 1.0), Color(1.0, 0.32, 0.08, 1.0), [&"relay", &"rock", &"crystal", &"relay", &"rock"])
-    _create_corridor_zone(&"twilight_ridge", Vector3(-3.0, ground_y, 4.0), Color(0.20, 0.18, 0.30, 1.0), Color(0.56, 0.34, 0.95, 1.0), [&"rock", &"crystal", &"root_arch", &"rock", &"crystal"])
-    _create_corridor_zone(&"ember_mire", Vector3(3.0, ground_y, 4.0), Color(0.30, 0.14, 0.12, 1.0), Color(0.96, 0.20, 0.06, 1.0), [&"fungus", &"rock", &"pool", &"fungus", &"relay"])
-    _create_corridor_zone(&"deepsea_shelf", Vector3(9.0, ground_y, 4.0), Color(0.03, 0.13, 0.24, 1.0), Color(0.10, 0.48, 0.98, 1.0), [&"pool", &"crystal", &"pool", &"reed", &"crystal"])
-    _create_corridor_zone(&"crystal_grotto", Vector3(15.0, ground_y, 4.0), Color(0.12, 0.10, 0.24, 1.0), Color(0.42, 0.20, 1.0, 1.0), [&"crystal", &"fungus", &"root_arch", &"spore_motes", &"crystal"])
+
+    # Arrange the twelve showcase biomes around a clear landing area. The
+    # radius keeps every patch inside the cyclic playable boundary and away
+    # from the protected player spawn instead of surrounding the spawn with props.
+    _create_corridor_zone(&"bloomfields", _corridor_position(90.0), Color(0.16, 0.34, 0.20, 1.0), Color(0.35, 0.95, 0.52, 1.0), [&"reed", &"rock", &"spore_motes", &"root_arch", &"reed"])
+    _create_corridor_zone(&"crystal_canopy", _corridor_position(60.0), Color(0.11, 0.28, 0.30, 1.0), Color(0.18, 0.85, 0.78, 1.0), [&"crystal", &"crystal", &"root_arch", &"spore_motes", &"crystal"])
+    _create_corridor_zone(&"tidewater_expanse", _corridor_position(30.0), Color(0.04, 0.24, 0.34, 1.0), Color(0.12, 0.72, 0.94, 1.0), [&"pool", &"reed", &"pool", &"crystal", &"reed"])
+    _create_corridor_zone(&"deepsea_shelf", _corridor_position(0.0), Color(0.03, 0.13, 0.24, 1.0), Color(0.10, 0.48, 0.98, 1.0), [&"pool", &"crystal", &"pool", &"reed", &"crystal"])
+    _create_corridor_zone(&"crystal_grotto", _corridor_position(-30.0), Color(0.12, 0.10, 0.24, 1.0), Color(0.42, 0.20, 1.0, 1.0), [&"crystal", &"fungus", &"root_arch", &"spore_motes", &"crystal"])
+    _create_corridor_zone(&"hollowroot_caverns", _corridor_position(-60.0), Color(0.10, 0.08, 0.16, 1.0), Color(0.56, 0.18, 0.88, 1.0), [&"root_arch", &"fungus", &"spore_motes", &"root_arch", &"fungus"])
+    _create_corridor_zone(&"fungal_wetland", _corridor_position(-90.0), Color(0.14, 0.25, 0.24, 1.0), Color(0.55, 0.22, 0.86, 1.0), [&"fungus", &"pool", &"reed", &"fungus", &"spore_motes"])
+    _create_corridor_zone(&"ember_mire", _corridor_position(-120.0), Color(0.30, 0.14, 0.12, 1.0), Color(0.96, 0.20, 0.06, 1.0), [&"fungus", &"rock", &"pool", &"fungus", &"relay"])
+    _create_corridor_zone(&"saltwind_dunes", _corridor_position(-150.0), Color(0.42, 0.30, 0.12, 1.0), Color(0.95, 0.48, 0.12, 1.0), [&"rock", &"rock", &"crystal", &"relay", &"rock"])
+    _create_corridor_zone(&"aurora_tundra", _corridor_position(180.0), Color(0.16, 0.34, 0.52, 1.0), Color(0.35, 0.82, 1.0, 1.0), [&"rock", &"crystal", &"crystal", &"relay", &"rock"])
+    _create_corridor_zone(&"twilight_ridge", _corridor_position(150.0), Color(0.20, 0.18, 0.30, 1.0), Color(0.56, 0.34, 0.95, 1.0), [&"rock", &"crystal", &"root_arch", &"rock", &"crystal"])
+    _create_corridor_zone(&"relay_scar", _corridor_position(120.0), Color(0.20, 0.18, 0.16, 1.0), Color(1.0, 0.32, 0.08, 1.0), [&"relay", &"rock", &"crystal", &"relay", &"rock"])
+
+func _corridor_position(angle_degrees: float) -> Vector3:
+    var angle := deg_to_rad(angle_degrees)
+    return Vector3(cos(angle) * CORRIDOR_RADIUS, ground_y, sin(angle) * CORRIDOR_RADIUS)
 
 func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Color, glow_color: Color, categories: Array) -> void:
     center.y = _surface_height_at(center.x, center.z)
@@ -183,6 +234,7 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
     title.modulate = glow_color
     title.position = Vector3(0.0, 2.7, 0.0)
     title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    title.visible = false
     zone.add_child(title)
     var subtitle := Label3D.new()
     subtitle.name = "ClimateTagline"
@@ -192,6 +244,7 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
     subtitle.modulate = Color(glow_color, 0.82)
     subtitle.position = Vector3(0.0, 2.25, 0.0)
     subtitle.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    subtitle.visible = false
     zone.add_child(subtitle)
     var ecology_readout := Label3D.new()
     ecology_readout.name = "EcologyReadout"
@@ -201,6 +254,7 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
     ecology_readout.modulate = Color(glow_color, 0.70)
     ecology_readout.position = Vector3(0.0, 1.72, 0.0)
     ecology_readout.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    ecology_readout.visible = false
     zone.add_child(ecology_readout)
     for index in range(categories.size()):
         var angle := TAU * float(index) / float(categories.size())

@@ -1,0 +1,110 @@
+name: Seedrift Camera Orientation Review
+
+on:
+  pull_request:
+    paths:
+      - "scripts/player/camera_rig.gd"
+      - "tests/camera_initial_orientation_test.gd"
+      - "tests/visual_review_runner.gd"
+      - ".github/workflows/seedrift-camera-orientation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seedrift-camera-orientation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  camera-orientation:
+    name: Godot 4.3 camera orientation and rendered review
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Verify Godot installation
+        run: godot --version
+
+      - name: Import project and build global class cache
+        run: godot --headless --editor --path . --quit
+
+      - name: Run camera orientation regression
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p camera-review-results
+          godot --headless --path . --script res://tests/camera_initial_orientation_test.gd 2>&1 | tee camera-review-results/camera-orientation.log
+          test_status=${PIPESTATUS[0]}
+          exit "$test_status"
+
+      - name: Install virtual display
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends xvfb ffmpeg
+
+      - name: Capture rendered Compatibility review
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p camera-review-results/visual-review
+          timeout --signal=TERM --kill-after=15s 5m \
+            xvfb-run --auto-servernum --server-args='-screen 0 1280x720x24' \
+            godot --path . --rendering-method gl_compatibility \
+              --rendering-driver opengl3 \
+              --audio-driver Dummy \
+              --script res://tests/visual_review_runner.gd 2>&1 | tee camera-review-results/visual-review/visual_review_console.log
+          run_status=${PIPESTATUS[0]}
+          report="$HOME/.local/share/godot/app_userdata/Seedrift/visual_review"
+          if [ -f "$report/visual_review_report.json" ]; then cp "$report/visual_review_report.json" camera-review-results/visual-review/; fi
+          if [ -d "$report" ]; then
+            find "$report" -maxdepth 1 -type f -name '*.png' -exec cp {} camera-review-results/visual-review/ \;
+          fi
+          test -s camera-review-results/visual-review/visual_review_report.json
+          test -s camera-review-results/visual-review/startup.png
+          test -s camera-review-results/visual-review/planetary_wrap.png
+          test -s camera-review-results/visual-review/movement.png
+          exit "$run_status"
+
+      - name: Record scripted gameplay review
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p camera-review-results/visual-review
+          movie="camera-review-results/visual-review/seedrift-emulation.avi"
+          timeout --signal=TERM --kill-after=15s 5m \
+            xvfb-run --auto-servernum --server-args='-screen 0 1280x720x24' \
+            godot --path . --rendering-method gl_compatibility \
+              --rendering-driver opengl3 \
+              --audio-driver Dummy \
+              --write-movie "$movie" \
+              --fixed-fps 30 \
+              --resolution 1280x720 \
+              --script res://tests/visual_review_runner.gd 2>&1 | tee camera-review-results/visual-review/movie_capture_console.log
+          run_status=${PIPESTATUS[0]}
+          if [ "$run_status" -ne 0 ]; then exit "$run_status"; fi
+          test -s "$movie"
+          ffmpeg -hide_banner -loglevel error -y -i "$movie" -an \
+            -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p \
+            -movflags +faststart \
+            camera-review-results/visual-review/seedrift-emulation.mp4
+          test -s camera-review-results/visual-review/seedrift-emulation.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate \
+            -of default=noprint_wrappers=1 camera-review-results/visual-review/seedrift-emulation.mp4 \
+            | tee camera-review-results/visual-review/video_metadata.txt
+          rm -f "$movie"
+
+      - name: Upload camera review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedrift-camera-review-${{ github.run_id }}
+          path: camera-review-results/
+          if-no-files-found: warn
+          retention-days: 30

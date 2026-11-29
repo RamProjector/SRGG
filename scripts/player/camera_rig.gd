@@ -18,11 +18,17 @@ signal camera_mode_changed(mode: StringName)
 
 func _ready() -> void:
     _apply_mode()
+    _apply_orientation()
 
 func apply_look(relative: Vector2) -> void:
     yaw -= relative.x * mouse_sensitivity
     pitch = clamp(pitch - relative.y * mouse_sensitivity, pitch_min, pitch_max)
-    get_parent().rotation.y = yaw
+    _apply_orientation()
+
+func _apply_orientation() -> void:
+    var player := get_parent() as Node3D
+    if player != null:
+        player.rotation.y = yaw
     rotation.x = pitch
 
 func toggle_mode() -> void:
