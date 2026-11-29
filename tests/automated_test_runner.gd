@@ -356,7 +356,7 @@ func _test_ecosystem_region_streaming() -> void:
         forage_resource.regrow_seconds = 60.0
         forage_resource.flora_species_id = &"grazer_test_forage"
         _main.add_child(forage_resource)
-        await _wait_frames(1)
+        await process_frame
         var forage_region := String(simulation.call("region_key_for_position", forage_resource.global_position))
         _check(forage_resource.is_inside_tree(), "grazer_forage_node_in_tree", "Forage node was not added to the active scene tree")
         _check(forage_resource.is_in_group("resource_nodes"), "grazer_forage_node_group", "Forage node did not join the resource_nodes group")
@@ -365,6 +365,8 @@ func _test_ecosystem_region_streaming() -> void:
         var forage_target: Node3D = test_creature.call("_find_forage_target")
         _check(forage_target == forage_resource, "grazer_finds_nearby_forage", "Grazer did not select the nearby edible resource node; candidates=%d distance=%.3f" % [get_nodes_in_group("resource_nodes").size(), test_creature.global_position.distance_to(forage_resource.global_position)])
         _check(simulation.get_flora_population(forage_region, &"grazer_test_forage") == 1, "grazer_forage_registers_flora", "Forage node did not register as regional flora")
+        var forage_before: Dictionary = forage_resource.get_persistence_state()
+        _check(not forage_resource.is_depleted() and int(forage_before.get("charges", 0)) == 1, "grazer_forage_initial_state", "Forage resource was depleted before the grazing action")
         var forage_consumed: bool = forage_resource.graze(1)
         _check(forage_consumed and forage_resource.is_depleted(), "grazer_consumes_forage", "Grazer could not consume a resource charge; consumed=%s charges=%d depleted=%s" % [str(forage_consumed), forage_resource.charges, str(forage_resource.is_depleted())])
         _check(simulation.get_flora_population(forage_region, &"grazer_test_forage") == 0, "grazer_consumption_updates_flora", "Grazing did not update regional flora counts")
