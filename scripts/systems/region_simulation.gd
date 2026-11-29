@@ -3,7 +3,7 @@ extends Node
 ## Compact, persistent simulation state for regions without active scene entities.
 ## This layer owns ecological aggregates, not creature nodes or visual assets.
 
-const SAVE_SCHEMA := 1
+const SAVE_SCHEMA := 2
 const DEFAULT_REGION_SIZE := 8.0
 const DEFAULT_FIXED_STEP := 1.0
 const MAX_STEPS_PER_ADVANCE := 8
@@ -107,6 +107,24 @@ func adjust_flora_population(region_key: String, species_id: StringName, delta: 
     _regions[region_key] = state
     return next_count
 
+func get_species_traits(region_key: String, species_id: StringName) -> Dictionary:
+    var state: Dictionary = _regions.get(region_key, {})
+    if state.is_empty():
+        return {}
+    var pools: Dictionary = state.get("gene_pools", {})
+    var traits: Variant = pools.get(String(species_id), {})
+    return traits.duplicate(true) if typeof(traits) == TYPE_DICTIONARY else {}
+
+func set_species_traits(region_key: String, species_id: StringName, traits: Dictionary) -> bool:
+    if region_key.is_empty() or species_id == &"":
+        return false
+    var state := ensure_region(region_key)
+    var pools: Dictionary = state.get("gene_pools", {})
+    pools[String(species_id)] = _normalize_gene_pool(traits)
+    state["gene_pools"] = pools
+    _regions[region_key] = state
+    return true
+
 func get_flora_population(region_key: String, species_id: StringName) -> int:
     var state: Dictionary = _regions.get(region_key, {})
     return int(state.get("flora_populations", {}).get(String(species_id), 0)) if not state.is_empty() else 0
@@ -156,6 +174,7 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
         state["temperature"] = temperature
         state["biomass"] = biomass
         _advance_flora(state, moisture, light)
+        _advance_genetics(state)
         _advance_fauna(state)
         state["simulated_seconds"] = float(state["simulated_seconds"]) + step
         state["update_count"] = int(state["update_count"]) + 1
@@ -342,7 +361,8 @@ func snapshot() -> Dictionary:
     }
 
 func restore(snapshot_data: Dictionary) -> bool:
-    if int(snapshot_data.get("schema", 0)) != SAVE_SCHEMA:
+    var incoming_schema := int(snapshot_data.get("schema", 0))
+    if incoming_schema < 1 or incoming_schema > SAVE_SCHEMA:
         return false
     var source: Variant = snapshot_data.get("regions", {})
     if typeof(source) != TYPE_DICTIONARY:
@@ -358,7 +378,8 @@ func restore(snapshot_data: Dictionary) -> bool:
         var remainders: Variant = incoming.get("flora_growth_remainder", {})
         var fauna_growth: Variant = incoming.get("fauna_growth_remainder", {})
         var fauna_mortality: Variant = incoming.get("fauna_mortality_remainder", {})
-        if typeof(populations) != TYPE_DICTIONARY or typeof(flora) != TYPE_DICTIONARY or typeof(seeds) != TYPE_DICTIONARY or typeof(remainders) != TYPE_DICTIONARY or typeof(fauna_growth) != TYPE_DICTIONARY or typeof(fauna_mortality) != TYPE_DICTIONARY:
+        var gene_pools: Variant = incoming.get("gene_pools", {})
+        if typeof(populations) != TYPE_DICTIONARY or typeof(flora) != TYPE_DICTIONARY or typeof(seeds) != TYPE_DICTIONARY or typeof(remainders) != TYPE_DICTIONARY or typeof(fauna_growth) != TYPE_DICTIONARY or typeof(fauna_mortality) != TYPE_DICTIONARY or typeof(gene_pools) != TYPE_DICTIONARY:
             return false
         var normalized := _new_region_state()
         normalized["region_key"] = String(key)
@@ -383,6 +404,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["flora_growth_remainder"] = _sanitize_float_dictionary(remainders)
         normalized["fauna_growth_remainder"] = _sanitize_float_dictionary(fauna_growth)
         normalized["fauna_mortality_remainder"] = _sanitize_float_dictionary(fauna_mortality)
+        normalized["gene_pools"] = _sanitize_gene_pools(gene_pools)
         normalized["grazing_debt"] = maxf(float(incoming.get("grazing_debt", 0.0)), 0.0)
         normalized["predation_debt"] = maxf(float(incoming.get("predation_debt", 0.0)), 0.0)
         restored[key] = normalized
@@ -440,6 +462,22 @@ func get_total_flora_population() -> int:
         total += _population_total(state.get("flora_populations", {}))
     return total
 
+func _sanitize_gene_pools(source: Dictionary) -> Dictionary:
+    var result := {}
+    for species in source:
+        if typeof(species) == TYPE_STRING and typeof(source[species]) == TYPE_DICTIONARY:
+            result[species] = _normalize_gene_pool(source[species])
+    return result
+
+func _normalize_gene_pool(source: Dictionary) -> Dictionary:
+    return {
+        "thermal_affinity": clampf(float(source.get("thermal_affinity", 0.5)), 0.0, 1.0),
+        "moisture_affinity": clampf(float(source.get("moisture_affinity", 0.5)), 0.0, 1.0),
+        "mobility": clampf(float(source.get("mobility", 0.5)), 0.0, 1.0),
+        "diversity": clampf(float(source.get("diversity", 0.12)), 0.0, 1.0),
+        "generation": maxi(int(source.get("generation", 0)), 0),
+    }
+
 func _sanitize_count_dictionary(source: Dictionary) -> Dictionary:
     var result := {}
     for key in source:
@@ -453,6 +491,41 @@ func _sanitize_float_dictionary(source: Dictionary) -> Dictionary:
         if typeof(key) == TYPE_STRING:
             result[key] = maxf(float(source[key]), 0.0)
     return result
+
+## Compact population-level inheritance: trait means and diversity, not per-agent genomes.
+## Climate selection shifts thermal/moisture affinities slowly; seeded mutation
+## preserves variation and makes identical save states replay deterministically.
+func _advance_genetics(state: Dictionary) -> void:
+    var pools: Dictionary = state.get("gene_pools", {})
+    var populations: Dictionary = state.get("populations", {})
+    var flora: Dictionary = state.get("flora_populations", {})
+    var species_keys: Array[String] = []
+    for species in populations.keys():
+        species_keys.append(String(species))
+    for species in flora.keys():
+        if not species_keys.has(String(species)):
+            species_keys.append(String(species))
+    species_keys.sort()
+    var thermal_target := clampf((float(state.get("temperature", 20.0)) + 10.0) / 50.0, 0.0, 1.0)
+    var moisture_target := clampf(float(state.get("moisture", 0.5)), 0.0, 1.0)
+    var region_key := String(state.get("region_key", ""))
+    var update_index := int(state.get("update_count", 0))
+    for species in species_keys:
+        var count := int(populations.get(species, 0)) + int(flora.get(species, 0))
+        if count <= 0:
+            continue
+        var traits: Dictionary = _normalize_gene_pool(pools.get(species, {}))
+        var rng := RandomNumberGenerator.new()
+        rng.seed = hash("%s|%s|%d" % [region_key, species, update_index])
+        var mutation_scale := 0.0015 / sqrt(float(maxi(count, 1)))
+        var selection_rate := 0.0015
+        traits["thermal_affinity"] = clampf(float(traits["thermal_affinity"]) + (thermal_target - float(traits["thermal_affinity"])) * selection_rate + rng.randf_range(-mutation_scale, mutation_scale), 0.0, 1.0)
+        traits["moisture_affinity"] = clampf(float(traits["moisture_affinity"]) + (moisture_target - float(traits["moisture_affinity"])) * selection_rate + rng.randf_range(-mutation_scale, mutation_scale), 0.0, 1.0)
+        traits["mobility"] = clampf(float(traits["mobility"]) + rng.randf_range(-mutation_scale * 0.5, mutation_scale * 0.5), 0.0, 1.0)
+        traits["diversity"] = clampf(float(traits["diversity"]) + mutation_scale * 0.05 - selection_rate * 0.01, 0.01, 0.5)
+        traits["generation"] = int(traits["generation"]) + 1
+        pools[species] = traits
+    state["gene_pools"] = pools
 
 func _advance_fauna(state: Dictionary) -> void:
     var populations: Dictionary = state.get("populations", {})
@@ -631,6 +704,7 @@ func _new_region_state() -> Dictionary:
         "flora_growth_remainder": {},
         "fauna_growth_remainder": {},
         "fauna_mortality_remainder": {},
+        "gene_pools": {},
         "grazing_debt": 0.0,
         "predation_debt": 0.0,
     }
