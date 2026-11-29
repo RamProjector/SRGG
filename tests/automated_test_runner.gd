@@ -875,8 +875,26 @@ func _test_save_and_load() -> void:
     var weather_controller := root.get_node_or_null("WeatherController")
     if weather_controller != null:
         weather_controller.call("set_weather", &"storm", 37.0)
+    var ecosystem := _main.get_node_or_null("Ecosystem")
+    var saved_entity_id := ""
+    var saved_genome: Dictionary = {}
+    if ecosystem != null:
+        var spawned := bool(ecosystem.call("spawn_creature", &"grazer", saved_position + Vector3(2.0, 0.0, 0.0)))
+        var active_creatures: Array = ecosystem.call("get_spawned_creatures")
+        _check(spawned and not active_creatures.is_empty(), "save_active_entity_spawn", "Could not create a dynamic grazer for the active-world save test")
+        if spawned and not active_creatures.is_empty():
+            var active_grazer: Node3D = active_creatures[active_creatures.size() - 1]
+            saved_entity_id = String(active_grazer.get_meta("seedrift_entity_id", ""))
+            saved_genome = active_grazer.call("get_genome")
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
+    if ecosystem != null and saved_entity_id != "":
+        var saved_creatures: Array = ecosystem.call("get_spawned_creatures")
+        for active_value in saved_creatures:
+            var active_creature := active_value as Node3D
+            if active_creature != null and String(active_creature.get_meta("seedrift_entity_id", "")) == saved_entity_id:
+                ecosystem.call("despawn_creature", active_creature)
+                break
     if region_simulation != null:
         region_simulation.clear()
     resource_node._regrow()
@@ -892,6 +910,15 @@ func _test_save_and_load() -> void:
         corrupt_primary.close()
     var loaded: Dictionary = save_manager.call("load_game")
     _check(bool(save_manager.get("last_load_used_backup")), "save_backup_recovery", "Corrupt primary save did not recover from its backup")
+    if ecosystem != null and saved_entity_id != "":
+        var restored_active := false
+        for active_value in ecosystem.call("get_spawned_creatures"):
+            var active_creature := active_value as Node3D
+            if active_creature != null and String(active_creature.get_meta("seedrift_entity_id", "")) == saved_entity_id:
+                restored_active = true
+                _check(active_creature.call("get_genome") == saved_genome, "save_restores_active_genome", "Active grazer genome changed after save recovery")
+                break
+        _check(restored_active, "save_restores_active_entity", "Dynamic active grazer was not restored from the backup save")
     if region_simulation != null:
         _check(region_simulation.get_population(saved_region_key, &"grazer") == 17, "save_restores_region_population", "Region population was not restored by SaveManager.load_game")
     _check(resource_node.is_depleted() and resource_node.charges == 0, "save_restores_depleted_resource", "Resource depletion state was not restored from save")
