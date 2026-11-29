@@ -8,6 +8,8 @@ on:
       - "scripts/creatures/grazer.gd"
       - "scripts/creatures/predator.gd"
       - "scripts/creatures/lumen_moth.gd"
+      - "scripts/systems/ecosystem.gd"
+      - "scripts/world/planetary_world.gd"
       - "scripts/systems/creature_simulation_manager.gd"
       - "scenes/main/main.tscn"
       - "shaders/ground_cover_wind.gdshader"
