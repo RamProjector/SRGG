@@ -42,7 +42,18 @@ var _last_ring_build_ms := 0.0
 func _ready() -> void:
     sampler = SeedriftPlanetSampler.new(planet_seed)
     _create_collision_proxy()
-    _rebuild(Vector3.ZERO)
+    # The player adds itself to its group in _ready(). Defer initialization so
+    # the first visual rings and collision proxy are centered on the real spawn.
+    call_deferred("_initialize_follow")
+
+func _initialize_follow() -> void:
+    if _follow_initialized:
+        return
+    var player := get_tree().get_first_node_in_group("player") as Node3D
+    if player == null:
+        return
+    _rebuild(player.global_position)
+    _follow_initialized = true
 
 func _process(_delta: float) -> void:
     _rebuild_cooldown = max(_rebuild_cooldown - _delta, 0.0)
@@ -54,9 +65,8 @@ func _process(_delta: float) -> void:
         return
     var focus := Vector2i(floor(player.global_position.x / cell_size), floor(player.global_position.z / cell_size))
     if not _follow_initialized:
+        _rebuild(player.global_position)
         _follow_initialized = true
-        _last_focus_cell = focus
-        _last_focus = Vector3(float(focus.x) * cell_size, 0.0, float(focus.y) * cell_size)
         return
     var focus_position := Vector3(float(focus.x) * cell_size, 0.0, float(focus.y) * cell_size)
     if focus != _last_focus_cell and focus_position.distance_to(_last_focus) >= rebuild_distance and _rebuild_cooldown <= 0.0:

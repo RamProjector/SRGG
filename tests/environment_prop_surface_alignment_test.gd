@@ -47,6 +47,7 @@ func _run_suite() -> void:
         return
 
     _test_clipmap_vertex_color_material(clipmap)
+    _test_clipmap_initial_focus(clipmap, main)
 
     var prop_count := 0
     var corridor_count := 0
@@ -99,6 +100,28 @@ func _test_clipmap_vertex_color_material(clipmap: SeedriftPlanetaryClipmap) -> v
         var arrays: Array = mesh.surface_get_arrays(0)
         var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
         _check(colors.size() > 0, "clipmap_vertex_color_data", "Inner terrain ring has no generated biome vertex colors")
+
+
+func _test_clipmap_initial_focus(clipmap: SeedriftPlanetaryClipmap, main: Node) -> void:
+    var player := main.get_node_or_null("Player") as Node3D
+    var ring := clipmap.get_node_or_null("ClipmapRing_0_8") as MeshInstance3D
+    _check(player != null, "clipmap_initial_player", "Player was not available during clipmap initialization")
+    _check(ring != null and ring.mesh != null, "clipmap_initial_ring", "Initial inner terrain ring was not created")
+    if player == null or ring == null or ring.mesh == null:
+        return
+
+    var bounds := ring.mesh.get_aabb()
+    var mesh_center := bounds.position + bounds.size * 0.5
+    var expected_focus := Vector2(
+        floor(player.global_position.x / clipmap.cell_size) * clipmap.cell_size,
+        floor(player.global_position.z / clipmap.cell_size) * clipmap.cell_size
+    )
+    var actual_focus := Vector2(mesh_center.x, mesh_center.z)
+    _check(
+        actual_focus.distance_to(expected_focus) < 0.01,
+        "clipmap_initial_focus_matches_player",
+        "Visual ring center %s did not match player focus cell %s" % [actual_focus, expected_focus]
+    )
 
 
 func _test_corridor_surface(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void:
