@@ -32,6 +32,7 @@ var _region_simulation: Node
 var _spatial_index: SeedriftSpatialIndex
 var _indexed_creatures: Dictionary = {}
 var _spatial_refresh_timer := 0.0
+var _genome_birth_serial := 0
 const SPATIAL_REFRESH_INTERVAL := 0.1
 
 func _ready() -> void:
@@ -204,14 +205,48 @@ func _spawn_position(player_position: Vector3) -> Vector3:
 	position.y = 1.0
 	return position
 
-func _spawn_grazer(position: Vector3) -> Node3D:
+func _spawn_grazer(position: Vector3, inherited_genome: Dictionary = {}) -> Node3D:
 	var creature := SeedriftGrazer.new()
 	creature.name = "Grazer_%d" % _spawned.size()
 	creature.position = position
+	if not inherited_genome.is_empty():
+		creature.set_genome(inherited_genome)
 	_attach_body(creature, 0.65)
 	_attach_visual(creature, "res://scripts/creatures/grazer_visual.gd")
 	_attach_scannable(creature, &"bloomfields_grazer", "Bloomfields grazer", "Open flats", "Peaceful unless crowded", &"organic_unit", 0.65)
 	return _register(creature, &"grazer")
+
+## Produces a persistent, individually inherited grazer. Parents must be mature,
+## healthy, energetic, nearby, and off cooldown; population remains cap-bounded.
+func reproduce_grazer(parent_a: Node3D, parent_b: Node3D) -> Node3D:
+	_prune()
+	if parent_a == null or parent_b == null or parent_a == parent_b:
+		return null
+	if not is_instance_valid(parent_a) or not is_instance_valid(parent_b):
+		return null
+	if not parent_a is SeedriftGrazer or not parent_b is SeedriftGrazer:
+		return null
+	if _world == null or _spawned.size() >= population_cap:
+		return null
+	var first := parent_a as SeedriftGrazer
+	var second := parent_b as SeedriftGrazer
+	if not first.can_reproduce() or not second.can_reproduce():
+		return null
+	var separation := float(_world.call("wrapped_distance", first.global_position, second.global_position)) if _world.has_method("wrapped_distance") else first.global_position.distance_to(second.global_position)
+	if separation > 8.0:
+		return null
+	_genome_birth_serial += 1
+	var seed := hash("%s|%s|%d" % [String(first.get_meta("seedrift_entity_id", first.name)), String(second.get_meta("seedrift_entity_id", second.name)), _genome_birth_serial])
+	var child_genome := SeedriftGenome.inherit(first.get_genome(), second.get_genome(), seed)
+	var offset := _world.call("wrapped_delta", first.global_position, second.global_position) if _world.has_method("wrapped_delta") else second.global_position - first.global_position
+	var child_position: Vector3 = first.global_position + offset * 0.5
+	if _world.has_method("wrap_coordinate"):
+		child_position.x = _world.call("wrap_coordinate", child_position.x)
+		child_position.z = _world.call("wrap_coordinate", child_position.z)
+	var child := _spawn_grazer(child_position, child_genome)
+	first.mark_reproduced()
+	second.mark_reproduced()
+	return child
 
 func _spawn_predator(position: Vector3) -> Node3D:
 	var creature := SeedriftPredator.new()
