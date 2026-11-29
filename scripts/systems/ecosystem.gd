@@ -328,6 +328,8 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 	var region_key := ""
 	var entity_id: StringName
 	var restored_record: Dictionary = supplied_record.duplicate(true)
+	if not restored_record.is_empty():
+		entity_id = StringName(restored_record.get("entity_id", ""))
 	if _region_simulation != null:
 		region_key = String(_region_simulation.call("region_key_for_position", creature.global_position))
 		if _region_simulation.has_method("ensure_region"):
@@ -456,6 +458,7 @@ func despawn_creature(creature: Node3D) -> bool:
 		return false
 	_store_dormant(creature)
 	_spawned.remove_at(index)
+	creature.remove_from_group("creatures")
 	creature.queue_free()
 	return true
 
@@ -471,6 +474,7 @@ func _despawn_far(player_position: Vector3) -> void:
 			distance = player_position.distance_to(creature.global_position)
 		if distance > despawn_distance:
 			_store_dormant(creature)
+			creature.remove_from_group("creatures")
 			creature.queue_free()
 		else:
 			kept.append(creature)
