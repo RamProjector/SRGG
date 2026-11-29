@@ -107,6 +107,20 @@ func _test_region_simulation() -> void:
     _check(not clone.restore({"schema": 999, "regions": {}}), "region_schema_rejected", "Unknown regional save schema was accepted")
     _check(clone.get_metrics().get("update_count", 0) == 8, "region_metrics_count", "Regional update metrics were not retained")
     simulation.clear()
+    var first_region := "budget_a"
+    var second_region := "budget_b"
+    var third_region := "budget_c"
+    simulation.set_population(first_region, &"grazer", 1)
+    simulation.set_population(second_region, &"grazer", 2)
+    simulation.set_population(third_region, &"grazer", 3)
+    _check(simulation.advance_regions_budgeted(10.0, 1) == 1, "region_frame_budget_one", "Regional scheduler processed more than its configured region budget")
+    var first_state: Dictionary = simulation.get_region_state(first_region)
+    var second_state: Dictionary = simulation.get_region_state(second_region)
+    _check(int(first_state.get("update_count", 0)) == 8 and int(second_state.get("update_count", 0)) == 0, "region_round_robin_first", "Regional scheduler did not advance only the first region")
+    _check(simulation.advance_regions_budgeted(1.0, 1) == 1, "region_frame_budget_second", "Regional scheduler failed to process its next region")
+    second_state = simulation.get_region_state(second_region)
+    _check(int(second_state.get("update_count", 0)) > 0, "region_round_robin_progress", "Round-robin scheduler did not advance the next region")
+    simulation.clear()
 
 func _test_input_map() -> void:
     var required := [

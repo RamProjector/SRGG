@@ -11,8 +11,15 @@ const MAX_STEPS_PER_ADVANCE := 8
 @export var region_size := DEFAULT_REGION_SIZE
 @export var world_half_extent := 18.0
 @export var fixed_step_seconds := DEFAULT_FIXED_STEP
+@export_range(1, 64, 1) var max_regions_per_frame := 1
 
 var _regions: Dictionary = {}
+var _region_order: Array[String] = []
+var _round_robin_cursor := 0
+var _simulation_clock := 0.0
+
+func _process(delta: float) -> void:
+    advance_regions_budgeted(delta, max_regions_per_frame)
 
 func region_key_for_position(position: Vector3) -> String:
     var normalized := _normalize_position(position)
@@ -24,7 +31,10 @@ func ensure_region(region_key: String) -> Dictionary:
     if region_key.is_empty():
         return {}
     if not _regions.has(region_key):
-        _regions[region_key] = _new_region_state()
+        var state := _new_region_state()
+        state["last_simulation_clock"] = _simulation_clock
+        _regions[region_key] = state
+        _region_order.append(region_key)
     return _regions[region_key]
 
 func get_region_state(region_key: String) -> Dictionary:
@@ -100,11 +110,34 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
         "state": state.duplicate(true),
     }
 
+
+## Advances at most region_budget dormant regions per call using round-robin
+## scheduling. Each selected region catches up from its own last simulated time.
+func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) -> int:
+    _simulation_clock += maxf(elapsed_seconds, 0.0)
+    if _region_order.is_empty() or region_budget <= 0:
+        return 0
+    var processed := mini(region_budget, _region_order.size())
+    for _i in range(processed):
+        if _round_robin_cursor >= _region_order.size():
+            _round_robin_cursor = 0
+        var region_key := _region_order[_round_robin_cursor]
+        var state: Dictionary = _regions.get(region_key, {})
+        var elapsed := maxf(_simulation_clock - float(state.get("last_simulation_clock", _simulation_clock)), 0.0)
+        advance_region(region_key, elapsed)
+        state = _regions.get(region_key, {})
+        state["last_simulation_clock"] = _simulation_clock
+        _regions[region_key] = state
+        _round_robin_cursor = (_round_robin_cursor + 1) % _region_order.size()
+    return processed
+
 func snapshot() -> Dictionary:
     return {
         "schema": SAVE_SCHEMA,
         "region_size": region_size,
         "world_half_extent": world_half_extent,
+        "simulation_clock": _simulation_clock,
+        "round_robin_cursor": _round_robin_cursor,
         "regions": _regions.duplicate(true),
     }
 
@@ -129,6 +162,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["simulated_seconds"] = maxf(float(incoming.get("simulated_seconds", 0.0)), 0.0)
         normalized["time_debt"] = maxf(float(incoming.get("time_debt", 0.0)), 0.0)
         normalized["update_count"] = maxi(int(incoming.get("update_count", 0)), 0)
+        normalized["last_simulation_clock"] = maxf(float(incoming.get("last_simulation_clock", 0.0)), 0.0)
         var safe_populations := {}
         for species in populations:
             if typeof(species) != TYPE_STRING:
@@ -137,12 +171,20 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["populations"] = safe_populations
         restored[key] = normalized
     _regions = restored
+    _region_order.clear()
+    for key in _regions.keys():
+        _region_order.append(String(key))
+    _simulation_clock = maxf(float(snapshot_data.get("simulation_clock", 0.0)), 0.0)
+    _round_robin_cursor = posmod(int(snapshot_data.get("round_robin_cursor", 0)), maxi(_region_order.size(), 1))
     region_size = maxf(float(snapshot_data.get("region_size", DEFAULT_REGION_SIZE)), 1.0)
     world_half_extent = maxf(float(snapshot_data.get("world_half_extent", 18.0)), 0.0)
     return true
 
 func clear() -> void:
     _regions.clear()
+    _region_order.clear()
+    _round_robin_cursor = 0
+    _simulation_clock = 0.0
 
 func get_region_count() -> int:
     return _regions.size()
@@ -174,6 +216,7 @@ func _new_region_state() -> Dictionary:
         "simulated_seconds": 0.0,
         "time_debt": 0.0,
         "update_count": 0,
+        "last_simulation_clock": _simulation_clock,
         "populations": {},
     }
 
