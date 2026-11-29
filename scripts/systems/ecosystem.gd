@@ -249,6 +249,7 @@ func _attach_scannable(creature: Node3D, discovery_id: StringName, display_name:
 	creature.add_child(target)
 
 func _register(creature: Node3D, species_id: StringName) -> Node3D:
+	_world.add_child(creature)
 	var region_key := ""
 	var entity_id: StringName
 	var restored_record: Dictionary = {}
@@ -262,10 +263,9 @@ func _register(creature: Node3D, species_id: StringName) -> Node3D:
 	creature.set_meta("seedrift_entity_id", entity_id)
 	creature.set_meta("seedrift_species_id", species_id)
 	creature.set_meta("seedrift_region_key", region_key)
-	_world.add_child(creature)
 	_spawned.append(creature)
 	if not restored_record.is_empty():
-		creature.position = restored_record.get("position", creature.position)
+		creature.global_position = restored_record.get("position", creature.global_position)
 		if creature.has_method("restore_persistence_state"):
 			creature.call("restore_persistence_state", restored_record.get("state", {}))
 	creature_spawned.emit(entity_id if entity_id != &"" else StringName(creature.name))
