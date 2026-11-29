@@ -21,20 +21,17 @@ var _registered := false
 func _ready() -> void:
 	colony_biomass = clampf(starting_biomass, 0.0, 1.0)
 	_bind_region()
-	if _region_simulation != null and _region_key != "":
-		_region_simulation.call("register_fungal_colony", _region_key, species_id)
-		_registered = true
+	_register_with_region()
 
 func _exit_tree() -> void:
 	if _registered and is_instance_valid(_region_simulation):
 		_region_simulation.call("unregister_fungal_colony", _region_key, species_id)
-		if colony_biomass > 0.0:
-			_region_simulation.call("add_detritus", _region_key, colony_biomass * 0.2)
 	_registered = false
 
 func _process(delta: float) -> void:
 	if _region_simulation == null or not is_instance_valid(_region_simulation):
 		_bind_region()
+	_register_with_region()
 	if _region_simulation == null or _region_key == "":
 		return
 	var region: Dictionary = _region_simulation.call("get_region_state", _region_key)
@@ -50,10 +47,12 @@ func _process(delta: float) -> void:
 		colony_biomass -= lost
 		if lost > 0.0:
 			_region_simulation.call("add_detritus", _region_key, lost * 0.25)
+		_store_biomass()
 		return
 	colony_biomass = minf(colony_biomass + maxf(growth_rate, 0.0) * suitability * delta, 1.0)
 	if colony_biomass < fruiting_threshold:
 		lifecycle_state = &"growing"
+		_store_biomass()
 		return
 	lifecycle_state = &"fruiting"
 	_sporulation_timer += delta * suitability
@@ -62,6 +61,7 @@ func _process(delta: float) -> void:
 		lifecycle_state = &"sporulating"
 		_region_simulation.call("add_fungal_spores", _region_key, species_id, maxf(spores_per_cycle, 0.0) * suitability)
 		colony_biomass = maxf(colony_biomass - 0.06, fruiting_threshold * 0.75)
+	_store_biomass()
 
 func get_lifecycle_state() -> StringName:
 	return lifecycle_state
@@ -71,6 +71,22 @@ func get_colony_biomass() -> float:
 
 func get_region_key() -> String:
 	return _region_key
+
+func _register_with_region() -> void:
+	if _registered or _region_simulation == null or _region_key == "":
+		return
+	if _region_simulation.has_method("get_fungal_biomass"):
+		var stored_biomass := float(_region_simulation.call("get_fungal_biomass", _region_key, species_id))
+		if stored_biomass > 0.0:
+			colony_biomass = clampf(stored_biomass, 0.0, 1.0)
+		else:
+			_region_simulation.call("set_fungal_biomass", _region_key, species_id, colony_biomass)
+	_region_simulation.call("register_fungal_colony", _region_key, species_id)
+	_registered = true
+
+func _store_biomass() -> void:
+	if _region_simulation != null and _region_key != "" and _region_simulation.has_method("set_fungal_biomass"):
+		_region_simulation.call("set_fungal_biomass", _region_key, species_id, colony_biomass)
 
 func _bind_region() -> void:
 	_region_simulation = get_node_or_null("/root/RegionSimulation")
