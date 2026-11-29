@@ -134,7 +134,7 @@ func _test_region_simulation() -> void:
     simulation.set_environment(climate_target, 0.05, 1.0, 5.0)
     simulation.set_population(climate_source, &"grazer", 100)
     simulation.set_species_traits(climate_source, &"grazer", {"thermal_affinity": 0.0, "moisture_affinity": 0.0, "mobility": 1.0, "diversity": 0.2, "generation": 0})
-    var migration_before := simulation.get_population(climate_source, &"grazer") + simulation.get_population(climate_target, &"grazer")
+    var migration_before: int = simulation.get_population(climate_source, &"grazer") + simulation.get_population(climate_target, &"grazer")
     var climate_moved: int = simulation.call("advance_climate_migration", climate_source)
     _check(climate_moved > 0, "region_climate_migration_occurs", "Climate-favored adjacent region did not attract mobile fauna")
     _check(simulation.get_population(climate_source, &"grazer") + simulation.get_population(climate_target, &"grazer") == migration_before, "region_climate_migration_conserves_population", "Climate migration created or destroyed organisms")
