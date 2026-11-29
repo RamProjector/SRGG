@@ -118,6 +118,9 @@ func _test_region_simulation() -> void:
     var flora_clone = load("res://scripts/systems/region_simulation.gd").new()
     _check(flora_clone.restore(flora_snapshot), "region_flora_snapshot_restore", "Regional flora state failed snapshot restoration")
     _check(flora_clone.get_flora_population(region_key, &"glow_fern") == simulation.get_flora_population(region_key, &"glow_fern"), "region_flora_population_persists", "Flora population did not survive snapshot restoration")
+    simulation.set_flora_population(region_key, &"seedling", 0, 1.2)
+    simulation.advance_region(region_key, 1.0, 0.95, 1.0)
+    _check(simulation.get_flora_population(region_key, &"seedling") == 1, "region_seed_germination", "Viable seed bank did not germinate under suitable conditions")
     _check(clone.get_metrics().get("update_count", 0) == 8, "region_metrics_count", "Regional update metrics were not retained")
     simulation.clear()
     var first_region := "budget_a"

@@ -141,6 +141,7 @@ func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) ->
     _simulation_clock += maxf(elapsed_seconds, 0.0)
     if _region_order.is_empty() or region_budget <= 0:
         return 0
+    var environment_targets := _get_environment_targets()
     var processed := mini(region_budget, _region_order.size())
     for _i in range(processed):
         if _round_robin_cursor >= _region_order.size():
@@ -148,7 +149,7 @@ func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) ->
         var region_key := _region_order[_round_robin_cursor]
         var state: Dictionary = _regions.get(region_key, {})
         var elapsed := maxf(_simulation_clock - float(state.get("last_simulation_clock", _simulation_clock)), 0.0)
-        advance_region(region_key, elapsed)
+        advance_region(region_key, elapsed, environment_targets.x, environment_targets.y)
         state = _regions.get(region_key, {})
         state["last_simulation_clock"] = _simulation_clock
         _regions[region_key] = state
@@ -212,6 +213,23 @@ func _vector_from_data(value: Variant) -> Vector3:
     if typeof(value) == TYPE_ARRAY and value.size() >= 3:
         return Vector3(float(value[0]), float(value[1]), float(value[2]))
     return Vector3.ZERO
+
+func _get_environment_targets() -> Vector2:
+    var weather := get_node_or_null("/root/WeatherController")
+    if weather == null:
+        return Vector2(0.5, 0.5)
+    var weather_state := String(weather.get("current_weather"))
+    match weather_state:
+        "clear":
+            return Vector2(0.42, 0.9)
+        "rain":
+            return Vector2(0.82, 0.55)
+        "storm":
+            return Vector2(0.95, 0.25)
+        "spore_fog":
+            return Vector2(0.78, 0.3)
+        _:
+            return Vector2(0.5, 0.5)
 
 func snapshot() -> Dictionary:
     return {
