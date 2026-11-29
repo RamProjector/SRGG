@@ -6,6 +6,9 @@ func get_persistence_state() -> Dictionary:
 		"state": String(state),
 		"state_time": _state_time,
 		"prey_attack_timer": _prey_attack_timer,
+		"energy": energy,
+		"health": health,
+		"age_seconds": age_seconds,
 		"attack_timer": _attack_timer,
 		"player_speed_avg": _player_speed_avg,
 		"home_position": [home_position.x, home_position.y, home_position.z],
@@ -17,6 +20,9 @@ func restore_persistence_state(data: Dictionary) -> void:
 	var saved_state := StringName(data.get("state", "patrol"))
 	state = saved_state if saved_state in [&"patrol", &"investigate", &"hunt", &"attack", &"retreat", &"hunt_prey", &"attack_prey"] else &"patrol"
 	_prey_attack_timer = clampf(float(data.get("prey_attack_timer", 0.0)), 0.0, prey_attack_cooldown)
+	energy = clampf(float(data.get("energy", energy)), 0.0, max_energy)
+	health = clampf(float(data.get("health", health)), 0.0, max_health)
+	age_seconds = clampf(float(data.get("age_seconds", age_seconds)), 0.0, 100000000.0)
 	_prey_target = null
 	_state_time = clampf(float(data.get("state_time", 0.0)), 0.0, 3600.0)
 	_attack_timer = clampf(float(data.get("attack_timer", 0.0)), 0.0, attack_cooldown)
@@ -68,6 +74,15 @@ var _simulation_accumulator := 0.0
 @export var prey_attack_range := 1.8
 @export var prey_damage := 18.0
 @export var prey_attack_cooldown := 2.2
+@export var max_energy := 100.0
+@export var energy_decay_per_second := 0.18
+@export var starvation_damage_per_second := 0.4
+@export var prey_energy_gain := 35.0
+@export var prey_hunger_threshold := 68.0
+@export var max_health := 100.0
+var energy := 100.0
+var health := 100.0
+var age_seconds := 0.0
 var _prey_target: Node3D
 var _prey_attack_timer := 0.0
 
@@ -94,6 +109,8 @@ func _physics_process(delta: float) -> void:
 	var step_delta := _simulation_accumulator
 	_simulation_accumulator = 0.0
 	_state_time += step_delta
+	if not _advance_physiology(step_delta):
+		return
 	_attack_timer = maxf(_attack_timer - step_delta, 0.0)
 	_prey_attack_timer = maxf(_prey_attack_timer - step_delta, 0.0)
 	if _player == null or not is_instance_valid(_player):
@@ -150,6 +167,11 @@ func _physics_process(delta: float) -> void:
 	_update_audio(step_delta, distance)
 
 func _update_prey_behavior(delta: float) -> bool:
+	if energy > prey_hunger_threshold:
+		_prey_target = null
+		if state in [&"hunt_prey", &"attack_prey"]:
+			_enter(&"patrol")
+		return false
 	if _prey_target == null or not is_instance_valid(_prey_target):
 		_prey_target = _find_nearest_prey()
 	if _prey_target == null:
@@ -172,13 +194,34 @@ func _update_prey_behavior(delta: float) -> bool:
 		if _prey_attack_timer <= 0.0:
 			_prey_attack_timer = maxf(prey_attack_cooldown, 0.1)
 			if _prey_target.has_method("take_predator_damage"):
-				_prey_target.call("take_predator_damage", prey_damage, self)
+				var fed := bool(_prey_target.call("take_predator_damage", prey_damage, self))
+				if fed:
+					energy = minf(energy + maxf(prey_energy_gain, 0.0), max_energy)
+				else:
+					_prey_target = null
 			else:
 				_prey_target = null
 	else:
 		_enter(&"hunt_prey")
 		_move_toward(_prey_target.global_position, hunt_speed * 0.85, delta)
 	return true
+
+func _advance_physiology(delta: float) -> bool:
+	var step := maxf(delta, 0.0)
+	if step <= 0.0:
+		return health > 0.0
+	age_seconds += step
+	var movement_cost := velocity.length() * 0.01 * step
+	energy = clampf(energy - maxf(energy_decay_per_second, 0.0) * step - movement_cost, 0.0, max_energy)
+	if energy <= 0.001:
+		health = maxf(health - maxf(starvation_damage_per_second, 0.0) * step, 0.0)
+	if health <= 0.0:
+		queue_free()
+		return false
+	return true
+
+func get_hunger_ratio() -> float:
+	return 1.0 - clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0)
 
 func _find_nearest_prey() -> Node3D:
 	var ecosystem := get_tree().get_first_node_in_group("ecosystem")
