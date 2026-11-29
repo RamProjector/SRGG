@@ -4,6 +4,7 @@ extends SceneTree
 const GenomeModel = preload("res://scripts/systems/organism_genome.gd")
 const GrazerScript = preload("res://scripts/creatures/grazer.gd")
 const RegionScript = preload("res://scripts/systems/region_simulation.gd")
+const RegionScript = preload("res://scripts/systems/region_simulation.gd")
 
 var failures := 0
 var checks := 0
@@ -42,6 +43,26 @@ func _run() -> void:
 	_check(mutated == mutated_repeat, "mutation_seed_deterministic", "Mutation was not deterministic for a fixed seed")
 	var phenotype: Dictionary = GenomeModel.phenotype(child)
 	_check(phenotype.size() == 4 and phenotype.has("resilience"), "phenotype_expression", "Diploid genome did not express all four trait means")
+
+	var regional_simulation: Node = RegionScript.new()
+	root.add_child(regional_simulation)
+	var genome_region := "regional_genome_bridge"
+	regional_simulation.call("ensure_region", genome_region)
+	var phenotype_a: Dictionary = GenomeModel.phenotype(parent_a)
+	var phenotype_b: Dictionary = GenomeModel.phenotype(parent_b)
+	var pool_after_a: Dictionary = regional_simulation.call("record_individual_genome", genome_region, &"grazer", parent_a)
+	_check(int(pool_after_a.get("sample_count", 0)) == 1 and is_equal_approx(float(pool_after_a.get("thermal_affinity", -1.0)), float(phenotype_a["thermal"])), "regional_gene_pool_first_sample", "First individual genome did not seed the regional trait pool")
+	var pool_after_b: Dictionary = regional_simulation.call("record_individual_genome", genome_region, &"grazer", parent_b)
+	var expected_thermal_mean := (float(phenotype_a["thermal"]) + float(phenotype_b["thermal"])) * 0.5
+	_check(int(pool_after_b.get("sample_count", 0)) == 2 and is_equal_approx(float(pool_after_b.get("thermal_affinity", -1.0)), expected_thermal_mean), "regional_gene_pool_weighted_mean", "Regional trait means did not blend individual genome samples")
+	_check(is_equal_approx(float(pool_after_b.get("resilience", -1.0)), (float(phenotype_a["resilience"]) + float(phenotype_b["resilience"])) * 0.5), "regional_gene_pool_resilience", "Regional pool did not preserve resilience phenotype")
+	var regional_snapshot: Dictionary = regional_simulation.call("snapshot")
+	var regional_restore: Node = RegionScript.new()
+	root.add_child(regional_restore)
+	_check(bool(regional_restore.call("restore", regional_snapshot)), "regional_gene_pool_snapshot_restore", "Regional gene pool snapshot was rejected")
+	var restored_pool: Dictionary = regional_restore.call("get_gene_pool", genome_region, &"grazer")
+	_check(int(restored_pool.get("sample_count", 0)) == 2 and is_equal_approx(float(restored_pool.get("thermal_affinity", -1.0)), expected_thermal_mean), "regional_gene_pool_persistence", "Individual genome samples were not persisted with the regional pool")
+
 
 	var regional_simulation: Node = RegionScript.new()
 	root.add_child(regional_simulation)
