@@ -999,6 +999,7 @@ func get_metrics() -> Dictionary:
     var updates := 0
     var fungal_population_total := 0
     var fungal_spore_total := 0.0
+    var fungal_biomass_total := 0.0
     var detritus_total := 0.0
     var nutrient_total := 0.0
     for state_value in _regions.values():
@@ -1008,6 +1009,8 @@ func get_metrics() -> Dictionary:
         fungal_population_total += _population_total(state.get("fungal_populations", {}))
         for amount in state.get("fungal_spore_bank", {}).values():
             fungal_spore_total += float(amount)
+        for amount in state.get("fungal_biomass", {}).values():
+            fungal_biomass_total += float(amount)
         detritus_total += float(state.get("detritus", 0.0))
         nutrient_total += float(state.get("nutrient_reserve", 0.0))
     return {
@@ -1016,6 +1019,7 @@ func get_metrics() -> Dictionary:
         "flora_population_records": get_total_flora_population(),
         "fungal_population_records": fungal_population_total,
         "fungal_spore_reserve": fungal_spore_total,
+        "fungal_biomass": fungal_biomass_total,
         "detritus_reserve": detritus_total,
         "nutrient_reserve": nutrient_total,
         "dormant_entity_records": _dormant_entities.size(),
