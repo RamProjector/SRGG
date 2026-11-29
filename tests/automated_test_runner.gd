@@ -511,6 +511,8 @@ func _test_save_and_load() -> void:
     await _wait_frames(1)
     resource_node.on_sampled()
     _check(resource_node.is_depleted(), "resource_depletes_on_sample", "Resource node did not deplete after its final charge")
+    _player.global_position = saved_position
+    _player.velocity = Vector3.ZERO
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
     if region_simulation != null:
