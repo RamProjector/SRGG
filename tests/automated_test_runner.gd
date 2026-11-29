@@ -260,7 +260,11 @@ func _test_ecosystem_region_streaming() -> void:
     if test_creature == null:
         simulation.clear()
         return
-    test_creature.set_meta("seedrift_persistent_identity", true)
+    var scannable_probe := SeedriftScannable.new()
+    test_creature.add_child(scannable_probe)
+    _check(scannable_probe.mark_owner_identity_persistent(), "scan_marks_identity_persistent", "Scanning did not mark the owning organism as identity-persistent")
+    _check(bool(test_creature.get_meta("seedrift_persistent_identity", false)), "scan_identity_flag", "Owning organism did not retain its persistent-identity flag")
+    scannable_probe.queue_free()
     var stable_id := StringName(test_creature.get_meta("seedrift_entity_id", ""))
     var region_key := String(test_creature.get_meta("seedrift_region_key", ""))
     _check(stable_id != &"" and region_key != "", "ecosystem_region_identity", "Active creature lacked stable identity or region membership")
