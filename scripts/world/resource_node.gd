@@ -53,3 +53,22 @@ func _set_collision_enabled(enabled: bool) -> void:
 
 func is_depleted() -> bool:
 	return _depleted
+
+## Save the node's ecological state independently of its visual representation.
+func get_persistence_state() -> Dictionary:
+	return {
+		"charges": charges,
+		"max_charges": _max_charges,
+		"depleted": _depleted,
+		"regrow_timer": _regrow_timer,
+		"scanned": scanned,
+	}
+
+func restore_persistence_state(data: Dictionary) -> void:
+	_max_charges = clampi(int(data.get("max_charges", _max_charges)), 1, 100)
+	charges = clampi(int(data.get("charges", _max_charges)), 0, _max_charges)
+	_depleted = bool(data.get("depleted", false)) or charges <= 0
+	_regrow_timer = clampf(float(data.get("regrow_timer", 0.0)), 0.0, maxf(regrow_seconds, 0.0))
+	scanned = bool(data.get("scanned", false))
+	visible = not _depleted
+	_set_collision_enabled(not _depleted)

@@ -504,10 +504,21 @@ func _test_save_and_load() -> void:
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
     if region_simulation != null:
         region_simulation.clear()
+    var resource_node := SeedriftResourceNode.new()
+    resource_node.name = "PersistenceTestResource"
+    resource_node.charges = 1
+    resource_node.regrow_seconds = 45.0
+    _main.add_child(resource_node)
+    await _wait_frames(1)
+    resource_node.on_sampled()
+    _check(resource_node.is_depleted(), "resource_depletes_on_sample", "Resource node did not deplete after its final charge")
     _player.global_position = Vector3(5.0, 1.2, 5.0)
     var loaded: Dictionary = save_manager.call("load_game")
     if region_simulation != null:
         _check(region_simulation.get_population(saved_region_key, &"grazer") == 17, "save_restores_region_population", "Region population was not restored by SaveManager.load_game")
+    _check(resource_node.is_depleted() and resource_node.charges == 0, "save_restores_depleted_resource", "Resource depletion state was not restored from save")
+    _check(float(resource_node.get_persistence_state().get("regrow_timer", 0.0)) > 0.0, "save_restores_resource_regrow_timer", "Resource regrowth timer was not restored")
+    resource_node.queue_free()
     _check(not loaded.is_empty(), "load_returns_data", "SaveManager.load_game returned no data")
     _player._restore_save(loaded)
     _check(_player.global_position.distance_to(saved_position) < 0.05, "load_restores_position", "Loaded position was %s" % _player.global_position)

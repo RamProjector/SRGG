@@ -72,6 +72,12 @@ func _world_snapshot(world: Dictionary) -> Dictionary:
     var region_simulation := get_node_or_null("/root/RegionSimulation")
     if region_simulation != null and region_simulation.has_method("snapshot"):
         snapshot["region_simulation"] = region_simulation.call("snapshot")
+    var resource_states := {}
+    for resource_node in get_tree().get_nodes_in_group("resource_nodes"):
+        if not is_instance_valid(resource_node) or not resource_node.has_method("get_persistence_state"):
+            continue
+        resource_states[String(resource_node.get_path())] = resource_node.call("get_persistence_state")
+    snapshot["resource_nodes"] = resource_states
     return snapshot
 
 func _restore_world_snapshot(world: Dictionary) -> void:
@@ -81,3 +87,12 @@ func _restore_world_snapshot(world: Dictionary) -> void:
     var region_simulation := get_node_or_null("/root/RegionSimulation")
     if region_simulation != null and region_simulation.has_method("restore"):
         region_simulation.call("restore", region_snapshot)
+    var resource_states: Variant = world.get("resource_nodes", {})
+    if typeof(resource_states) != TYPE_DICTIONARY:
+        return
+    for node_path in resource_states:
+        if typeof(resource_states[node_path]) != TYPE_DICTIONARY:
+            continue
+        var resource_node := get_node_or_null(NodePath(String(node_path)))
+        if resource_node != null and resource_node.has_method("restore_persistence_state"):
+            resource_node.call("restore_persistence_state", resource_states[node_path])
