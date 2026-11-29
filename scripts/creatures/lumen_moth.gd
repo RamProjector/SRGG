@@ -7,6 +7,8 @@ func get_persistence_state() -> Dictionary:
         "wing_phase": _wing_phase,
         "orbit_origin": [_orbit_origin.x, _orbit_origin.y, _orbit_origin.z],
         "nectar_energy": nectar_energy,
+        "health": health,
+        "age_seconds": age_seconds,
         "pollen_species_id": String(_pollen_species_id),
         "pollination_cooldown": _pollination_cooldown,
     }
@@ -18,6 +20,8 @@ func restore_persistence_state(data: Dictionary) -> void:
     if typeof(origin) == TYPE_ARRAY and origin.size() >= 3:
         _orbit_origin = Vector3(float(origin[0]), float(origin[1]), float(origin[2]))
     nectar_energy = clampf(float(data.get("nectar_energy", nectar_energy)), 0.0, max_nectar_energy)
+    health = clampf(float(data.get("health", health)), 0.0, max_health)
+    age_seconds = clampf(float(data.get("age_seconds", age_seconds)), 0.0, 100000000.0)
     _pollen_species_id = StringName(data.get("pollen_species_id", ""))
     _pollination_cooldown = clampf(float(data.get("pollination_cooldown", 0.0)), 0.0, maxf(pollination_cooldown_seconds, 0.0))
 
@@ -37,8 +41,17 @@ func restore_persistence_state(data: Dictionary) -> void:
 @export var flight_speed := 3.0
 @export var pollination_seed_amount := 0.05
 @export var pollination_cooldown_seconds := 4.0
+@export var max_health := 40.0
+@export var starvation_damage_per_second := 0.8
+@export var health_recovery_per_second := 0.2
+@export var health_recovery_energy_threshold := 35.0
+@export var maturity_age_seconds := 30.0
+@export var senescence_age_seconds := 240.0
+@export var senescence_damage_per_second := 0.12
 
 var nectar_energy := 100.0
+var health := 40.0
+var age_seconds := 0.0
 var _pollen_species_id: StringName = &""
 var _nectar_target: Node3D
 var _nectar_search_timer := 0.0
@@ -60,6 +73,7 @@ func set_simulation_interval(value: float) -> void:
 
 func _ready() -> void:
     nectar_energy = clampf(nectar_energy, 0.0, max_nectar_energy)
+    health = clampf(health, 0.0, max_health)
     _orbit_origin = global_position
     _center = get_node_or_null(orbit_center_path) as Node3D
     if _center == null:
@@ -81,9 +95,12 @@ func _process(delta: float) -> void:
         _center = get_node_or_null(orbit_center_path) as Node3D
         if _center == null:
             _center = _find_nearest_beacon()
-    _orbit_angle = fmod(_orbit_angle + orbit_speed * step_delta, TAU)
+    if not _advance_physiology(step_delta):
+        return
+    var flight_scale := get_flight_speed_scale()
+    _orbit_angle = fmod(_orbit_angle + orbit_speed * flight_scale * step_delta, TAU)
     _wing_phase += wing_flap_speed * step_delta
-    nectar_energy = clampf(nectar_energy - maxf(nectar_energy_decay_per_second, 0.0) * step_delta, 0.0, max_nectar_energy)
+    
     _nectar_search_timer = maxf(_nectar_search_timer - step_delta, 0.0)
     _pollination_cooldown = maxf(_pollination_cooldown - step_delta, 0.0)
     if _nectar_target != null and (not is_instance_valid(_nectar_target) or not _nectar_target.has_method("has_nectar") or not bool(_nectar_target.call("has_nectar"))):
@@ -101,7 +118,7 @@ func _process(delta: float) -> void:
             _nectar_target = null
             _animate_wings()
             return
-        var approach_position := global_position + nectar_delta.normalized() * maxf(flight_speed, 0.0) * step_delta
+        var approach_position := global_position + nectar_delta.normalized() * maxf(flight_speed, 0.0) * flight_scale * step_delta
         global_position = _wrap_position(approach_position)
         look_at(global_position + nectar_delta, Vector3.UP)
         _animate_wings()
@@ -116,6 +133,35 @@ func _process(delta: float) -> void:
     global_position = next_position
     look_at(center, Vector3.UP)
     _animate_wings()
+
+func get_life_stage() -> StringName:
+    if age_seconds >= senescence_age_seconds:
+        return &"senescent"
+    if age_seconds >= maturity_age_seconds:
+        return &"adult"
+    return &"juvenile"
+
+func get_flight_speed_scale() -> float:
+    var energy_scale := lerpf(0.55, 1.0, clampf(nectar_energy / maxf(max_nectar_energy, 0.001), 0.0, 1.0))
+    var age_scale := 0.8 if get_life_stage() == &"senescent" else 1.0
+    return energy_scale * age_scale
+
+func _advance_physiology(delta: float) -> bool:
+    var step := maxf(delta, 0.0)
+    if step <= 0.0:
+        return health > 0.0
+    age_seconds += step
+    nectar_energy = clampf(nectar_energy - maxf(nectar_energy_decay_per_second, 0.0) * step, 0.0, max_nectar_energy)
+    if nectar_energy <= 0.001:
+        health = maxf(health - maxf(starvation_damage_per_second, 0.0) * step, 0.0)
+    elif nectar_energy >= health_recovery_energy_threshold:
+        health = minf(health + maxf(health_recovery_per_second, 0.0) * step, max_health)
+    if age_seconds >= senescence_age_seconds:
+        health = maxf(health - maxf(senescence_damage_per_second, 0.0) * step, 0.0)
+    if health <= 0.0:
+        queue_free()
+        return false
+    return true
 
 func _find_nectar_target() -> Node3D:
     var nearest: Node3D
