@@ -109,7 +109,7 @@ func _test_region_simulation() -> void:
     _check(not clone.restore({"schema": 999, "regions": {}}), "region_schema_rejected", "Unknown regional save schema was accepted")
     simulation.set_environment(region_key, 0.95, 3.0, 22.0)
     simulation.set_flora_population(region_key, &"glow_fern", 8, 0.0)
-    var flora_before := simulation.get_flora_population(region_key, &"glow_fern")
+    var flora_before: int = int(simulation.call("get_flora_population", region_key, &"glow_fern"))
     for _i in range(20):
         simulation.advance_region(region_key, 8.0, 0.95, 1.0)
     _check(simulation.get_flora_population(region_key, &"glow_fern") > flora_before, "region_flora_growth", "Suitable climate did not grow the regional flora population")
