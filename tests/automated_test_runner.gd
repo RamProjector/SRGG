@@ -891,6 +891,12 @@ func _test_save_and_load() -> void:
             saved_genome = active_grazer.call("get_genome")
         var live_count_before_rejected_restore: int = int(ecosystem.call("get_population"))
         var malformed_snapshot: Dictionary = ecosystem.call("get_snapshot")
+        for scene_record_value in malformed_snapshot.get("scene_entities", []):
+            if typeof(scene_record_value) == TYPE_DICTIONARY:
+                var scene_record: Dictionary = scene_record_value
+                var scene_path := String(scene_record.get("path", ""))
+                var scene_target := get_tree().root.get_node_or_null(NodePath(scene_path.trim_prefix("/root/")))
+                print("SAVE PREFLIGHT DEBUG: path=%s target=%s" % [scene_path, str(scene_target)])
         var malformed_entities: Array = malformed_snapshot.get("entities", []).duplicate(true)
         malformed_entities.append({
             "entity_id": "invalid_snapshot_entity",
