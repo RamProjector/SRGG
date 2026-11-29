@@ -533,6 +533,7 @@ func get_snapshot() -> Dictionary:
 		var scene_scannable := _find_scannable_for_creature(creature)
 		if scene_scannable != null:
 			scene_state["scanned"] = bool(scene_scannable.get("scanned"))
+		print("ECOSYSTEM_SCENE_SNAPSHOT: ", String(creature.get_path()), " ", JSON.stringify(scene_state))
 		scene_entities.append({
 			"entity_id": String(creature.get_meta("seedrift_entity_id", "")),
 			"species_id": String(creature.get_meta("seedrift_species_id", _species_for_creature(creature))),
@@ -616,7 +617,9 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 			scene_creature.global_position = Vector3(float(scene_position[0]), float(scene_position[1]), float(scene_position[2]))
 		var scene_state: Variant = scene_record.get("state", {})
 		if typeof(scene_state) == TYPE_DICTIONARY:
+			print("ECOSYSTEM_SCENE_RESTORE: ", scene_path, " ", JSON.stringify(scene_state))
 			scene_creature.call("restore_persistence_state", scene_state)
+			print("ECOSYSTEM_SCENE_RESTORED: ", scene_path, " ", JSON.stringify(scene_creature.call("get_persistence_state")) if scene_creature.has_method("get_persistence_state") else "no_state")
 			var scene_scannable := _find_scannable_for_creature(scene_creature)
 			if scene_scannable != null:
 				scene_scannable.set("scanned", bool(scene_state.get("scanned", false)))
