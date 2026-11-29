@@ -129,6 +129,8 @@ func _test_region_simulation() -> void:
     var climate_neighbors: Array = simulation.call("_adjacent_region_keys", climate_source)
     var climate_target := String(climate_neighbors[0]) if not climate_neighbors.is_empty() else ""
     simulation.set_environment(climate_source, 0.95, 2.0, 35.0)
+    for neighbor_key in climate_neighbors:
+        simulation.set_environment(String(neighbor_key), 0.95, 1.0, 35.0)
     simulation.set_environment(climate_target, 0.05, 1.0, 5.0)
     simulation.set_population(climate_source, &"grazer", 100)
     simulation.set_species_traits(climate_source, &"grazer", {"thermal_affinity": 0.0, "moisture_affinity": 0.0, "mobility": 1.0, "diversity": 0.2, "generation": 0})
@@ -149,6 +151,8 @@ func _test_region_simulation() -> void:
     var automatic_neighbors: Array = simulation.call("_adjacent_region_keys", automatic_source)
     var automatic_target := String(automatic_neighbors[0]) if not automatic_neighbors.is_empty() else ""
     simulation.set_environment(automatic_source, 0.95, 2.0, 35.0)
+    for neighbor_key in automatic_neighbors:
+        simulation.set_environment(String(neighbor_key), 0.95, 1.0, 35.0)
     simulation.set_environment(automatic_target, 0.05, 1.0, 5.0)
     simulation.set_population(automatic_source, &"grazer", 100)
     simulation.set_species_traits(automatic_source, &"grazer", {"thermal_affinity": 0.0, "moisture_affinity": 0.0, "mobility": 1.0})
