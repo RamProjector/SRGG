@@ -46,6 +46,7 @@ loop_mode = 1
 resource_name = "splice_activate"
 length = 0.8
 
+[resource]
 _data = {
 &"RESET": SubResource("Animation_RESET"),
 &"idle": SubResource("Animation_idle"),
