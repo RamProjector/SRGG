@@ -896,9 +896,9 @@ func _test_save_and_load() -> void:
             saved_entity_id = String(active_grazer.get_meta("seedrift_entity_id", ""))
             saved_genome = active_grazer.call("get_genome")
             var active_region_key := String(active_grazer.get_meta("seedrift_region_key", ""))
+            ecosystem.call("get_snapshot")
             var regional_pool_before: Dictionary = region_simulation.call("get_gene_pool", active_region_key, &"grazer") if region_simulation != null else {}
             var regional_samples_before := int(regional_pool_before.get("sample_count", 0))
-            ecosystem.call("get_snapshot")
             ecosystem.call("get_snapshot")
             var regional_pool_after: Dictionary = region_simulation.call("get_gene_pool", active_region_key, &"grazer") if region_simulation != null else {}
             _check(int(regional_pool_after.get("sample_count", 0)) == regional_samples_before, "ecosystem_genome_sampling_is_idempotent", "Repeated world snapshots re-counted an already registered grazer genome")
