@@ -7,6 +7,8 @@ const SAVE_SCHEMA := 2
 const DEFAULT_REGION_SIZE := 8.0
 const DEFAULT_FIXED_STEP := 1.0
 const MAX_STEPS_PER_ADVANCE := 8
+const CLIMATE_MIGRATION_INTERVAL_STEPS := 30
+const CLIMATE_MIGRATION_ADVANTAGE := 0.12
 
 @export var region_size := DEFAULT_REGION_SIZE
 @export var world_half_extent := 18.0
@@ -75,6 +77,79 @@ func adjust_population(region_key: String, species_id: StringName, delta: int) -
     state["populations"] = populations
     _regions[region_key] = state
     return next_count
+
+
+## Moves fauna toward adjacent regions when their climate is meaningfully more
+## suitable. The operation is deterministic and conserves population counts.
+func advance_climate_migration(source_region: String) -> int:
+    var source: Dictionary = _regions.get(source_region, {})
+    if source.is_empty():
+        return 0
+    var neighbors := _adjacent_region_keys(source_region)
+    if neighbors.is_empty():
+        return 0
+    var populations: Dictionary = source.get("populations", {})
+    var species_keys: Array = populations.keys()
+    species_keys.sort()
+    var moved_total := 0
+    for species_value in species_keys:
+        var species := StringName(species_value)
+        var source_count := maxi(int(populations[species_value]), 0)
+        if source_count < 5:
+            continue
+        var traits := _normalize_gene_pool(source.get("gene_pools", {}).get(String(species), {}))
+        var mobility := float(traits["mobility"])
+        if mobility < 0.2:
+            continue
+        var source_fitness := _climate_fitness(source, traits)
+        var best_region := ""
+        var best_advantage := CLIMATE_MIGRATION_ADVANTAGE
+        for neighbor_key in neighbors:
+            var neighbor: Dictionary = ensure_region(neighbor_key)
+            var advantage := _climate_fitness(neighbor, traits) - source_fitness
+            if advantage > best_advantage:
+                best_advantage = advantage
+                best_region = neighbor_key
+        if best_region.is_empty():
+            continue
+        var requested := maxi(floori(float(source_count) * 0.02 * mobility), 1)
+        moved_total += migrate_population(source_region, best_region, species, requested)
+        source = _regions.get(source_region, source)
+        populations = source.get("populations", {})
+    return moved_total
+
+func _climate_fitness(region: Dictionary, traits: Dictionary) -> float:
+    var thermal_target := clampf((float(region.get("temperature", 20.0)) + 10.0) / 50.0, 0.0, 1.0)
+    var moisture_target := clampf(float(region.get("moisture", 0.5)), 0.0, 1.0)
+    var thermal_error := absf(float(traits.get("thermal_affinity", 0.5)) - thermal_target)
+    var moisture_error := absf(float(traits.get("moisture_affinity", 0.5)) - moisture_target)
+    return 1.0 - (thermal_error * 0.55 + moisture_error * 0.45)
+
+func _adjacent_region_keys(region_key: String) -> Array[String]:
+    var coordinates := region_key.split(":")
+    if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
+        return []
+    var x := int(coordinates[0])
+    var z := int(coordinates[1])
+    var cell_count := 0
+    if world_half_extent > 0.0:
+        cell_count = maxi(ceili((world_half_extent * 2.0) / maxf(region_size, 1.0)), 1)
+    var candidates: Array[Vector2i] = [
+        Vector2i(x - 1, z), Vector2i(x + 1, z),
+        Vector2i(x, z - 1), Vector2i(x, z + 1),
+    ]
+    var result: Array[String] = []
+    for candidate in candidates:
+        var nx := candidate.x
+        var nz := candidate.y
+        if cell_count > 0:
+            nx = posmod(nx, cell_count)
+            nz = posmod(nz, cell_count)
+        var key := "%d:%d" % [nx, nz]
+        if key != region_key and not result.has(key):
+            result.append(key)
+    result.sort()
+    return result
 
 ## Transfers an anonymous population between regions without materializing nodes.
 ## Trait means are blended by population size so migration carries inheritance data.
@@ -242,6 +317,8 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
         state["update_count"] = int(state["update_count"]) + 1
         state["time_debt"] = maxf(float(state["time_debt"]) - step, 0.0)
     _regions[region_key] = state
+    if steps > 0 and int(state.get("update_count", 0)) % CLIMATE_MIGRATION_INTERVAL_STEPS == 0:
+        advance_climate_migration(region_key)
     return {
         "steps": steps,
         "remaining_debt": float(state["time_debt"]),

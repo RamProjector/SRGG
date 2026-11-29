@@ -124,6 +124,23 @@ func _test_region_simulation() -> void:
     _check(absf(float(migrated_traits.get("thermal_affinity", 0.0)) - 0.56) < 0.001, "region_migration_inheritance", "Migrants' inherited traits were not blended into the destination gene pool")
     _check(simulation.migrate_population(migration_source, migration_target, &"grazer", 99) == 4, "region_migration_clamped", "Migration transferred more organisms than the source population contained")
     _check(simulation.migrate_population(migration_source, migration_source, &"grazer", 1) == 0, "region_migration_same_region_rejected", "Migration within the same region should not change population")
+
+    var climate_source := String(simulation.call("region_key_for_position", Vector3(-10.0, 0.0, 0.0)))
+    var climate_neighbors: Array = simulation.call("_adjacent_region_keys", climate_source)
+    var climate_target := String(climate_neighbors[0]) if not climate_neighbors.is_empty() else ""
+    simulation.set_environment(climate_source, 0.95, 2.0, 35.0)
+    simulation.set_environment(climate_target, 0.05, 1.0, 5.0)
+    simulation.set_population(climate_source, &"grazer", 100)
+    simulation.set_species_traits(climate_source, &"grazer", {"thermal_affinity": 0.0, "moisture_affinity": 0.0, "mobility": 1.0, "diversity": 0.2, "generation": 0})
+    var migration_before := simulation.get_population(climate_source, &"grazer") + simulation.get_population(climate_target, &"grazer")
+    var climate_moved: int = simulation.call("advance_climate_migration", climate_source)
+    _check(climate_moved > 0, "region_climate_migration_occurs", "Climate-favored adjacent region did not attract mobile fauna")
+    _check(simulation.get_population(climate_source, &"grazer") + simulation.get_population(climate_target, &"grazer") == migration_before, "region_climate_migration_conserves_population", "Climate migration created or destroyed organisms")
+    _check(simulation.get_population(climate_target, &"grazer") == climate_moved, "region_climate_migration_destination", "Migrants did not enter the more suitable neighboring region")
+    var immobile_source := "immobile_test"
+    simulation.set_population(immobile_source, &"grazer", 50)
+    simulation.set_species_traits(immobile_source, &"grazer", {"thermal_affinity": 0.0, "moisture_affinity": 0.0, "mobility": 0.0})
+    _check(simulation.advance_climate_migration(immobile_source) == 0, "region_climate_migration_respects_mobility", "Immobile population migrated between regions")
     var tracked_source: String = simulation.region_key_for_position(Vector3(-10.0, 0.0, 10.0))
     var tracked_target: String = simulation.region_key_for_position(Vector3(10.0, 0.0, -10.0))
     simulation.set_population(tracked_source, &"grazer", 1)
