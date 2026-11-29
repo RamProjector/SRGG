@@ -8,6 +8,7 @@ func get_persistence_state() -> Dictionary:
         "orbit_origin": [_orbit_origin.x, _orbit_origin.y, _orbit_origin.z],
         "nectar_energy": nectar_energy,
         "pollen_species_id": String(_pollen_species_id),
+        "pollination_cooldown": _pollination_cooldown,
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
@@ -18,6 +19,7 @@ func restore_persistence_state(data: Dictionary) -> void:
         _orbit_origin = Vector3(float(origin[0]), float(origin[1]), float(origin[2]))
     nectar_energy = clampf(float(data.get("nectar_energy", nectar_energy)), 0.0, max_nectar_energy)
     _pollen_species_id = StringName(data.get("pollen_species_id", ""))
+    _pollination_cooldown = clampf(float(data.get("pollination_cooldown", 0.0)), 0.0, maxf(pollination_cooldown_seconds, 0.0))
 
 ## A harmless nocturnal pollinator that circles the field beacon.
 
