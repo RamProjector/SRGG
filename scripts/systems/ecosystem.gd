@@ -250,13 +250,14 @@ func reproduce_grazer(parent_a: Node3D, parent_b: Node3D) -> Node3D:
 	var separation := float(_world.call("wrapped_distance", first.global_position, second.global_position)) if _world.has_method("wrapped_distance") else first.global_position.distance_to(second.global_position)
 	if separation > 8.0:
 		return null
-	_genome_birth_serial += 1
+	var next_birth_serial := _genome_birth_serial + 1
 	var parent_ids: Array[String] = [String(first.get_meta("seedrift_entity_id", first.name)), String(second.get_meta("seedrift_entity_id", second.name))]
 	parent_ids.sort()
-	var seed := hash("%s|%s|%d" % [parent_ids[0], parent_ids[1], _genome_birth_serial])
+	var seed := hash("%s|%s|%d" % [parent_ids[0], parent_ids[1], next_birth_serial])
 	var placement: Dictionary = _find_offspring_position(first, second, seed)
 	if not bool(placement.get("valid", false)):
 		return null
+	_genome_birth_serial = next_birth_serial
 	var child_position: Vector3 = placement.get("position", Vector3.ZERO)
 	var child_genome := SeedriftGenome.inherit(first.get_genome(), second.get_genome(), seed)
 	var child := _spawn_grazer(child_position, child_genome)
@@ -285,7 +286,7 @@ func _has_offspring_space(position: Vector3, parent_a: Node3D, parent_b: Node3D)
 		var other := value as Node3D
 		if other == null or not is_instance_valid(other) or other == parent_a or other == parent_b or other.is_queued_for_deletion():
 			continue
-		var species_id := StringName(other.get_meta("seedrift_species_id", ""))
+		var species_id := StringName(other.get_meta("seedrift_species_id", _species_for_creature(other)))
 		if species_id not in [&"grazer", &"predator"]:
 			continue
 		var distance := float(_world.call("wrapped_distance", position, other.global_position)) if _world != null and _world.has_method("wrapped_distance") else position.distance_to(other.global_position)
