@@ -34,6 +34,7 @@ func _initialize() -> void:
 	_check_shader_uniforms()
 	_check_vfx_budgets()
 	_check_lod_defaults()
+	_check_world_environment()
 	_report()
 	quit(1 if not _failures.is_empty() else 0)
 
@@ -113,3 +114,25 @@ func _report() -> void:
 	print("  result: FAIL (%d)" % _failures.size())
 	for failure in _failures:
 		print("    - %s" % failure)
+
+func _check_world_environment() -> void:
+	_checks += 1
+	var packed_scene := load("res://scenes/main/main.tscn") as PackedScene
+	if packed_scene == null:
+		_failures.append("main scene could not be loaded for environment validation")
+		return
+	var scene_root := packed_scene.instantiate()
+	if scene_root == null:
+		_failures.append("main scene could not be instantiated for environment validation")
+		return
+	var world_environment := scene_root.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if world_environment == null or world_environment.environment == null:
+		_failures.append("main scene has no configured WorldEnvironment")
+		scene_root.free()
+		return
+	var environment := world_environment.environment
+	if environment.background_mode != Environment.BG_SKY:
+		_failures.append("main WorldEnvironment must render a sky instead of a flat color")
+	if environment.sky == null or not (environment.sky.sky_material is ProceduralSkyMaterial):
+		_failures.append("main WorldEnvironment must use a ProceduralSkyMaterial")
+	scene_root.free()

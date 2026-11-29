@@ -1,4 +1,4 @@
-[gd_scene load_steps=44 format=3]
+[gd_scene load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -20,8 +20,24 @@
 [ext_resource type="Script" path="res://scripts/systems/creature_simulation_manager.gd" id="22_creature_simulation"]
 [ext_resource type="Script" path="res://scripts/systems/ecosystem.gd" id="23_ecosystem"]
 
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
+sky_top_color = Color(0.025, 0.055, 0.12, 1)
+sky_horizon_color = Color(0.22, 0.39, 0.48, 1)
+sky_curve = 0.22
+sky_energy_multiplier = 0.82
+ground_bottom_color = Color(0.025, 0.045, 0.065, 1)
+ground_horizon_color = Color(0.12, 0.22, 0.25, 1)
+ground_curve = 0.18
+sun_angle_max = 18.0
+use_debanding = true
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("SkyMaterial_main")
+
 [sub_resource type="Environment" id="Environment_main"]
-background_mode = 1
+background_mode = 2
+sky = SubResource("Sky_main")
+background_energy_multiplier = 0.9
 background_color = Color(0.06, 0.11, 0.18, 1)
 ambient_light_source = 3
 ambient_light_color = Color(0.38, 0.58, 0.72, 1)
