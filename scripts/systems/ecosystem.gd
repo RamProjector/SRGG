@@ -286,6 +286,8 @@ func _has_offspring_space(position: Vector3, parent_a: Node3D, parent_b: Node3D)
 		var other := value as Node3D
 		if other == null or not is_instance_valid(other) or other == parent_a or other == parent_b or other.is_queued_for_deletion():
 			continue
+		if _world != null and not _world.is_ancestor_of(other):
+			continue
 		var species_id := StringName(other.get_meta("seedrift_species_id", _species_for_creature(other)))
 		if species_id not in [&"grazer", &"predator"]:
 			continue
