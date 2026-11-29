@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3]
+[gd_scene load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://scripts/creatures/grazer_visual.gd" id="21_grazer_visual"]
 [ext_resource type="Script" path="res://scripts/systems/creature_simulation_manager.gd" id="22_creature_simulation"]
 [ext_resource type="Script" path="res://scripts/systems/ecosystem.gd" id="23_ecosystem"]
+[ext_resource type="Script" path="res://scripts/systems/fungal_colony.gd" id="24_fungal_colony"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.025, 0.055, 0.12, 1)
@@ -396,6 +397,9 @@ light_energy = 0.7
 
 [node name="Collision" type="CollisionShape3D" parent="LowCyanFungus"]
 shape = SubResource("Shape_fungus")
+
+[node name="ColonySimulation" type="Node" parent="LowCyanFungus"]
+script = ExtResource("24_fungal_colony")
 
 [node name="SignalShard" type="StaticBody3D" parent="."]
 position = Vector3(4.2, 0.6, -1.5)
