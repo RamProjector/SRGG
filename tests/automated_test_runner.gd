@@ -142,14 +142,17 @@ func _test_planetary_world() -> void:
     _check(world != null and &"hollowroot_caverns" in world.BIOME_NAMES, "cave_biome_present", "Hollowroot Caverns biome was missing")
     _check(_game_state != null and _game_state.get("current_biome") != &"", "planetary_biome_state", "Current biome was not assigned")
     var playable_terrain := _main.get_node_or_null("PlayableTerrain") as SeedriftPlanetaryClipmap
+    var collision_ring: Node3D
+    var heightmap: HeightMapShape3D
     _check(playable_terrain != null, "planetary_clipmap", "Planetary clipmap was not instantiated")
     if playable_terrain != null:
         _check(playable_terrain.collision_enabled, "clipmap_collision_mode", "Clipmap collision mode was not enabled")
         _check(playable_terrain.get_ring_count() == 3, "clipmap_ring_count", "Expected three concentric terrain rings")
-        var collision_ring := playable_terrain.get_collision_ring()
-        var collision_shape := collision_ring.get_node_or_null("Collision/CollisionShape3D") as CollisionShape3D if collision_ring != null else null
+        collision_ring = playable_terrain.get_collision_ring()
+        var collision_shape: CollisionShape3D
+        if collision_ring != null:
+            collision_shape = collision_ring.get_node_or_null("Collision/CollisionShape3D") as CollisionShape3D
         _check(collision_shape != null, "clipmap_collision_mesh", "Inner clipmap ring has no collision shape")
-        var heightmap: HeightMapShape3D
         if collision_shape != null:
             heightmap = collision_shape.shape as HeightMapShape3D
         _check(heightmap != null, "clipmap_heightmap_collision", "Inner terrain collision is not a HeightMapShape3D")
