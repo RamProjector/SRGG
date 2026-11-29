@@ -31,6 +31,7 @@ var _spawned: Array[Node3D] = []
 
 func _ready() -> void:
 	_load_balance()
+	_spawn_timer = spawn_interval
 	call_deferred("_bind_world")
 
 func _load_balance() -> void:
