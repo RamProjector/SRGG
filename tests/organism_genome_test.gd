@@ -65,24 +65,6 @@ func _run() -> void:
 	_check(int(restored_pool.get("sample_count", 0)) == 2 and is_equal_approx(float(restored_pool.get("thermal_affinity", -1.0)), expected_thermal_mean), "regional_gene_pool_persistence", "Individual genome samples were not persisted with the regional pool")
 
 
-	var regional_simulation: Node = RegionScript.new()
-	root.add_child(regional_simulation)
-	var genome_region := "individual_genome_feedback"
-	var first_record: Dictionary = regional_simulation.call("record_individual_genome", genome_region, &"grazer", parent_a)
-	var first_phenotype: Dictionary = GenomeModel.phenotype(parent_a)
-	_check(not first_record.is_empty(), "regional_genome_record_accepts_founder", "Regional gene pool rejected a valid individual genome")
-	var first_pool: Dictionary = regional_simulation.call("get_species_traits", genome_region, &"grazer")
-	_check(int(first_pool.get("sample_count", 0)) == 1 and is_equal_approx(float(first_pool.get("thermal_affinity", -1.0)), float(first_phenotype["thermal"])), "regional_gene_pool_first_sample", "First individual genome did not initialize the regional trait mean")
-	var second_record: Dictionary = regional_simulation.call("record_individual_genome", genome_region, &"grazer", parent_b)
-	var second_phenotype: Dictionary = GenomeModel.phenotype(parent_b)
-	var combined_pool: Dictionary = regional_simulation.call("get_species_traits", genome_region, &"grazer")
-	var expected_thermal_mean := (float(first_phenotype["thermal"]) + float(second_phenotype["thermal"])) * 0.5
-	_check(not second_record.is_empty() and int(combined_pool.get("sample_count", 0)) == 2 and is_equal_approx(float(combined_pool.get("thermal_affinity", -1.0)), expected_thermal_mean), "regional_gene_pool_running_mean", "Regional gene pool did not combine individual phenotypes into a running mean")
-	var regional_snapshot: Dictionary = regional_simulation.call("snapshot")
-	var regional_clone: Node = RegionScript.new()
-	root.add_child(regional_clone)
-	_check(bool(regional_clone.call("restore", regional_snapshot)), "regional_gene_pool_snapshot_restore", "Regional gene-pool sample state failed snapshot restoration")
-	_check(regional_clone.call("get_species_traits", genome_region, &"grazer") == combined_pool, "regional_gene_pool_traits_persist", "Regional individual trait means or sample count changed after restoration")
 
 	var low_resilience: Node = GrazerScript.new()
 	var high_resilience: Node = GrazerScript.new()
@@ -177,7 +159,6 @@ func _run() -> void:
 	parent_one.queue_free()
 	parent_two.queue_free()
 	ecosystem.queue_free()
-	regional_clone.queue_free()
 	regional_simulation.queue_free()
 	world.queue_free()
 	print("GENOME_TESTS: %d checks, %d failures" % [checks, failures])
