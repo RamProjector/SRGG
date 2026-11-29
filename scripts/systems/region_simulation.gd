@@ -76,6 +76,49 @@ func adjust_population(region_key: String, species_id: StringName, delta: int) -
     _regions[region_key] = state
     return next_count
 
+## Transfers an anonymous population between regions without materializing nodes.
+## Trait means are blended by population size so migration carries inheritance data.
+func migrate_population(source_region: String, target_region: String, species_id: StringName, requested_count: int) -> int:
+    if source_region.is_empty() or target_region.is_empty() or source_region == target_region or species_id == &"" or requested_count <= 0:
+        return 0
+    var source: Dictionary = _regions.get(source_region, {})
+    if source.is_empty():
+        return 0
+    var source_populations: Dictionary = source.get("populations", {})
+    var species_key := String(species_id)
+    var source_count := maxi(int(source_populations.get(species_key, 0)), 0)
+    var moved := mini(source_count, requested_count)
+    if moved <= 0:
+        return 0
+    var target := ensure_region(target_region)
+    var target_populations: Dictionary = target.get("populations", {})
+    var target_count := maxi(int(target_populations.get(species_key, 0)), 0)
+    source_populations[species_key] = source_count - moved
+    target_populations[species_key] = target_count + moved
+    source["populations"] = source_populations
+    target["populations"] = target_populations
+    _blend_migrating_gene_pool(source, target, species_key, source_count, target_count, moved)
+    _regions[source_region] = source
+    _regions[target_region] = target
+    return moved
+
+func _blend_migrating_gene_pool(source: Dictionary, target: Dictionary, species_key: String, source_count: int, target_count: int, moved: int) -> void:
+    var source_pools: Dictionary = source.get("gene_pools", {})
+    var target_pools: Dictionary = target.get("gene_pools", {})
+    if not source_pools.has(species_key):
+        return
+    var incoming: Dictionary = _normalize_gene_pool(source_pools[species_key])
+    if target_count <= 0 or not target_pools.has(species_key):
+        target_pools[species_key] = incoming.duplicate(true)
+    else:
+        var existing: Dictionary = _normalize_gene_pool(target_pools[species_key])
+        var combined_count := maxi(target_count + moved, 1)
+        for trait in ["thermal_affinity", "moisture_affinity", "mobility", "diversity"]:
+            existing[trait] = (float(existing[trait]) * float(target_count) + float(incoming[trait]) * float(moved)) / float(combined_count)
+        existing["generation"] = maxi(int(existing["generation"]), int(incoming["generation"]))
+        target_pools[species_key] = existing
+    target["gene_pools"] = target_pools
+
 func get_population(region_key: String, species_id: StringName) -> int:
     var state: Dictionary = _regions.get(region_key, {})
     if state.is_empty():
