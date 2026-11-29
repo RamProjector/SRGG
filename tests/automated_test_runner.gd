@@ -171,7 +171,7 @@ func _test_region_simulation() -> void:
     var clone = load("res://scripts/systems/region_simulation.gd").new()
     _check(clone.restore(before_snapshot), "region_snapshot_restore", "Valid regional snapshot was rejected")
     _check(clone.get_population(region_key, &"grazer") == 20, "region_population_persists", "Regional population did not survive snapshot restore")
-    _check(clone.get_region_count() == expected_clone_region_count, "region_count_persists", "Region count changed during snapshot restore")
+    _check(clone.get_region_count() == expected_clone_region_count, "region_count_persists", "Expected %d restored regions, found %d; snapshot contains %d keys" % [expected_clone_region_count, clone.get_region_count(), (before_snapshot.get("regions", {}) as Dictionary).size()])
     _check(not clone.restore({"schema": 999, "regions": {}}), "region_schema_rejected", "Unknown regional save schema was accepted")
     var flora_region := "flora_test"
     simulation.set_environment(flora_region, 0.95, 3.0, 22.0)
