@@ -90,6 +90,7 @@ var health := 100.0
 var age_seconds := 0.0
 var _prey_target: Node3D
 var _prey_attack_timer := 0.0
+var _carcass_deposited := false
 
 func set_simulation_interval(value: float) -> void:
 	var next_interval := maxf(value, 0.0)
@@ -230,9 +231,20 @@ func _advance_physiology(delta: float) -> bool:
 	if age_seconds >= senescence_age_seconds:
 		health = maxf(health - maxf(senescence_damage_per_second, 0.0) * step, 0.0)
 	if health <= 0.0:
+		_deposit_carcass_detritus(0.18)
 		queue_free()
 		return false
 	return true
+
+func _deposit_carcass_detritus(amount: float) -> void:
+	if _carcass_deposited:
+		return
+	_carcass_deposited = true
+	var simulation := get_node_or_null("/root/RegionSimulation")
+	if simulation == null or not simulation.has_method("region_key_for_position") or not simulation.has_method("add_detritus"):
+		return
+	var region_key := String(simulation.call("region_key_for_position", global_position))
+	simulation.call("add_detritus", region_key, maxf(amount, 0.0))
 
 func get_life_stage() -> StringName:
 	if age_seconds >= senescence_age_seconds:
