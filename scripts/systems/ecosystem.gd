@@ -328,7 +328,6 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 	var region_key := ""
 	var entity_id: StringName
 	var restored_record: Dictionary = supplied_record.duplicate(true)
-	var restored_state: Dictionary = restored_record.get("state", {})
 	if not restored_record.is_empty():
 		entity_id = StringName(restored_record.get("entity_id", ""))
 	if _region_simulation != null:
