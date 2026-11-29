@@ -93,7 +93,7 @@ func _test_region_simulation() -> void:
     simulation.clear()
     var region_key: String = simulation.region_key_for_position(Vector3(4.0, 0.0, 4.0))
     _check(region_key == simulation.region_key_for_position(Vector3(4.0, 0.0, 4.0)), "region_key_deterministic", "Identical positions produced different region keys")
-    var seam_region_key := simulation.region_key_for_position(Vector3(17.9, 0.0, 17.9))
+    var seam_region_key: String = String(simulation.call("region_key_for_position", Vector3(17.9, 0.0, 17.9)))
     var seam_region_center: Vector3 = simulation._region_center(seam_region_key)
     _check(simulation.region_key_for_position(seam_region_center) == seam_region_key, "region_seam_center_round_trip", "Cyclic region center mapped to a different region key")
     _check(simulation.adjust_population(region_key, &"grazer", 12) == 12, "region_population_add", "Regional population addition failed")
