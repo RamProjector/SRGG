@@ -50,17 +50,24 @@ func save_game(player: Node, inventory: Node, progression: Dictionary, world: Di
 
 func load_game() -> Dictionary:
     last_load_used_backup = false
-    var parsed := _read_save_payload(SAVE_PATH)
-    if parsed.is_empty():
-        parsed = _read_save_payload(BACKUP_PATH)
-        if parsed.is_empty():
-            _emit_load(false)
-            return {}
-        last_load_used_backup = true
-        DirAccess.copy_absolute(ProjectSettings.globalize_path(BACKUP_PATH), ProjectSettings.globalize_path(SAVE_PATH))
-    _restore_world_snapshot(parsed.get("world", {}))
-    _emit_load(true)
-    return parsed
+    var primary := _read_save_payload(SAVE_PATH)
+    if not primary.is_empty():
+        var primary_world: Variant = primary.get("world", {})
+        if typeof(primary_world) == TYPE_DICTIONARY and _restore_world_snapshot(primary_world):
+            _emit_load(true)
+            return primary
+
+    var backup := _read_save_payload(BACKUP_PATH)
+    if not backup.is_empty():
+        var backup_world: Variant = backup.get("world", {})
+        if typeof(backup_world) == TYPE_DICTIONARY and _restore_world_snapshot(backup_world):
+            last_load_used_backup = true
+            DirAccess.copy_absolute(ProjectSettings.globalize_path(BACKUP_PATH), ProjectSettings.globalize_path(SAVE_PATH))
+            _emit_load(true)
+            return backup
+
+    _emit_load(false)
+    return {}
 
 func _read_save_payload(path: String) -> Dictionary:
     if not FileAccess.file_exists(path):
@@ -118,26 +125,75 @@ func _world_snapshot(world: Dictionary) -> Dictionary:
         snapshot["weather"] = weather_controller.call("get_snapshot")
     return snapshot
 
-func _restore_world_snapshot(world: Dictionary) -> void:
+func _validate_world_snapshot(world: Dictionary) -> bool:
     var region_snapshot: Variant = world.get("region_simulation", {})
-    if typeof(region_snapshot) == TYPE_DICTIONARY and not region_snapshot.is_empty():
+    if typeof(region_snapshot) != TYPE_DICTIONARY:
+        return false
+    if not region_snapshot.is_empty():
+        var region_probe: Node = load("res://scripts/systems/region_simulation.gd").new()
+        var region_valid := bool(region_probe.call("restore", region_snapshot))
+        region_probe.free()
+        if not region_valid:
+            return false
         var region_simulation := get_node_or_null("/root/RegionSimulation")
-        if region_simulation != null and region_simulation.has_method("restore"):
-            region_simulation.call("restore", region_snapshot)
+        if region_simulation == null or not region_simulation.has_method("restore"):
+            return false
+
     var ecosystem_snapshot: Variant = world.get("ecosystem", {})
-    var ecosystem := get_tree().get_first_node_in_group("ecosystem")
-    if typeof(ecosystem_snapshot) == TYPE_DICTIONARY and not ecosystem_snapshot.is_empty() and ecosystem != null and ecosystem.has_method("restore_snapshot"):
-        ecosystem.call("restore_snapshot", ecosystem_snapshot)
+    if typeof(ecosystem_snapshot) != TYPE_DICTIONARY:
+        return false
+    if not ecosystem_snapshot.is_empty():
+        var ecosystem := get_tree().get_first_node_in_group("ecosystem")
+        if ecosystem == null or not ecosystem.has_method("validate_snapshot"):
+            return false
+        if not bool(ecosystem.call("validate_snapshot", ecosystem_snapshot)):
+            return false
+
     var resource_states: Variant = world.get("resource_nodes", {})
     if typeof(resource_states) != TYPE_DICTIONARY:
-        return
+        return false
     for node_path in resource_states:
         if typeof(resource_states[node_path]) != TYPE_DICTIONARY:
-            continue
+            return false
         var resource_node := get_node_or_null(NodePath(String(node_path)))
-        if resource_node != null and resource_node.has_method("restore_persistence_state"):
-            resource_node.call("restore_persistence_state", resource_states[node_path])
+        if resource_node != null and not resource_node.has_method("restore_persistence_state"):
+            return false
+
     var weather_snapshot: Variant = world.get("weather", {})
-    var weather_controller := get_node_or_null("/root/WeatherController")
-    if typeof(weather_snapshot) == TYPE_DICTIONARY and weather_controller != null and weather_controller.has_method("restore"):
+    if typeof(weather_snapshot) != TYPE_DICTIONARY:
+        return false
+    if not weather_snapshot.is_empty():
+        var weather_controller := get_node_or_null("/root/WeatherController")
+        if weather_controller == null or not weather_controller.has_method("validate_snapshot") or not weather_controller.has_method("restore"):
+            return false
+        if not bool(weather_controller.call("validate_snapshot", weather_snapshot)):
+            return false
+    return true
+
+func _restore_world_snapshot(world: Dictionary) -> bool:
+    if not _validate_world_snapshot(world):
+        return false
+
+    var region_snapshot: Dictionary = world.get("region_simulation", {})
+    if not region_snapshot.is_empty():
+        var region_simulation := get_node_or_null("/root/RegionSimulation")
+        if region_simulation == null or not bool(region_simulation.call("restore", region_snapshot)):
+            return false
+
+    var ecosystem_snapshot: Dictionary = world.get("ecosystem", {})
+    if not ecosystem_snapshot.is_empty():
+        var ecosystem := get_tree().get_first_node_in_group("ecosystem")
+        if ecosystem == null or not bool(ecosystem.call("restore_snapshot", ecosystem_snapshot)):
+            return false
+
+    var resource_states: Dictionary = world.get("resource_nodes", {})
+    for node_path in resource_states:
+        var resource_node := get_node_or_null(NodePath(String(node_path)))
+        if resource_node != null:
+            resource_node.call("restore_persistence_state", resource_states[node_path])
+
+    var weather_snapshot: Dictionary = world.get("weather", {})
+    if not weather_snapshot.is_empty():
+        var weather_controller := get_node_or_null("/root/WeatherController")
         weather_controller.call("restore", weather_snapshot)
+    return true
