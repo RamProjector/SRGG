@@ -267,18 +267,18 @@ func get_flora_population(region_key: String, species_id: StringName) -> int:
     return int(state.get("flora_populations", {}).get(String(species_id), 0)) if not state.is_empty() else 0
 
 func get_fungal_biomass(region_key: String, species_id: StringName) -> float:
-	var state: Dictionary = _regions.get(region_key, {})
-	return float(state.get("fungal_biomass", {}).get(String(species_id), 0.0)) if not state.is_empty() else 0.0
+    var state: Dictionary = _regions.get(region_key, {})
+    return float(state.get("fungal_biomass", {}).get(String(species_id), 0.0)) if not state.is_empty() else 0.0
 
 func set_fungal_biomass(region_key: String, species_id: StringName, value: float) -> float:
-	if region_key.is_empty() or species_id == &"":
-		return 0.0
-	var state := ensure_region(region_key)
-	var biomass: Dictionary = state.get("fungal_biomass", {})
-	biomass[String(species_id)] = clampf(value, 0.0, 1000000.0)
-	state["fungal_biomass"] = biomass
-	_regions[region_key] = state
-	return float(biomass[String(species_id)])
+    if region_key.is_empty() or species_id == &"":
+        return 0.0
+    var state := ensure_region(region_key)
+    var biomass: Dictionary = state.get("fungal_biomass", {})
+    biomass[String(species_id)] = clampf(value, 0.0, 1000000.0)
+    state["fungal_biomass"] = biomass
+    _regions[region_key] = state
+    return float(biomass[String(species_id)])
 
 func get_fungal_population(region_key: String, species_id: StringName) -> int:
     var state: Dictionary = _regions.get(region_key, {})
