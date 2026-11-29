@@ -10,6 +10,8 @@ func get_persistence_state() -> Dictionary:
         "energy": energy,
         "health": health,
         "age_seconds": age_seconds,
+        "genome": get_genome(),
+        "reproduction_cooldown": reproduction_cooldown,
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
@@ -25,6 +27,10 @@ func restore_persistence_state(data: Dictionary) -> void:
     energy = clampf(float(data.get("energy", energy)), 0.0, max_energy)
     health = clampf(float(data.get("health", health)), 0.0, max_health)
     age_seconds = clampf(float(data.get("age_seconds", age_seconds)), 0.0, 100000000.0)
+    var saved_genome: Variant = data.get("genome", {})
+    if typeof(saved_genome) == TYPE_DICTIONARY and not saved_genome.is_empty():
+        set_genome(saved_genome)
+    reproduction_cooldown = clampf(float(data.get("reproduction_cooldown", 0.0)), 0.0, 3600.0)
 
 
 @export var discovery_id: StringName = &"bloomfields_grazer"
@@ -49,6 +55,9 @@ func restore_persistence_state(data: Dictionary) -> void:
 var energy := 100.0
 var health := 100.0
 var age_seconds := 0.0
+var genome: Dictionary = {}
+var _phenotype: Dictionary = {}
+var reproduction_cooldown := 0.0
 var state: StringName = &"forage"
 var home_position := Vector3.ZERO
 var target_position := Vector3.ZERO
@@ -73,6 +82,8 @@ func _ready() -> void:
     target_position = home_position
     _player = get_tree().get_first_node_in_group("player") as Node3D
     add_to_group("creatures")
+    if genome.is_empty():
+        initialize_genome(hash(String(name)))
 
 func _physics_process(delta: float) -> void:
     _simulation_accumulator += delta
@@ -149,6 +160,26 @@ func _physics_process(delta: float) -> void:
         velocity = velocity.move_toward(Vector3.ZERO, 8.0 * step_delta)
         move_and_slide()
 
+func initialize_genome(seed: int) -> void:
+    genome = SeedriftGenome.founder(seed)
+    _phenotype = SeedriftGenome.phenotype(genome)
+
+func set_genome(value: Dictionary) -> void:
+    genome = SeedriftGenome.normalize(value)
+    _phenotype = SeedriftGenome.phenotype(genome)
+
+func get_genome() -> Dictionary:
+    return SeedriftGenome.normalize(genome)
+
+func get_phenotype() -> Dictionary:
+    return _phenotype.duplicate(true)
+
+func can_reproduce() -> bool:
+    return get_life_stage() == &"adult" and energy >= 60.0 and health >= 60.0 and reproduction_cooldown <= 0.0
+
+func mark_reproduced() -> void:
+    reproduction_cooldown = 90.0
+
 func deter() -> void:
     state = &"flee"
     _state_time = 0.0
@@ -204,13 +235,16 @@ func get_life_stage() -> StringName:
 
 func _advance_physiology(delta: float) -> bool:
     var step := maxf(delta, 0.0)
+    reproduction_cooldown = maxf(reproduction_cooldown - step, 0.0)
     if step <= 0.0:
         return health > 0.0
     age_seconds += step
     var movement_cost := velocity.length() * maxf(movement_energy_cost_per_meter, 0.0) * step
-    energy = clampf(energy - (maxf(energy_decay_per_second, 0.0) * step) - movement_cost, 0.0, max_energy)
+    var resilience := float(_phenotype.get("resilience", 0.5))
+    var metabolism_scale := lerpf(1.15, 0.85, resilience)
+    energy = clampf(energy - (maxf(energy_decay_per_second, 0.0) * metabolism_scale * step) - movement_cost, 0.0, max_energy)
     if energy <= 0.001:
-        health -= maxf(starvation_damage_per_second, 0.0) * step
+        health -= maxf(starvation_damage_per_second, 0.0) * lerpf(1.2, 0.8, resilience) * step
     elif energy >= health_recovery_energy_threshold:
         health += maxf(health_recovery_per_second, 0.0) * step
     if age_seconds >= senescence_age_seconds:
@@ -223,6 +257,8 @@ func _advance_physiology(delta: float) -> bool:
 
 func get_energy_speed_scale() -> float:
     var energy_scale := lerpf(0.55, 1.0, clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0))
+    var mobility := float(_phenotype.get("mobility", 0.5))
+    energy_scale *= lerpf(0.85, 1.15, mobility)
     var age_scale := 0.85 if get_life_stage() == &"senescent" else 1.0
     return energy_scale * age_scale
 
