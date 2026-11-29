@@ -195,7 +195,10 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
             var b := a + 1
             var c := a + row
             var d := c + 1
-            indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+            # Godot 4 treats clockwise triangles as front-facing. The X/Z
+            # grid is viewed with -Z upward, so this order keeps the terrain's
+            # top faces visible with back-face culling enabled.
+            indices.append_array(PackedInt32Array([a, b, c, b, d, c]))
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = vertices

@@ -101,6 +101,23 @@ func _test_clipmap_vertex_color_material(clipmap: SeedriftPlanetaryClipmap) -> v
         var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
         _check(colors.size() > 0, "clipmap_vertex_color_data", "Inner terrain ring has no generated biome vertex colors")
 
+        var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+        var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+        _check(indices.size() >= 3, "clipmap_front_face_indices", "Inner terrain ring has no triangle indices")
+        if indices.size() >= 3:
+            var a: Vector3 = vertices[indices[0]]
+            var b: Vector3 = vertices[indices[1]]
+            var c: Vector3 = vertices[indices[2]]
+            # Project onto screen coordinates as viewed from +Y (screen up = -Z).
+            # A negative signed area is clockwise, which Godot uses for front faces.
+            var ab := Vector2(b.x - a.x, -(b.z - a.z))
+            var ac := Vector2(c.x - a.x, -(c.z - a.z))
+            _check(
+                ab.cross(ac) < 0.0,
+                "clipmap_clockwise_front_faces",
+                "Top-facing clipmap triangles must use clockwise winding for Godot back-face culling"
+            )
+
 
 func _test_clipmap_initial_focus(clipmap: SeedriftPlanetaryClipmap, main: Node) -> void:
     var player := main.get_node_or_null("Player") as Node3D
