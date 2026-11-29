@@ -48,6 +48,8 @@ func _run_suite() -> void:
 
     _test_clipmap_vertex_color_material(clipmap)
     _test_clipmap_initial_focus(clipmap, main)
+    _test_clipmap_wrap_edges(clipmap)
+    await _test_ground_y_fallback()
 
     var prop_count := 0
     var corridor_count := 0
@@ -139,6 +141,55 @@ func _test_clipmap_initial_focus(clipmap: SeedriftPlanetaryClipmap, main: Node) 
         "clipmap_initial_focus_matches_player",
         "Visual ring center %s did not match player focus cell %s" % [actual_focus, expected_focus]
     )
+
+
+func _test_clipmap_wrap_edges(clipmap: SeedriftPlanetaryClipmap) -> void:
+    var extent := clipmap.playable_extent
+    var east_height := clipmap.get_visual_surface_height_at(extent + 0.25, 0.0)
+    var west_height := clipmap.get_visual_surface_height_at(-extent + 0.25, 0.0)
+    var north_height := clipmap.get_visual_surface_height_at(0.0, extent + 0.25)
+    var south_height := clipmap.get_visual_surface_height_at(0.0, -extent + 0.25)
+    _check(
+        abs(east_height - west_height) <= SURFACE_TOLERANCE,
+        "clipmap_x_wrap_height_continuity",
+        "Wrapped east/west samples differ: %.5f vs %.5f" % [east_height, west_height]
+    )
+    _check(
+        abs(north_height - south_height) <= SURFACE_TOLERANCE,
+        "clipmap_z_wrap_height_continuity",
+        "Wrapped north/south samples differ: %.5f vs %.5f" % [north_height, south_height]
+    )
+
+
+func _test_ground_y_fallback() -> void:
+    var fallback_parent := Node3D.new()
+    root.add_child(fallback_parent)
+
+    var fallback_field := SeedriftEnvironmentPropField.new()
+    fallback_field.prop_count = 0
+    fallback_field.area_radius = 10.0
+    fallback_field.ground_y = 2.5
+    fallback_parent.add_child(fallback_field)
+    await process_frame
+
+    var fallback_height := float(fallback_field.call("_surface_height_at", 1.0, -2.0))
+    _check(
+        abs(fallback_height - 2.5) <= SURFACE_TOLERANCE,
+        "environment_ground_y_fallback",
+        "Without a playable clipmap, expected ground_y 2.5 but found %.4f" % fallback_height
+    )
+
+    var fallback_corridor := fallback_field.get_node_or_null("BiomeCorridor_bloomfields") as Node3D
+    _check(fallback_corridor != null, "environment_fallback_corridor", "Fallback environment field did not create its biome corridor")
+    if fallback_corridor != null:
+        _check(
+            abs(fallback_corridor.position.y - 2.5) <= SURFACE_TOLERANCE,
+            "environment_fallback_corridor_height",
+            "Fallback corridor did not retain configured ground_y"
+        )
+
+    fallback_parent.queue_free()
+    await process_frame
 
 
 func _test_corridor_surface(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void:
