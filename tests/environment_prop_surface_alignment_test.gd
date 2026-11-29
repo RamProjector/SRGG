@@ -291,7 +291,7 @@ func _test_ground_cover(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void
         _check(
             wind_data.r >= 0.0 and wind_data.r <= 1.0 and wind_data.g >= 0.7 and wind_data.g <= 1.0,
             "ground_cover_wind_phase_%s_%d" % [zone.name, instance_index],
-            "Ground cover wind parameters are outside their configured range"
+            "Ground cover wind parameters %s are outside the normalized range" % [wind_data]
         )
 
 
