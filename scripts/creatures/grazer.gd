@@ -153,7 +153,12 @@ func _find_forage_target() -> Node3D:
             nearest = resource
     return nearest
 
+func get_energy_speed_scale() -> float:
+    return lerpf(0.55, 1.0, clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0))
+
 func _move_toward_target(speed: float, delta: float) -> void:
+    if state == &"forage":
+        speed *= get_energy_speed_scale()
     var direction := _wrapped_delta_to(target_position).normalized()
     velocity.x = move_toward(velocity.x, direction.x * speed, 5.0 * delta)
     velocity.z = move_toward(velocity.z, direction.z * speed, 5.0 * delta)
