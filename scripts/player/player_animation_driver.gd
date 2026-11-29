@@ -22,6 +22,13 @@ func _ready() -> void:
     _first_person_arms = get_node_or_null(first_person_arms_path) as Node3D
     _apply_visibility(&"first_person")
 
+func _process(_delta: float) -> void:
+    if _landing_until_msec <= 0 or Time.get_ticks_msec() < _landing_until_msec:
+        return
+    _landing_until_msec = 0
+    if not _last_snapshot.is_empty():
+        _on_snapshot_changed(_last_snapshot)
+
 func bind_state(state: SeedriftPlayerAnimationState) -> void:
     if not state.snapshot_changed.is_connected(_on_snapshot_changed):
         state.snapshot_changed.connect(_on_snapshot_changed)
@@ -49,10 +56,10 @@ func _third_person_state(snapshot: Dictionary) -> StringName:
         return &"sample"
     if interaction == &"splice" or interaction == &"splice_activate":
         return &"splice_activate"
-    if Time.get_ticks_msec() < _landing_until_msec:
-        return &"land"
     if bool(snapshot.get("is_airborne", false)):
         return &"jump_start" if float(snapshot.get("vertical_speed", 0.0)) > 0.05 else &"fall"
+    if Time.get_ticks_msec() < _landing_until_msec:
+        return &"land"
     var locomotion := StringName(snapshot.get("locomotion", &"idle"))
     if locomotion == &"sprint":
         return &"sprint"
@@ -70,6 +77,8 @@ func _first_person_state(snapshot: Dictionary) -> StringName:
         return &"splice"
     if StringName(snapshot.get("health_state", &"healthy")) == &"stunned":
         return &"stunned"
+    if bool(snapshot.get("is_airborne", false)):
+        return &"sway" if float(snapshot.get("move_speed_ratio", 0.0)) > 0.05 else &"neutral"
     if Time.get_ticks_msec() < _landing_until_msec:
         return &"land"
     if float(snapshot.get("move_speed_ratio", 0.0)) > 0.05:
