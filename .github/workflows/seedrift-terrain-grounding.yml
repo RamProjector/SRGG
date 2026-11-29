@@ -15,6 +15,7 @@ on:
       - "tests/organism_life_history_test.gd"
       - "scripts/creatures/lumen_moth.gd"
       - "scripts/systems/ecosystem.gd"
+      - "scripts/core/save_manager.gd"
       - "scripts/world/planetary_world.gd"
       - "scripts/systems/creature_simulation_manager.gd"
       - "scenes/main/main.tscn"
