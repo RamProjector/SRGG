@@ -533,7 +533,6 @@ func get_snapshot() -> Dictionary:
 		var scene_scannable := _find_scannable_for_creature(creature)
 		if scene_scannable != null:
 			scene_state["scanned"] = bool(scene_scannable.get("scanned"))
-		print("ECOSYSTEM_SCENE_SNAPSHOT: ", String(creature.get_path()), " ", JSON.stringify(scene_state))
 		scene_entities.append({
 			"entity_id": String(creature.get_meta("seedrift_entity_id", "")),
 			"species_id": String(creature.get_meta("seedrift_species_id", _species_for_creature(creature))),
@@ -548,7 +547,6 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	var incoming_schema := int(snapshot.get("schema", 0))
 	var incoming: Variant = snapshot.get("entities", null)
 	var scene_incoming: Variant = snapshot.get("scene_entities", [])
-	print("ECOSYSTEM_RESTORE_SNAPSHOT: keys=", snapshot.keys(), " dynamic=", incoming.size() if typeof(incoming) == TYPE_ARRAY else -1, " scenes=", scene_incoming.size() if typeof(scene_incoming) == TYPE_ARRAY else -1)
 	if incoming_schema != 1 or typeof(incoming) != TYPE_ARRAY or typeof(scene_incoming) != TYPE_ARRAY:
 		return false
 	if _world == null:
@@ -556,7 +554,6 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	if _world == null:
 		return false
 	var records_valid := _validate_restore_snapshot_records(incoming, scene_incoming)
-	print("ECOSYSTEM_RESTORE_VALIDATE: valid=", records_valid, " cap=", population_cap, " incoming=", incoming.size())
 	if not records_valid:
 		return false
 	_genome_birth_serial = maxi(int(snapshot.get("genome_birth_serial", 0)), 0)
@@ -591,7 +588,6 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		if typeof(state_data) != TYPE_DICTIONARY:
 			continue
 		var spawned_ok := spawn_creature(kind, position, record)
-		print("ECOSYSTEM_RESTORE_DYNAMIC: species=", kind, " id=", saved_entity_id, " success=", spawned_ok, " active=", _spawned.size(), " cap=", population_cap)
 		if not spawned_ok:
 			return false
 	for scene_value in scene_incoming:
@@ -622,9 +618,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 			scene_creature.global_position = Vector3(float(scene_position[0]), float(scene_position[1]), float(scene_position[2]))
 		var scene_state: Variant = scene_record.get("state", {})
 		if typeof(scene_state) == TYPE_DICTIONARY:
-			print("ECOSYSTEM_SCENE_RESTORE: ", scene_path, " ", JSON.stringify(scene_state))
 			scene_creature.call("restore_persistence_state", scene_state)
-			print("ECOSYSTEM_SCENE_RESTORED: ", scene_path, " ", JSON.stringify(scene_creature.call("get_persistence_state")) if scene_creature.has_method("get_persistence_state") else "no_state")
 			var scene_scannable := _find_scannable_for_creature(scene_creature)
 			if scene_scannable != null:
 				scene_scannable.set("scanned", bool(scene_state.get("scanned", false)))
@@ -636,7 +630,6 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 ## A malformed or incompatible save must not erase the live ecosystem first.
 func _validate_restore_snapshot_records(incoming: Array, scene_incoming: Array) -> bool:
 	if incoming.size() > maxi(population_cap, 0):
-		print("RESTORE_VALIDATE_FAIL: active count exceeds cap", incoming.size(), population_cap)
 		return false
 	var seen_ids: Dictionary = {}
 	for value in incoming:
@@ -648,7 +641,6 @@ func _validate_restore_snapshot_records(incoming: Array, scene_incoming: Array) 
 			return false
 		var entity_id := String(record.get("entity_id", ""))
 		if entity_id.is_empty() or seen_ids.has(entity_id):
-			print("RESTORE_VALIDATE_FAIL: empty or duplicate active id", entity_id)
 			return false
 		seen_ids[entity_id] = true
 		var position: Variant = record.get("position", null)
@@ -669,7 +661,6 @@ func _validate_restore_snapshot_records(incoming: Array, scene_incoming: Array) 
 		var scene_lookup_path := scene_path.trim_prefix("/root/")
 		var scene_creature := get_tree().root.get_node_or_null(NodePath(scene_lookup_path)) as Node3D
 		if scene_creature == null or not scene_creature.has_method("restore_persistence_state"):
-			print("RESTORE_VALIDATE_FAIL: missing scene node or persistence method", scene_path, scene_creature)
 			return false
 		if typeof(record.get("state", null)) != TYPE_DICTIONARY:
 			return false
@@ -682,7 +673,6 @@ func _validate_restore_snapshot_records(incoming: Array, scene_incoming: Array) 
 		var entity_id := String(record.get("entity_id", ""))
 		if not entity_id.is_empty():
 			if seen_ids.has(entity_id):
-				print("RESTORE_VALIDATE_FAIL: duplicate scene id", entity_id)
 				return false
 			seen_ids[entity_id] = true
 	return true
