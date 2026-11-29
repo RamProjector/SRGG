@@ -136,16 +136,17 @@ func spawn_creature(kind: StringName, position: Vector3) -> Node3D:
 	_prune()
 	if _world == null or _spawned.size() >= population_cap:
 		return null
+	var spawned: Node3D
 	match kind:
 		&"predator":
-			_spawn_predator(position)
+			spawned = _spawn_predator(position)
 		&"moth":
-			_spawn_moth(position)
+			spawned = _spawn_moth(position)
 		&"grazer":
-			_spawn_grazer(position)
+			spawned = _spawn_grazer(position)
 		_:
 			return null
-	return _spawned.back() if not _spawned.is_empty() else null
+	return spawned
 
 func _spawn_position(player_position: Vector3) -> Vector3:
 	var angle := randf_range(0.0, TAU)
@@ -158,30 +159,30 @@ func _spawn_position(player_position: Vector3) -> Vector3:
 	position.y = 1.0
 	return position
 
-func _spawn_grazer(position: Vector3) -> void:
+func _spawn_grazer(position: Vector3) -> Node3D:
 	var creature := SeedriftGrazer.new()
 	creature.name = "Grazer_%d" % _spawned.size()
 	creature.position = position
 	_attach_body(creature, 0.65)
 	_attach_visual(creature, "res://scripts/creatures/grazer_visual.gd")
 	_attach_scannable(creature, &"bloomfields_grazer", "Bloomfields grazer", "Open flats", "Peaceful unless crowded", &"organic_unit", 0.65)
-	_register(creature)
+	return _register(creature)
 
-func _spawn_predator(position: Vector3) -> void:
+func _spawn_predator(position: Vector3) -> Node3D:
 	var creature := SeedriftPredator.new()
 	creature.name = "Predator_%d" % _spawned.size()
 	creature.position = position
 	_attach_body(creature, 0.62)
 	_attach_visual(creature, "res://scripts/creatures/predator_visual.gd")
 	_attach_scannable(creature, &"rift_stalker", "Rift stalker", "Relay Scar edge", "Predatory — keeps its distance", &"predator_core", 0.62)
-	_register(creature)
+	return _register(creature)
 
-func _spawn_moth(position: Vector3) -> void:
+func _spawn_moth(position: Vector3) -> Node3D:
 	var creature := SeedriftLumenMoth.new()
 	creature.name = "Moth_%d" % _spawned.size()
 	creature.position = position + Vector3.UP * 1.6
 	_attach_scannable(creature, &"lumen_moth", "Lumen moth", "Night air", "Harmless, skittish pollinator", &"lumen_dust", 0.3)
-	_register(creature)
+	return _register(creature)
 
 func _attach_body(creature: CharacterBody3D, radius: float) -> void:
 	var collision := CollisionShape3D.new()
@@ -215,10 +216,11 @@ func _attach_scannable(creature: Node3D, discovery_id: StringName, display_name:
 	target.add_child(collision)
 	creature.add_child(target)
 
-func _register(creature: Node3D) -> void:
+func _register(creature: Node3D) -> Node3D:
 	_world.add_child(creature)
 	_spawned.append(creature)
 	creature_spawned.emit(StringName(creature.name))
+	return creature
 
 func _prune() -> void:
 	var alive: Array[Node3D] = []
@@ -257,3 +259,7 @@ func _is_storm() -> bool:
 func get_population() -> int:
 	_prune()
 	return _spawned.size()
+
+func get_spawned_creatures() -> Array[Node3D]:
+	_prune()
+	return _spawned.duplicate()
