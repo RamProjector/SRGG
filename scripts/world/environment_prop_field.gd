@@ -227,7 +227,6 @@ func _create_biome_ground_cover(center: Vector3, biome: StringName, ground_color
     var multimesh := MultiMesh.new()
     multimesh.transform_format = MultiMesh.TRANSFORM_3D
     multimesh.use_colors = true
-    multimesh.use_custom_data = true
     multimesh.mesh = _ground_cover_mesh
     multimesh.instance_count = GROUND_COVER_INSTANCE_COUNT
 
@@ -246,10 +245,6 @@ func _create_biome_ground_cover(center: Vector3, biome: StringName, ground_color
             instance_index,
             ground_color.lerp(glow_color, cover_rng.randf_range(0.04, 0.16))
         )
-        multimesh.set_instance_custom_data(
-            instance_index,
-            Color(cover_rng.randf(), cover_rng.randf_range(0.7, 1.0), 0.0, 1.0)
-        )
 
     cover.multimesh = multimesh
     cover.material_override = _ground_cover_material
@@ -263,8 +258,9 @@ shader_type spatial;
 render_mode cull_disabled;
 
 void vertex() {
-    float phase = INSTANCE_CUSTOM.r * 6.2831853;
-    float amplitude = INSTANCE_CUSTOM.g;
+    float instance_index = float(INSTANCE_ID);
+    float phase = fract(instance_index * 0.6180339) * 6.2831853;
+    float amplitude = 0.8 + fract(instance_index * 0.41421356) * 0.2;
     VERTEX.x += sin(TIME * 1.35 + phase) * VERTEX.y * 0.08 * amplitude;
 }
 
