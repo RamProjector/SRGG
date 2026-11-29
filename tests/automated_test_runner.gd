@@ -147,6 +147,20 @@ func _test_region_simulation() -> void:
     simulation.set_population(immobile_source, &"grazer", 50)
     simulation.set_species_traits(immobile_source, &"grazer", {"thermal_affinity": 0.0, "moisture_affinity": 0.0, "mobility": 0.0})
     _check(simulation.advance_climate_migration(immobile_source) == 0, "region_climate_migration_respects_mobility", "Immobile population migrated between regions")
+
+    var moth_starvation_region := "moth_starvation_test"
+    simulation.set_population(moth_starvation_region, &"moth", 100)
+    for _i in range(60):
+        simulation.advance_region(moth_starvation_region, 1.0, 0.5, 0.5, 20.0)
+    var moth_starvation_state: Dictionary = simulation.get_region_state(moth_starvation_region)
+    var moth_mortality: Dictionary = moth_starvation_state.get("fauna_mortality_remainder", {})
+    _check(simulation.get_population(moth_starvation_region, &"moth") < 100, "region_moth_starvation", "Moth population did not decline when its regional food source was exhausted")
+    _check(simulation.get_population(moth_starvation_region, &"moth") >= 0, "region_moth_population_floor", "Moth starvation produced a negative population")
+    _check(float(moth_mortality.get("moth", 0.0)) >= 0.0, "region_moth_starvation_remainder", "Moth starvation debt was not retained between simulation steps")
+    var moth_state_clone = load("res://scripts/systems/region_simulation.gd").new()
+    _check(moth_state_clone.restore(simulation.snapshot()), "region_moth_starvation_persists", "Regional save rejected moth starvation state")
+    _check(moth_state_clone.get_region_state(moth_starvation_region).get("fauna_mortality_remainder", {}).get("moth", -1.0) == moth_mortality.get("moth", -2.0), "region_moth_starvation_debt_round_trip", "Moth starvation debt changed after save restoration")
+
     var automatic_source := String(simulation.call("region_key_for_position", Vector3(0.0, 0.0, -10.0)))
     var automatic_neighbors: Array = simulation.call("_adjacent_region_keys", automatic_source)
     var automatic_target := String(automatic_neighbors[0]) if not automatic_neighbors.is_empty() else ""
