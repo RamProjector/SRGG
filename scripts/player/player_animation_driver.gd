@@ -82,7 +82,7 @@ func _set_animation_state(tree: AnimationTree, state_name: StringName) -> void:
     var playback := tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
     if playback == null or playback.get_current_node() == state_name:
         return
-    playback.travel(state_name)
+    playback.start(state_name, true)
 
 func _apply_visibility(mode: StringName) -> void:
     if _third_person_visual != null:

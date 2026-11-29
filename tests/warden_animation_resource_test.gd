@@ -154,10 +154,9 @@ func _test_player_scene_integration() -> void:
         main.queue_free()
         return
 
-    for frame_index in range(30):
+    for frame_index in range(60):
         await physics_frame
     _check(player.is_on_floor(), "player settles on the clipmap collision proxy before animation-state checks")
-    print("ANIMATION_DEBUG initial first=%s third=%s" % [first_playback.get_current_node(), third_playback.get_current_node()])
     _check(first_playback.get_current_node() == &"neutral", "first-person tree starts in neutral")
     _check(third_playback.get_current_node() == &"idle", "third-person tree starts in idle")
 
