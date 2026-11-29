@@ -136,6 +136,7 @@ func _test_map_progression() -> void:
 func _test_planetary_world() -> void:
     var world := _main as SeedriftPlanetaryWorld
     _check(world != null, "planetary_world_instantiated", "Planetary world controller was not instantiated")
+    _check(world != null and world.is_in_group("planetary_world"), "planetary_world_group_registration", "Planetary world was not registered for seam-aware systems")
     _check(world != null and world.world_half_extent > 0.0, "planetary_world_bounds", "Planetary world bounds were invalid")
     _check(world != null and world.BIOME_NAMES.size() == 12, "planetary_biome_count", "Expected twelve blended planetary biomes")
     _check(world != null and &"tidewater_expanse" in world.BIOME_NAMES, "ocean_biome_present", "Tidewater Expanse biome was missing")

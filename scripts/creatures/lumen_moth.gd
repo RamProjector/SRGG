@@ -47,7 +47,12 @@ func _process(delta: float) -> void:
     _wing_phase += wing_flap_speed * step_delta
     var anchor := _center.global_position if _center != null else _orbit_origin
     var center := anchor + Vector3.UP * 0.15
-    global_position = center + Vector3(cos(_orbit_angle) * orbit_radius, orbit_height + sin(_orbit_angle * 2.0) * 0.18, sin(_orbit_angle) * orbit_radius)
+    var next_position := center + Vector3(cos(_orbit_angle) * orbit_radius, orbit_height + sin(_orbit_angle * 2.0) * 0.18, sin(_orbit_angle) * orbit_radius)
+    var world := get_tree().get_first_node_in_group("planetary_world")
+    if world != null and world.has_method("wrap_coordinate"):
+        next_position.x = float(world.call("wrap_coordinate", next_position.x))
+        next_position.z = float(world.call("wrap_coordinate", next_position.z))
+    global_position = next_position
     look_at(center, Vector3.UP)
     var flap := 0.72 + sin(_wing_phase) * 0.18
     $LeftWing.scale.y = flap
@@ -60,7 +65,12 @@ func _find_nearest_beacon() -> Node3D:
         var beacon := candidate as Node3D
         if beacon == null:
             continue
-        var distance := global_position.distance_squared_to(beacon.global_position)
+        var world := get_tree().get_first_node_in_group("planetary_world")
+        var distance: float
+        if world != null and world.has_method("wrapped_distance"):
+            distance = float(world.call("wrapped_distance", global_position, beacon.global_position))
+        else:
+            distance = global_position.distance_to(beacon.global_position)
         if distance < nearest_distance:
             nearest_distance = distance
             nearest = beacon

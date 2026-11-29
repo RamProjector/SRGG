@@ -46,6 +46,7 @@ var _environment: Environment
 var _sampler: SeedriftPlanetSampler
 
 func _ready() -> void:
+    add_to_group("planetary_world")
     _sampler = SeedriftPlanetSampler.new(planet_seed)
     var floor_mesh := get_node_or_null("Floor/Mesh") as MeshInstance3D
     if floor_mesh != null:
