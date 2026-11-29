@@ -47,6 +47,7 @@ func _run_suite() -> void:
     _test_spatial_index()
     _test_region_simulation()
     _test_region_entity_lifecycle()
+    _test_predator_prey_contract()
     await _test_ecosystem_region_streaming()
     _test_input_map()
     await _test_initial_physics()
@@ -84,6 +85,24 @@ func _test_spatial_index() -> void:
     _check(index.size() == 3, "spatial_remove_count", "Spatial index size was incorrect after removal")
     index.clear()
     _check(index.size() == 0, "spatial_clear", "Spatial index did not clear all records")
+
+func _test_predator_prey_contract() -> void:
+    var grazer_script = load("res://scripts/creatures/grazer.gd")
+    var grazer: Node3D = grazer_script.new()
+    root.add_child(grazer)
+    var initial_health := float(grazer.get("health"))
+    var predator_script = load("res://scripts/creatures/predator.gd")
+    var predator: Node3D = predator_script.new()
+    root.add_child(predator)
+    var damaged: bool = bool(grazer.call("take_predator_damage", 18.0, predator))
+    _check(damaged, "predation_attack_accepted", "Living grazer rejected a valid predator attack")
+    _check(float(grazer.get("health")) < initial_health, "predation_reduces_health", "Predator attack did not reduce grazer health")
+    _check(StringName(grazer.get("state")) == &"flee", "predation_triggers_escape", "Grazer did not enter its flee response")
+    var health_after_attack := float(grazer.get("health"))
+    _check(not bool(grazer.call("take_predator_damage", -1.0, predator)), "predation_rejects_invalid_damage", "Grazer accepted negative predator damage")
+    _check(is_equal_approx(float(grazer.get("health")), health_after_attack), "predation_invalid_damage_noop", "Invalid attack changed grazer health")
+    grazer.queue_free()
+    predator.queue_free()
 
 func _test_region_simulation() -> void:
     var simulation := root.get_node_or_null("RegionSimulation")
