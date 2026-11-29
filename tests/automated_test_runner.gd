@@ -492,7 +492,7 @@ func _test_ecosystem_region_streaming() -> void:
             break
     _check(reactivated, "ecosystem_region_identity_round_trip", "Reactivated creature did not retain its stable identity")
 
-    var dormant_before_death := simulation.get_dormant_entity_count()
+    var dormant_before_death: int = simulation.get_dormant_entity_count()
     var death_spawned: bool = ecosystem.call("spawn_creature", &"grazer", _player.global_position + Vector3(0.0, 0.0, 5.0))
     _check(death_spawned, "ecosystem_starvation_test_spawn", "Ecosystem could not spawn a grazer for the mortality test")
     if death_spawned:
