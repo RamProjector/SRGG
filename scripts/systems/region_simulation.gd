@@ -4,7 +4,7 @@ extends Node
 ## This layer owns ecological aggregates, not creature nodes or visual assets.
 
 const SAVE_SCHEMA := 1
-const DEFAULT_REGION_SIZE := 32.0
+const DEFAULT_REGION_SIZE := 8.0
 const DEFAULT_FIXED_STEP := 1.0
 const MAX_STEPS_PER_ADVANCE := 8
 
@@ -55,7 +55,7 @@ func adjust_population(region_key: String, species_id: StringName, delta: int) -
     return next_count
 
 func get_population(region_key: String, species_id: StringName) -> int:
-    var state := _regions.get(region_key, {})
+    var state: Dictionary = _regions.get(region_key, {})
     if state.is_empty():
         return 0
     return int(state.get("populations", {}).get(String(species_id), 0))
