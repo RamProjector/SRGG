@@ -2,20 +2,38 @@ class_name SeedriftPlayerVisual
 extends Node3D
 ## Readable low-poly explorer suit assembled from native Godot meshes.
 
-@export var breathe_amount := 0.025
 var _time := 0.0
 var _torso: Node3D
 var _visor: MeshInstance3D
 
 func _ready() -> void:
     _build_model()
+    _attach_animation_tree()
 
 func _process(delta: float) -> void:
     _time += delta
-    if _torso != null:
-        _torso.position.y = sin(_time * 1.8) * breathe_amount
     if _visor != null:
         _visor.rotation.y = sin(_time * 0.7) * 0.04
+
+func _attach_animation_tree() -> void:
+    var animation_player := AnimationPlayer.new()
+    animation_player.name = "AnimationPlayer"
+    animation_player.root_node = NodePath("..")
+    var library := ResourceLoader.load("res://data/animations/warden_third_person_library.tres") as AnimationLibrary
+    var tree_root := ResourceLoader.load("res://data/animations/warden_third_person_tree.tres") as AnimationNodeStateMachine
+    if library == null or tree_root == null:
+        push_error("Unable to load third-person Warden animation resources")
+        return
+    animation_player.add_animation_library(&"", library)
+    add_child(animation_player)
+
+    var animation_tree := AnimationTree.new()
+    animation_tree.name = "AnimationTree"
+    animation_tree.tree_root = tree_root
+    animation_tree.anim_player = NodePath("../AnimationPlayer")
+    add_child(animation_tree)
+    animation_tree.active = true
+
 
 func _build_model() -> void:
     var suit := _material(Color(0.07, 0.24, 0.27, 1), Color(0.02, 0.65, 0.62, 1), 1.0)

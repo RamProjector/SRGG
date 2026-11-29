@@ -16,10 +16,15 @@ var _was_airborne := false
 var _landing_until_msec := 0
 
 func _ready() -> void:
-    _third_person_tree = _get_animation_tree(third_person_tree_path)
-    _first_person_tree = _get_animation_tree(first_person_tree_path)
     _third_person_visual = get_node_or_null(third_person_visual_path) as Node3D
     _first_person_arms = get_node_or_null(first_person_arms_path) as Node3D
+    _attach_animation_components(
+        _first_person_arms,
+        "res://data/animations/warden_first_person_library.tres",
+        "res://data/animations/warden_first_person_tree.tres"
+    )
+    _third_person_tree = _get_animation_tree(third_person_tree_path)
+    _first_person_tree = _get_animation_tree(first_person_tree_path)
     _apply_visibility(&"first_person")
 
 func _process(_delta: float) -> void:
@@ -98,6 +103,29 @@ func _apply_visibility(mode: StringName) -> void:
         _third_person_visual.visible = mode == &"third_person"
     if _first_person_arms != null:
         _first_person_arms.visible = mode == &"first_person"
+
+func _attach_animation_components(parent: Node, library_path: String, tree_path: String) -> void:
+    if parent == null or parent.get_node_or_null("AnimationTree") != null:
+        return
+    var library := ResourceLoader.load(library_path) as AnimationLibrary
+    var tree_root := ResourceLoader.load(tree_path) as AnimationNodeStateMachine
+    if library == null or tree_root == null:
+        push_error("Unable to load player animation resources: %s / %s" % [library_path, tree_path])
+        return
+
+    var animation_player := AnimationPlayer.new()
+    animation_player.name = "AnimationPlayer"
+    animation_player.root_node = NodePath("..")
+    animation_player.add_animation_library(&"", library)
+    parent.add_child(animation_player)
+
+    var animation_tree := AnimationTree.new()
+    animation_tree.name = "AnimationTree"
+    animation_tree.tree_root = tree_root
+    animation_tree.anim_player = NodePath("../AnimationPlayer")
+    parent.add_child(animation_tree)
+    animation_tree.active = true
+
 
 func _get_animation_tree(path: NodePath) -> AnimationTree:
     if path.is_empty():
