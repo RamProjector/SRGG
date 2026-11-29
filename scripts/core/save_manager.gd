@@ -126,6 +126,7 @@ func _restore_world_snapshot(world: Dictionary) -> void:
             region_simulation.call("restore", region_snapshot)
     var ecosystem_snapshot: Variant = world.get("ecosystem", {})
     var ecosystem := get_tree().get_first_node_in_group("ecosystem")
+    print("SAVE_MANAGER_ECOSYSTEM_RESTORE: keys=", ecosystem_snapshot.keys() if typeof(ecosystem_snapshot) == TYPE_DICTIONARY else [], " scenes=", ecosystem_snapshot.get("scene_entities", []).size() if typeof(ecosystem_snapshot) == TYPE_DICTIONARY else -1, " target=", str(ecosystem))
     if typeof(ecosystem_snapshot) == TYPE_DICTIONARY and not ecosystem_snapshot.is_empty() and ecosystem != null and ecosystem.has_method("restore_snapshot"):
         ecosystem.call("restore_snapshot", ecosystem_snapshot)
     var resource_states: Variant = world.get("resource_nodes", {})
