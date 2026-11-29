@@ -465,6 +465,8 @@ func _test_ecosystem_region_streaming() -> void:
             break
     _check(test_creature != null, "ecosystem_region_active_entity", "Spawned grazer was not registered as an active entity")
     if test_creature != null:
+        _check(bool(test_creature.get_meta("seedrift_behavior_rng_seeded", false)), "ecosystem_seeds_creature_behavior_rng", "Dynamic grazer behavior RNG was not seeded from its stable world identity")
+    if test_creature != null:
         (test_creature as SeedriftGrazer).energy = 10.0
         var forage_resource := load("res://scripts/world/resource_node.gd").new() as SeedriftResourceNode
         forage_resource.name = "GrazerForageTest"
@@ -521,6 +523,7 @@ func _test_ecosystem_region_streaming() -> void:
     _check(simulation.get_dormant_entity_count() == 1, "ecosystem_region_dormant_transfer", "Despawned creature was not retained as a dormant record")
     var dormant_records: Array = simulation.get_dormant_entities()
     var dormant_state: Dictionary = dormant_records[0].get("state", {}) if not dormant_records.is_empty() else {}
+    _check(dormant_state.has("behavior_rng_state"), "ecosystem_dormant_behavior_rng_saved", "Grazer behavior RNG state was not retained while dormant")
     _check(not dormant_records.is_empty() and is_equal_approx(float(dormant_state.get("energy", -1.0)), 37.0), "ecosystem_dormant_energy_saved", "Grazer energy was not retained in its dormant identity record")
     _check(is_equal_approx(float(dormant_state.get("health", -1.0)), 62.0) and is_equal_approx(float(dormant_state.get("age_seconds", -1.0)), 250.0), "ecosystem_dormant_physiology_saved", "Grazer health or age was not retained in its dormant identity record")
     _check(simulation.get_population(region_key, &"grazer") == 1, "ecosystem_region_population_transfer", "Despawn did not update regional population")
@@ -530,6 +533,8 @@ func _test_ecosystem_region_streaming() -> void:
         if StringName(creature.get_meta("seedrift_entity_id", "")) == stable_id:
             reactivated = true
             _check(is_equal_approx((creature as SeedriftGrazer).energy, 37.0), "ecosystem_reactivation_restores_energy", "Reactivated grazer did not recover its stored energy")
+            var reactivated_state: Dictionary = creature.call("get_persistence_state")
+            _check(int(reactivated_state.get("behavior_rng_state", -1)) == int(dormant_state.get("behavior_rng_state", -2)), "ecosystem_reactivation_restores_behavior_rng", "Reactivated grazer did not resume its exact wander RNG state")
             _check(is_equal_approx((creature as SeedriftGrazer).health, 62.0) and is_equal_approx((creature as SeedriftGrazer).age_seconds, 250.0), "ecosystem_reactivation_restores_physiology", "Reactivated grazer did not recover its stored health and age")
             var restored_scan_target: Node = creature.get_node_or_null("ScanTarget")
             _check(restored_scan_target != null and bool(restored_scan_target.get("scanned")), "ecosystem_scan_state_round_trip", "Scanned discovery state was lost when the organism became dormant")
