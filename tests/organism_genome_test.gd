@@ -4,7 +4,6 @@ extends SceneTree
 const GenomeModel = preload("res://scripts/systems/organism_genome.gd")
 const GrazerScript = preload("res://scripts/creatures/grazer.gd")
 const RegionScript = preload("res://scripts/systems/region_simulation.gd")
-const RegionScript = preload("res://scripts/systems/region_simulation.gd")
 
 var failures := 0
 var checks := 0
