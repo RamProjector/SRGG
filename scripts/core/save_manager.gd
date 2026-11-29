@@ -101,12 +101,12 @@ func _sanitize(value):
 
 func _world_snapshot(world: Dictionary) -> Dictionary:
     var snapshot := world.duplicate(true)
-    var region_simulation := get_node_or_null("/root/RegionSimulation")
-    if region_simulation != null and region_simulation.has_method("snapshot"):
-        snapshot["region_simulation"] = region_simulation.call("snapshot")
     var ecosystem := get_tree().get_first_node_in_group("ecosystem")
     if ecosystem != null and ecosystem.has_method("get_snapshot"):
         snapshot["ecosystem"] = ecosystem.call("get_snapshot")
+    var region_simulation := get_node_or_null("/root/RegionSimulation")
+    if region_simulation != null and region_simulation.has_method("snapshot"):
+        snapshot["region_simulation"] = region_simulation.call("snapshot")
     var resource_states := {}
     for resource_node in get_tree().get_nodes_in_group("resource_nodes"):
         if not is_instance_valid(resource_node) or not resource_node.has_method("get_persistence_state"):
