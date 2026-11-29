@@ -45,6 +45,7 @@ func _run_suite() -> void:
         grazer.process_mode = Node.PROCESS_MODE_DISABLED
 
     _test_spatial_index()
+    _test_region_simulation()
     _test_input_map()
     await _test_initial_physics()
     await _test_lumen_moth_content()
@@ -81,6 +82,31 @@ func _test_spatial_index() -> void:
     _check(index.size() == 3, "spatial_remove_count", "Spatial index size was incorrect after removal")
     index.clear()
     _check(index.size() == 0, "spatial_clear", "Spatial index did not clear all records")
+
+func _test_region_simulation() -> void:
+    var simulation := root.get_node_or_null("RegionSimulation")
+    _check(simulation != null, "region_simulation_autoload", "RegionSimulation autoload was unavailable")
+    if simulation == null:
+        return
+    simulation.clear()
+    var region_key: String = simulation.region_key_for_position(Vector3(4.0, 0.0, 4.0))
+    _check(region_key == simulation.region_key_for_position(Vector3(4.0, 0.0, 4.0)), "region_key_deterministic", "Identical positions produced different region keys")
+    _check(simulation.adjust_population(region_key, &"grazer", 12) == 12, "region_population_add", "Regional population addition failed")
+    _check(simulation.adjust_population(region_key, &"grazer", -3) == 9, "region_population_remove", "Regional population decrement failed")
+    _check(simulation.adjust_population(region_key, &"grazer", -99) == 0, "region_population_floor", "Regional population became negative")
+    simulation.set_population(region_key, &"grazer", 20)
+    simulation.set_environment(region_key, 0.2, 1.0, 18.0)
+    var advance: Dictionary = simulation.advance_region(region_key, 20.0, 0.8, 0.9)
+    _check(int(advance.get("steps", 0)) == 8, "region_step_budget", "Regional catch-up exceeded or missed its per-call step budget")
+    _check(float(advance.get("remaining_debt", 0.0)) >= 12.0, "region_simulation_debt", "Excess elapsed time was discarded instead of retained")
+    var before_snapshot: Dictionary = simulation.snapshot()
+    var clone = load("res://scripts/systems/region_simulation.gd").new()
+    _check(clone.restore(before_snapshot), "region_snapshot_restore", "Valid regional snapshot was rejected")
+    _check(clone.get_population(region_key, &"grazer") == 20, "region_population_persists", "Regional population did not survive snapshot restore")
+    _check(clone.get_region_count() == 1, "region_count_persists", "Region count changed during snapshot restore")
+    _check(not clone.restore({"schema": 999, "regions": {}}), "region_schema_rejected", "Unknown regional save schema was accepted")
+    _check(clone.get_metrics().get("update_count", 0) == 8, "region_metrics_count", "Regional update metrics were not retained")
+    simulation.clear()
 
 func _test_input_map() -> void:
     var required := [

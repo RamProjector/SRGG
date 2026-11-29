@@ -13,6 +13,7 @@ GameState="*res://scripts/core/game_state.gd"
 EventBus="*res://scripts/core/event_bus.gd"
 SaveManager="*res://scripts/core/save_manager.gd"
 AudioDirector="*res://scripts/audio/audio_director.gd"
+RegionSimulation="*res://scripts/systems/region_simulation.gd"
 
 [display]
 window/size/viewport_width=1280

@@ -3,9 +3,9 @@ extends RefCounted
 ## Compact XZ spatial hash for bounded entity-neighborhood queries.
 ## Stores stable IDs and positions only; it does not own or retain scene nodes.
 
-var cell_size := 8.0
+@export var cell_size := 8.0
 ## Set to a positive value to enable a square, cyclic XZ world.
-var wrap_half_extent := -1.0
+@export var wrap_half_extent := -1.0
 
 var _cells: Dictionary = {}
 var _positions: Dictionary = {}
@@ -54,6 +54,7 @@ func query_radius(center: Vector3, radius: float) -> Array[StringName]:
                 if x_offset == 0.0 and z_offset == 0.0:
                     continue
                 centers.append(base + Vector2(x_offset, z_offset))
+    var cell_radius := int(ceil(radius / maxf(cell_size, 0.001)))
     for query_center in centers:
         var min_cell := _cell_for(Vector3(query_center.x - radius, 0.0, query_center.y - radius))
         var max_cell := _cell_for(Vector3(query_center.x + radius, 0.0, query_center.y + radius))

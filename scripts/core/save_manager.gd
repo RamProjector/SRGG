@@ -12,7 +12,7 @@ func save_game(player: Node, inventory: Node, progression: Dictionary, world: Di
         "player": {"transform": player.global_transform},
         "inventory": inventory.get_snapshot() if inventory != null and inventory.has_method("get_snapshot") else {},
         "progression": progression,
-        "world": world,
+        "world": _world_snapshot(world),
     }
     var encoded := JSON.stringify(_sanitize(payload))
     var temp_path := SAVE_PATH + ".tmp"
@@ -41,6 +41,7 @@ func load_game() -> Dictionary:
     if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("save_version", 0)) > SAVE_VERSION:
         _emit_load(false)
         return {}
+    _restore_world_snapshot(parsed.get("world", {}))
     _emit_load(true)
     return parsed
 
@@ -65,3 +66,18 @@ func _sanitize(value):
     if value is Array:
         return value.map(_sanitize)
     return value
+
+func _world_snapshot(world: Dictionary) -> Dictionary:
+    var snapshot := world.duplicate(true)
+    var region_simulation := get_node_or_null("/root/RegionSimulation")
+    if region_simulation != null and region_simulation.has_method("snapshot"):
+        snapshot["region_simulation"] = region_simulation.call("snapshot")
+    return snapshot
+
+func _restore_world_snapshot(world: Dictionary) -> void:
+    var region_snapshot: Variant = world.get("region_simulation", {})
+    if typeof(region_snapshot) != TYPE_DICTIONARY or region_snapshot.is_empty():
+        return
+    var region_simulation := get_node_or_null("/root/RegionSimulation")
+    if region_simulation != null and region_simulation.has_method("restore"):
+        region_simulation.call("restore", region_snapshot)
