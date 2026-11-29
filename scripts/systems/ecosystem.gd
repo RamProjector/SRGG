@@ -293,6 +293,17 @@ func _prune() -> void:
 			alive.append(creature)
 	_spawned = alive
 
+func despawn_creature(creature: Node3D) -> bool:
+	if creature == null or not is_instance_valid(creature):
+		return false
+	var index := _spawned.find(creature)
+	if index < 0:
+		return false
+	_store_dormant(creature)
+	_spawned.remove_at(index)
+	creature.queue_free()
+	return true
+
 func _despawn_far(player_position: Vector3) -> void:
 	var kept: Array[Node3D] = []
 	for creature in _spawned:

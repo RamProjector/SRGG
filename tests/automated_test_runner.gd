@@ -47,6 +47,7 @@ func _run_suite() -> void:
     _test_spatial_index()
     _test_region_simulation()
     _test_region_entity_lifecycle()
+    await _test_ecosystem_region_streaming()
     _test_input_map()
     await _test_initial_physics()
     await _test_lumen_moth_content()
@@ -162,6 +163,44 @@ func _test_region_entity_lifecycle() -> void:
     grazer.free()
     predator.free()
     moth.free()
+
+func _test_ecosystem_region_streaming() -> void:
+    var ecosystem := _main.get_node_or_null("Ecosystem")
+    var simulation := root.get_node_or_null("RegionSimulation")
+    _check(ecosystem != null and simulation != null, "ecosystem_region_dependencies", "Ecosystem or RegionSimulation was unavailable")
+    if ecosystem == null or simulation == null:
+        return
+    await _wait_frames(2)
+    simulation.clear()
+    ecosystem.population_cap = maxi(ecosystem.population_cap, ecosystem.get_population() + 2)
+    var spawn_position := _player.global_position + Vector3(12.0, 0.0, 0.0)
+    _check(ecosystem.spawn_creature(&"grazer", spawn_position), "ecosystem_region_spawn", "Ecosystem refused a test grazer spawn")
+    var spawned: Array[Node3D] = ecosystem.get_spawned_creatures()
+    var test_creature: Node3D
+    for creature in spawned:
+        if creature.has_meta("seedrift_species_id") and creature.get_meta("seedrift_species_id") == &"grazer" and creature.global_position.distance_to(spawn_position) < 0.1:
+            test_creature = creature
+            break
+    _check(test_creature != null, "ecosystem_region_active_entity", "Spawned grazer was not registered as an active entity")
+    if test_creature == null:
+        simulation.clear()
+        return
+    var stable_id := StringName(test_creature.get_meta("seedrift_entity_id", ""))
+    var region_key := String(test_creature.get_meta("seedrift_region_key", ""))
+    _check(stable_id != &"" and region_key != "", "ecosystem_region_identity", "Active creature lacked stable identity or region membership")
+    _check(ecosystem.despawn_creature(test_creature), "ecosystem_region_despawn", "Ecosystem did not transfer creature to dormant state")
+    await _wait_frames(2)
+    _check(simulation.get_dormant_entity_count() == 1, "ecosystem_region_dormant_transfer", "Despawned creature was not retained as a dormant record")
+    _check(simulation.get_population(region_key, &"grazer") == 1, "ecosystem_region_population_transfer", "Despawn did not update regional population")
+    _check(ecosystem._try_reactivate_dormant(_player.global_position), "ecosystem_region_reactivation", "Ecosystem did not reactivate a nearby dormant creature")
+    var reactivated := false
+    for creature in ecosystem.get_spawned_creatures():
+        if StringName(creature.get_meta("seedrift_entity_id", "")) == stable_id:
+            reactivated = true
+            ecosystem.despawn_creature(creature)
+            break
+    _check(reactivated, "ecosystem_region_identity_round_trip", "Reactivated creature did not retain its stable identity")
+    simulation.clear()
 
 func _test_input_map() -> void:
     var required := [
