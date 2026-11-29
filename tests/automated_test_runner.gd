@@ -549,16 +549,24 @@ func _test_save_and_load() -> void:
         _check(region_simulation.get_flora_population(resource_region_key, &"test_resource_flora") == 0, "resource_depletion_updates_flora", "Harvesting did not decrement regional flora")
     _player.global_position = saved_position
     _player.velocity = Vector3.ZERO
+    var weather_controller := root.get_node_or_null("WeatherController")
+    if weather_controller != null:
+        weather_controller.call("set_weather", &"storm", 37.0)
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
     if region_simulation != null:
         region_simulation.clear()
     resource_node._regrow()
+    if weather_controller != null:
+        weather_controller.call("set_weather", &"clear", 90.0)
     _player.global_position = Vector3(5.0, 1.2, 5.0)
     var loaded: Dictionary = save_manager.call("load_game")
     if region_simulation != null:
         _check(region_simulation.get_population(saved_region_key, &"grazer") == 17, "save_restores_region_population", "Region population was not restored by SaveManager.load_game")
     _check(resource_node.is_depleted() and resource_node.charges == 0, "save_restores_depleted_resource", "Resource depletion state was not restored from save")
+    if weather_controller != null:
+        _check(weather_controller.get("current_weather") == &"storm", "save_restores_weather", "Weather state was not restored from save")
+        _check(absf(float(weather_controller.get("time_remaining")) - 37.0) < 0.1, "save_restores_weather_timer", "Weather duration was not restored from save")
     if region_simulation != null:
         _check(region_simulation.get_flora_population(resource_region_key, &"test_resource_flora") == 0, "save_restores_resource_flora_state", "Regional flora count did not match restored resource depletion state")
     _check(float(resource_node.get_persistence_state().get("regrow_timer", 0.0)) > 0.0, "save_restores_resource_regrow_timer", "Resource regrowth timer was not restored")

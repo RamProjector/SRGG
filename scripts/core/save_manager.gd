@@ -78,6 +78,9 @@ func _world_snapshot(world: Dictionary) -> Dictionary:
             continue
         resource_states[String(resource_node.get_path())] = resource_node.call("get_persistence_state")
     snapshot["resource_nodes"] = resource_states
+    var weather_controller := get_node_or_null("/root/WeatherController")
+    if weather_controller != null and weather_controller.has_method("get_snapshot"):
+        snapshot["weather"] = weather_controller.call("get_snapshot")
     return snapshot
 
 func _restore_world_snapshot(world: Dictionary) -> void:
@@ -95,3 +98,7 @@ func _restore_world_snapshot(world: Dictionary) -> void:
         var resource_node := get_node_or_null(NodePath(String(node_path)))
         if resource_node != null and resource_node.has_method("restore_persistence_state"):
             resource_node.call("restore_persistence_state", resource_states[node_path])
+    var weather_snapshot: Variant = world.get("weather", {})
+    var weather_controller := get_node_or_null("/root/WeatherController")
+    if typeof(weather_snapshot) == TYPE_DICTIONARY and weather_controller != null and weather_controller.has_method("restore"):
+        weather_controller.call("restore", weather_snapshot)
