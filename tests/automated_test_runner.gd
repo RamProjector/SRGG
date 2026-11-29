@@ -437,6 +437,13 @@ func _test_ecosystem_region_streaming() -> void:
     if ecosystem == null or simulation == null:
         return
     await _wait_frames(2)
+    ecosystem.call("_bind_world")
+    var random_snapshot: Dictionary = ecosystem.call("get_snapshot")
+    var spawn_rng := ecosystem.get("_spawn_rng") as RandomNumberGenerator
+    var expected_spawn_roll := spawn_rng.randf()
+    _check(bool(ecosystem.call("restore_snapshot", random_snapshot)), "ecosystem_spawn_rng_snapshot_restore", "Ecosystem rejected its own deterministic spawn-state snapshot")
+    var replayed_spawn_roll := (ecosystem.get("_spawn_rng") as RandomNumberGenerator).randf()
+    _check(is_equal_approx(expected_spawn_roll, replayed_spawn_roll), "ecosystem_spawn_rng_replay", "Restored ecosystem produced a different next species-selection roll")
     simulation.clear()
     ecosystem.population_cap = maxi(ecosystem.population_cap, ecosystem.get_population() + 2)
     var spawn_position := _player.global_position + Vector3(12.0, 0.0, 0.0)
