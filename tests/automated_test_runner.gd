@@ -889,8 +889,30 @@ func _test_save_and_load() -> void:
             var active_grazer: Node3D = active_creatures[active_creatures.size() - 1]
             saved_entity_id = String(active_grazer.get_meta("seedrift_entity_id", ""))
             saved_genome = active_grazer.call("get_genome")
+    var scene_grazer := _main.get_node_or_null("Grazer") as SeedriftGrazer
+    var scene_moth := _main.get_node_or_null("LumenMoth") as SeedriftLumenMoth
+    var saved_scene_genome: Dictionary = {}
+    if scene_grazer != null:
+        scene_grazer.energy = 31.0
+        scene_grazer.health = 76.0
+        scene_grazer.age_seconds = 210.0
+        scene_grazer.initialize_genome(12345)
+        saved_scene_genome = scene_grazer.get_genome()
+    if scene_moth != null:
+        scene_moth.nectar_energy = 43.0
+        scene_moth.health = 29.0
+        scene_moth.age_seconds = 90.0
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
+    if scene_grazer != null:
+        scene_grazer.energy = 1.0
+        scene_grazer.health = 1.0
+        scene_grazer.age_seconds = 0.0
+        scene_grazer.initialize_genome(98765)
+    if scene_moth != null:
+        scene_moth.nectar_energy = 0.0
+        scene_moth.health = 1.0
+        scene_moth.age_seconds = 0.0
     if ecosystem != null and saved_entity_id != "":
         var saved_creatures: Array = ecosystem.call("get_spawned_creatures")
         for active_value in saved_creatures:
@@ -923,6 +945,11 @@ func _test_save_and_load() -> void:
                 _check(JSON.stringify(restored_genome) == JSON.stringify(saved_genome), "save_restores_active_genome", "Saved %s but restored %s" % [JSON.stringify(saved_genome), JSON.stringify(restored_genome)])
                 break
         _check(restored_active, "save_restores_active_entity", "Dynamic active grazer was not restored from the backup save")
+    if scene_grazer != null:
+        _check(is_equal_approx(scene_grazer.energy, 31.0) and is_equal_approx(scene_grazer.health, 76.0) and is_equal_approx(scene_grazer.age_seconds, 210.0), "save_restores_scene_grazer_life_history", "Scene-authored grazer physiology was not restored")
+        _check(JSON.stringify(scene_grazer.get_genome()) == JSON.stringify(saved_scene_genome), "save_restores_scene_grazer_genome", "Scene-authored grazer genome was not restored")
+    if scene_moth != null:
+        _check(is_equal_approx(scene_moth.nectar_energy, 43.0) and is_equal_approx(scene_moth.health, 29.0) and is_equal_approx(scene_moth.age_seconds, 90.0), "save_restores_scene_moth_life_history", "Scene-authored moth physiology was not restored")
     if region_simulation != null:
         _check(region_simulation.get_population(saved_region_key, &"grazer") == 17, "save_restores_region_population", "Region population was not restored by SaveManager.load_game")
     _check(resource_node.is_depleted() and resource_node.charges == 0, "save_restores_depleted_resource", "Resource depletion state was not restored from save")
