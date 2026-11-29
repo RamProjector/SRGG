@@ -203,16 +203,26 @@ func _blend_migrating_gene_pool(source: Dictionary, target: Dictionary, species_
     var target_pools: Dictionary = target.get("gene_pools", {})
     if not source_pools.has(species_key):
         return
-    var incoming: Dictionary = _normalize_gene_pool(source_pools[species_key])
-    if target_count <= 0 or not target_pools.has(species_key):
-        target_pools[species_key] = incoming.duplicate(true)
+    var source_pool: Dictionary = _normalize_gene_pool(source_pools[species_key])
+    var source_samples := maxi(int(source_pool.get("sample_count", 0)), 0)
+    var moved_samples := 0
+    if source_count > 0 and source_samples > 0:
+        moved_samples = source_samples if moved >= source_count else mini(source_samples, floori(float(source_samples) * float(moved) / float(source_count) + 0.5))
+    source_pool["sample_count"] = source_samples - moved_samples
+    source_pools[species_key] = source_pool
+    source["gene_pools"] = source_pools
+
+    var incoming: Dictionary = source_pool.duplicate(true)
+    incoming["sample_count"] = moved_samples
+    if not target_pools.has(species_key):
+        target_pools[species_key] = incoming
     else:
         var existing: Dictionary = _normalize_gene_pool(target_pools[species_key])
         var combined_count := maxi(target_count + moved, 1)
         for trait_name in ["thermal_affinity", "moisture_affinity", "mobility", "resilience", "diversity"]:
             existing[trait_name] = (float(existing[trait_name]) * float(target_count) + float(incoming[trait_name]) * float(moved)) / float(combined_count)
         existing["generation"] = maxi(int(existing["generation"]), int(incoming["generation"]))
-        existing["sample_count"] = maxi(int(existing["sample_count"]), int(incoming["sample_count"]))
+        existing["sample_count"] = mini(int(existing["sample_count"]) + moved_samples, 1000000)
         target_pools[species_key] = existing
     target["gene_pools"] = target_pools
 
@@ -228,7 +238,8 @@ func get_gene_pool(region_key: String, species_id: StringName) -> Dictionary:
 func record_individual_genome(region_key: String, species_id: StringName, genome: Dictionary) -> Dictionary:
     if region_key.is_empty() or species_id == &"" or genome.is_empty():
         return {}
-    var phenotype: Dictionary = GenomeModel.phenotype(genome)
+    var normalized_genome: Dictionary = GenomeModel.normalize(genome)
+    var phenotype: Dictionary = GenomeModel.phenotype(normalized_genome)
     var state := ensure_region(region_key)
     var pools: Dictionary = state.get("gene_pools", {})
     var key := String(species_id)
@@ -236,10 +247,30 @@ func record_individual_genome(region_key: String, species_id: StringName, genome
     var previous_count := int(pool.get("sample_count", 0))
     var next_count := mini(previous_count + 1, 1000000)
     var blend_weight := 1.0 / float(maxi(next_count, 1))
+    var previous_traits := {
+        "thermal_affinity": float(pool["thermal_affinity"]),
+        "moisture_affinity": float(pool["moisture_affinity"]),
+        "mobility": float(pool["mobility"]),
+        "resilience": float(pool["resilience"]),
+    }
     pool["thermal_affinity"] = lerpf(float(pool["thermal_affinity"]), float(phenotype["thermal"]), blend_weight)
     pool["moisture_affinity"] = lerpf(float(pool["moisture_affinity"]), float(phenotype["moisture"]), blend_weight)
     pool["mobility"] = lerpf(float(pool["mobility"]), float(phenotype["mobility"]), blend_weight)
     pool["resilience"] = lerpf(float(pool["resilience"]), float(phenotype["resilience"]), blend_weight)
+    var within_genome_diversity := 0.0
+    for locus in GenomeModel.LOCI:
+        var alleles: Array = normalized_genome[String(locus)]
+        within_genome_diversity += absf(float(alleles[0]) - float(alleles[1]))
+    within_genome_diversity /= float(GenomeModel.LOCI.size())
+    var between_genome_diversity := 0.0
+    if previous_count > 0:
+        var current_traits := [float(phenotype["thermal"]), float(phenotype["moisture"]), float(phenotype["mobility"]), float(phenotype["resilience"])]
+        var prior_traits := [previous_traits["thermal_affinity"], previous_traits["moisture_affinity"], previous_traits["mobility"], previous_traits["resilience"]]
+        for index in range(current_traits.size()):
+            between_genome_diversity += absf(current_traits[index] - prior_traits[index])
+        between_genome_diversity /= float(current_traits.size())
+    var sample_diversity := (within_genome_diversity + between_genome_diversity) * 0.5
+    pool["diversity"] = clampf((float(pool["diversity"]) * float(previous_count) + sample_diversity) / float(maxi(next_count, 1)), 0.01, 0.5)
     pool["sample_count"] = next_count
     pools[key] = pool
     state["gene_pools"] = pools
