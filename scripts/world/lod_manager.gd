@@ -28,12 +28,23 @@ var _world: Node
 
 func _ready() -> void:
 	add_to_group("lod_manager")
-	_world = get_tree().get_first_node_in_group("planetary_world")
+	_world = _resolve_world()
 
 ## Returns the shortest valid world-space distance, including cyclic seam crossings.
+func _resolve_world() -> Node:
+	var grouped_world := get_tree().get_first_node_in_group("planetary_world")
+	if grouped_world != null:
+		return grouped_world
+	var ancestor: Node = self
+	while ancestor != null:
+		if ancestor.has_method("wrapped_distance") and ancestor.has_method("wrap_coordinate"):
+			return ancestor
+		ancestor = ancestor.get_parent()
+	return get_tree().current_scene
+
 func distance_between(from_position: Vector3, to_position: Vector3) -> float:
 	if _world == null or not is_instance_valid(_world):
-		_world = get_tree().get_first_node_in_group("planetary_world")
+		_world = _resolve_world()
 	if _world != null and _world.has_method("wrapped_distance"):
 		return float(_world.call("wrapped_distance", from_position, to_position))
 	return from_position.distance_to(to_position)
