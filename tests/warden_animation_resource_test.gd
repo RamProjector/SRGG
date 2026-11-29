@@ -134,6 +134,10 @@ func _test_player_scene_integration() -> void:
     _check(first_tree.tree_root is AnimationNodeStateMachine, "first-person tree uses its state machine resource")
     _check(third_tree.anim_player == NodePath("../AnimationPlayer"), "third-person tree targets its sibling AnimationPlayer")
     _check(first_tree.anim_player == NodePath("../AnimationPlayer"), "first-person tree targets its sibling AnimationPlayer")
+    _check(third_tree.get_node_or_null(third_tree.anim_player) == third_player, "third-person tree resolves its AnimationPlayer node")
+    _check(first_tree.get_node_or_null(first_tree.anim_player) == first_player, "first-person tree resolves its AnimationPlayer node")
+    _check(third_player.has_animation(&"idle"), "third-person AnimationPlayer has its idle animation")
+    _check(first_player.has_animation(&"neutral"), "first-person AnimationPlayer has its neutral animation")
     _check(third_player.root_node == NodePath(".."), "third-person AnimationPlayer targets the Visual root")
     _check(first_player.root_node == NodePath(".."), "first-person AnimationPlayer targets the arms pivot")
     _check(visual != null and arms != null, "both animated visual roots are present")
@@ -153,6 +157,7 @@ func _test_player_scene_integration() -> void:
     for frame_index in range(30):
         await physics_frame
     _check(player.is_on_floor(), "player settles on the clipmap collision proxy before animation-state checks")
+    print("ANIMATION_DEBUG initial first=%s third=%s" % [first_playback.get_current_node(), third_playback.get_current_node()])
     _check(first_playback.get_current_node() == &"neutral", "first-person tree starts in neutral")
     _check(third_playback.get_current_node() == &"idle", "third-person tree starts in idle")
 
