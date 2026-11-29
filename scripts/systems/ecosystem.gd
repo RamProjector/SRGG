@@ -156,17 +156,17 @@ func _try_spawn(player_position: Vector3) -> void:
 
 ## Public spawn entry point shared by the runtime scheduler and scripted events.
 ## Returns the registered creature, or null when the population budget is full.
-func spawn_creature(kind: StringName, position: Vector3) -> bool:
+func spawn_creature(kind: StringName, position: Vector3, restore_record: Dictionary = {}) -> bool:
 	_prune()
 	if _world == null or _spawned.size() >= population_cap:
 		return false
 	match kind:
 		&"predator":
-			_spawn_predator(position)
+			_spawn_predator(position, restore_record)
 		&"moth":
-			_spawn_moth(position)
+			_spawn_moth(position, restore_record)
 		&"grazer":
-			_spawn_grazer(position)
+			_spawn_grazer(position, {}, restore_record)
 		_:
 			return false
 	return true
@@ -210,7 +210,7 @@ func _spawn_position(player_position: Vector3) -> Vector3:
 	position.y = 1.0
 	return position
 
-func _spawn_grazer(position: Vector3, inherited_genome: Dictionary = {}) -> Node3D:
+func _spawn_grazer(position: Vector3, inherited_genome: Dictionary = {}, restore_record: Dictionary = {}) -> Node3D:
 	var creature := SeedriftGrazer.new()
 	creature.name = "Grazer_%d" % _spawned.size()
 	creature.position = position
@@ -220,7 +220,7 @@ func _spawn_grazer(position: Vector3, inherited_genome: Dictionary = {}) -> Node
 	_attach_body(creature, 0.65)
 	_attach_visual(creature, "res://scripts/creatures/grazer_visual.gd")
 	_attach_scannable(creature, &"bloomfields_grazer", "Bloomfields grazer", "Open flats", "Peaceful unless crowded", &"organic_unit", 0.65)
-	return _register(creature, &"grazer")
+	return _register(creature, &"grazer", restore_record)
 
 ## Produces a persistent, individually inherited grazer. Parents must be mature,
 ## healthy, energetic, nearby, and off cooldown; population remains cap-bounded.
@@ -275,21 +275,21 @@ func _try_reproduce_grazers() -> void:
 			if reproduce_grazer(parent, candidate) != null:
 				return
 
-func _spawn_predator(position: Vector3) -> Node3D:
+func _spawn_predator(position: Vector3, restore_record: Dictionary = {}) -> Node3D:
 	var creature := SeedriftPredator.new()
 	creature.name = "Predator_%d" % _spawned.size()
 	creature.position = position
 	_attach_body(creature, 0.62)
 	_attach_visual(creature, "res://scripts/creatures/predator_visual.gd")
 	_attach_scannable(creature, &"rift_stalker", "Rift stalker", "Relay Scar edge", "Predatory — keeps its distance", &"predator_core", 0.62)
-	return _register(creature, &"predator")
+	return _register(creature, &"predator", restore_record)
 
-func _spawn_moth(position: Vector3) -> Node3D:
+func _spawn_moth(position: Vector3, restore_record: Dictionary = {}) -> Node3D:
 	var creature := SeedriftLumenMoth.new()
 	creature.name = "Moth_%d" % _spawned.size()
-	creature.position = position + Vector3.UP * 1.6
+	creature.position = position if not restore_record.is_empty() else position + Vector3.UP * 1.6
 	_attach_scannable(creature, &"lumen_moth", "Lumen moth", "Night air", "Harmless, skittish pollinator", &"lumen_dust", 0.3)
-	return _register(creature, &"moth")
+	return _register(creature, &"moth", restore_record)
 
 func _attach_body(creature: CharacterBody3D, radius: float) -> void:
 	var collision := CollisionShape3D.new()
@@ -323,16 +323,17 @@ func _attach_scannable(creature: Node3D, discovery_id: StringName, display_name:
 	target.add_child(collision)
 	creature.add_child(target)
 
-func _register(creature: Node3D, species_id: StringName) -> Node3D:
+func _register(creature: Node3D, species_id: StringName, supplied_record: Dictionary = {}) -> Node3D:
 	_world.add_child(creature)
 	var region_key := ""
 	var entity_id: StringName
-	var restored_record: Dictionary = {}
+	var restored_record: Dictionary = supplied_record.duplicate(true)
 	if _region_simulation != null:
 		region_key = String(_region_simulation.call("region_key_for_position", creature.global_position))
 		if _region_simulation.has_method("ensure_region"):
 			_region_simulation.call("ensure_region", region_key)
-		restored_record = _region_simulation.call("claim_dormant_entity", region_key, species_id, creature.global_position)
+		if restored_record.is_empty():
+			restored_record = _region_simulation.call("claim_dormant_entity", region_key, species_id, creature.global_position)
 		if not restored_record.is_empty():
 			entity_id = StringName(restored_record.get("entity_id", ""))
 		if entity_id == &"":
@@ -340,11 +341,16 @@ func _register(creature: Node3D, species_id: StringName) -> Node3D:
 	creature.set_meta("seedrift_entity_id", entity_id)
 	creature.set_meta("seedrift_species_id", species_id)
 	creature.set_meta("seedrift_region_key", region_key)
+	creature.set_meta("seedrift_persistent_identity", bool(restored_record.get("persistent_identity", false)))
 	if creature is SeedriftGrazer and restored_record.is_empty() and not bool(creature.get_meta("seedrift_inherited_genome", false)):
 		(creature as SeedriftGrazer).initialize_genome(hash(String(entity_id)))
 	_spawned.append(creature)
 	if not restored_record.is_empty():
-		creature.global_position = restored_record.get("position", creature.global_position)
+		var saved_position: Variant = restored_record.get("position", creature.global_position)
+		if typeof(saved_position) == TYPE_ARRAY and saved_position.size() >= 3:
+			creature.global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+		elif saved_position is Vector3:
+			creature.global_position = saved_position
 		if creature.has_method("restore_persistence_state"):
 			creature.call("restore_persistence_state", restored_record.get("state", {}))
 		var restored_state: Dictionary = restored_record.get("state", {})
@@ -480,6 +486,67 @@ func _is_night() -> bool:
 func _is_storm() -> bool:
 	var weather := get_node_or_null("/root/WeatherController")
 	return weather != null and weather.has_method("is_storm") and bool(weather.call("is_storm"))
+
+func get_snapshot() -> Dictionary:
+	_prune()
+	var entities: Array[Dictionary] = []
+	for creature in _spawned:
+		if not is_instance_valid(creature):
+			continue
+		var state_data: Dictionary = {}
+		if creature.has_method("get_persistence_state"):
+			var captured: Variant = creature.call("get_persistence_state")
+			if typeof(captured) == TYPE_DICTIONARY:
+				state_data = captured
+		var scannable := _find_scannable_for_creature(creature)
+		if scannable != null:
+			state_data["scanned"] = bool(scannable.get("scanned"))
+		entities.append({
+			"entity_id": String(creature.get_meta("seedrift_entity_id", "")),
+			"species_id": String(creature.get_meta("seedrift_species_id", "")),
+			"position": [creature.global_position.x, creature.global_position.y, creature.global_position.z],
+			"state": state_data,
+			"persistent_identity": bool(creature.get_meta("seedrift_persistent_identity", false)),
+		})
+	return {"schema": 1, "entities": entities}
+
+func restore_snapshot(snapshot: Dictionary) -> bool:
+	var incoming_schema := int(snapshot.get("schema", 0))
+	var incoming: Variant = snapshot.get("entities", null)
+	if incoming_schema != 1 or typeof(incoming) != TYPE_ARRAY:
+		return false
+	if _world == null:
+		_bind_world()
+	if _world == null:
+		return false
+	for creature in _spawned:
+		if is_instance_valid(creature):
+			var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
+			if _spatial_index != null:
+				_spatial_index.remove(entity_id)
+			creature.queue_free()
+	_spawned.clear()
+	_indexed_creatures.clear()
+	if _spatial_index != null:
+		_spatial_index.clear()
+	for value in incoming:
+		if typeof(value) != TYPE_DICTIONARY:
+			continue
+		var record: Dictionary = value
+		var species_id := StringName(record.get("species_id", ""))
+		var kind := species_id
+		if kind not in [&"grazer", &"predator", &"moth"]:
+			continue
+		var position_data: Variant = record.get("position", [])
+		if typeof(position_data) != TYPE_ARRAY or position_data.size() < 3:
+			continue
+		var position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+		var state_data: Variant = record.get("state", {})
+		if typeof(state_data) != TYPE_DICTIONARY:
+			continue
+		if not spawn_creature(kind, position, record):
+			return false
+	return _spawned.size() == incoming.size()
 
 func get_population() -> int:
 	_prune()
