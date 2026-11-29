@@ -137,6 +137,13 @@ func _test_planetary_world() -> void:
     var world := _main as SeedriftPlanetaryWorld
     _check(world != null, "planetary_world_instantiated", "Planetary world controller was not instantiated")
     _check(world != null and world.is_in_group("planetary_world"), "planetary_world_group_registration", "Planetary world was not registered for seam-aware systems")
+    var ecosystem := _main.get_node_or_null("Ecosystem")
+    _check(ecosystem != null, "ecosystem_runtime_instantiated", "The ecosystem simulation was not wired into the playable world")
+    if ecosystem != null:
+        await _wait_frames(2)
+        ecosystem.set("population_cap", 1)
+        ecosystem.call("_try_spawn", _player.global_position)
+        _check(int(ecosystem.call("get_population")) == 1, "ecosystem_spawn_pipeline", "Ecosystem did not spawn and register a creature")
     _check(world != null and world.world_half_extent > 0.0, "planetary_world_bounds", "Planetary world bounds were invalid")
     _check(world != null and world.BIOME_NAMES.size() == 12, "planetary_biome_count", "Expected twelve blended planetary biomes")
     _check(world != null and &"tidewater_expanse" in world.BIOME_NAMES, "ocean_biome_present", "Tidewater Expanse biome was missing")
