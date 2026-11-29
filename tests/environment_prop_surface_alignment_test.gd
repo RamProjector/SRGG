@@ -258,15 +258,15 @@ func _test_ground_cover(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void
         "Expected %d instances, found %d" % [GROUND_COVER_INSTANCE_COUNT, multimesh.instance_count]
     )
     _check(multimesh.use_colors, "ground_cover_color_variation_" + zone.name, "Ground cover must use per-instance biome colors")
-    _check(multimesh.use_custom_data, "ground_cover_wind_data_" + zone.name, "Ground cover must provide per-instance wind phase data")
+    _check(not multimesh.use_custom_data, "ground_cover_compact_instance_data_" + zone.name, "Wind variation should be derived from instance IDs without allocating custom data")
 
     var material := cover.material_override as ShaderMaterial
     _check(material != null and material.shader != null, "ground_cover_shader_" + zone.name, "Ground cover shader is missing")
     if material != null and material.shader != null:
         _check(
-            material.shader.code.contains("INSTANCE_CUSTOM") and material.shader.code.contains("TIME"),
+            material.shader.code.contains("INSTANCE_ID") and material.shader.code.contains("TIME"),
             "ground_cover_wind_animation_" + zone.name,
-            "Ground cover shader must use per-instance phase and engine time for wind"
+            "Ground cover shader must derive per-instance phase from INSTANCE_ID and use engine time"
         )
 
     for instance_index in range(multimesh.instance_count):
@@ -286,12 +286,6 @@ func _test_ground_cover(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void
             abs(zone.position.y + local_position.y - sampled_height) <= SURFACE_TOLERANCE,
             "ground_cover_surface_%s_%d" % [zone.name, instance_index],
             "Ground cover instance is not grounded on the sampled clipmap surface"
-        )
-        var wind_data := multimesh.get_instance_custom_data(instance_index)
-        _check(
-            wind_data.r >= 0.0 and wind_data.r <= 1.0 and wind_data.g >= 0.7 and wind_data.g <= 1.0,
-            "ground_cover_wind_phase_%s_%d" % [zone.name, instance_index],
-            "Ground cover wind parameters %s are outside the normalized range" % [wind_data]
         )
 
 
