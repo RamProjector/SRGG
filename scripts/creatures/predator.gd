@@ -30,6 +30,12 @@ var _player_speed_avg := 0.0
 var _player_last_position := Vector3.ZERO
 var _last_known_player := Vector3.ZERO
 var _growl_timer := 0.0
+var _simulation_interval := 0.0
+var _simulation_accumulator := 0.0
+
+func set_simulation_interval(value: float) -> void:
+	_simulation_interval = maxf(value, 0.0)
+	_simulation_accumulator = 0.0
 
 func _ready() -> void:
 	home_position = global_position
@@ -40,14 +46,19 @@ func _ready() -> void:
 	add_to_group("predators")
 
 func _physics_process(delta: float) -> void:
-	_state_time += delta
-	_attack_timer = maxf(_attack_timer - delta, 0.0)
+	_simulation_accumulator += delta
+	if _simulation_interval > 0.0 and _simulation_accumulator < _simulation_interval:
+	    return
+	var step_delta := _simulation_accumulator
+	_simulation_accumulator = 0.0
+	_state_time += step_delta
+	_attack_timer = maxf(_attack_timer - step_delta, 0.0)
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 		if _player == null:
-			_patrol(delta)
+			_patrol(step_delta)
 			return
-	_update_player_speed_sample(delta)
+	_update_player_speed_sample(step_delta)
 	var player_delta := _wrapped_delta_between(global_position, _player.global_position)
 	var distance := player_delta.length()
 	var effective_detection := get_effective_detection_range()
@@ -58,7 +69,7 @@ func _physics_process(delta: float) -> void:
 				_last_known_player = _player.global_position
 				_enter(&"investigate")
 			else:
-				_patrol(delta)
+				_patrol(step_delta)
 		&"investigate":
 			_last_known_player = _player.global_position
 			if distance < attack_range:
@@ -68,7 +79,7 @@ func _physics_process(delta: float) -> void:
 			elif _state_time > 6.0:
 				_enter(&"patrol")
 			else:
-				_move_toward(_last_known_player, hunt_speed * 0.7, delta)
+				_move_toward(_last_known_player, hunt_speed * 0.7, step_delta)
 		&"hunt":
 			_last_known_player = _player.global_position
 			if distance < attack_range:
@@ -76,19 +87,19 @@ func _physics_process(delta: float) -> void:
 			elif distance > effective_detection * 1.8:
 				_enter(&"patrol")
 			else:
-				_move_toward(_last_known_player, hunt_speed, delta)
+				_move_toward(_last_known_player, hunt_speed, step_delta)
 		&"attack":
-			_face_player(delta)
+			_face_player(step_delta)
 			if distance > attack_range * 1.5:
 				_enter(&"hunt")
 			elif _attack_timer <= 0.0:
 				_strike()
 		&"retreat":
 			var away := global_position - player_delta.normalized() * 8.0
-			_move_toward(away, hunt_speed, delta)
+			_move_toward(away, hunt_speed, step_delta)
 			if _state_time > 5.0:
 				_enter(&"patrol")
-	_update_audio(delta, distance)
+	_update_audio(step_delta, distance)
 
 func _enter(next: StringName) -> void:
 	if state == next:

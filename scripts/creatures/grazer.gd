@@ -12,6 +12,12 @@ var home_position := Vector3.ZERO
 var target_position := Vector3.ZERO
 var _state_time := 0.0
 var _player: Node3D
+var _simulation_interval := 0.0
+var _simulation_accumulator := 0.0
+
+func set_simulation_interval(value: float) -> void:
+    _simulation_interval = maxf(value, 0.0)
+    _simulation_accumulator = 0.0
 
 func _ready() -> void:
     home_position = global_position
@@ -20,7 +26,12 @@ func _ready() -> void:
     add_to_group("creatures")
 
 func _physics_process(delta: float) -> void:
-    _state_time += delta
+    _simulation_accumulator += delta
+    if _simulation_interval > 0.0 and _simulation_accumulator < _simulation_interval:
+        return
+    var step_delta := _simulation_accumulator
+    _simulation_accumulator = 0.0
+    _state_time += step_delta
     if _player == null or not is_instance_valid(_player):
         _player = get_tree().get_first_node_in_group("player") as Node3D
     var player_delta := Vector3.ZERO
@@ -35,17 +46,17 @@ func _physics_process(delta: float) -> void:
             state = &"forage"
     if state == &"flee" and _player != null:
         target_position = global_position - player_delta.normalized() * 5.0
-        _move_toward_target(flee_speed, delta)
+        _move_toward_target(flee_speed, step_delta)
         if _wrapped_delta_to(_player.global_position).length() > alert_range * 1.5:
             state = &"forage"
             _state_time = 0.0
     elif state == &"forage":
-        _move_toward_target(walk_speed, delta)
+        _move_toward_target(walk_speed, step_delta)
         if _wrapped_delta_to(target_position).length() < 0.5 or _state_time > 5.0:
             target_position = home_position + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
             _state_time = 0.0
     else:
-        velocity = velocity.move_toward(Vector3.ZERO, 8.0 * delta)
+        velocity = velocity.move_toward(Vector3.ZERO, 8.0 * step_delta)
         move_and_slide()
 
 func deter() -> void:

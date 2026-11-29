@@ -185,6 +185,10 @@ func _test_planetary_world() -> void:
         _main.add_child(lod_probe)
         _check(lod_probe.distance_between(seam_start, seam_end) < 3.0, "lod_distance_wraps_planet", "LOD distance ignored the cyclic planetary seam")
         _check(abs(lod_probe.distance_between(Vector3.ZERO, Vector3(3.0, 4.0, 0.0)) - 5.0) < 0.001, "lod_distance_preserves_euclidean_fallback", "LOD distance fallback changed ordinary world-space distance")
+        _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(10.0), 0.0), "creature_simulation_near_full_rate", "Nearby creatures were throttled")
+        _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(24.0), 0.08), "creature_simulation_mid_rate", "Mid-range creature interval is incorrect")
+        _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(40.0), 0.20), "creature_simulation_far_rate", "Far creature interval is incorrect")
+        _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(60.0), 0.40), "creature_simulation_distant_rate", "Distant creature interval is incorrect")
         lod_probe.queue_free()
         _player.global_position.x = world.world_half_extent
         await _wait_frames(2)

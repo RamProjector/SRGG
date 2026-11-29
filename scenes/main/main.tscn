@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://scripts/world/environment_prop_field.gd" id="19_environment_props"]
 [ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="20_player_visual"]
 [ext_resource type="Script" path="res://scripts/creatures/grazer_visual.gd" id="21_grazer_visual"]
+[ext_resource type="Script" path="res://scripts/systems/creature_simulation_manager.gd" id="22_creature_simulation"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -413,3 +414,6 @@ offset_bottom = 100.0
 theme_override_colors/font_color = Color(0.7, 0.95, 0.93, 1)
 theme_override_font_sizes/font_size = 18
 text = "SEEDRIFT BLOOMFIELDS SLICE\nWASD move   Mouse look   Space jump   Shift sprint   V camera   E scan/sample   F9 save   F10 load"
+
+[node name="CreatureSimulation" type="Node" parent="."]
+script = ExtResource("22_creature_simulation")

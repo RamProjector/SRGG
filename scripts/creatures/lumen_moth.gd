@@ -11,6 +11,12 @@ extends Node3D
 var _orbit_angle := 0.0
 var _center: Node3D
 var _wing_phase := 0.0
+var _simulation_interval := 0.0
+var _simulation_accumulator := 0.0
+
+func set_simulation_interval(value: float) -> void:
+    _simulation_interval = maxf(value, 0.0)
+    _simulation_accumulator = 0.0
 
 func _ready() -> void:
     _center = get_node_or_null(orbit_center_path) as Node3D
@@ -21,11 +27,16 @@ func _ready() -> void:
         _orbit_angle = atan2(offset.z, offset.x)
 
 func _process(delta: float) -> void:
+    _simulation_accumulator += delta
+    if _simulation_interval > 0.0 and _simulation_accumulator < _simulation_interval:
+        return
+    var step_delta := _simulation_accumulator
+    _simulation_accumulator = 0.0
     if _center == null or not is_instance_valid(_center):
         _center = get_node_or_null(orbit_center_path) as Node3D
         return
-    _orbit_angle = fmod(_orbit_angle + orbit_speed * delta, TAU)
-    _wing_phase += wing_flap_speed * delta
+    _orbit_angle = fmod(_orbit_angle + orbit_speed * step_delta, TAU)
+    _wing_phase += wing_flap_speed * step_delta
     var center := _center.global_position + Vector3.UP * 0.15
     global_position = center + Vector3(cos(_orbit_angle) * orbit_radius, orbit_height + sin(_orbit_angle * 2.0) * 0.18, sin(_orbit_angle) * orbit_radius)
     look_at(center, Vector3.UP)
