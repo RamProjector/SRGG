@@ -971,13 +971,27 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
 func get_metrics() -> Dictionary:
     var debt := 0.0
     var updates := 0
-    for state in _regions.values():
+    var fungal_population_total := 0
+    var fungal_spore_total := 0.0
+    var detritus_total := 0.0
+    var nutrient_total := 0.0
+    for state_value in _regions.values():
+        var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
         updates += int(state.get("update_count", 0))
+        fungal_population_total += _population_total(state.get("fungal_populations", {}))
+        for amount in state.get("fungal_spore_bank", {}).values():
+            fungal_spore_total += float(amount)
+        detritus_total += float(state.get("detritus", 0.0))
+        nutrient_total += float(state.get("nutrient_reserve", 0.0))
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
         "flora_population_records": get_total_flora_population(),
+        "fungal_population_records": fungal_population_total,
+        "fungal_spore_reserve": fungal_spore_total,
+        "detritus_reserve": detritus_total,
+        "nutrient_reserve": nutrient_total,
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
