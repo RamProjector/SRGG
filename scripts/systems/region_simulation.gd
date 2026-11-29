@@ -895,6 +895,9 @@ func _advance_fauna(state: Dictionary) -> void:
         moths -= moth_deaths
         moth_starvation -= float(moth_deaths)
         _remove_dormant_records(String(state.get("region_key", "")), &"moth", moth_deaths)
+    var starvation_deaths := grazer_deaths + predator_deaths + moth_deaths
+    if starvation_deaths > 0:
+        state["detritus"] = clampf(float(state.get("detritus", 0.0)) + float(starvation_deaths) * 0.05, 0.0, 1000000.0)
     mortality_remainders["grazer"] = grazer_starvation
     mortality_remainders["predator"] = predator_starvation
     mortality_remainders["moth"] = moth_starvation
@@ -941,6 +944,8 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
     var remainders: Dictionary = state.get("flora_growth_remainder", {})
     var temperature_suitability := clampf(1.0 - absf(float(state.get("temperature", 20.0)) - 22.0) / 30.0, 0.0, 1.0)
     var suitability := clampf(moisture * 0.55 + sunlight * 0.25 + temperature_suitability * 0.20, 0.0, 1.0)
+    var nutrient_reserve := maxf(float(state.get("nutrient_reserve", 0.0)), 0.0)
+    var nutrient_growth_scale := 1.0 + 0.25 * clampf(nutrient_reserve / 5.0, 0.0, 1.0)
     var carrying_capacity := maxf(5.0, float(state.get("biomass", 0.0)) * 80.0)
     for species in flora.keys():
         var count := maxi(int(flora[species]), 0)
@@ -951,22 +956,25 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
             count = 1
             seed_count -= 1.0
         elif count > 0:
-            var growth_rate := 0.025 * suitability * (1.0 - float(count) / carrying_capacity)
+            var growth_rate := 0.025 * suitability * nutrient_growth_scale * (1.0 - float(count) / carrying_capacity)
             remainder += float(count) * growth_rate
             var whole_growth := maxi(floori(remainder), 0)
             count += whole_growth
             remainder -= float(whole_growth)
+            nutrient_reserve = maxf(nutrient_reserve - float(whole_growth) * 0.001, 0.0)
             if suitability < 0.08:
                 remainder -= 0.01
                 if remainder <= -1.0 and count > 0:
                     count -= 1
                     remainder += 1.0
+                    state["detritus"] = clampf(float(state.get("detritus", 0.0)) + 0.02, 0.0, 1000000.0)
         flora[species] = count
         seeds[species] = seed_count
         remainders[species] = clampf(remainder, -0.99, 0.99)
     state["flora_populations"] = flora
     state["seed_bank"] = seeds
     state["flora_growth_remainder"] = remainders
+    state["nutrient_reserve"] = nutrient_reserve
 
 func get_metrics() -> Dictionary:
     var debt := 0.0
