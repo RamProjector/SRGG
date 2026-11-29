@@ -415,7 +415,7 @@ func _refresh_spatial_index() -> void:
 	var seen: Dictionary = {}
 	for node in get_tree().get_nodes_in_group("creatures"):
 		var creature := node as Node3D
-		if creature == null:
+		if creature == null or not is_instance_valid(creature) or creature.is_queued_for_deletion():
 			continue
 		var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
 		if entity_id == &"" or String(entity_id).begins_with("scene-"):
@@ -523,7 +523,7 @@ func get_snapshot() -> Dictionary:
 		})
 	for node in get_tree().get_nodes_in_group("creatures"):
 		var creature := node as Node3D
-		if creature == null or not is_instance_valid(creature) or _spawned.has(creature):
+		if creature == null or not is_instance_valid(creature) or creature.is_queued_for_deletion() or _spawned.has(creature):
 			continue
 		var scene_state: Dictionary = {}
 		if creature.has_method("get_persistence_state"):
