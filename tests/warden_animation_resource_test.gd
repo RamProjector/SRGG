@@ -156,31 +156,31 @@ func _test_player_scene_integration() -> void:
     _check(first_playback.get_current_node() == &"neutral", "first-person tree starts in neutral")
     _check(third_playback.get_current_node() == &"idle", "third-person tree starts in idle")
 
-    var animation_state := player.get_node_or_null("PlayerAnimationState") as SeedriftPlayerAnimationState
+    var animation_state := player.get_node_or_null("PlayerAnimationState")
     _check(animation_state != null, "player has an authoritative animation state")
     if animation_state == null:
         main.queue_free()
         return
 
-    _check(animation_state.begin_action(&"scan"), "scan action starts for animation integration")
+    _check(bool(animation_state.call("begin_action", &"scan")), "scan action starts for animation integration")
     await process_frame
     await process_frame
     _check(first_playback.get_current_node() == &"scan", "first-person tree enters scan loop")
     _check(third_playback.get_current_node() == &"scan", "third-person tree enters scan pose")
 
-    animation_state.cancel_action()
+    animation_state.call("cancel_action")
     await process_frame
     await process_frame
 
     player.velocity = Vector3(0, 0, -3.0)
-    animation_state.update_from_player(player, 4.5, 7.0, false)
+    animation_state.call("update_from_player", player, 4.5, 7.0, false)
     await process_frame
     await process_frame
     _check(first_playback.get_current_node() == &"sway", "first-person tree enters locomotion sway")
     _check(third_playback.get_current_node() == &"walk", "third-person tree enters walk cycle")
 
     player.velocity = Vector3(0, 0, -7.0)
-    animation_state.update_from_player(player, 4.5, 7.0, true)
+    animation_state.call("update_from_player", player, 4.5, 7.0, true)
     await process_frame
     await process_frame
     _check(third_playback.get_current_node() == &"sprint", "third-person tree enters sprint cycle")

@@ -40,7 +40,10 @@ jobs:
       - name: Verify engine version
         run: godot --version
 
-      - name: Load Warden animation resources and validate state names
+      - name: Import project and build global script class cache
+        run: godot --headless --editor --path . --import
+
+      - name: Load Warden animation resources and validate runtime player bindings
         shell: bash
         run: |
           set -o pipefail
