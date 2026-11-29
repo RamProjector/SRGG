@@ -553,6 +553,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		_bind_world()
 	if _world == null:
 		return false
+	if not _validate_restore_snapshot_records(incoming, scene_incoming):
+		return false
 	_genome_birth_serial = maxi(int(snapshot.get("genome_birth_serial", 0)), 0)
 	_reproduction_timer = clampf(float(snapshot.get("reproduction_timer", 10.0)), 0.0, 10.0)
 	for creature in _spawned:
@@ -613,6 +615,56 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	_reproduction_timer = clampf(_reproduction_timer, 0.0, 10.0)
 	_refresh_spatial_index()
 	return _spawned.size() == incoming.size()
+
+## Validate the complete snapshot before touching the currently running world.
+## A malformed or incompatible save must not erase the live ecosystem first.
+func _validate_restore_snapshot_records(incoming: Array, scene_incoming: Array) -> bool:
+	if incoming.size() > maxi(population_cap, 0):
+		return false
+	var seen_ids: Dictionary = {}
+	for value in incoming:
+		if typeof(value) != TYPE_DICTIONARY:
+			return false
+		var record: Dictionary = value
+		var species_id := StringName(record.get("species_id", ""))
+		if species_id not in [&"grazer", &"predator", &"moth"]:
+			return false
+		var entity_id := String(record.get("entity_id", ""))
+		if entity_id.is_empty() or seen_ids.has(entity_id):
+			return false
+		seen_ids[entity_id] = true
+		var position: Variant = record.get("position", null)
+		if typeof(position) != TYPE_ARRAY or position.size() < 3:
+			return false
+		for axis in range(3):
+			if not is_finite(float(position[axis])):
+				return false
+		if typeof(record.get("state", null)) != TYPE_DICTIONARY:
+			return false
+	for value in scene_incoming:
+		if typeof(value) != TYPE_DICTIONARY:
+			return false
+		var record: Dictionary = value
+		var scene_path := String(record.get("path", ""))
+		if scene_path.is_empty():
+			return false
+		var scene_creature := get_node_or_null(NodePath(scene_path)) as Node3D
+		if scene_creature == null or not scene_creature.has_method("restore_persistence_state"):
+			return false
+		if typeof(record.get("state", null)) != TYPE_DICTIONARY:
+			return false
+		var position: Variant = record.get("position", null)
+		if typeof(position) != TYPE_ARRAY or position.size() < 3:
+			return false
+		for axis in range(3):
+			if not is_finite(float(position[axis])):
+				return false
+		var entity_id := String(record.get("entity_id", ""))
+		if not entity_id.is_empty():
+			if seen_ids.has(entity_id):
+				return false
+			seen_ids[entity_id] = true
+	return true
 
 func get_population() -> int:
 	_prune()
