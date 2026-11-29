@@ -170,7 +170,7 @@ func _test_region_simulation() -> void:
     _check(float(nectar_state.get("fauna_growth_remainder", {}).get("moth", 0.0)) > 0.0, "region_moth_nectar_feeding", "Moth feeding did not contribute to fractional reproduction")
     var nectar_clone = load("res://scripts/systems/region_simulation.gd").new()
     _check(nectar_clone.restore(simulation.snapshot()), "region_moth_nectar_persists", "Regional save rejected nectar reserve state")
-    _check(is_equal_approx(float(nectar_clone.get_region_state(nectar_region).get("nectar_reserve", -1.0)), float(nectar_state.get("nectar_reserve", -2.0)),), "region_moth_nectar_round_trip", "Nectar reserve changed after save restoration")
+    _check(is_equal_approx(float(nectar_clone.get_region_state(nectar_region).get("nectar_reserve", -1.0)), float(nectar_state.get("nectar_reserve", -2.0))), "region_moth_nectar_round_trip", "Nectar reserve changed after save restoration")
 
     var automatic_source := String(simulation.call("region_key_for_position", Vector3(0.0, 0.0, -10.0)))
     var automatic_neighbors: Array = simulation.call("_adjacent_region_keys", automatic_source)
