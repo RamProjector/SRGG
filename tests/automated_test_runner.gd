@@ -114,6 +114,12 @@ func _test_region_simulation() -> void:
     _check(root.get_node_or_null("WeatherController") != null, "weather_controller_autoload", "WeatherController autoload was unavailable")
     if simulation == null:
         return
+    var identity_before_clear: StringName = StringName(simulation.call("allocate_entity_id", &"identity_probe"))
+    var identity_serial_after_allocation: int = int(simulation.get("_next_entity_serial"))
+    simulation.clear()
+    _check(int(simulation.get("_next_entity_serial")) == identity_serial_after_allocation, "region_identity_serial_survives_clear", "Regional reset reused the entity identity serial while scene entities could remain alive")
+    var identity_after_clear: StringName = StringName(simulation.call("allocate_entity_id", &"identity_probe"))
+    _check(identity_before_clear != identity_after_clear, "region_entity_ids_not_reused_after_clear", "A regional reset reused a previously issued entity identity")
     simulation.clear()
     var region_key: String = simulation.region_key_for_position(Vector3(4.0, 0.0, 4.0))
     _check(region_key == simulation.region_key_for_position(Vector3(4.0, 0.0, 4.0)), "region_key_deterministic", "Identical positions produced different region keys")
