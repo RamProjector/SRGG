@@ -173,6 +173,7 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
     patch.material_override = patch_material
     patch.position.y = 0.015
     zone.add_child(patch)
+    zone.add_child(_create_biome_ground_cover(center, biome, ground_color, glow_color))
     _add_zone_edge(zone, Vector3(0.0, 0.04, -2.98), Vector3(5.45, 0.08, 0.06), glow_color)
     _add_zone_edge(zone, Vector3(0.0, 0.04, 2.98), Vector3(5.45, 0.08, 0.06), glow_color)
     var title := Label3D.new()
@@ -211,6 +212,88 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
         zone.add_child(prop)
     add_child(zone)
     _corridor_nodes.append(zone)
+
+const GROUND_COVER_INSTANCE_COUNT := 96
+const GROUND_COVER_HALF_EXTENT := Vector2(2.55, 2.75)
+
+func _create_biome_ground_cover(center: Vector3, biome: StringName, ground_color: Color, glow_color: Color) -> MultiMeshInstance3D:
+    var cover := MultiMeshInstance3D.new()
+    cover.name = "GroundCover"
+
+    var multimesh := MultiMesh.new()
+    multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    multimesh.use_colors = true
+    multimesh.use_custom_data = true
+    multimesh.mesh = _make_ground_cover_blade_mesh()
+    multimesh.instance_count = GROUND_COVER_INSTANCE_COUNT
+
+    var cover_rng := RandomNumberGenerator.new()
+    cover_rng.seed = int(hash(String(biome))) ^ prop_seed
+    for instance_index in range(GROUND_COVER_INSTANCE_COUNT):
+        var local_x := cover_rng.randf_range(-GROUND_COVER_HALF_EXTENT.x, GROUND_COVER_HALF_EXTENT.x)
+        var local_z := cover_rng.randf_range(-GROUND_COVER_HALF_EXTENT.y, GROUND_COVER_HALF_EXTENT.y)
+        var surface_y := _surface_height_at(center.x + local_x, center.z + local_z) - center.y
+        var width := cover_rng.randf_range(0.045, 0.085)
+        var height := cover_rng.randf_range(0.22, 0.46)
+        var rotation := cover_rng.randf_range(0.0, TAU)
+        var basis := Basis(Vector3.UP, rotation).scaled(Vector3(width, height, width))
+        multimesh.set_instance_transform(instance_index, Transform3D(basis, Vector3(local_x, surface_y, local_z)))
+        multimesh.set_instance_color(
+            instance_index,
+            ground_color.lerp(glow_color, cover_rng.randf_range(0.04, 0.16))
+        )
+        multimesh.set_instance_custom_data(
+            instance_index,
+            Color(cover_rng.randf_range(0.0, TAU), cover_rng.randf_range(0.7, 1.2), 0.0, 1.0)
+        )
+
+    cover.multimesh = multimesh
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode cull_disabled;
+
+void vertex() {
+    float phase = INSTANCE_CUSTOM.r;
+    float amplitude = INSTANCE_CUSTOM.g;
+    VERTEX.x += sin(TIME * 1.35 + phase) * VERTEX.y * 0.08 * amplitude;
+}
+
+void fragment() {
+    ALBEDO = COLOR.rgb;
+    ROUGHNESS = 1.0;
+    EMISSION = COLOR.rgb * 0.035;
+}
+"""
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    cover.material_override = material
+    return cover
+
+
+func _make_ground_cover_blade_mesh() -> ArrayMesh:
+    var vertices := PackedVector3Array([
+        Vector3(-0.5, 0.0, 0.0),
+        Vector3(0.0, 1.0, 0.0),
+        Vector3(0.5, 0.0, 0.0),
+        Vector3(0.0, 0.0, -0.5),
+        Vector3(0.0, 1.0, 0.0),
+        Vector3(0.0, 0.0, 0.5),
+    ])
+    var normals := PackedVector3Array([
+        Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD,
+        Vector3.RIGHT, Vector3.RIGHT, Vector3.RIGHT,
+    ])
+    var indices := PackedInt32Array([0, 1, 2, 3, 4, 5])
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    return mesh
+
 
 const CLIMATE_PATCH_SUBDIVISIONS := 8
 
