@@ -60,6 +60,10 @@ jobs:
           else
             echo "Automated test JSON report was not found at: $report" | tee -a terrain-grounding-results/automated-suite/console.log
           fi
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/automated-suite/console.log; then
+            echo "Godot emitted a script or parser error during the playable-slice suite." >&2
+            exit 1
+          fi
           exit "$test_status"
 
       - name: Run terrain grounding regression
@@ -69,6 +73,10 @@ jobs:
           mkdir -p terrain-grounding-results
           godot --headless --path . --script res://tests/environment_prop_surface_alignment_test.gd 2>&1 | tee terrain-grounding-results/console.log
           test_status=${PIPESTATUS[0]}
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/console.log; then
+            echo "Godot emitted a script or parser error during terrain grounding." >&2
+            exit 1
+          fi
           exit "$test_status"
 
       - name: Install virtual display
