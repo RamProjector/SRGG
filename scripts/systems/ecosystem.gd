@@ -29,11 +29,17 @@ var _world: Node3D
 var _current_tier := 1
 var _spawned: Array[Node3D] = []
 var _region_simulation: Node
+var _spatial_index: SeedriftSpatialIndex
+var _indexed_creatures: Dictionary = {}
+var _spatial_refresh_timer := 0.0
+const SPATIAL_REFRESH_INTERVAL := 0.1
 
 func _ready() -> void:
 	add_to_group("ecosystem")
 	_load_balance()
 	_region_simulation = get_node_or_null("/root/RegionSimulation")
+	_spatial_index = SeedriftSpatialIndex.new()
+	_spatial_index.cell_size = 8.0
 	_spawn_timer = spawn_interval
 	call_deferred("_bind_world")
 
@@ -58,11 +64,17 @@ func _bind_world() -> void:
 	_world = get_tree().get_first_node_in_group("planetary_world") as Node3D
 	if _world == null:
 		_world = get_tree().current_scene as Node3D
+	if _spatial_index != null and _world != null and _world.get("world_half_extent") != null:
+		_spatial_index.wrap_half_extent = float(_world.get("world_half_extent"))
 
 func _process(delta: float) -> void:
 	if _world == null:
 		_bind_world()
 		return
+	_spatial_refresh_timer -= delta
+	if _spatial_refresh_timer <= 0.0:
+		_spatial_refresh_timer = SPATIAL_REFRESH_INTERVAL
+		_refresh_spatial_index()
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
 		return
@@ -269,6 +281,9 @@ func _register(creature: Node3D, species_id: StringName) -> Node3D:
 		creature.global_position = restored_record.get("position", creature.global_position)
 		if creature.has_method("restore_persistence_state"):
 			creature.call("restore_persistence_state", restored_record.get("state", {}))
+	if _spatial_index != null:
+		_spatial_index.insert(entity_id, creature.global_position)
+		_indexed_creatures[entity_id] = creature
 	creature_spawned.emit(entity_id if entity_id != &"" else StringName(creature.name))
 	return creature
 
@@ -279,6 +294,9 @@ func _store_dormant(creature: Node3D) -> void:
 	var species_id := StringName(creature.get_meta("seedrift_species_id", ""))
 	if entity_id == &"" or species_id == &"":
 		return
+	if _spatial_index != null:
+		_spatial_index.remove(entity_id)
+	_indexed_creatures.erase(entity_id)
 	var state_data: Dictionary = {}
 	if creature.has_method("get_persistence_state"):
 		var captured: Variant = creature.call("get_persistence_state")
@@ -286,6 +304,53 @@ func _store_dormant(creature: Node3D) -> void:
 			state_data = captured
 	_region_simulation.call("store_dormant_entity", entity_id, species_id, creature.global_position, state_data)
 
+
+
+func query_nearby_species(position: Vector3, radius: float, species_id: StringName) -> Array[Node3D]:
+	var result: Array[Node3D] = []
+	if _spatial_index == null:
+		return result
+	for entity_id in _spatial_index.query_radius(position, radius):
+		var creature := _indexed_creatures.get(entity_id) as Node3D
+		if creature == null or not is_instance_valid(creature):
+			continue
+		if StringName(creature.get_meta("seedrift_species_id", "")) == species_id:
+			result.append(creature)
+	return result
+
+func _refresh_spatial_index() -> void:
+	if _spatial_index == null:
+		return
+	var seen: Dictionary = {}
+	for node in get_tree().get_nodes_in_group("creatures"):
+		var creature := node as Node3D
+		if creature == null:
+			continue
+		var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
+		if entity_id == &"":
+			var species_id := _species_for_creature(creature)
+			entity_id = StringName("scene-%d" % creature.get_instance_id())
+			creature.set_meta("seedrift_entity_id", entity_id)
+			creature.set_meta("seedrift_species_id", species_id)
+		if _spatial_index.contains(entity_id):
+			_spatial_index.update(entity_id, creature.global_position)
+		else:
+			_spatial_index.insert(entity_id, creature.global_position)
+		_indexed_creatures[entity_id] = creature
+		seen[entity_id] = true
+	for entity_id in _indexed_creatures.keys():
+		if not seen.has(entity_id):
+			_spatial_index.remove(entity_id)
+			_indexed_creatures.erase(entity_id)
+
+func _species_for_creature(creature: Node3D) -> StringName:
+	if creature is SeedriftGrazer:
+		return &"grazer"
+	if creature is SeedriftPredator:
+		return &"predator"
+	if creature is SeedriftLumenMoth:
+		return &"moth"
+	return &"unknown"
 
 func _prune() -> void:
 	var alive: Array[Node3D] = []

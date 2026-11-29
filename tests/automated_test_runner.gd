@@ -227,6 +227,9 @@ func _test_ecosystem_region_streaming() -> void:
             test_creature = creature
             break
     _check(test_creature != null, "ecosystem_region_active_entity", "Spawned grazer was not registered as an active entity")
+    if test_creature != null:
+        var nearby_grazers: Array = ecosystem.call("query_nearby_species", spawn_position, 3.0, &"grazer")
+        _check(nearby_grazers.has(test_creature), "ecosystem_spatial_species_query", "Spatial index did not return the active grazer")
     if test_creature == null:
         simulation.clear()
         return
@@ -234,6 +237,8 @@ func _test_ecosystem_region_streaming() -> void:
     var region_key := String(test_creature.get_meta("seedrift_region_key", ""))
     _check(stable_id != &"" and region_key != "", "ecosystem_region_identity", "Active creature lacked stable identity or region membership")
     _check(ecosystem.despawn_creature(test_creature), "ecosystem_region_despawn", "Ecosystem did not transfer creature to dormant state")
+    var after_despawn: Array = ecosystem.call("query_nearby_species", spawn_position, 3.0, &"grazer")
+    _check(not after_despawn.has(test_creature), "ecosystem_spatial_removes_dormant", "Dormant creature remained in active spatial queries")
     await _wait_frames(2)
     _check(simulation.get_dormant_entity_count() == 1, "ecosystem_region_dormant_transfer", "Despawned creature was not retained as a dormant record")
     _check(simulation.get_population(region_key, &"grazer") == 1, "ecosystem_region_population_transfer", "Despawn did not update regional population")

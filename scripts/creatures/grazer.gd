@@ -68,6 +68,10 @@ func _physics_process(delta: float) -> void:
             state = &"alert"
         elif state == &"alert" and _state_time > 2.0:
             state = &"forage"
+    if state == &"forage":
+        var crowd_direction := _crowd_avoidance_direction()
+        if crowd_direction.length() > 0.1:
+            target_position = global_position + crowd_direction * 3.0
     if state == &"flee" and _player != null:
         target_position = global_position - player_delta.normalized() * 5.0
         _move_toward_target(flee_speed, step_delta)
@@ -101,3 +105,19 @@ func _wrapped_delta_to(target: Vector3) -> Vector3:
         var delta: Vector3 = world.call("wrapped_delta", global_position, target)
         return delta
     return target - global_position
+
+func _crowd_avoidance_direction() -> Vector3:
+    var ecosystem := get_tree().get_first_node_in_group("ecosystem")
+    if ecosystem == null or not ecosystem.has_method("query_nearby_species"):
+        return Vector3.ZERO
+    var neighbors: Array = ecosystem.call("query_nearby_species", global_position, 2.8, &"grazer")
+    var repulsion := Vector3.ZERO
+    for neighbor_value in neighbors:
+        var neighbor := neighbor_value as Node3D
+        if neighbor == null or neighbor == self or not is_instance_valid(neighbor):
+            continue
+        var toward := _wrapped_delta_to(neighbor.global_position)
+        var distance := toward.length()
+        if distance > 0.01 and distance < 2.8:
+            repulsion -= toward.normalized() * ((2.8 - distance) / 2.8)
+    return repulsion.normalized()
