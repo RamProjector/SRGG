@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -17,6 +17,10 @@
 [ext_resource type="Script" path="res://scripts/world/environment_prop_field.gd" id="19_environment_props"]
 [ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="20_player_visual"]
 [ext_resource type="Script" path="res://scripts/creatures/grazer_visual.gd" id="21_grazer_visual"]
+[ext_resource type="AnimationLibrary" path="res://data/animations/warden_first_person_library.tres" id="22_first_person_library"]
+[ext_resource type="AnimationNodeStateMachine" path="res://data/animations/warden_first_person_tree.tres" id="23_first_person_tree"]
+[ext_resource type="AnimationLibrary" path="res://data/animations/warden_third_person_library.tres" id="24_third_person_library"]
+[ext_resource type="AnimationNodeStateMachine" path="res://data/animations/warden_third_person_tree.tres" id="25_third_person_tree"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -236,11 +240,29 @@ shape = SubResource("Shape_player")
 [node name="Visual" type="Node3D" parent="Player"]
 script = ExtResource("20_player_visual")
 
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Player/Visual"]
+root_node = NodePath("..")
+libraries = { &"": ExtResource("24_third_person_library") }
+
+[node name="AnimationTree" type="AnimationTree" parent="Player/Visual"]
+tree_root = ExtResource("25_third_person_tree")
+anim_player = NodePath("../AnimationPlayer")
+active = true
+
 [node name="FirstPersonArms" type="MeshInstance3D" parent="Player"]
 visible = false
 position = Vector3(0, -0.25, -0.7)
 mesh = SubResource("Mesh_first_person_arms")
 material_override = SubResource("Material_first_person_arms")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Player/FirstPersonArms"]
+root_node = NodePath("..")
+libraries = { &"": ExtResource("22_first_person_library") }
+
+[node name="AnimationTree" type="AnimationTree" parent="Player/FirstPersonArms"]
+tree_root = ExtResource("23_first_person_tree")
+anim_player = NodePath("../AnimationPlayer")
+active = true
 
 [node name="PlayerAnimationState" type="Node" parent="Player"]
 script = ExtResource("3_animation_state")
