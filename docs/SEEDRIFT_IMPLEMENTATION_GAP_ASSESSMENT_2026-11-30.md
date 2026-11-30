@@ -361,3 +361,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - The complete three-query fan is reserved against the existing four-ray per-frame budget before execution; at most one full sample runs per frame and queued voices remain deferred rather than exceeding the budget.
 - This is still a coarse line-of-sight approximation. It does not model diffraction, material transmission, multi-bounce reflections, propagation delay, or volumetric sound fields.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — LOD round-robin fairness under stale-group pruning
+- LOD updates now snapshot the original group traversal order before processing a bounded batch.
+- When detached/freed LOD groups are unregistered during that batch, the cursor resumes at the next surviving group from the original traversal rather than advancing against the compacted array. This prevents cache compaction from repeatedly skipping or revisiting live groups.
+- Non-finite camera positions now defer the LOD pass instead of forcing every group into a distant tier.
+- This is scheduling correctness for the existing visual LOD system, not a collision/navigation/audio residency implementation.
+- No tests, checks, or runtime audits were run for this change.
