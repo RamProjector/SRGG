@@ -479,8 +479,9 @@ func _advance_soil_decomposers(state: Dictionary, step: float) -> void:
     var growth := decomposition * 0.12
     var environmental_decay := (1.0 - suitability) * microbial_biomass * 0.0005 * maxf(step, 0.0)
     microbial_biomass = clampf(microbial_biomass + growth - environmental_decay, 0.0, 1.0)
+    _record_nutrient_addition(state, decomposition * 0.55)
+    _record_ledger_flux(state, "decomposer_respiration", decomposition * 0.33)
     state["detritus"] = detritus
-    state["nutrient_reserve"] = nutrients
     state["soil_microbe_biomass"] = microbial_biomass
 
 
@@ -510,7 +511,9 @@ func _advance_fungi(state: Dictionary, step: float) -> void:
             viable_spores -= 1.0
         var decomposition := minf(detritus, float(count) * 0.002 * suitability * step)
         detritus -= decomposition
-        nutrients = minf(nutrients + decomposition * 0.85, 1000000.0)
+        _record_nutrient_addition(state, decomposition * 0.85)
+        _record_ledger_flux(state, "decomposer_respiration", decomposition * 0.15)
+        nutrients = maxf(float(state.get("nutrient_reserve", 0.0)), 0.0)
         var nutrient_factor := clampf(nutrients / 5.0, 0.0, 1.0)
         remainder += float(count) * 0.001 * suitability * nutrient_factor * step
         # New fungal population requires mineral nutrients. Keep accrued
@@ -939,6 +942,9 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["detritus"] = clampf(float(incoming.get("detritus", 0.0)), 0.0, 1000000.0)
         normalized["nutrient_reserve"] = clampf(float(incoming.get("nutrient_reserve", 0.0)), 0.0, 1000000.0)
         normalized["soil_microbe_biomass"] = clampf(float(incoming.get("soil_microbe_biomass", 0.15)), 0.0, 1.0)
+        normalized["decomposer_respiration"] = clampf(float(incoming.get("decomposer_respiration", 0.0)), 0.0, 1.0e12)
+        normalized["detritivore_respiration"] = clampf(float(incoming.get("detritivore_respiration", 0.0)), 0.0, 1.0e12)
+        normalized["nutrient_overflow"] = clampf(float(incoming.get("nutrient_overflow", 0.0)), 0.0, 1.0e12)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -1132,7 +1138,9 @@ func _advance_fauna(state: Dictionary) -> void:
     var detritivore_consumed := minf(detritus_available, detritivore_demand)
     var detritivore_food_ratio := clampf(detritivore_consumed / maxf(detritivore_demand, 0.001), 0.0, 1.0) if detritivores > 0 else 1.0
     state["detritus"] = maxf(detritus_available - detritivore_consumed + detritivore_consumed * DETRITIVORE_ORGANIC_RETURN_FRACTION, 0.0)
-    state["nutrient_reserve"] = minf(maxf(float(state.get("nutrient_reserve", 0.0)), 0.0) + detritivore_consumed * DETRITIVORE_MINERAL_RETURN_FRACTION, 1000000.0)
+    _record_nutrient_addition(state, detritivore_consumed * DETRITIVORE_MINERAL_RETURN_FRACTION)
+    var detritivore_respiration_fraction := maxf(1.0 - DETRITIVORE_ORGANIC_RETURN_FRACTION - DETRITIVORE_MINERAL_RETURN_FRACTION, 0.0)
+    _record_ledger_flux(state, "detritivore_respiration", detritivore_consumed * detritivore_respiration_fraction)
     var detritivore_remainder := float(growth_remainders.get("detritivore", 0.0)) + float(detritivores) * DETRITIVORE_GROWTH_PER_FOOD_STEP * detritivore_food_ratio
     var detritivore_births := mini(floori(detritivore_remainder), maxi(1000000 - detritivores, 0))
     detritivores += detritivore_births
@@ -1281,6 +1289,9 @@ func get_metrics() -> Dictionary:
     var detritus_total := 0.0
     var nutrient_total := 0.0
     var soil_microbe_biomass_total := 0.0
+    var decomposer_respiration_total := 0.0
+    var detritivore_respiration_total := 0.0
+    var nutrient_overflow_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
@@ -1296,6 +1307,9 @@ func get_metrics() -> Dictionary:
         detritus_total += float(state.get("detritus", 0.0))
         nutrient_total += float(state.get("nutrient_reserve", 0.0))
         soil_microbe_biomass_total += float(state.get("soil_microbe_biomass", 0.0))
+        decomposer_respiration_total += float(state.get("decomposer_respiration", 0.0))
+        detritivore_respiration_total += float(state.get("detritivore_respiration", 0.0))
+        nutrient_overflow_total += float(state.get("nutrient_overflow", 0.0))
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
@@ -1308,6 +1322,9 @@ func get_metrics() -> Dictionary:
         "detritus_reserve": detritus_total,
         "nutrient_reserve": nutrient_total,
         "soil_microbe_biomass": soil_microbe_biomass_total,
+        "decomposer_respiration_total": decomposer_respiration_total,
+        "detritivore_respiration_total": detritivore_respiration_total,
+        "nutrient_overflow_total": nutrient_overflow_total,
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
@@ -1345,7 +1362,25 @@ func _new_region_state() -> Dictionary:
         "detritus": 0.0,
         "nutrient_reserve": 0.0,
         "soil_microbe_biomass": 0.15,
+        "decomposer_respiration": 0.0,
+        "detritivore_respiration": 0.0,
+        "nutrient_overflow": 0.0,
     }
+
+func _record_ledger_flux(state: Dictionary, field: String, amount: float) -> void:
+    if amount <= 0.0:
+        return
+    state[field] = clampf(float(state.get(field, 0.0)) + amount, 0.0, 1.0e12)
+
+## Nutrient capacity is a hard stock limit. Excess mineral return is recorded
+## as an explicit exported/lost flux rather than silently disappearing.
+func _record_nutrient_addition(state: Dictionary, amount: float) -> void:
+    if amount <= 0.0:
+        return
+    var current := clampf(float(state.get("nutrient_reserve", 0.0)), 0.0, 1000000.0)
+    var accepted := minf(amount, 1000000.0 - current)
+    state["nutrient_reserve"] = current + accepted
+    _record_ledger_flux(state, "nutrient_overflow", amount - accepted)
 
 func _population_total(populations: Dictionary) -> int:
     var total := 0
