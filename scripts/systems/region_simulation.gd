@@ -1322,6 +1322,7 @@ func restore(snapshot_data: Dictionary) -> bool:
     _round_robin_cursor = posmod(int(snapshot_data.get("round_robin_cursor", 0)), maxi(_region_order.size(), 1))
     region_size = maxf(_finite_or_default(snapshot_data.get("region_size", DEFAULT_REGION_SIZE), DEFAULT_REGION_SIZE), 1.0)
     world_half_extent = maxf(_finite_or_default(snapshot_data.get("world_half_extent", 18.0), 18.0), 0.0)
+    _rebuild_dormant_spatial_index()
     return true
 
 func clear() -> void:
@@ -1333,6 +1334,9 @@ func clear() -> void:
     # entities may still hold IDs allocated before clear(), so reusing them
     # would create duplicate identities in the active ecosystem.
     _dormant_entities.clear()
+    _dormant_population_counts.clear()
+    if _dormant_spatial_index != null:
+        _dormant_spatial_index.clear()
 
 func get_region_count() -> int:
     return _regions.size()
