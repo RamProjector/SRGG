@@ -305,6 +305,29 @@ func _test_region_simulation() -> void:
     _check(simulation.get_population(food_web_region, &"moth") > 3, "region_pollinator_reproduction", "Pollinator population did not reproduce with adequate flora")
     _check(simulation.get_seed_bank(food_web_region, &"reed_grass") > 0.0, "region_pollination", "Pollinators did not increase the regional seed bank")
 
+    var grazer_food_shortage_region := "grazer_food_shortage_test"
+    simulation.set_environment(grazer_food_shortage_region, 0.9, 4.0, 22.0)
+    simulation.set_flora_population(grazer_food_shortage_region, &"scarce_grass", 10, 0.0)
+    simulation.set_population(grazer_food_shortage_region, &"grazer", 100)
+    for _i in range(40):
+        simulation.advance_region(grazer_food_shortage_region, 1.0, 0.9, 1.0, 22.0)
+    var grazer_shortage_state: Dictionary = simulation.get_region_state(grazer_food_shortage_region)
+    _check(simulation.get_flora_population(grazer_food_shortage_region, &"scarce_grass") > 0, "region_grazer_shortage_resource_remains", "Grazer shortage regression exhausted every plant before checking per-capita food stress")
+    _check(simulation.get_population(grazer_food_shortage_region, &"grazer") < 100, "region_grazer_food_shortage_mortality", "Grazer population did not decline when forage remained present but was insufficient for the population")
+    _check(float(grazer_shortage_state.get("fauna_mortality_remainder", {}).get("grazer", 0.0)) >= 0.0, "region_grazer_food_stress_remainder", "Grazer food-stress mortality debt became invalid")
+
+    var predator_food_shortage_region := "predator_food_shortage_test"
+    simulation.set_environment(predator_food_shortage_region, 0.9, 4.0, 22.0)
+    simulation.set_flora_population(predator_food_shortage_region, &"prey_grass", 1000, 0.0)
+    simulation.set_population(predator_food_shortage_region, &"grazer", 10)
+    simulation.set_population(predator_food_shortage_region, &"predator", 100)
+    for _i in range(40):
+        simulation.advance_region(predator_food_shortage_region, 1.0, 0.9, 1.0, 22.0)
+    var predator_shortage_state: Dictionary = simulation.get_region_state(predator_food_shortage_region)
+    _check(simulation.get_population(predator_food_shortage_region, &"grazer") > 0, "region_predator_shortage_prey_remains", "Predator shortage regression removed every prey before checking food stress")
+    _check(simulation.get_population(predator_food_shortage_region, &"predator") < 100, "region_predator_food_shortage_mortality", "Predator population did not decline when prey remained present but were insufficient for the population")
+    _check(float(predator_shortage_state.get("fauna_mortality_remainder", {}).get("predator", 0.0)) >= 0.0, "region_predator_food_stress_remainder", "Predator food-stress mortality debt became invalid")
+
     var climate_fit_region := "climate_fit_test"
     var climate_mismatch_region := "climate_mismatch_test"
     for test_region in [climate_fit_region, climate_mismatch_region]:
