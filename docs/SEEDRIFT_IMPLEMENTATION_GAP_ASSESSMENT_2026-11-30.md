@@ -503,3 +503,8 @@ The Godot 4.3 API confirms that CharacterBody3D is a scripted character body: it
 ### Follow-up 2026-12-01 — clear all dormant identity index state
 
 `RegionSimulation.clear()` already removed dormant records, per-population ID buckets, counts, and the dormant spatial index, but it left `_dormant_identity_population_keys` populated. That reverse lookup could retain stale identity-to-bucket entries across a reset and undermine later re-registration/cleanup of a reused identity. The reset now clears this reverse map alongside the other derived dormant indexes. No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — record receiving-side hydrology transfers
+
+Downstream runoff routing previously updated a receiving region's surface-water store but only recorded the transfer in the source region's routed-out ledger. Receiving regions now accumulate `hydrology_routed_in_mm` for each accepted downstream transfer, and the field is included in restore-time ledger sanitization. This makes the internal transfer visible at both ends for regional water-budget diagnostics. It does not by itself establish a complete global water-balance proof; the model still has coarse routing and bounded surface storage. No tests or runtime audits were run.
