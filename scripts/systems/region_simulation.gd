@@ -1077,8 +1077,9 @@ func _sample_region_slope(region_key: String, current_elevation: float) -> float
     for neighbor_key in _adjacent_region_keys(region_key):
         var sample: Dictionary = world.call("sample_biome", _region_center(neighbor_key))
         var terrain: Dictionary = sample.get("terrain", {})
-        var neighbor_elevation := float(terrain.get("elevation", current_elevation))
-        var gradient := absf(neighbor_elevation - current_elevation) / sample_distance
+        var neighbor_elevation := _finite_or_default(terrain.get("elevation", current_elevation), current_elevation)
+        var downhill_drop := maxf(current_elevation - neighbor_elevation, 0.0)
+        var gradient := downhill_drop / sample_distance
         max_gradient = maxf(max_gradient, gradient)
     return clampf(max_gradient * 4.0, 0.0, 1.0)
 
