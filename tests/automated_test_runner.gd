@@ -318,6 +318,15 @@ func _test_region_simulation() -> void:
     simulation.set_population(food_web_region, &"grazer", 10)
     simulation.set_population(food_web_region, &"predator", 2)
     simulation.set_population(food_web_region, &"moth", 3)
+    simulation.set_species_traits(food_web_region, &"moth", {
+        "thermal_affinity": 0.64,
+        "moisture_affinity": 0.9,
+        "mobility": 0.5,
+        "resilience": 0.5,
+        "sample_count": 3,
+        "diversity": 0.12,
+        "generation": 0,
+    })
     for _i in range(200):
         simulation.advance_region(food_web_region, 8.0, 0.9, 1.0)
     _check(simulation.get_population(food_web_region, &"grazer") > 10, "region_grazer_reproduction", "Herbivore population did not reproduce with adequate forage")
