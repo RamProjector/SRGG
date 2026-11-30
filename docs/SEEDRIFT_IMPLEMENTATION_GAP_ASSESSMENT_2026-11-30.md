@@ -184,3 +184,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Occlusion raycasts already use the listener and active voice positions, so after this change they also test the short wrapped path for these dedicated events.
 - This remains event-start positioning: persistent loops are not yet reprojected while the listener moves, and propagation still uses a single ray with a fixed collision mask.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Active spatial voice seam reprojection
+- Spatial voices now retain their original world-space source position and are reprojected to the nearest periodic image relative to the listener each frame. This keeps both one-shots and spatial loops on the short side of the cyclic boundary while the listener crosses a seam.
+- The update iterates only the existing bounded voice pool; it does not scan scene actors or add an unbounded audio workload. Non-spatial voices are untouched.
+- Voice-acquisition failure is checked before storing source metadata, preserving the existing voice-budget rejection path.
+- Occlusion continues to use the active voice endpoint, which is now refreshed before the per-frame occlusion pass. This remains a single-ray approximation and does not provide diffraction, multi-obstacle propagation, or distance-delayed sound.
+- No tests, checks, or runtime audits were run for this change.
