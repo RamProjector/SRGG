@@ -209,7 +209,10 @@ func _try_reactivate_dormant(player_position: Vector3) -> bool:
         if typeof(record_value) != TYPE_DICTIONARY:
             continue
         var candidate: Dictionary = record_value
-        var position: Vector3 = candidate.get("position", Vector3.ZERO)
+        var position_value: Variant = candidate.get("position", Vector3.ZERO)
+        var position := position_value as Vector3 if position_value is Vector3 else Vector3.ZERO
+        if not _is_finite_vector(position):
+            continue
         var distance := float(_world.call("wrapped_distance", player_position, position)) if _world != null and _world.has_method("wrapped_distance") else player_position.distance_to(position)
         if distance < 4.0 or distance > SPAWN_MAX_DISTANCE:
             continue
@@ -545,8 +548,10 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 	if not restored_record.is_empty():
 		var saved_position: Variant = restored_record.get("position", creature.global_position)
 		if typeof(saved_position) == TYPE_ARRAY and saved_position.size() >= 3:
-			creature.global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
-		elif saved_position is Vector3:
+			var restored_position := Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+			if _is_finite_vector(restored_position):
+				creature.global_position = restored_position
+		elif saved_position is Vector3 and _is_finite_vector(saved_position):
 			creature.global_position = saved_position
 		if creature.has_method("restore_persistence_state"):
 			creature.call("restore_persistence_state", restored_record.get("state", {}))
