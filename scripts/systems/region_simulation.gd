@@ -1111,13 +1111,15 @@ func _sample_region_climate(state: Dictionary, region_key: String) -> void:
 ## Moves the routed share through a bounded downhill chain. Full surface
 ## stores spill onward instead of silently blocking all downstream flow.
 ## A visited set prevents drainage loops from routing the same water twice.
-func _route_runoff_downstream(first_region: String, requested_mm: float) -> float:
+func _route_runoff_downstream(first_region: String, requested_mm: float, source_region: String) -> float:
     var remaining := maxf(requested_mm, 0.0)
     if first_region.is_empty() or remaining <= 0.0:
         return 0.0
     var routed := 0.0
     var current_key := first_region
     var visited: Dictionary = {}
+    if not source_region.is_empty():
+        visited[source_region] = true
     const MAX_DRAINAGE_HOPS := 8
     for _hop in range(MAX_DRAINAGE_HOPS):
         if current_key.is_empty() or visited.has(current_key) or not _is_valid_region_key(current_key):
@@ -1183,7 +1185,7 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
     var routed_runoff := 0.0
     var drainage_target := String(state.get("drainage_target", ""))
     if not drainage_target.is_empty() and generated_runoff > 0.0:
-        routed_runoff = _route_runoff_downstream(drainage_target, generated_runoff * 0.7)
+        routed_runoff = _route_runoff_downstream(drainage_target, generated_runoff * 0.7, String(state.get("region_key", "")))
     var exported_runoff := generated_runoff - routed_runoff
     _record_ledger_flux(state, "hydrology_precipitation_mm", precipitation)
     _record_ledger_flux(state, "hydrology_infiltration_mm", accepted_infiltration)
