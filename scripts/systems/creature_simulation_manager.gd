@@ -138,6 +138,9 @@ static func remove_cached_instance(cache: Array[Node], indices: Dictionary, inst
 	return posmod(adjusted_cursor, cache.size())
 
 func _refresh_creature_rates() -> void:
+	# Inspector exports can also be changed by runtime scripts. Re-clamp here so
+	# the scheduler's per-frame work remains bounded even after such changes.
+	max_creatures_per_frame = clampi(max_creatures_per_frame, 1, 512)
 	_last_frame_processed = 0
 	_last_near_count = 0
 	_last_mid_count = 0
