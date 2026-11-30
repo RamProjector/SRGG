@@ -13,6 +13,7 @@ const CLIMATE_MIGRATION_INTERVAL_STEPS := 30
 const CLIMATE_MIGRATION_ADVANTAGE := 0.12
 const MAX_REGIONAL_POPULATION_PER_SPECIES := 1000000
 const FUNGAL_BIRTH_NUTRIENT_COST := 0.01
+const FLORA_BIRTH_NUTRIENT_COST := 0.001
 const DETRITIVORE_FOOD_PER_INDIVIDUAL := 0.003
 const DETRITIVORE_ORGANIC_RETURN_FRACTION := 0.35
 const DETRITIVORE_MINERAL_RETURN_FRACTION := 0.20
@@ -1326,10 +1327,12 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
             var growth_rate := 0.025 * suitability * nutrient_growth_scale * (1.0 - float(count) / carrying_capacity)
             remainder += float(count) * growth_rate
             var available_capacity := maxi(MAX_REGIONAL_POPULATION_PER_SPECIES - count, 0)
-            var whole_growth := mini(maxi(floori(remainder), 0), available_capacity)
+            var potential_growth := mini(maxi(floori(remainder), 0), available_capacity)
+            var nutrient_supported_growth := floori(nutrient_reserve / FLORA_BIRTH_NUTRIENT_COST)
+            var whole_growth := mini(potential_growth, nutrient_supported_growth)
             count += whole_growth
             remainder = clampf(remainder - float(whole_growth), 0.0, 0.99)
-            var flora_nutrient_cost := float(whole_growth) * 0.001
+            var flora_nutrient_cost := float(whole_growth) * FLORA_BIRTH_NUTRIENT_COST
             nutrient_reserve = maxf(nutrient_reserve - flora_nutrient_cost, 0.0)
             _record_ledger_flux(state, "nutrient_consumption", flora_nutrient_cost)
             if suitability < 0.08:
