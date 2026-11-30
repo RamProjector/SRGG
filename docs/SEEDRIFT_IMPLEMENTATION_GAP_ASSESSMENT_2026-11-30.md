@@ -332,3 +332,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - A full refresh also cancels stale pending work before returning on an invalid focus, so an old incremental rebuild cannot continue against a changed sampler after a seed/generation restore.
 - This protects existing terrain/collision geometry from invalid streaming coordinates; it does not expand the 40-unit collision radius or implement collision residency beyond the clipmap.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Cube-sphere stream input and tessellation bounds
+- Cube-sphere streaming now rejects non-finite focus directions and non-finite direction magnitudes before normalization; near-zero finite directions retain the existing forward fallback.
+- Exported quadtree depth and tile-resolution settings are clamped at initialization to bounded generation limits (depth 0–6, resolution 2–64), preventing accidental pathological mesh allocation from invalid inspector values.
+- This hardens the alternate cube-sphere representation only; it does not add collision tiles, seamless cross-face stitching, or make the cube-sphere the active playable terrain path.
+- No tests, checks, or runtime audits were run for this change.
