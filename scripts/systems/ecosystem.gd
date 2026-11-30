@@ -100,6 +100,7 @@ func _process(delta: float) -> void:
 		_reproduction_timer = 10.0
 		_try_reproduce_grazers()
 		_try_reproduce_predators()
+		_try_reproduce_moths()
 
 # ---------------------------------------------------------------------------
 # Biome tier (M6)
@@ -290,10 +291,10 @@ func _has_offspring_space(position: Vector3, parent_a: Node3D, parent_b: Node3D)
 		if _world != null and not _world.is_ancestor_of(other):
 			continue
 		var species_id := StringName(other.get_meta("seedrift_species_id", _species_for_creature(other)))
-		if species_id not in [&"grazer", &"predator"]:
+		if species_id not in [&"grazer", &"predator", &"moth"]:
 			continue
 		var distance := float(_world.call("wrapped_distance", position, other.global_position)) if _world != null and _world.has_method("wrapped_distance") else position.distance_to(other.global_position)
-		var minimum_distance := 1.25 if species_id == &"grazer" else 3.0
+		var minimum_distance := 1.25 if species_id == &"grazer" else (3.0 if species_id == &"predator" else 1.0)
 		if distance < minimum_distance:
 			return false
 	return true
@@ -379,10 +380,63 @@ func _spawn_predator(position: Vector3, restore_record: Dictionary = {}, inherit
 	_attach_scannable(creature, &"rift_stalker", "Rift stalker", "Relay Scar edge", "Predatory — keeps its distance", &"predator_core", 0.62)
 	return _register(creature, &"predator", restore_record)
 
-func _spawn_moth(position: Vector3, restore_record: Dictionary = {}) -> Node3D:
+func reproduce_moth(parent_a: Node3D, parent_b: Node3D) -> Node3D:
+	_prune()
+	if parent_a == null or parent_b == null or parent_a == parent_b:
+		return null
+	if not is_instance_valid(parent_a) or not is_instance_valid(parent_b):
+		return null
+	if not (parent_a is SeedriftLumenMoth) or not (parent_b is SeedriftLumenMoth):
+		return null
+	if _world == null or _spawned.size() >= population_cap:
+		return null
+	var first := parent_a as SeedriftLumenMoth
+	var second := parent_b as SeedriftLumenMoth
+	if not first.can_reproduce() or not second.can_reproduce():
+		return null
+	var separation := float(_world.call("wrapped_distance", first.global_position, second.global_position)) if _world.has_method("wrapped_distance") else first.global_position.distance_to(second.global_position)
+	if separation > 6.0:
+		return null
+	var next_birth_serial := _genome_birth_serial + 1
+	var parent_ids: Array[String] = [String(first.get_meta("seedrift_entity_id", first.name)), String(second.get_meta("seedrift_entity_id", second.name))]
+	parent_ids.sort()
+	var seed := hash("moth|%s|%s|%d" % [parent_ids[0], parent_ids[1], next_birth_serial])
+	var placement: Dictionary = _find_offspring_position(first, second, seed)
+	if not bool(placement.get("valid", false)):
+		return null
+	_genome_birth_serial = next_birth_serial
+	var child_genome := SeedriftGenome.inherit(first.get_genome(), second.get_genome(), seed)
+	var child := _spawn_moth(placement.get("position", Vector3.ZERO), {}, child_genome)
+	first.mark_reproduced()
+	second.mark_reproduced()
+	return child
+
+func _try_reproduce_moths() -> void:
+	if _spatial_index == null or _spawned.size() >= population_cap:
+		return
+	for value in _spawned:
+		var parent := value as SeedriftLumenMoth
+		if parent == null or not is_instance_valid(parent) or not parent.can_reproduce():
+			continue
+		var parent_id := StringName(parent.get_meta("seedrift_entity_id", ""))
+		for neighbor_id in _spatial_index.query_radius(parent.global_position, 6.0):
+			if neighbor_id == parent_id:
+				continue
+			var candidate := _indexed_creatures.get(neighbor_id) as Node3D
+			if candidate == null or not is_instance_valid(candidate):
+				continue
+			if StringName(candidate.get_meta("seedrift_species_id", "")) != &"moth":
+				continue
+			if reproduce_moth(parent, candidate) != null:
+				return
+
+func _spawn_moth(position: Vector3, restore_record: Dictionary = {}, inherited_genome: Dictionary = {}) -> Node3D:
 	var creature := SeedriftLumenMoth.new()
 	creature.name = "Moth_%d" % _spawned.size()
-	creature.position = position if not restore_record.is_empty() else position + Vector3.UP * 1.6
+	if not inherited_genome.is_empty():
+		creature.set_genome(inherited_genome)
+		creature.set_meta("seedrift_inherited_genome", true)
+	creature.position = position if not restore_record.is_empty() or not inherited_genome.is_empty() else position + Vector3.UP * 1.6
 	_attach_scannable(creature, &"lumen_moth", "Lumen moth", "Night air", "Harmless, skittish pollinator", &"lumen_dust", 0.3)
 	return _register(creature, &"moth", restore_record)
 
@@ -446,6 +500,8 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 		(creature as SeedriftGrazer).initialize_genome(hash(String(entity_id)))
 	elif creature is SeedriftPredator and not has_saved_genome and not bool(creature.get_meta("seedrift_inherited_genome", false)):
 		creature.initialize_genome(hash(String(entity_id)))
+	elif creature is SeedriftLumenMoth and not has_saved_genome and not bool(creature.get_meta("seedrift_inherited_genome", false)):
+		creature.initialize_genome(hash(String(entity_id)))
 	_spawned.append(creature)
 	if not restored_record.is_empty():
 		var saved_position: Variant = restored_record.get("position", creature.global_position)
@@ -459,12 +515,10 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 		if restored_scannable != null:
 			restored_scannable.set("scanned", bool(restored_state.get("scanned", false)))
 	var genome_recorded := bool(restored_record.get("genome_recorded", restored_state.get("genome_recorded", false)))
-	if creature is SeedriftGrazer or creature is SeedriftPredator:
+	if creature is SeedriftGrazer or creature is SeedriftPredator or creature is SeedriftLumenMoth:
 		if not genome_recorded and _region_simulation != null and _region_simulation.has_method("record_individual_genome"):
-			if creature is SeedriftGrazer:
-				_region_simulation.call("record_individual_genome", region_key, species_id, (creature as SeedriftGrazer).get_genome())
-			else:
-				_region_simulation.call("record_individual_genome", region_key, species_id, (creature as SeedriftPredator).get_genome())
+			var genome: Dictionary = creature.call("get_genome")
+			_region_simulation.call("record_individual_genome", region_key, species_id, genome)
 			genome_recorded = true
 		creature.set_meta("seedrift_genome_recorded", genome_recorded)
 	if _spatial_index != null:
@@ -519,13 +573,15 @@ func query_nearby_species(position: Vector3, radius: float, species_id: StringNa
 	return result
 
 func _record_scene_genome(creature: Node3D) -> void:
-	if not (creature is SeedriftGrazer or creature is SeedriftPredator) or bool(creature.get_meta("seedrift_genome_recorded", false)):
+	if not (creature is SeedriftGrazer or creature is SeedriftPredator or creature is SeedriftLumenMoth) or bool(creature.get_meta("seedrift_genome_recorded", false)):
 		return
 	if _region_simulation == null or not _region_simulation.has_method("record_individual_genome"):
 		return
 	var entity_id := StringName(creature.get_meta("seedrift_entity_id", creature.name))
 	if creature is SeedriftPredator:
 		(creature as SeedriftPredator).initialize_genome(hash(String(entity_id)))
+	elif creature is SeedriftLumenMoth:
+		(creature as SeedriftLumenMoth).initialize_genome(hash(String(entity_id)))
 	var species_id := _species_for_creature(creature)
 	var genome: Dictionary = creature.call("get_genome")
 	var region_key := String(_region_simulation.call("region_key_for_position", creature.global_position))
