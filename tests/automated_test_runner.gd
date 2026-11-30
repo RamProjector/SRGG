@@ -307,7 +307,7 @@ func _test_region_simulation() -> void:
 
     var grazer_food_shortage_region := "grazer_food_shortage_test"
     simulation.set_environment(grazer_food_shortage_region, 0.9, 4.0, 22.0)
-    simulation.set_flora_population(grazer_food_shortage_region, &"scarce_grass", 10, 0.0)
+    simulation.set_flora_population(grazer_food_shortage_region, &"scarce_grass", 50, 0.0)
     simulation.set_population(grazer_food_shortage_region, &"grazer", 100)
     for _i in range(40):
         simulation.advance_region(grazer_food_shortage_region, 1.0, 0.9, 1.0, 22.0)
@@ -319,7 +319,7 @@ func _test_region_simulation() -> void:
     var predator_food_shortage_region := "predator_food_shortage_test"
     simulation.set_environment(predator_food_shortage_region, 0.9, 4.0, 22.0)
     simulation.set_flora_population(predator_food_shortage_region, &"prey_grass", 1000, 0.0)
-    simulation.set_population(predator_food_shortage_region, &"grazer", 10)
+    simulation.set_population(predator_food_shortage_region, &"grazer", 80)
     simulation.set_population(predator_food_shortage_region, &"predator", 100)
     for _i in range(40):
         simulation.advance_region(predator_food_shortage_region, 1.0, 0.9, 1.0, 22.0)
