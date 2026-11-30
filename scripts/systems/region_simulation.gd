@@ -398,7 +398,10 @@ func add_fungal_spores(region_key: String, species_id: StringName, amount: float
     var state := ensure_region(region_key)
     var spores: Dictionary = state.get("fungal_spore_bank", {})
     var key := String(species_id)
-    spores[key] = clampf(float(spores.get(key, 0.0)) + amount, 0.0, 1000000.0)
+    var current := clampf(float(spores.get(key, 0.0)), 0.0, 1000000.0)
+    var accepted := minf(amount, 1000000.0 - current)
+    spores[key] = current + accepted
+    _record_ledger_flux(state, "fungal_spore_overflow", amount - accepted)
     state["fungal_spore_bank"] = spores
     _regions[region_key] = state
     return float(spores[key])
@@ -504,7 +507,9 @@ func _advance_fungi(state: Dictionary, step: float) -> void:
     species_keys.sort()
     for species in species_keys:
         var count := maxi(int(populations.get(species, 0)), 0)
-        var viable_spores := maxf(float(spores.get(species, 0.0)) * pow(0.999, step), 0.0)
+        var stored_spores := clampf(float(spores.get(species, 0.0)), 0.0, 1000000.0)
+        var viable_spores := stored_spores * pow(0.999, maxf(step, 0.0))
+        _record_ledger_flux(state, "fungal_spore_decay", stored_spores - viable_spores)
         var remainder := float(remainders.get(species, 0.0))
         if count == 0 and viable_spores >= 1.0 and suitability >= 0.35:
             count = 1
@@ -525,8 +530,10 @@ func _advance_fungi(state: Dictionary, step: float) -> void:
         count += births
         remainder -= float(births)
         nutrients = maxf(nutrients - float(births) * FUNGAL_BIRTH_NUTRIENT_COST, 0.0)
-        var spore_yield := float(count) * 0.0015 * suitability * step
-        viable_spores = clampf(viable_spores + spore_yield, 0.0, 1000000.0)
+        var spore_yield := float(count) * 0.0015 * suitability * maxf(step, 0.0)
+        var accepted_spores := minf(spore_yield, 1000000.0 - viable_spores)
+        viable_spores += accepted_spores
+        _record_ledger_flux(state, "fungal_spore_overflow", spore_yield - accepted_spores)
         populations[species] = count
         spores[species] = viable_spores
         remainders[species] = clampf(remainder, 0.0, 0.99)
@@ -561,13 +568,15 @@ func _disperse_fungal_spores(source_region: String, source_state: Dictionary) ->
                 best_region = neighbor_key
         if best_region.is_empty():
             continue
-        var transported := minf(available * 0.02, 2.0)
+        var target_state: Dictionary = ensure_region(best_region)
+        var target_spores: Dictionary = target_state.get("fungal_spore_bank", {})
+        var target_stock := clampf(float(target_spores.get(species, 0.0)), 0.0, 1000000.0)
+        var target_capacity := maxf(1000000.0 - target_stock, 0.0)
+        var transported := minf(minf(available * 0.02, 2.0), target_capacity)
         if transported <= 0.0:
             continue
         spores[species] = maxf(available - transported, 0.0)
-        var target_state: Dictionary = ensure_region(best_region)
-        var target_spores: Dictionary = target_state.get("fungal_spore_bank", {})
-        target_spores[species] = clampf(float(target_spores.get(species, 0.0)) + transported, 0.0, 1000000.0)
+        target_spores[species] = target_stock + transported
         target_state["fungal_spore_bank"] = target_spores
         _regions[best_region] = target_state
     source_state["fungal_spore_bank"] = spores
@@ -945,6 +954,8 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["decomposer_respiration"] = clampf(float(incoming.get("decomposer_respiration", 0.0)), 0.0, 1.0e12)
         normalized["detritivore_respiration"] = clampf(float(incoming.get("detritivore_respiration", 0.0)), 0.0, 1.0e12)
         normalized["nutrient_overflow"] = clampf(float(incoming.get("nutrient_overflow", 0.0)), 0.0, 1.0e12)
+        normalized["fungal_spore_decay"] = clampf(float(incoming.get("fungal_spore_decay", 0.0)), 0.0, 1.0e12)
+        normalized["fungal_spore_overflow"] = clampf(float(incoming.get("fungal_spore_overflow", 0.0)), 0.0, 1.0e12)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -1293,6 +1304,8 @@ func get_metrics() -> Dictionary:
     var decomposer_respiration_total := 0.0
     var detritivore_respiration_total := 0.0
     var nutrient_overflow_total := 0.0
+    var fungal_spore_decay_total := 0.0
+    var fungal_spore_overflow_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
@@ -1311,6 +1324,8 @@ func get_metrics() -> Dictionary:
         decomposer_respiration_total += float(state.get("decomposer_respiration", 0.0))
         detritivore_respiration_total += float(state.get("detritivore_respiration", 0.0))
         nutrient_overflow_total += float(state.get("nutrient_overflow", 0.0))
+        fungal_spore_decay_total += float(state.get("fungal_spore_decay", 0.0))
+        fungal_spore_overflow_total += float(state.get("fungal_spore_overflow", 0.0))
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
@@ -1326,6 +1341,8 @@ func get_metrics() -> Dictionary:
         "decomposer_respiration_total": decomposer_respiration_total,
         "detritivore_respiration_total": detritivore_respiration_total,
         "nutrient_overflow_total": nutrient_overflow_total,
+        "fungal_spore_decay_total": fungal_spore_decay_total,
+        "fungal_spore_overflow_total": fungal_spore_overflow_total,
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
@@ -1366,6 +1383,8 @@ func _new_region_state() -> Dictionary:
         "decomposer_respiration": 0.0,
         "detritivore_respiration": 0.0,
         "nutrient_overflow": 0.0,
+        "fungal_spore_decay": 0.0,
+        "fungal_spore_overflow": 0.0,
     }
 
 func _record_ledger_flux(state: Dictionary, field: String, amount: float) -> void:
