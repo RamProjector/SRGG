@@ -26,6 +26,10 @@ var _focus_direction := Vector3(0, 0, 1)
 var _last_focus := Vector3.ZERO
 
 func _ready() -> void:
+    # Keep exported tessellation settings inside a predictable generation budget.
+    max_level = clampi(max_level, 0, 6)
+    root_level = clampi(root_level, 0, max_level)
+    tile_resolution = clampi(tile_resolution, 2, 64)
     add_to_group("planet_generation_consumers")
     sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     stream_at(Vector3(0, 0, 1))
@@ -45,7 +49,12 @@ func set_planet_generation(world_seed: int, next_generation_version: int) -> voi
     stream_at(_focus_direction)
 
 func stream_at(direction: Vector3) -> void:
-    _focus_direction = direction.normalized() if direction.length_squared() > 0.001 else Vector3(0, 0, 1)
+    if not _is_finite_vector(direction):
+        return
+    var direction_length_squared := direction.length_squared()
+    if not is_finite(direction_length_squared):
+        return
+    _focus_direction = direction / sqrt(direction_length_squared) if direction_length_squared > 0.001 else Vector3(0, 0, 1)
     if _last_focus.distance_squared_to(_focus_direction) < 0.0004 and not _tiles.is_empty():
         return
     _last_focus = _focus_direction
@@ -145,6 +154,9 @@ func _tile_direction(face: int, level: int, tile_x: int, tile_y: int, local_u: f
     var u := ((float(tile_x) + local_u) / scale) * 2.0 - 1.0
     var v := ((float(tile_y) + local_v) / scale) * 2.0 - 1.0
     return (normal + axis_u * u + axis_v * v).normalized()
+
+func _is_finite_vector(value: Vector3) -> bool:
+    return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
 
 func _sample_direction(direction: Vector3) -> Dictionary:
     var longitude := atan2(direction.z, direction.x)
