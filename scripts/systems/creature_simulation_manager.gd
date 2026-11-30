@@ -15,10 +15,6 @@ const DISTANT_INTERVAL := 0.40
 ## Maximum actors whose distance tier is recalculated per rendered frame.
 ## This spreads large population updates across frames instead of creating an O(N) spike.
 @export_range(1, 512, 1) var max_creatures_per_frame := 32
-## Group membership is rebuilt less often than distance tiers are updated.
-@export_range(0.25, 10.0, 0.25) var creature_cache_refresh_interval := 1.0
-
-var _cache_refresh_timer := 0.0
 var _player: Node3D
 var _world: Node
 var _creature_cache: Array[Node] = []
@@ -54,9 +50,9 @@ func _on_tree_node_removed(node: Node) -> void:
 	_creature_cursor = remove_cached_instance(_creature_cache, _creature_indices, instance_id, _creature_cursor)
 
 func _register_creature(node: Node) -> void:
-	if not is_instance_valid(node) or not node.is_in_group("creatures") or not node.has_method("set_simulation_interval"):
+	if not is_instance_valid(node) or not node.is_inside_tree() or not node.is_in_group("creatures") or not node.has_method("set_simulation_interval"):
 		return
-	if not node is Node3D:
+	if not (node is Node3D):
 		return
 	var instance_id := node.get_instance_id()
 	if _creature_indices.has(instance_id):
