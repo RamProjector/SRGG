@@ -964,6 +964,8 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["detritus_overflow"] = clampf(float(incoming.get("detritus_overflow", 0.0)), 0.0, 1.0e12)
         normalized["seed_bank_overflow"] = clampf(float(incoming.get("seed_bank_overflow", 0.0)), 0.0, 1.0e12)
         normalized["seed_bank_germination"] = clampf(float(incoming.get("seed_bank_germination", 0.0)), 0.0, 1.0e12)
+        normalized["nectar_overflow"] = clampf(float(incoming.get("nectar_overflow", 0.0)), 0.0, 1.0e12)
+        normalized["nectar_decay"] = clampf(float(incoming.get("nectar_decay", 0.0)), 0.0, 1.0e12)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -1140,9 +1142,14 @@ func _advance_fauna(state: Dictionary) -> void:
 
     var grazer_food_ratio := clampf(float(flora_total) / maxf(float(grazers) * 2.0, 1.0), 0.0, 1.0) * grazer_habitat_fitness
     var predator_food_ratio := clampf(float(grazers) / maxf(float(predators) * 4.0, 1.0), 0.0, 1.0) * predator_habitat_fitness
-    var nectar_reserve := maxf(float(state.get("nectar_reserve", 0.0)), 0.0) * 0.995
+    var previous_nectar_reserve := maxf(float(state.get("nectar_reserve", 0.0)), 0.0)
+    var nectar_reserve := previous_nectar_reserve * 0.995
+    _record_ledger_flux(state, "nectar_decay", previous_nectar_reserve - nectar_reserve)
     var nectar_capacity := maxf(1.0, float(flora_total) * 0.05)
-    nectar_reserve = minf(nectar_reserve + float(flora_total) * 0.001, nectar_capacity)
+    var nectar_production := float(flora_total) * 0.001
+    var nectar_accepted := minf(nectar_production, maxf(nectar_capacity - nectar_reserve, 0.0))
+    nectar_reserve += nectar_accepted
+    _record_ledger_flux(state, "nectar_overflow", nectar_production - nectar_accepted)
     var moth_food_demand := float(moths) * 0.002
     var nectar_consumed := minf(nectar_reserve, moth_food_demand)
     var moth_food_availability := clampf(nectar_consumed / maxf(moth_food_demand, 0.001), 0.0, 1.0) if moths > 0 else 1.0
@@ -1322,6 +1329,8 @@ func get_metrics() -> Dictionary:
     var detritus_overflow_total := 0.0
     var seed_bank_overflow_total := 0.0
     var seed_bank_germination_total := 0.0
+    var nectar_overflow_total := 0.0
+    var nectar_decay_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
@@ -1346,6 +1355,8 @@ func get_metrics() -> Dictionary:
         detritus_overflow_total += float(state.get("detritus_overflow", 0.0))
         seed_bank_overflow_total += float(state.get("seed_bank_overflow", 0.0))
         seed_bank_germination_total += float(state.get("seed_bank_germination", 0.0))
+        nectar_overflow_total += float(state.get("nectar_overflow", 0.0))
+        nectar_decay_total += float(state.get("nectar_decay", 0.0))
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
@@ -1367,6 +1378,8 @@ func get_metrics() -> Dictionary:
         "detritus_overflow_total": detritus_overflow_total,
         "seed_bank_overflow_total": seed_bank_overflow_total,
         "seed_bank_germination_total": seed_bank_germination_total,
+        "nectar_overflow_total": nectar_overflow_total,
+        "nectar_decay_total": nectar_decay_total,
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
@@ -1413,6 +1426,8 @@ func _new_region_state() -> Dictionary:
         "detritus_overflow": 0.0,
         "seed_bank_overflow": 0.0,
         "seed_bank_germination": 0.0,
+        "nectar_overflow": 0.0,
+        "nectar_decay": 0.0,
     }
 
 func _record_seed_bank_addition(state: Dictionary, seeds: Dictionary, species_key: String, amount: float) -> void:
