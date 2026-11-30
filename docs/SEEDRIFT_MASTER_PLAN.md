@@ -538,3 +538,8 @@ Headless measurements remain explicitly unenforced and are not hardware performa
 The distance LOD manager now filters invalid level references during registration and normalizes each group's distance thresholds to a finite, non-negative, strictly increasing curve with one threshold per retained level. Missing or invalid authored thresholds use the default progression, extended for groups with more than four levels. Applying a level clamps the requested index to the group's actual level count and skips freed level nodes safely. This prevents malformed inspector arrays or stale level references from producing invalid LOD transitions.
 
 This does not complete the player-view simulation bubble. LOD still changes visual visibility only; it does not independently promote aggregate populations into scene actors or manage collision, navigation, physics, and audio residency. Those systems must remain separate from visual LOD so distant gameplay actors are not silently hidden or despawned as a substitute for proxy simulation.
+
+
+### Update 2026-12-01 — regional restore key validation
+
+Regional snapshot restore now rejects region entries whose keys are malformed or outside the configured finite world grid. Persisted drainage targets are retained only when the target itself is a valid in-grid region key and is orthogonally adjacent under the world's wrap rules. Invalid or stale drainage targets are cleared rather than creating out-of-grid regional state during runoff routing. This is input/state validation only; it does not change the hydrology model or claim a complete river network.
