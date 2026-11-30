@@ -133,6 +133,38 @@ static func footstep(surface: StringName, variant: int, impact_strength: float =
 		samples[i] = _soft_clip((body + overtone + lp * noise_amt + scrape * 0.16) * env * impact * 0.68)
 	return _to_stream(samples, rate, false)
 
+static func impact(material_id: StringName, impulse: float, variant: int = 0) -> AudioStreamWAV:
+	var profile := PhysicalMaterials.get_profile(material_id)
+	var rate := DEFAULT_RATE
+	var dur := 0.46
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(18211 + variant * 173 + String(material_id).hash())
+	var hardness := clampf(float(profile.get("hardness", 0.3)), 0.0, 1.0)
+	var elasticity := clampf(float(profile.get("elasticity", 0.2)), 0.0, 1.0)
+	var damping := clampf(float(profile.get("damping", 0.5)), 0.0, 1.0)
+	var roughness := clampf(float(profile.get("roughness", 0.5)), 0.0, 1.0)
+	var porosity := clampf(float(profile.get("porosity", 0.3)), 0.0, 1.0)
+	var water_content := clampf(float(profile.get("water_content", 0.0)), 0.0, 1.0)
+	var resonance := clampf(float(profile.get("resonance_hz", 120.0)), 35.0, 1200.0)
+	var strength := clampf(impulse / 8.0, 0.18, 1.8)
+	var tone_hz := resonance * lerpf(0.75, 1.45, hardness)
+	var tone_decay := 7.0 + damping * 27.0
+	var noise_decay := 24.0 + porosity * 22.0
+	var lp := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var body_env: float = exp(-tone_decay * t)
+		var transient_env: float = exp(-noise_decay * t)
+		var body: float = sin(TAU * tone_hz * t) * (0.22 + elasticity * 0.42)
+		var overtone: float = sin(TAU * tone_hz * (1.5 + elasticity) * t) * hardness * 0.18
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), clampf(0.08 + roughness * 0.5, 0.04, 0.8))
+		var transient: float = rng.randf_range(-1.0, 1.0) * (0.2 + porosity * 0.38 + water_content * 0.32)
+		var low_thump: float = sin(TAU * (42.0 + resonance * 0.12) * t) * exp(-18.0 * t) * 0.22
+		samples[i] = _soft_clip((body + overtone) * body_env * strength + (transient + lp * 0.35) * transient_env * strength + low_thump * strength)
+	return _to_stream(samples, rate, false)
+
+
 static func jump() -> AudioStreamWAV:
 	var rate := DEFAULT_RATE
 	var dur := 0.3
