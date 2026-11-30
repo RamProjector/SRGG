@@ -838,12 +838,13 @@ func _wrapped_audio_distance(from_position: Vector3, to_position: Vector3) -> fl
 	return from_position.distance_to(to_position)
 
 func _get_listener() -> Node3D:
-	if _listener != null and is_instance_valid(_listener):
+	if _listener != null and is_instance_valid(_listener) and _listener.is_inside_tree():
 		return _listener
+	_listener = null
 	var viewport := get_viewport()
 	if viewport != null:
 		var camera := viewport.get_camera_3d()
-		if camera != null:
+		if camera != null and is_instance_valid(camera) and camera.is_inside_tree():
 			_listener = camera
 			return _listener
 	return null
