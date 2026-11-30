@@ -433,12 +433,16 @@ static func beacon_activate() -> AudioStreamWAV:
 	return _to_stream(samples, rate, false)
 
 
-static func creature_call(kind: StringName, variant: int) -> AudioStreamWAV:
+static func creature_call(kind: StringName, variant: int, phenotype: Dictionary = {}, call_state: StringName = &"call") -> AudioStreamWAV:
 	var rate := DEFAULT_RATE
 	var dur := 0.6
 	var count := int(dur * rate)
 	var samples := _blank(count)
 	var rng := _rng(5150 + variant * 97 + String(kind).hash())
+	var thermal := clampf(float(phenotype.get("thermal", 0.5)), 0.0, 1.0)
+	var moisture := clampf(float(phenotype.get("moisture", 0.5)), 0.0, 1.0)
+	var mobility := clampf(float(phenotype.get("mobility", 0.5)), 0.0, 1.0)
+	var resilience := clampf(float(phenotype.get("resilience", 0.5)), 0.0, 1.0)
 	var base := 300.0
 	var warble := 5.0
 	match kind:
@@ -453,15 +457,24 @@ static func creature_call(kind: StringName, variant: int) -> AudioStreamWAV:
 			warble = 2.0
 		_:
 			pass
+	base *= lerpf(0.86, 1.14, thermal)
+	warble *= lerpf(0.72, 1.42, mobility)
+	if call_state == &"alert":
+		base *= 1.16
+		warble *= 1.24
+	elif call_state == &"flee":
+		base *= 1.28
+		warble *= 1.55
 	var phase := 0.0
 	for i in range(count):
 		var t := float(i) / float(rate)
-		var env: float = sin(PI * (t / dur))
-		var f: float = base * (1.0 + 0.12 * sin(TAU * warble * t)) + rng.randf_range(-6.0, 6.0)
-		phase += TAU * f / float(rate)
-		samples[i] = _soft_clip(sin(phase) * env * 0.3)
+		var env: float = pow(maxf(sin(PI * (t / dur)), 0.0), lerpf(0.72, 1.25, resilience))
+		var frequency := base * (1.0 + 0.12 * sin(TAU * warble * t)) + rng.randf_range(-6.0, 6.0)
+		phase += TAU * frequency / float(rate)
+		var breath_noise := rng.randf_range(-1.0, 1.0) * moisture * 0.055
+		var amplitude := 0.24 + resilience * 0.12
+		samples[i] = _soft_clip((sin(phase) * 0.3 + breath_noise) * env * amplitude)
 	return _to_stream(samples, rate, false)
-
 
 static func creature_alert() -> AudioStreamWAV:
 	var rate := DEFAULT_RATE
