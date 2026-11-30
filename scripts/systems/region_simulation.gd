@@ -1457,25 +1457,26 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["nutrient_consumption"] = clampf(_finite_or_default(incoming.get("nutrient_consumption", 0.0), 0.0), 0.0, 1.0e12)
         normalized["detritus_consumption"] = clampf(_finite_or_default(incoming.get("detritus_consumption", 0.0), 0.0), 0.0, 1.0e12)
         restored[key] = normalized
-    _regions = restored
-    _region_order.clear()
+    # Build scheduling order locally. Do not publish any restored state until
+    # every dormant record has also passed validation below.
+    var restored_order: Array[String] = []
     var saved_region_order: Variant = snapshot_data.get("region_order", [])
     if typeof(saved_region_order) == TYPE_ARRAY:
         for region_value in saved_region_order:
             if typeof(region_value) != TYPE_STRING:
                 continue
             var region_key := String(region_value)
-            if restored.has(region_key) and not _region_order.has(region_key):
-                _region_order.append(region_key)
+            if restored.has(region_key) and not restored_order.has(region_key):
+                restored_order.append(region_key)
     # Older snapshots did not store scheduling order. Append their remaining
     # regions in sorted order so restoration is deterministic.
     var remaining_region_keys: Array[String] = []
     for key_value in restored.keys():
         var region_key := String(key_value)
-        if not _region_order.has(region_key):
+        if not restored_order.has(region_key):
             remaining_region_keys.append(region_key)
     remaining_region_keys.sort()
-    _region_order.append_array(remaining_region_keys)
+    restored_order.append_array(remaining_region_keys)
     var dormant_source: Variant = snapshot_data.get("dormant_entities", {})
     if typeof(dormant_source) != TYPE_DICTIONARY:
         return false
@@ -1500,6 +1501,11 @@ func restore(snapshot_data: Dictionary) -> bool:
             "state": state_data.duplicate(true),
             "persistent_identity": bool(record.get("persistent_identity", false)),
         }
+    # Commit the staged snapshot atomically after all region and dormant
+    # records have validated. A rejected save must leave the live simulation
+    # untouched rather than exposing a half-restored world.
+    _regions = restored
+    _region_order = restored_order
     _dormant_entities = restored_dormant
     _next_entity_serial = maxi(int(snapshot_data.get("next_entity_serial", 1)), 1)
     max_dormant_entity_records = clampi(int(snapshot_data.get("max_dormant_entity_records", max_dormant_entity_records)), 1, 100000)
