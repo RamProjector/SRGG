@@ -506,7 +506,7 @@ func _update_audio(delta: float, distance: float) -> void:
 	if _growl_timer <= 0.0:
 		_growl_timer = randf_range(3.0, 7.0)
 		if distance < 26.0 and audio != null:
-			audio.play(&"SFX/Creature/Grazer_Call", global_position, randf_range(0.9, 1.1))
+			audio.play_creature_vocalization(&"predator", _phenotype, &"call", global_position)
 	var proximity := clampf(1.0 - distance / 20.0, 0.0, 1.0)
 	var weight := 0.2
 	match state:
