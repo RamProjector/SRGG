@@ -76,6 +76,54 @@ func _run() -> void:
 	_check(int(stress_metrics.get("region_count", 0)) >= stress_region_keys.size(), "long_run_region_record_count", "Long-run stress regions were not retained in aggregate simulation state")
 	_check(float(stress_metrics.get("soil_microbe_biomass", -1.0)) >= 0.0 and float(stress_metrics.get("nutrient_reserve", -1.0)) >= 0.0, "long_run_aggregate_metrics_finite", "Aggregate ecology metrics became invalid after long-run simulation")
 
+	# The live scheduler must respect its per-call budget without starving
+	# regions at the tail of the round-robin queue.
+	var scheduler: Node = RegionScript.new()
+	root.add_child(scheduler)
+	scheduler.set_process(false)
+	var scheduled_regions: Array[String] = ["scheduler_a", "scheduler_b", "scheduler_c"]
+	for scheduled_key in scheduled_regions:
+		scheduler.call("ensure_region", scheduled_key)
+	var scheduler_budget_respected := true
+	for _frame_index in range(6):
+		scheduler_budget_respected = scheduler_budget_respected and int(scheduler.call("advance_regions_budgeted", 1.0, 1)) == 1
+	var scheduler_fair := true
+	for scheduled_key in scheduled_regions:
+		var scheduled_state: Dictionary = scheduler.call("get_region_state", scheduled_key)
+		scheduler_fair = scheduler_fair and int(scheduled_state.get("update_count", 0)) == 2
+	_check(scheduler_budget_respected, "region_scheduler_respects_budget", "Budget of one region was exceeded or skipped")
+	_check(scheduler_fair, "region_scheduler_round_robin_fairness", "A region was starved instead of receiving two updates over six scheduling turns")
+	scheduler.queue_free()
+
+	# Explicit dormant identities are capped; overflow remains represented as
+	# compact regional population counts rather than extra per-organism records.
+	var dormant_test: Node = RegionScript.new()
+	root.add_child(dormant_test)
+	dormant_test.set_process(false)
+	dormant_test.set("max_dormant_entity_records", 2)
+	var dormant_position := Vector3(1.0, 0.0, 1.0)
+	var dormant_region := String(dormant_test.call("region_key_for_position", dormant_position))
+	for dormant_index in range(4):
+		var dormant_id := StringName("bounded-dormant-%02d" % dormant_index)
+		_check(bool(dormant_test.call("store_dormant_entity", dormant_id, &"grazer", dormant_position, {"energy": 50.0}, true)), "dormant_store_%d" % dormant_index, "Dormant population could not be registered")
+	var dormant_records: Array = dormant_test.call("get_dormant_entities")
+	var aggregate_overflow := 0
+	for dormant_record_value in dormant_records:
+		if typeof(dormant_record_value) == TYPE_DICTIONARY:
+			var dormant_record: Dictionary = dormant_record_value
+			if int(dormant_record.get("aggregate_count", 0)) > 0:
+				aggregate_overflow += int(dormant_record.get("aggregate_count", 0))
+	var dormant_metrics: Dictionary = dormant_test.call("get_metrics")
+	_check(int(dormant_test.call("get_dormant_entity_count")) == 2, "dormant_identity_budget_is_hard_capped", "Explicit dormant identity records exceeded the configured cap")
+	_check(aggregate_overflow == 2, "dormant_overflow_uses_aggregate_counts", "Untracked dormant population was not retained as a compact regional aggregate")
+	_check(int(dormant_metrics.get("dormant_entity_records", -1)) == 2 and int(dormant_metrics.get("anonymous_population_records", -1)) == 2, "dormant_pressure_metrics_match_storage", "Dormant pressure metrics do not match explicit and aggregate storage")
+	var first_claim: Dictionary = dormant_test.call("claim_dormant_entity", dormant_region, &"grazer")
+	var second_claim: Dictionary = dormant_test.call("claim_dormant_entity", dormant_region, &"grazer")
+	var aggregate_claim: Dictionary = dormant_test.call("claim_dormant_entity", dormant_region, &"grazer")
+	_check(not first_claim.is_empty() and not second_claim.is_empty() and not aggregate_claim.is_empty(), "dormant_identity_and_aggregate_reactivation", "Tracked identities and aggregate population could not be reactivated")
+	_check(int(dormant_test.call("get_population", dormant_region, &"grazer")) == 1, "dormant_reactivation_conserves_population", "Claiming three dormant organisms did not decrement regional population exactly three times")
+	dormant_test.queue_free()
+
 	var dispersal_source := "1:1"
 	simulation.call("ensure_region", dispersal_source)
 	var adjacent: Array = simulation.call("_adjacent_region_keys", dispersal_source)
