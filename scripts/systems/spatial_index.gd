@@ -62,7 +62,7 @@ func query_radius(center: Vector3, radius: float) -> Array[StringName]:
     for query_center in centers:
         var min_cell := _cell_for(Vector3(query_center.x - radius, 0.0, query_center.y - radius))
         var max_cell := _cell_for(Vector3(query_center.x + radius, 0.0, query_center.y + radius))
-        var cell_count := (max_cell.x - min_cell.x + 1) * (max_cell.y - min_cell.y + 1)
+        var cell_count := float(max_cell.x - min_cell.x + 1) * float(max_cell.y - min_cell.y + 1)
         if cell_count <= 0 or cell_count > MAX_QUERY_CELLS:
             scan_all_positions = true
             break
@@ -121,7 +121,9 @@ func _normalize_position(position: Vector3) -> Vector3:
 
 func _cell_for(position: Vector3) -> Vector2i:
     var safe_cell_size := _effective_cell_size()
-    return Vector2i(floori(position.x / safe_cell_size), floori(position.z / safe_cell_size))
+    var cell_x := clampf(floor(position.x / safe_cell_size), -2147483000.0, 2147483000.0)
+    var cell_z := clampf(floor(position.z / safe_cell_size), -2147483000.0, 2147483000.0)
+    return Vector2i(int(cell_x), int(cell_z))
 
 func _effective_cell_size() -> float:
     if not is_finite(cell_size) or cell_size <= 0.0:
