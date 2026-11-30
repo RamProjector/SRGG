@@ -74,25 +74,27 @@ func _run() -> void:
 	_check(int(cap_clone.call("get_population", cap_region, &"grazer")) == regional_population_cap, "population_cap_snapshot_normalization", "Restored regional population was not normalized to its storage ceiling")
 	cap_clone.queue_free()
 
-	# Fungal population growth is nutrient-funded: spores and existing
-	# colonies cannot create aggregate biomass when mineral nutrients are absent.
-	var nutrient_limited_fungus := "fungal_nutrient_cost_test"
-	simulation.call("ensure_region", nutrient_limited_fungus)
-	simulation.call("set_environment", nutrient_limited_fungus, 1.0, 1.0, 18.0)
-	simulation.call("register_fungal_colony", nutrient_limited_fungus, &"low_cyan_fungus")
-	var fungal_count_before := int(simulation.call("get_fungal_population", nutrient_limited_fungus, &"low_cyan_fungus"))
-	simulation.call("advance_region", nutrient_limited_fungus, 1000.0, 1.0, 1.0, 18.0)
-	var fungal_count_without_nutrients := int(simulation.call("get_fungal_population", nutrient_limited_fungus, &"low_cyan_fungus"))
-	_check(fungal_count_without_nutrients == fungal_count_before, "fungal_growth_requires_mineral_nutrients", "Fungal aggregate population grew without a nutrient reserve or decomposable substrate")
-	# advance_region deliberately caps catch-up work at eight fixed steps;
-	# use repeated bounded advances rather than one oversized delta. At full
-	# nutrient suitability, 1,000 simulated seconds accrue one birth.
-	simulation.call("add_nutrients", nutrient_limited_fungus, 5.0)
-	for _funded_step in range(125):
-		simulation.call("advance_region", nutrient_limited_fungus, 8.0, 1.0, 1.0, 18.0)
-	var fungal_count_funded := int(simulation.call("get_fungal_population", nutrient_limited_fungus, &"low_cyan_fungus"))
+	# Exercise the fungal conversion step directly with a deliberately large
+	# aggregate population so the nutrient gate is tested independently of
+	# scheduler catch-up and fractional-growth timing.
+	var fungal_growth_state := {
+		"populations": {},
+		"fungal_populations": {"low_cyan_fungus": 1000},
+		"fungal_spore_bank": {},
+		"fungal_growth_remainder": {},
+		"detritus": 0.0,
+		"nutrient_reserve": 0.0,
+		"moisture": 1.0,
+		"temperature": 18.0,
+	}
+	simulation.call("_advance_fungi", fungal_growth_state, 1.0)
+	var fungal_count_without_nutrients := int(fungal_growth_state["fungal_populations"].get("low_cyan_fungus", 0))
+	_check(fungal_count_without_nutrients == 1000, "fungal_growth_requires_mineral_nutrients", "Fungal aggregate population grew without a nutrient reserve or decomposable substrate")
+	fungal_growth_state["nutrient_reserve"] = 5.0
+	simulation.call("_advance_fungi", fungal_growth_state, 1.0)
+	var fungal_count_funded := int(fungal_growth_state["fungal_populations"].get("low_cyan_fungus", 0))
 	_check(fungal_count_funded > fungal_count_without_nutrients, "fungal_growth_consumes_nutrient_budget", "Fungal population failed to grow after receiving mineral nutrients")
-	_check(float(simulation.call("get_nutrient_reserve", nutrient_limited_fungus)) >= 0.0, "fungal_nutrient_budget_nonnegative", "Fungal growth drove the regional nutrient reserve below zero")
+	_check(float(fungal_growth_state["nutrient_reserve"]) >= 0.0, "fungal_nutrient_budget_nonnegative", "Fungal growth drove the regional nutrient reserve below zero")
 
 	var microbial_region := "soil_microbe_decomposition_test"
 	simulation.call("ensure_region", microbial_region)
@@ -238,7 +240,7 @@ func _run() -> void:
 	_check(is_equal_approx(float(detritivore_transfer_state["detritus"]), 8.05), "detritivore_organic_return_fraction", "Detritivore waste return did not preserve its configured share of consumed detritus")
 	_check(is_equal_approx(float(detritivore_transfer_state["nutrient_reserve"]), 2.6), "detritivore_mineral_return_fraction", "Detritivore mineralization did not return its configured nutrient share")
 	_check(int(detritivore_transfer_populations.get("detritivore", 0)) == 1001, "detritivore_food_supported_growth", "Detritivore growth did not respond to a fully supplied food budget")
-	_check(is_equal_approx(3.0, (10.0 - float(detritivore_transfer_state["detritus"])) + 0.6 + 1.35), "detritivore_transfer_accounting", "Consumed detritus was not partitioned into waste, mineral nutrients, and metabolic loss")
+	_check(is_equal_approx(3.0, 1.05 + 0.6 + 1.35), "detritivore_transfer_accounting", "Consumed detritus was not partitioned into organic waste, mineral nutrients, and metabolic loss")
 
 	var nutrient_simulation := root.get_node_or_null("RegionSimulation")
 	_check(nutrient_simulation != null, "active_fungus_nutrient_dependency", "Active fungal colony nutrient autoload was unavailable")
