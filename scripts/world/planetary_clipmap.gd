@@ -25,6 +25,7 @@ const BIOME_COLORS := [
 var sampler: SeedriftPlanetSampler
 var _ring_nodes: Array[MeshInstance3D] = []
 var _collision_proxy: StaticBody3D
+var _collision_shape: CollisionShape3D
 var _last_focus_cell := Vector2i(999999, 999999)
 var _last_focus := Vector3.ZERO
 var _rebuild_cooldown := 0.0
@@ -77,21 +78,21 @@ func _rebuild(focus_position: Vector3) -> void:
     var focus_cell := Vector2i(floor(focus_position.x / cell_size), floor(focus_position.z / cell_size))
     _last_focus_cell = focus_cell
     _last_focus = Vector3(float(focus_cell.x) * cell_size, 0.0, float(focus_cell.y) * cell_size)
-    _move_collision_proxy()
     for ring in _ring_nodes:
         if is_instance_valid(ring):
             ring.queue_free()
     _ring_nodes.clear()
-    for ring_definition in RINGS:
-        var ring := _create_ring(ring_definition)
+    for ring_index in RINGS.size():
+        var ring := _create_ring(RINGS[ring_index])
         _ring_nodes.append(ring)
         add_child(ring)
+        if ring_index == 0:
+            _update_collision_shape(ring.mesh)
 
 func _schedule_rebuild(focus_position: Vector3) -> void:
     var focus_cell := Vector2i(floor(focus_position.x / cell_size), floor(focus_position.z / cell_size))
     _last_focus_cell = focus_cell
     _last_focus = Vector3(float(focus_cell.x) * cell_size, 0.0, float(focus_cell.y) * cell_size)
-    _move_collision_proxy()
     _rebuild_focus = focus_position
     _rebuild_ring_index = 0
     _rebuild_pending = true
@@ -107,6 +108,8 @@ func _rebuild_next_ring() -> void:
         var previous := _ring_nodes[_rebuild_ring_index]
         _ring_nodes[_rebuild_ring_index] = replacement
         add_child(replacement)
+        if _rebuild_ring_index == 0:
+            _update_collision_shape(replacement.mesh)
         if is_instance_valid(previous):
             previous.visible = false
             previous.queue_free()
@@ -148,19 +151,21 @@ func _create_collision_proxy() -> void:
     _collision_proxy.name = "CollisionRing"
     var body := StaticBody3D.new()
     body.name = "Collision"
-    var shape := CollisionShape3D.new()
-    shape.name = "CollisionShape3D"
-    var floor_shape := BoxShape3D.new()
-    floor_shape.size = Vector3(float(RINGS[0]["outer"]) * 2.0, 0.2, float(RINGS[0]["outer"]) * 2.0)
-    shape.shape = floor_shape
-    shape.position.y = -0.22
-    body.add_child(shape)
+    _collision_shape = CollisionShape3D.new()
+    _collision_shape.name = "CollisionShape3D"
+    body.add_child(_collision_shape)
     _collision_proxy.add_child(body)
     add_child(_collision_proxy)
+    _collision_proxy.position = Vector3.ZERO
 
-func _move_collision_proxy() -> void:
-    if _collision_proxy != null:
-        _collision_proxy.position = _last_focus
+## Collision follows the same sampled inner-ring triangles as the visible surface.
+## The mesh vertices are already in world-local coordinates, so the static body
+## remains at the clipmap origin rather than translating the geometry twice.
+func _update_collision_shape(mesh: Mesh) -> void:
+    if not collision_enabled or _collision_shape == null or mesh == null:
+        return
+    _collision_shape.shape = mesh.create_trimesh_shape()
+    _collision_shape.position = Vector3.ZERO
 
 func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
     var vertices := PackedVector3Array()
