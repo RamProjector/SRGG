@@ -205,3 +205,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - The spatial audio director now caches the active planetary-world node used for wrapped source placement and distance calculations, re-resolving it only when the cached node is invalid or leaves the scene tree.
 - This avoids repeating a scene-group lookup for every active spatial voice during per-frame seam reprojection while still supporting scene replacement.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Creature scheduler fallback cadence and scannable lookup
+- When the player reference is unavailable during loading or scene transitions, creature AI remains on the distant 0.40 s cadence and decorative visuals now correctly use the distant 0.60 s cadence rather than accidentally running at 0.40 s.
+- The scheduler computes wrapped player distance once per selected creature and reuses that sample for both AI and visual tier selection, avoiding a duplicate world-distance call.
+- Ecosystem-created fauna now resolves its direct `ScanTarget` child first when saving/restoring scanned state. The ancestry-based group lookup remains as a compatibility fallback for authored/legacy layouts.
+- These changes do not alter actor residency or disable physics/collision for distant creatures.
+- No tests, checks, or runtime audits were run for this change.
