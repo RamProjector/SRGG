@@ -168,3 +168,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Cyclic wrapping is applied only for finite positive world extents; invalid/non-finite cell sizes fall back to the index's standard 8 m cell size for coordinate quantization.
 - This prevents malformed runtime coordinates or inspector values from contaminating spatial buckets or reaching invalid floor/modulo calculations. It does not change valid-coordinate query semantics or add a query-size/performance cap.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Seam-aware spatial audio placement
+- Spatial one-shot events are now positioned at the listener-relative wrapped image of their world position, using the authoritative planetary world's `wrapped_delta` contract. This keeps nearby creatures and impacts audible across the cyclic seam instead of placing them at the opposite edge of the rendered world.
+- The audio voice pool's `STEAL_FARTHEST` policy now compares wrapped world distance when the planetary world service is present, so seam-adjacent sounds are not incorrectly treated as the most distant voices.
+- Invalid non-finite spatial event positions are rejected before creating or acquiring a voice. Non-cyclic scenes retain Euclidean placement/stealing fallback.
+- Long-lived spatial loops are not yet continuously repositioned when the listener crosses a seam; this change covers placement at event start and wrapped steal scoring, not a full audio propagation/residency system.
+- No tests, checks, or runtime audits were run for this change.
