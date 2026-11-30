@@ -791,21 +791,47 @@ func _refresh_spatial_index() -> void:
 	if _spatial_index == null or _spatial_creature_cache.is_empty():
 		_spatial_cursor = 0
 		return
-	var count := mini(_spatial_creature_cache.size(), MAX_SPATIAL_UPDATES_PER_FRAME)
+	var initial_size := _spatial_creature_cache.size()
+	var start_cursor := posmod(_spatial_cursor, initial_size)
+	var count := mini(initial_size, MAX_SPATIAL_UPDATES_PER_FRAME)
+	var next_instance_id := 0
+	if count < initial_size:
+		var next_creature := _spatial_creature_cache[posmod(start_cursor + count, initial_size)]
+		if next_creature != null and is_instance_valid(next_creature):
+			next_instance_id = next_creature.get_instance_id()
+	var stale_instance_ids: Array[int] = []
 	for offset in range(count):
-		if _spatial_creature_cache.is_empty():
-			break
-		var index := posmod(_spatial_cursor + offset, _spatial_creature_cache.size())
+		var index := posmod(start_cursor + offset, initial_size)
 		var creature := _spatial_creature_cache[index]
-		if creature == null or not is_instance_valid(creature) or creature.is_queued_for_deletion() or not creature.is_inside_tree() or not _is_finite_vector(creature.global_position):
+		if creature == null or not is_instance_valid(creature):
+			continue
+		var instance_id := creature.get_instance_id()
+		if creature.is_queued_for_deletion() or not creature.is_inside_tree() or not creature.is_in_group("creatures"):
+			stale_instance_ids.append(instance_id)
 			continue
 		var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
 		if entity_id == &"":
+			stale_instance_ids.append(instance_id)
 			continue
-		_spatial_index.update(entity_id, creature.global_position)
-		_indexed_creatures[entity_id] = creature
-	if not _spatial_creature_cache.is_empty():
-		_spatial_cursor = posmod(_spatial_cursor + count, _spatial_creature_cache.size())
+		# Keep the previous valid hash position if a transient transform becomes
+		# non-finite; a later finite transform can update the same entry.
+		if _is_finite_vector(creature.global_position):
+			_spatial_index.update(entity_id, creature.global_position)
+			_indexed_creatures[entity_id] = creature
+	for instance_id in stale_instance_ids:
+		var stale_creature := _spatial_creature_cache[_spatial_creature_indices[instance_id]] if _spatial_creature_indices.has(instance_id) else null
+		if stale_creature != null and is_instance_valid(stale_creature):
+			var stale_entity_id := StringName(stale_creature.get_meta("seedrift_entity_id", ""))
+			if stale_entity_id != &"":
+				_spatial_index.remove(stale_entity_id)
+				_indexed_creatures.erase(stale_entity_id)
+		_remove_spatial_cache_entry(instance_id)
+	if _spatial_creature_cache.is_empty():
+		_spatial_cursor = 0
+	elif next_instance_id != 0 and _spatial_creature_indices.has(next_instance_id):
+		_spatial_cursor = int(_spatial_creature_indices[next_instance_id])
+	else:
+		_spatial_cursor = posmod(start_cursor, _spatial_creature_cache.size())
 
 func _remove_resource_spatial_cache_entry(instance_id: int) -> int:
 	if not _resource_spatial_indices.has(instance_id):
