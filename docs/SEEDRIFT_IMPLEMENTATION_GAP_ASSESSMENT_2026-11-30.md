@@ -414,3 +414,8 @@ The LOD scheduler no longer duplicates the full group-order array or linearly sc
 ### Follow-up 2026-12-01 — regional simulation runtime budget
 
 `advance_regions_budgeted` now clamps its caller-supplied region budget to 1–64 before selecting the round-robin batch. This complements the inspector range on `max_regions_per_frame`: direct runtime callers can no longer bypass the intended per-call regional work ceiling by supplying an arbitrarily large integer. Invalid/nonpositive elapsed time and nonpositive budgets remain rejected. This bounds region count processed per call, not the complexity of each region's ecological step or the total simulation cost across multiple callers. No tests or runtime audits were run for this change.
+
+
+### Follow-up 2026-12-01 — dormant claim ownership reconciliation
+
+`claim_dormant_entity` now resolves the population decrement and canonical index cleanup from the saved identity record rather than assuming the lookup bucket is authoritative. If the record's region/species differs from the candidate bucket, it removes both possible bucket memberships so a stale pre-migration membership cannot leave a dangling spatial-index entry or explicit-identity count. Invalid ownership metadata is removed from the lookup bucket and skipped rather than being returned as a malformed actor. This is defensive reconciliation; normal migration/reindex paths should already keep the canonical record and bucket aligned. No tests or runtime audits were run for this change.
