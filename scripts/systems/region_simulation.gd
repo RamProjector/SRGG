@@ -37,6 +37,7 @@ var _simulation_clock := 0.0
 var _next_entity_serial := 1
 var _dormant_entities: Dictionary = {}
 var _dormant_spatial_index := SeedriftSpatialIndex.new()
+var _region_spatial_index := SeedriftSpatialIndex.new()
 var _dormant_population_counts: Dictionary = {}
 
 func _process(delta: float) -> void:
@@ -67,6 +68,10 @@ func ensure_region(region_key: String) -> Dictionary:
         state["last_simulation_clock"] = _simulation_clock
         _regions[region_key] = state
         _region_order.append(region_key)
+        if _region_spatial_index == null:
+            _region_spatial_index = SeedriftSpatialIndex.new()
+        _region_spatial_index.wrap_half_extent = world_half_extent
+        _region_spatial_index.insert(StringName(region_key), _region_center(region_key))
     return _regions[region_key]
 
 func get_region_state(region_key: String) -> Dictionary:
