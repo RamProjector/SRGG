@@ -886,6 +886,21 @@ func _vector_from_data(value: Variant) -> Vector3:
         )
     return parsed
 
+func _find_downhill_region(region_key: String, current_elevation: float) -> String:
+    var world := get_tree().get_first_node_in_group("planetary_world")
+    if world == null or not world.has_method("sample_biome"):
+        return ""
+    var lowest_elevation := current_elevation - 0.01
+    var target := ""
+    for neighbor_key in _adjacent_region_keys(region_key):
+        var neighbor_sample: Dictionary = world.call("sample_biome", _region_center(neighbor_key))
+        var terrain: Dictionary = neighbor_sample.get("terrain", {})
+        var neighbor_elevation := float(terrain.get("elevation", current_elevation))
+        if neighbor_elevation < lowest_elevation:
+            lowest_elevation = neighbor_elevation
+            target = neighbor_key
+    return target
+
 func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     var world := get_tree().get_first_node_in_group("planetary_world")
     if world == null or not world.has_method("sample_biome"):
@@ -908,7 +923,10 @@ func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     state["soil_porosity"] = porosity
     state["runoff_slope_proxy"] = clampf(float(terrain_sample.get("erosion", 0.2)) * 0.55 + float(terrain_sample.get("elevation_band", 0.5)) * 0.25, 0.0, 1.0)
     state["water_storage_mm"] = moisture * capacity
+    state["surface_water_mm"] = 0.0
     state["groundwater_storage_mm"] = moisture * 80.0
+    state["elevation_baseline"] = float(terrain_sample.get("elevation", 0.0))
+    state["drainage_target"] = _find_downhill_region(region_key, float(state["elevation_baseline"]))
 
 ## Regional hydrology uses millimetres of water-equivalent storage. Rainfall
 ## is an input; runoff and evapotranspiration are outputs; infiltration,
@@ -918,8 +936,14 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
     var slope := clampf(float(state.get("runoff_slope_proxy", 0.2)), 0.0, 1.0)
     var capacity := 90.0 + porosity * 180.0
     var soil_water := clampf(float(state.get("water_storage_mm", 0.0)), 0.0, capacity)
+    var surface_water := clampf(float(state.get("surface_water_mm", 0.0)), 0.0, 500.0)
     var groundwater := clampf(float(state.get("groundwater_storage_mm", 0.0)), 0.0, 1000.0)
     var canopy_cover := clampf(biomass / 40.0, 0.0, 1.0)
+    var surface_infiltration := minf(surface_water, capacity - soil_water) * minf(0.01 * step, 1.0)
+    surface_water -= surface_infiltration
+    soil_water += surface_infiltration
+    var surface_evaporation := minf(surface_water, 0.003 * step)
+    surface_water -= surface_evaporation
     var precipitation := maxf(precipitation_rate, 0.0) * step
     var saturation := soil_water / maxf(capacity, 1.0)
     var runoff_fraction := clampf(slope * 0.42 + saturation * 0.18 + (1.0 - porosity) * 0.22 - canopy_cover * 0.08, 0.01, 0.82)
@@ -943,13 +967,27 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
     soil_water += baseflow_to_soil
     var baseflow_runoff := baseflow - baseflow_to_soil
     state["water_storage_mm"] = clampf(soil_water, 0.0, capacity)
+    state["surface_water_mm"] = clampf(surface_water, 0.0, 500.0)
     state["groundwater_storage_mm"] = clampf(groundwater, 0.0, 1000.0)
+    var generated_runoff := direct_runoff + infiltration_overflow + baseflow_runoff
+    var routed_runoff := 0.0
+    var drainage_target := String(state.get("drainage_target", ""))
+    if not drainage_target.is_empty() and generated_runoff > 0.0:
+        var downstream := ensure_region(drainage_target)
+        if not downstream.is_empty():
+            var downstream_surface := clampf(float(downstream.get("surface_water_mm", 0.0)), 0.0, 500.0)
+            routed_runoff = minf(generated_runoff * 0.7, 500.0 - downstream_surface)
+            downstream["surface_water_mm"] = downstream_surface + routed_runoff
+            _regions[drainage_target] = downstream
+    var exported_runoff := generated_runoff - routed_runoff
     _record_ledger_flux(state, "hydrology_precipitation_mm", precipitation)
     _record_ledger_flux(state, "hydrology_infiltration_mm", accepted_infiltration)
     _record_ledger_flux(state, "hydrology_percolation_mm", percolation)
     _record_ledger_flux(state, "hydrology_baseflow_mm", baseflow)
-    _record_ledger_flux(state, "hydrology_runoff_mm", direct_runoff + infiltration_overflow + baseflow_runoff)
-    _record_ledger_flux(state, "hydrology_evapotranspiration_mm", evapotranspiration)
+    _record_ledger_flux(state, "hydrology_runoff_mm", generated_runoff)
+    _record_ledger_flux(state, "hydrology_routed_mm", routed_runoff)
+    _record_ledger_flux(state, "hydrology_exported_mm", exported_runoff)
+    _record_ledger_flux(state, "hydrology_evapotranspiration_mm", evapotranspiration + surface_evaporation)
     _record_ledger_flux(state, "hydrology_groundwater_overflow_mm", groundwater_overflow)
 
 func _get_precipitation_rate() -> float:
@@ -1029,6 +1067,9 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["soil_porosity"] = clampf(_finite_or_default(incoming.get("soil_porosity", 0.48), 0.48), 0.0, 1.0)
         normalized["runoff_slope_proxy"] = clampf(_finite_or_default(incoming.get("runoff_slope_proxy", 0.2), 0.2), 0.0, 1.0)
         normalized["water_storage_mm"] = clampf(_finite_or_default(incoming.get("water_storage_mm", 88.2), 88.2), 0.0, 270.0)
+        normalized["surface_water_mm"] = clampf(_finite_or_default(incoming.get("surface_water_mm", 0.0), 0.0), 0.0, 500.0)
+        normalized["elevation_baseline"] = _finite_or_default(incoming.get("elevation_baseline", 0.0), 0.0)
+        normalized["drainage_target"] = String(incoming.get("drainage_target", ""))
         normalized["groundwater_storage_mm"] = clampf(_finite_or_default(incoming.get("groundwater_storage_mm", 40.0), 40.0), 0.0, 1000.0)
         for ledger_key in ["hydrology_precipitation_mm", "hydrology_infiltration_mm", "hydrology_percolation_mm", "hydrology_baseflow_mm", "hydrology_runoff_mm", "hydrology_evapotranspiration_mm", "hydrology_groundwater_overflow_mm"]:
             normalized[ledger_key] = clampf(_finite_or_default(incoming.get(ledger_key, 0.0), 0.0), 0.0, 1.0e12)
@@ -1576,6 +1617,9 @@ func _new_region_state() -> Dictionary:
         "soil_porosity": 0.48,
         "runoff_slope_proxy": 0.2,
         "water_storage_mm": 88.2,
+        "surface_water_mm": 0.0,
+        "elevation_baseline": 0.0,
+        "drainage_target": "",
         "groundwater_storage_mm": 40.0,
         "hydrology_precipitation_mm": 0.0,
         "hydrology_infiltration_mm": 0.0,
@@ -1584,6 +1628,8 @@ func _new_region_state() -> Dictionary:
         "hydrology_runoff_mm": 0.0,
         "hydrology_evapotranspiration_mm": 0.0,
         "hydrology_groundwater_overflow_mm": 0.0,
+        "hydrology_routed_mm": 0.0,
+        "hydrology_exported_mm": 0.0,
         "simulated_seconds": 0.0,
         "time_debt": 0.0,
         "time_debt_discarded": 0.0,
