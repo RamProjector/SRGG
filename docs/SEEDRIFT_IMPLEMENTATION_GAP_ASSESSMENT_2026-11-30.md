@@ -324,3 +324,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - This prevents an already queued incremental rebuild from resuming after a full refresh (for example, a restored planet seed/generation version) and appending rings generated against stale sampler state.
 - Existing incremental per-ring rebuild behavior and collision-shape replacement remain unchanged. This is a rebuild-lifecycle correctness fix, not expanded terrain coverage or actor residency.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Clipmap streaming lifecycle and finite-position guards
+- Full clipmap rebuilds now supersede queued ring-by-ring work by resetting the pending flag and cursor before rebuilding the complete ring set.
+- Player-follow initialization and per-frame focus updates ignore non-finite player positions.
+- A full refresh also cancels stale pending work before returning on an invalid focus, so an old incremental rebuild cannot continue against a changed sampler after a seed/generation restore.
+- This protects existing terrain/collision geometry from invalid streaming coordinates; it does not expand the 40-unit collision radius or implement collision residency beyond the clipmap.
+- No tests, checks, or runtime audits were run for this change.
