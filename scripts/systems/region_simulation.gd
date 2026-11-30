@@ -411,7 +411,7 @@ func get_fungal_spores(region_key: String, species_id: StringName) -> float:
     return float(state.get("fungal_spore_bank", {}).get(String(species_id), 0.0)) if not state.is_empty() else 0.0
 
 func add_detritus(region_key: String, amount: float) -> float:
-    if region_key.is_empty() or amount <= 0.0:
+    if region_key.is_empty() or not is_finite(amount) or amount <= 0.0:
         return get_detritus(region_key)
     var state := ensure_region(region_key)
     var current := clampf(float(state.get("detritus", 0.0)), 0.0, 1000000.0)
@@ -1400,14 +1400,14 @@ func _new_region_state() -> Dictionary:
     }
 
 func _record_ledger_flux(state: Dictionary, field: String, amount: float) -> void:
-    if amount <= 0.0:
+    if not is_finite(amount) or amount <= 0.0:
         return
     state[field] = clampf(float(state.get(field, 0.0)) + amount, 0.0, 1.0e12)
 
 ## Nutrient capacity is a hard stock limit. Excess mineral return is recorded
 ## as an explicit exported/lost flux rather than silently disappearing.
 func _record_nutrient_addition(state: Dictionary, amount: float) -> void:
-    if amount <= 0.0:
+    if not is_finite(amount) or amount <= 0.0:
         return
     var current := clampf(float(state.get("nutrient_reserve", 0.0)), 0.0, 1000000.0)
     var accepted := minf(amount, 1000000.0 - current)
