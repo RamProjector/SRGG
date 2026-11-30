@@ -49,7 +49,7 @@ This is the first integrated material-to-physics-to-audio path, not a complete p
 
 ### Update 2026-11-30 — deterministic world identity and sparse resource saves
 
-Save schema 2 now records the planet seed, generation version, radius, wrap extent, and wrap margin as a world definition. Restore validates the definition and applies the seed to both the authoritative planetary sampler and the playable clipmap before regional/ecosystem state is restored. Schema-1 saves remain readable because the world definition is optional.
+Save schema 3 now records the planet seed, generation version, radius, wrap extent, and wrap margin as a world definition. Restore validates the definition and applies the seed to both the authoritative planetary sampler and the playable clipmap before regional/ecosystem state is restored. Schema-1 saves remain readable because the world definition is optional.
 
 Resource nodes now expose a sparse persistence delta relative to their deterministic scene defaults. Unchanged nodes are omitted; harvested charges, depletion/regrowth time, reduced nectar reserves, and scanned state are stored only when changed. Restore resets every current resource node to its scene defaults and then applies any stored delta, so a node omitted from an older snapshot cannot retain stale in-memory mutations.
 
