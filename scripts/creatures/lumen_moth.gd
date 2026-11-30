@@ -77,6 +77,8 @@ var _orbit_origin := Vector3.ZERO
 var _wing_phase := 0.0
 var _simulation_interval := 0.0
 var _simulation_accumulator := 0.0
+var _visual_simulation_interval := 0.0
+var _visual_simulation_accumulator := 0.0
 
 func set_simulation_interval(value: float) -> void:
     if not is_finite(value):
@@ -85,6 +87,12 @@ func set_simulation_interval(value: float) -> void:
     if is_equal_approx(_simulation_interval, next_interval):
         return
     _simulation_interval = next_interval
+
+## Wing animation has an independent cadence from flight and physiology.
+func set_visual_simulation_interval(value: float) -> void:
+    if not is_finite(value):
+        return
+    _visual_simulation_interval = clampf(value, 0.0, 1.0)
 
 func initialize_genome(seed: int) -> void:
     genome = SeedriftGenome.founder(seed)
@@ -125,7 +133,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
     if not is_finite(delta) or delta <= 0.0:
         return
-    # Keep decorative flight and physiology catch-up bounded after pauses/hitches.
+    _wing_phase = fposmod(_wing_phase + wing_flap_speed * delta, TAU)
+    _visual_simulation_accumulator = minf(_visual_simulation_accumulator + delta, 1.0)
+    if _visual_simulation_interval <= 0.0 or _visual_simulation_accumulator >= _visual_simulation_interval:
+        _visual_simulation_accumulator = 0.0
+        _animate_wings()
+    # Keep flight and physiology catch-up bounded after pauses/hitches.
     _simulation_accumulator = minf(_simulation_accumulator + delta, 1.0)
     if _simulation_interval > 0.0 and _simulation_accumulator < _simulation_interval:
         return
@@ -139,7 +152,6 @@ func _process(delta: float) -> void:
         return
     var flight_scale := get_flight_speed_scale()
     _orbit_angle = fmod(_orbit_angle + orbit_speed * flight_scale * step_delta, TAU)
-    _wing_phase += wing_flap_speed * step_delta
     
     _nectar_search_timer = maxf(_nectar_search_timer - step_delta, 0.0)
     _pollination_cooldown = maxf(_pollination_cooldown - step_delta, 0.0)
@@ -156,12 +168,10 @@ func _process(delta: float) -> void:
                 nectar_energy = minf(nectar_energy + collected * maxf(nectar_energy_gain, 0.0), max_nectar_energy)
                 _pollinate_from_resource(_nectar_target)
             _nectar_target = null
-            _animate_wings()
             return
         var approach_position := global_position + nectar_delta.normalized() * maxf(flight_speed, 0.0) * flight_scale * step_delta
         global_position = _wrap_position(approach_position)
         look_at(global_position + nectar_delta, Vector3.UP)
-        _animate_wings()
         return
     var anchor := _center.global_position if _center != null else _orbit_origin
     var center := anchor + Vector3.UP * 0.15
@@ -172,8 +182,7 @@ func _process(delta: float) -> void:
         next_position.z = float(world.call("wrap_coordinate", next_position.z))
     global_position = next_position
     look_at(center, Vector3.UP)
-    _animate_wings()
-
+ 
 func _deposit_carcass_detritus(amount: float) -> void:
     if _carcass_deposited:
         return
