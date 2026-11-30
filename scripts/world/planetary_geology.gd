@@ -29,6 +29,8 @@ func _init(world_seed: int) -> void:
         var tangent_velocity := raw_velocity - center * raw_velocity.dot(center)
         if tangent_velocity.length_squared() < 0.001:
             tangent_velocity = center.cross(Vector3.UP)
+        if tangent_velocity.length_squared() < 0.001:
+            tangent_velocity = center.cross(Vector3.RIGHT)
         var velocity := tangent_velocity.normalized() * rng.randf_range(0.00035, 0.0011)
         _plates.append({
             "id": plate_index,
@@ -80,7 +82,7 @@ func sample(direction: Vector3) -> Dictionary:
     var convergence := clampf(normal_speed, 0.0, 1.0) * boundary_strength
     var divergence := clampf(-normal_speed, 0.0, 1.0) * boundary_strength
     var transform_motion := clampf(absf(relative_velocity.dot(tangent_axis)) * VELOCITY_SCALE, 0.0, 1.0) * boundary_strength
-    var continental_mix := (float(first["continental"]) + float(second["continental"])) * 0.5
+    var continental_mix := ((1.0 if bool(first["continental"]) else 0.0) + (1.0 if bool(second["continental"]) else 0.0)) * 0.5
     var oceanic_mix := 1.0 - continental_mix
     var uplift := convergence * lerpf(0.22, 0.78, continental_mix)
     var trench := convergence * oceanic_mix * 0.58
