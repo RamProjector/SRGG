@@ -488,3 +488,8 @@ Regional snapshot restore now derives sanitized region size and world half-exten
 ### Research note — safe actor residency constraints (Godot 4.3)
 
 The current creature scheduler intentionally adjusts AI and visual cadence without disabling actor physics. Godot 4.3 documents that disabling a node's process mode can remove a CollisionObject3D from physics, make a PhysicsBody3D static, or leave it active depending on its disable mode. The engine's physics-processing guidance also distinguishes fixed-step physics from variable-rate idle processing and recommends physics callbacks for collision-driven movement. Therefore, a generic distant-actor `PROCESS_MODE_DISABLED` switch is not a safe residency implementation for Seedrift's CharacterBody3D fauna: a future residency layer must explicitly define collision, gravity/floor contact, velocity integration, and reactivation behavior before it changes process modes. References: https://docs.godotengine.org/en/4.3/classes/class_collisionobject3d.html ; https://docs.godotengine.org/en/4.3/tutorials/scripting/idle_and_physics_processing.html . No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — apply saved dimensions to dormant-record validation
+
+A second region-key validation path in snapshot restore was still checking dormant entity ownership against the currently loaded world's dimensions, even after region records and drainage links had been corrected to use the snapshot's dimensions. Dormant entity records now use the same saved-dimension validator and must still reference a region present in the staged restored region dictionary. This closes the remaining cross-world-dimension validation inconsistency in the dormant-record stage. No tests or runtime audits were run.
