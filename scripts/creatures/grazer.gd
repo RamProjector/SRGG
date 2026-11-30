@@ -7,6 +7,7 @@ func get_persistence_state() -> Dictionary:
         "state_time": _state_time,
         "home_position": [home_position.x, home_position.y, home_position.z],
         "target_position": [target_position.x, target_position.y, target_position.z],
+        "velocity": [velocity.x, velocity.y, velocity.z],
         "energy": energy,
         "health": health,
         "age_seconds": age_seconds,
@@ -25,6 +26,13 @@ func restore_persistence_state(data: Dictionary) -> void:
     var target: Variant = data.get("target_position", [])
     if typeof(target) == TYPE_ARRAY and target.size() >= 3:
         target_position = Vector3(_finite_or_default(target[0], target_position.x), _finite_or_default(target[1], target_position.y), _finite_or_default(target[2], target_position.z))
+    var saved_velocity: Variant = data.get("velocity", [])
+    if typeof(saved_velocity) == TYPE_ARRAY and saved_velocity.size() >= 3:
+        velocity = Vector3(
+            _finite_or_default(saved_velocity[0], 0.0),
+            _finite_or_default(saved_velocity[1], 0.0),
+            _finite_or_default(saved_velocity[2], 0.0)
+        ).limit_length(40.0)
     energy = clampf(_finite_or_default(data.get("energy", energy), energy), 0.0, max_energy)
     health = clampf(_finite_or_default(data.get("health", health), health), 0.0, max_health)
     age_seconds = clampf(_finite_or_default(data.get("age_seconds", age_seconds), age_seconds), 0.0, 100000000.0)
