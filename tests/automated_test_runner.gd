@@ -801,6 +801,9 @@ func _test_planetary_world() -> void:
             lod_coverage[lod_index] = true
         _check(lod_coverage.size() == 7, "lod_scheduler_round_robin_fairness", "LOD groups were starved across a full scheduler cycle")
         _check(SeedriftLodManager.batch_indices(0, 0, 3).is_empty(), "lod_scheduler_empty_safe", "Empty LOD group list produced invalid scheduler indices")
+        _check(SeedriftLodManager.max_supported_level(4, 2) == 1, "lod_level_cap_short_group", "LOD scheduler selected a detail level that the group did not own")
+        _check(SeedriftLodManager.max_supported_level(2, 4) == 1, "lod_level_cap_short_distance_table", "LOD scheduler selected a level without a matching distance threshold")
+        _check(SeedriftLodManager.max_supported_level(0, 0) == 0, "lod_level_cap_empty_safe", "Empty LOD group produced a negative maximum level")
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(10.0), 0.0), "creature_simulation_near_full_rate", "Nearby creatures were throttled")
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(24.0), 0.08), "creature_simulation_mid_rate", "Mid-range creature interval is incorrect")
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(40.0), 0.20), "creature_simulation_far_rate", "Far creature interval is incorrect")
