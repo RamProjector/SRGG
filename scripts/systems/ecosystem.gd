@@ -373,6 +373,7 @@ func _spawn_predator(position: Vector3, restore_record: Dictionary = {}, inherit
 	creature.position = position
 	if not inherited_genome.is_empty():
 		creature.set_genome(inherited_genome)
+		creature.set_meta("seedrift_inherited_genome", true)
 	_attach_body(creature, 0.62)
 	_attach_visual(creature, "res://scripts/creatures/predator_visual.gd")
 	_attach_scannable(creature, &"rift_stalker", "Rift stalker", "Relay Scar edge", "Predatory — keeps its distance", &"predator_core", 0.62)
@@ -443,7 +444,7 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 	var has_saved_genome := restored_state.has("genome")
 	if creature is SeedriftGrazer and not has_saved_genome and not bool(creature.get_meta("seedrift_inherited_genome", false)):
 		(creature as SeedriftGrazer).initialize_genome(hash(String(entity_id)))
-	elif creature is SeedriftPredator and not has_saved_genome and creature.get_genome().is_empty():
+	elif creature is SeedriftPredator and not has_saved_genome and not bool(creature.get_meta("seedrift_inherited_genome", false)):
 		creature.initialize_genome(hash(String(entity_id)))
 	_spawned.append(creature)
 	if not restored_record.is_empty():
@@ -458,9 +459,12 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 		if restored_scannable != null:
 			restored_scannable.set("scanned", bool(restored_state.get("scanned", false)))
 	var genome_recorded := bool(restored_record.get("genome_recorded", restored_state.get("genome_recorded", false)))
-	if creature is SeedriftGrazer:
+	if creature is SeedriftGrazer or creature is SeedriftPredator:
 		if not genome_recorded and _region_simulation != null and _region_simulation.has_method("record_individual_genome"):
-			_region_simulation.call("record_individual_genome", region_key, species_id, (creature as SeedriftGrazer).get_genome())
+			if creature is SeedriftGrazer:
+				_region_simulation.call("record_individual_genome", region_key, species_id, (creature as SeedriftGrazer).get_genome())
+			else:
+				_region_simulation.call("record_individual_genome", region_key, species_id, (creature as SeedriftPredator).get_genome())
 			genome_recorded = true
 		creature.set_meta("seedrift_genome_recorded", genome_recorded)
 	if _spatial_index != null:
@@ -515,14 +519,19 @@ func query_nearby_species(position: Vector3, radius: float, species_id: StringNa
 	return result
 
 func _record_scene_genome(creature: Node3D) -> void:
-	if not creature is SeedriftGrazer or bool(creature.get_meta("seedrift_genome_recorded", false)):
+	if not (creature is SeedriftGrazer or creature is SeedriftPredator) or bool(creature.get_meta("seedrift_genome_recorded", false)):
 		return
 	if _region_simulation == null or not _region_simulation.has_method("record_individual_genome"):
 		return
+	var entity_id := StringName(creature.get_meta("seedrift_entity_id", creature.name))
+	if creature is SeedriftPredator:
+		(creature as SeedriftPredator).initialize_genome(hash(String(entity_id)))
+	var species_id := _species_for_creature(creature)
+	var genome: Dictionary = creature.call("get_genome")
 	var region_key := String(_region_simulation.call("region_key_for_position", creature.global_position))
 	if _region_simulation.has_method("ensure_region"):
 		_region_simulation.call("ensure_region", region_key)
-	_region_simulation.call("record_individual_genome", region_key, &"grazer", (creature as SeedriftGrazer).get_genome())
+	_region_simulation.call("record_individual_genome", region_key, species_id, genome)
 	creature.set_meta("seedrift_genome_recorded", true)
 
 func _refresh_spatial_index() -> void:
