@@ -233,6 +233,17 @@ func _unindex_dormant_entity(entity_id: StringName, region_key: String, species_
     else:
         _dormant_population_counts[population_key] = next_count
 
+func _rebuild_region_spatial_index() -> void:
+    _region_spatial_index = SeedriftSpatialIndex.new()
+    _region_spatial_index.cell_size = maxf(region_size, 1.0)
+    _region_spatial_index.wrap_half_extent = world_half_extent
+    var region_keys: Array[String] = []
+    for key_value in _regions.keys():
+        region_keys.append(String(key_value))
+    region_keys.sort()
+    for region_key in region_keys:
+        _region_spatial_index.insert(StringName(region_key), _region_center(region_key))
+
 func _rebuild_dormant_spatial_index() -> void:
     _dormant_spatial_index = SeedriftSpatialIndex.new()
     _dormant_spatial_index.cell_size = 8.0
@@ -895,11 +906,14 @@ func get_dormant_entities_near(position: Vector3, radius: float, max_results: in
 	var search_radius := clampf(radius, 0.0, 100000.0)
 	var result_limit := clampi(max_results, 1, 512)
 	var region_keys: Array[String] = []
-	for key_value in _regions.keys():
-		var region_key := String(key_value)
-		var center := _region_center(region_key)
-		if _wrapped_population_distance(position, center) <= search_radius + maxf(region_size, 1.0) * 0.75:
-			region_keys.append(region_key)
+	if _region_spatial_index != null:
+		var nearby_region_ids := _region_spatial_index.query_radius(position, search_radius + maxf(region_size, 1.0) * 0.75)
+		for region_id in nearby_region_ids:
+			var region_key := String(region_id)
+			if not _regions.has(region_key):
+				continue
+			if _wrapped_population_distance(position, _region_center(region_key)) <= search_radius + maxf(region_size, 1.0) * 0.75:
+				region_keys.append(region_key)
 	region_keys.sort()
 	if _dormant_spatial_index != null:
 		var nearby_ids := _dormant_spatial_index.query_radius(position, search_radius)
