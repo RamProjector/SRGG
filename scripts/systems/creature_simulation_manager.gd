@@ -39,7 +39,7 @@ func _process(delta: float) -> void:
 	if _refresh_timer > 0.0:
 		return
 	_refresh_timer = maxf(refresh_interval, 0.05)
-	_cache_refresh_timer -= _refresh_timer
+	_cache_refresh_timer -= delta
 	_resolve_references()
 	if _cache_refresh_timer <= 0.0:
 		_cache_refresh_timer = maxf(creature_cache_refresh_interval, 0.25)
