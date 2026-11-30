@@ -795,21 +795,30 @@ func _process_occlusion() -> void:
 		# the bounded queue. Never apply an old result to a newer voice.
 		if not _is_voice_active(voice_id, player) or not player.playing:
 			continue
-		if _occlusion_raycasts_this_frame >= MAX_OCCLUSION_RAYS_PER_FRAME:
+		# Three short parallel probes estimate partial obstruction around the
+		# listener's centre line. Reserve the complete fan before starting so the
+		# per-frame physics-query budget is never exceeded mid-sample.
+		const OCCLUSION_PROBE_COUNT := 3
+		if _occlusion_raycasts_this_frame + OCCLUSION_PROBE_COUNT > MAX_OCCLUSION_RAYS_PER_FRAME:
 			remaining.append(entry)
 			continue
-		_occlusion_raycasts_this_frame += 1
-		var query := PhysicsRayQueryParameters3D.create(listener.global_position, player.global_position)
-		query.collision_mask = 1
-		query.hit_from_inside = false
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
+		var right := listener.global_basis.x.normalized()
+		var up := listener.global_basis.y.normalized()
+		var offsets: Array[Vector3] = [Vector3.ZERO, right * 0.14, up * 0.14]
+		var blocked_probes := 0
+		for offset in offsets:
+			var query := PhysicsRayQueryParameters3D.create(listener.global_position + offset, player.global_position + offset)
+			query.collision_mask = 1
+			query.hit_from_inside = false
+			if not space.intersect_ray(query).is_empty():
+				blocked_probes += 1
+		_occlusion_raycasts_this_frame += OCCLUSION_PROBE_COUNT
+		if blocked_probes == 0:
 			player.bus = String(BUS_SFX)
+		elif blocked_probes == OCCLUSION_PROBE_COUNT:
+			player.bus = String(BUS_SFX_OCCLUDED_HEAVY)
 		else:
-			var distance := listener.global_position.distance_to(player.global_position)
-			var occluder_distance := listener.global_position.distance_to(hit.get("position", listener.global_position))
-			var ratio := occluder_distance / maxf(distance, 0.001)
-			player.bus = String(BUS_SFX_OCCLUDED_HEAVY if ratio < 0.5 else BUS_SFX_OCCLUDED_MID)
+			player.bus = String(BUS_SFX_OCCLUDED_MID)
 	_occlusion_queue = remaining
 
 func _is_finite_audio_position(position: Vector3) -> bool:
