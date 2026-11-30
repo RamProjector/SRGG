@@ -49,7 +49,14 @@ func _process(delta: float) -> void:
 			_region_simulation.call("add_detritus", _region_key, lost * 0.25)
 		_store_biomass()
 		return
-	colony_biomass = minf(colony_biomass + maxf(growth_rate, 0.0) * suitability * delta, 1.0)
+	var requested_growth := maxf(growth_rate, 0.0) * suitability * maxf(delta, 0.0)
+	const NUTRIENT_COST_PER_BIOMASS := 0.05
+	var requested_nutrients := requested_growth * NUTRIENT_COST_PER_BIOMASS
+	var consumed_nutrients := 0.0
+	if requested_nutrients > 0.0 and _region_simulation.has_method("consume_nutrients"):
+		consumed_nutrients = float(_region_simulation.call("consume_nutrients", _region_key, requested_nutrients))
+	var supported_growth := consumed_nutrients / NUTRIENT_COST_PER_BIOMASS
+	colony_biomass = minf(colony_biomass + minf(requested_growth, supported_growth), 1.0)
 	if colony_biomass < fruiting_threshold:
 		lifecycle_state = &"growing"
 		_store_biomass()
