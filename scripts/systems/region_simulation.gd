@@ -1529,7 +1529,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         var state_data: Variant = record.get("state", {})
         var species_key := String(record.get("species_id", ""))
         var region_key := String(record.get("region_key", ""))
-        if typeof(state_data) != TYPE_DICTIONARY or species_key.is_empty() or not _is_valid_region_key(region_key) or not restored.has(region_key):
+        if typeof(state_data) != TYPE_DICTIONARY or species_key.is_empty() or not _is_valid_region_key_for_dimensions(region_key, restored_region_size, restored_world_half_extent) or not restored.has(region_key):
             return false
         var restored_position := _vector_from_data(record.get("position", {}))
         if not _is_finite_vector_for_restore(restored_position):
