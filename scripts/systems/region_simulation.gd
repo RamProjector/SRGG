@@ -1021,7 +1021,45 @@ func _get_environment_targets() -> Vector3:
         _:
             return Vector3(0.5, 0.5, 0.0)
 
+func _compact_region_state(state: Dictionary) -> Dictionary:
+    var compact := {}
+    var required_maps := [
+        "populations",
+        "flora_populations",
+        "seed_bank",
+        "flora_growth_remainder",
+        "fauna_growth_remainder",
+        "fauna_mortality_remainder",
+        "gene_pools",
+    ]
+    for key in required_maps:
+        compact[key] = state.get(key, {})
+    # Preserve the region's simulation epoch even when every other field is
+    # at its default; omitting it would create artificial catch-up after load.
+    compact["last_simulation_clock"] = state.get("last_simulation_clock", _simulation_clock)
+    var defaults := _new_region_state()
+    for key in state:
+        if key in required_maps or key == "last_simulation_clock" or key == "region_key":
+            continue
+        var value: Variant = state[key]
+        if value is Dictionary and value.is_empty():
+            continue
+        if value is Array and value.is_empty():
+            continue
+        if defaults.has(key) and value == defaults[key]:
+            continue
+        compact[key] = value
+    return compact
+
 func snapshot() -> Dictionary:
+    var compact_regions := {}
+    var region_keys: Array[String] = []
+    for key in _regions.keys():
+        region_keys.append(String(key))
+    region_keys.sort()
+    for key in region_keys:
+        var state: Dictionary = _regions.get(key, {})
+        compact_regions[key] = _compact_region_state(state)
     return {
         "schema": SAVE_SCHEMA,
         "region_size": region_size,
@@ -1031,7 +1069,7 @@ func snapshot() -> Dictionary:
         "next_entity_serial": _next_entity_serial,
         "max_dormant_entity_records": max_dormant_entity_records,
         "dormant_entities": _dormant_entities.duplicate(true),
-        "regions": _regions.duplicate(true),
+        "regions": compact_regions,
     }
 
 func restore(snapshot_data: Dictionary) -> bool:
