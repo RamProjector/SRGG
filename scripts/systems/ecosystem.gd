@@ -176,7 +176,8 @@ func _try_spawn(player_position: Vector3) -> void:
 		kind = &"grazer"
 	else:
 		kind = &"moth" if is_night and not _is_storm() else &"grazer"
-	var position := _spawn_position(player_position)
+	var ground_offset := 0.0 if kind == &"moth" else 0.65
+	var position := _spawn_position(player_position, ground_offset)
 	spawn_creature(kind, position)
 
 ## Public spawn entry point shared by the runtime scheduler and scripted events.
@@ -254,7 +255,7 @@ func _try_reactivate_dormant(player_position: Vector3) -> bool:
         )
     return false
 
-func _spawn_position(player_position: Vector3) -> Vector3:
+func _spawn_position(player_position: Vector3, ground_offset: float = 0.65) -> Vector3:
 	var angle := _spawn_rng.randf_range(0.0, TAU)
 	var distance := _spawn_rng.randf_range(SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE)
 	var offset := Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
@@ -263,6 +264,10 @@ func _spawn_position(player_position: Vector3) -> Vector3:
 		position.x = _world.call("wrap_coordinate", position.x)
 		position.z = _world.call("wrap_coordinate", position.z)
 	position.y = 1.0
+	if _world != null:
+		var clipmap := _world.get_node_or_null("PlayableTerrain")
+		if clipmap != null and clipmap.has_method("get_visual_surface_height_at"):
+			position.y = float(clipmap.call("get_visual_surface_height_at", position.x, position.z)) + maxf(ground_offset, 0.0)
 	return position
 
 func _spawn_grazer(position: Vector3, inherited_genome: Dictionary = {}, restore_record: Dictionary = {}) -> Node3D:
