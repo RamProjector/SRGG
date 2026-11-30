@@ -77,16 +77,19 @@ func ensure_region(region_key: String) -> Dictionary:
         _region_spatial_index.insert(StringName(region_key), _region_center(region_key))
     else:
         var existing: Dictionary = _regions[region_key]
-        if not bool(existing.get("terrain_sampled", true)):
-            var preserve_hydrology := int(existing.get("update_count", 0)) > 0 or float(existing.get("simulated_seconds", 0.0)) > 0.0
+        var active_generation := _current_terrain_generation_version()
+        var stored_generation := int(existing.get("terrain_generation_version", 0))
+        var terrain_changed := active_generation > 0 and stored_generation != active_generation
+        if not bool(existing.get("terrain_sampled", true)) or terrain_changed:
+            var preserve_hydrology := terrain_changed or int(existing.get("update_count", 0)) > 0 or float(existing.get("simulated_seconds", 0.0)) > 0.0
             var saved_soil_water := float(existing.get("water_storage_mm", 0.0))
             var saved_surface_water := float(existing.get("surface_water_mm", 0.0))
             var saved_groundwater := float(existing.get("groundwater_storage_mm", 0.0))
             _sample_region_climate(existing, region_key)
             if preserve_hydrology and bool(existing.get("terrain_sampled", false)):
-                existing["water_storage_mm"] = saved_soil_water
-                existing["surface_water_mm"] = saved_surface_water
-                existing["groundwater_storage_mm"] = saved_groundwater
+                existing["water_storage_mm"] = clampf(saved_soil_water, 0.0, 1000.0)
+                existing["surface_water_mm"] = clampf(saved_surface_water, 0.0, 500.0)
+                existing["groundwater_storage_mm"] = clampf(saved_groundwater, 0.0, 1000.0)
             _regions[region_key] = existing
     return _regions[region_key]
 
@@ -1099,6 +1102,12 @@ func _find_downhill_region(region_key: String, current_elevation: float) -> Stri
             target = neighbor_key
     return target
 
+func _current_terrain_generation_version() -> int:
+    var world := get_tree().get_first_node_in_group("planetary_world")
+    if world == null:
+        return 0
+    return maxi(int(world.get("generation_version")), 0)
+
 func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     var world := get_tree().get_first_node_in_group("planetary_world")
     if world == null or not world.has_method("sample_biome"):
@@ -1126,6 +1135,7 @@ func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     state["groundwater_storage_mm"] = moisture * 80.0
     state["elevation_baseline"] = sampled_elevation
     state["drainage_target"] = _find_downhill_region(region_key, float(state["elevation_baseline"]))
+    state["terrain_generation_version"] = _current_terrain_generation_version()
     state["terrain_sampled"] = true
 
 ## Moves the routed share through a bounded downhill chain. Full surface
