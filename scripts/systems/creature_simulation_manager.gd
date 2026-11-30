@@ -25,6 +25,7 @@ var _total_rate_updates := 0
 var _last_near_count := 0
 var _last_mid_count := 0
 var _last_far_count := 0
+var _last_distant_count := 0
 var _last_fallback_count := 0
 
 func _ready() -> void:
@@ -130,6 +131,7 @@ func _refresh_creature_rates() -> void:
 	_last_near_count = 0
 	_last_mid_count = 0
 	_last_far_count = 0
+	_last_distant_count = 0
 	_last_fallback_count = 0
 	if _creature_cache.is_empty():
 		_creature_cursor = 0
@@ -174,6 +176,7 @@ func get_scheduler_metrics() -> Dictionary:
 		"last_near_count": _last_near_count,
 		"last_mid_count": _last_mid_count,
 		"last_far_count": _last_far_count,
+		"last_distant_count": _last_distant_count,
 		"last_player_fallback_count": _last_fallback_count,
 	}
 
