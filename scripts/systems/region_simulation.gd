@@ -1143,6 +1143,9 @@ func _advance_fauna(state: Dictionary) -> void:
     var nectar_reserve := previous_nectar_reserve * 0.995
     _record_ledger_flux(state, "nectar_decay", previous_nectar_reserve - nectar_reserve)
     var nectar_capacity := maxf(1.0, float(flora_total) * 0.05)
+    var capacity_spill := maxf(nectar_reserve - nectar_capacity, 0.0)
+    nectar_reserve -= capacity_spill
+    _record_ledger_flux(state, "nectar_overflow", capacity_spill)
     var nectar_production := float(flora_total) * 0.001
     var nectar_accepted := minf(nectar_production, maxf(nectar_capacity - nectar_reserve, 0.0))
     nectar_reserve += nectar_accepted
