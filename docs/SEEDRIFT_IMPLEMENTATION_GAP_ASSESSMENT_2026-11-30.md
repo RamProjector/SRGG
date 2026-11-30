@@ -434,3 +434,8 @@ Creature spatial registration and bounded position refresh now skip actors with 
 ### Follow-up 2026-12-01 — extended active terrain collision band
 
 The active planetary clipmap now includes a fourth coarse ring spanning radius 40–64, with collision enabled and terrain sampled from the same deterministic planetary sampler as the inner visible/collision rings. The inner three rings retain their existing resolutions; the new band extends the current player-following collision footprint without increasing near-player mesh density. The streaming metric `collision_coverage_radius` derives from the final ring definition and therefore reports the expanded radius. This remains a finite player-centered clipmap, not planet-wide collision residency or seamless collision streaming across the cube-sphere representation. No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — clipmap configuration bounds
+
+`planetary_clipmap.gd` now sanitizes exported sampling and streaming controls at startup and before each process update. Cell size, playable extent, elevation scale, rebuild cadence/distance, and generation version receive finite, non-degenerate bounds; non-finite or negative frame delta is ignored. This prevents runtime configuration changes from introducing zero-division, invalid focus quantization, or unbounded rebuild intervals. It does not replace profiling or guarantee a target frame budget. No tests or runtime audits were run.
