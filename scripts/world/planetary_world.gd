@@ -133,6 +133,29 @@ func apply_world_definition(definition: Dictionary) -> bool:
     _refresh_biome(Vector3.ZERO)
     return true
 
+## Resolve the live surface using both the deterministic terrain sample
+## and the regional water stores. This is the shared gameplay material query.
+func get_surface_material_at(position: Vector3) -> StringName:
+    var sample := sample_biome(position)
+    var terrain: Dictionary = sample.get("terrain", {})
+    var material_id := StringName(terrain.get("surface_material", &"dry_soil"))
+    var region_simulation := get_node_or_null("/root/RegionSimulation")
+    if region_simulation == null or not region_simulation.has_method("region_key_for_position") or not region_simulation.has_method("get_region_state"):
+        return material_id
+    var region_key := String(region_simulation.call("region_key_for_position", position))
+    var region_state: Dictionary = region_simulation.call("get_region_state", region_key)
+    if region_state.is_empty():
+        return material_id
+    var surface_water := maxf(float(region_state.get("surface_water_mm", 0.0)), 0.0)
+    var soil_water := maxf(float(region_state.get("water_storage_mm", 0.0)), 0.0)
+    var soil_capacity := 90.0 + clampf(float(region_state.get("soil_porosity", 0.48)), 0.0, 1.0) * 180.0
+    var saturation := clampf(soil_water / maxf(soil_capacity, 1.0), 0.0, 1.0)
+    if surface_water >= 1.5:
+        return &"water"
+    if surface_water >= 0.15 or saturation >= 0.78:
+        return &"wet_soil"
+    return material_id
+
 func _refresh_biome(position: Vector3) -> void:
     var sample := sample_biome(position)
     var index: int = sample["index"]
