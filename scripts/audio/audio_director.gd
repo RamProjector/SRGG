@@ -76,6 +76,7 @@ const EVENTS := {
 	&"SFX/Player/Footstep_Water": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -6.0, "max_distance": 20.0, "variants": 4},
 	&"SFX/Player/Footstep_Metal": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -8.0, "max_distance": 20.0, "variants": 4},
 	&"SFX/Player/Footstep_Material": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -7.0, "max_distance": 20.0, "variants": 4},
+	&"SFX/World/Material_Impact": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 6, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -6.0, "max_distance": 24.0, "variants": 3},
 	&"SFX/Player/Jump": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 2, "steal": STEAL_OLDEST, "spatial": true, "volume_db": -6.0, "max_distance": 18.0, "variants": 1},
 	&"SFX/Player/Land": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 2, "steal": STEAL_OLDEST, "spatial": true, "volume_db": -4.0, "max_distance": 22.0, "variants": 1},
 	&"SFX/Player/Glide_Loop": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 1, "steal": STEAL_NEVER, "spatial": true, "volume_db": -12.0, "max_distance": 14.0, "variants": 1, "loop": true},
@@ -369,6 +370,39 @@ func play_material_footstep(material_id: StringName, position: Vector3, intensit
 	player.pitch_scale = randf_range(0.96, 1.04)
 	player.global_position = position
 	player.max_distance = float(spec.get("max_distance", 20.0))
+	player.unit_size = 3.0
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	player.panning_strength = 1.0
+	player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	player.max_polyphony = 1
+	_queue_occlusion_check(voice["id"], player)
+	player.play()
+	_total_plays += 1
+	return int(voice["id"])
+
+## Play an impact whose transient and resonant body follow the contacted material.
+func play_material_impact(material_id: StringName, position: Vector3, impulse: float) -> int:
+	var event_id: StringName = &"SFX/World/Material_Impact"
+	var spec: Dictionary = EVENTS[event_id]
+	var variant := randi() % int(spec.get("variants", 1))
+	var cache_key := "material_impact|%s|%d" % [String(material_id), variant]
+	var stream: AudioStreamWAV = _stream_cache.get(cache_key)
+	if stream == null:
+		stream = Synth.impact(material_id, 8.0, variant)
+		if stream != null:
+			_stream_cache[cache_key] = stream
+	if stream == null:
+		return -1
+	var voice := _acquire_voice(event_id, spec, true)
+	if voice.is_empty():
+		return -1
+	var player := voice["player"] as AudioStreamPlayer3D
+	player.stream = stream
+	player.bus = String(spec.get("bus", BUS_SFX))
+	player.volume_db = float(spec.get("volume_db", -6.0)) + clampf((impulse - 5.0) * 1.1, -8.0, 4.0)
+	player.pitch_scale = randf_range(0.96, 1.04)
+	player.global_position = position
+	player.max_distance = float(spec.get("max_distance", 24.0))
 	player.unit_size = 3.0
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 	player.panning_strength = 1.0
