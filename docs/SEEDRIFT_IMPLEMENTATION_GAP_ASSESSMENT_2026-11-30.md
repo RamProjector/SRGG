@@ -141,3 +141,8 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - This is a partial activity-domain separation, not completion of collision, navigation, audio, or render residency.
 
 - Lumen moth wing-phase advancement is now performed inside the independent visual update, using its bounded accumulated visual delta.
+
+
+### Dec 1, 2026 — Dormant identity bucket indexing
+- Added derived region/species identity buckets; claim, migration, mortality cleanup, and anonymous-proxy claims now avoid global dormant-record scans.
+- Restore reconstructs buckets and counts from canonical records. Full snapshot serialization still enumerates records by design.
