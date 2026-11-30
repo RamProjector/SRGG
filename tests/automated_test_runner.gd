@@ -776,6 +776,15 @@ func _test_planetary_world() -> void:
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(24.0), 0.08), "creature_simulation_mid_rate", "Mid-range creature interval is incorrect")
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(40.0), 0.20), "creature_simulation_far_rate", "Far creature interval is incorrect")
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(60.0), 0.40), "creature_simulation_distant_rate", "Distant creature interval is incorrect")
+        var tier_batch_a := SeedriftCreatureSimulationManager.batch_indices(5, 0, 2)
+        var tier_batch_b := SeedriftCreatureSimulationManager.batch_indices(5, 2, 2)
+        var tier_batch_c := SeedriftCreatureSimulationManager.batch_indices(5, 4, 2)
+        _check(tier_batch_a.size() <= 2 and tier_batch_b.size() <= 2 and tier_batch_c.size() <= 2, "creature_tier_refresh_budget", "Creature tier scheduler exceeded its per-refresh work budget")
+        var tier_coverage: Dictionary = {}
+        for tier_index in tier_batch_a + tier_batch_b + tier_batch_c:
+            tier_coverage[tier_index] = true
+        _check(tier_coverage.size() == 5, "creature_tier_refresh_round_robin", "Bounded creature tier refresh starved an actor across a full scheduler cycle")
+        _check(SeedriftCreatureSimulationManager.batch_indices(0, 0, 4).is_empty(), "creature_tier_refresh_empty_safe", "Empty creature cache produced invalid scheduler indices")
         lod_probe.queue_free()
         _player.global_position.x = world.world_half_extent
         await _wait_frames(2)
