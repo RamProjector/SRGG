@@ -130,7 +130,8 @@ func _world_snapshot(world: Dictionary) -> Dictionary:
         elif resource_node.has_method("get_persistence_state"):
             state = resource_node.call("get_persistence_state")
         if typeof(state) == TYPE_DICTIONARY and not state.is_empty():
-            resource_states[String(resource_node.get_path())] = state
+            var resource_key := String(resource_node.call("get_persistent_id")) if resource_node.has_method("get_persistent_id") else String(resource_node.get_path())
+            resource_states[resource_key] = state
     snapshot["resource_nodes"] = resource_states
     var planetary_world := get_tree().get_first_node_in_group("planetary_world")
     if planetary_world != null:
@@ -183,10 +184,14 @@ func _validate_world_snapshot(world: Dictionary) -> bool:
     var resource_states: Variant = world.get("resource_nodes", {})
     if typeof(resource_states) != TYPE_DICTIONARY:
         return false
-    for node_path in resource_states:
-        if typeof(resource_states[node_path]) != TYPE_DICTIONARY:
+    for resource_key in resource_states:
+        if typeof(resource_key) != TYPE_STRING or typeof(resource_states[resource_key]) != TYPE_DICTIONARY:
             return false
-        var resource_node := get_node_or_null(NodePath(String(node_path)))
+        # Older saves used scene paths; new stable resource IDs are resolved
+        # against the live resource group during restore.
+        if String(resource_key).begins_with("resource:"):
+            continue
+        var resource_node := get_node_or_null(NodePath(String(resource_key)))
         if resource_node != null and not resource_node.has_method("restore_persistence_state"):
             return false
 
@@ -228,7 +233,8 @@ func _restore_world_snapshot(world: Dictionary) -> bool:
         if not is_instance_valid(resource_node) or not resource_node.has_method("restore_persistence_state"):
             continue
         var node_path := String(resource_node.get_path())
-        var delta: Dictionary = resource_states.get(node_path, {})
+        var persistent_id := String(resource_node.call("get_persistent_id")) if resource_node.has_method("get_persistent_id") else node_path
+        var delta: Dictionary = resource_states.get(persistent_id, resource_states.get(node_path, {}))
         # Reset omitted entries to deterministic scene defaults before applying
         # the sparse delta, otherwise a second load can retain stale mutations.
         resource_node.call("restore_persistence_state", delta)
