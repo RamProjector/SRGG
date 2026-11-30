@@ -239,7 +239,7 @@ func _try_reactivate_dormant(player_position: Vector3) -> bool:
         if not _is_finite_vector(position):
             continue
         var distance := float(_world.call("wrapped_distance", player_position, position)) if _world != null and _world.has_method("wrapped_distance") else player_position.distance_to(position)
-        if distance < 4.0 or distance > SPAWN_MAX_DISTANCE:
+        if not is_finite(distance) or distance < 4.0 or distance > SPAWN_MAX_DISTANCE:
             continue
         var species_id := StringName(candidate.get("species_id", ""))
         var kind: StringName
