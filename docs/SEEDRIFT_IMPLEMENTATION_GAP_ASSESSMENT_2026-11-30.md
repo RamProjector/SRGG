@@ -439,3 +439,8 @@ The active planetary clipmap now includes a fourth coarse ring spanning radius 4
 ### Follow-up 2026-12-01 — clipmap configuration bounds
 
 `planetary_clipmap.gd` now sanitizes exported sampling and streaming controls at startup and before each process update. Cell size, playable extent, elevation scale, rebuild cadence/distance, and generation version receive finite, non-degenerate bounds; non-finite or negative frame delta is ignored. This prevents runtime configuration changes from introducing zero-division, invalid focus quantization, or unbounded rebuild intervals. It does not replace profiling or guarantee a target frame budget. No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — bounded regional species-map work
+
+Regional flora growth, fungal growth/spore dispersal, genetics updates, and climate migration now share a capped species-key selector. It inspects at most 64 entries from the primary species map (then fills any remaining slots from the secondary map), sorts that bounded selection, and processes only those keys per fixed step. The cap applies to dictionary iteration itself rather than merely truncating a fully copied/sorted key list, preventing pathological imported species maps from creating unbounded per-step traversal. Species beyond the selected cap remain stored but are not advanced by these loops; this is an explicit scalability safeguard, not a substitute for validating and constraining species definitions at ingestion. No tests or runtime audits were run.
