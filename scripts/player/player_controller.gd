@@ -140,8 +140,12 @@ func _update_footsteps(delta: float) -> void:
         return
     _footstep_timer = step_interval
     var audio_director := get_node_or_null("/root/AudioDirector")
-    if audio_director != null and audio_director.has_method("play_material_footstep"):
-        var intensity := clampf(horizontal_speed / maxf(sprint_speed, 0.01), 0.55, 1.0)
+    if audio_director == null:
+        return
+    var intensity := clampf(horizontal_speed / maxf(sprint_speed, 0.01), 0.55, 1.0)
+    if _surface_material_id == &"water" and audio_director.has_method("play_fluid_splash"):
+        audio_director.call("play_fluid_splash", global_position, intensity)
+    elif audio_director.has_method("play_material_footstep"):
         audio_director.call("play_material_footstep", _surface_material_id, global_position, intensity)
 
 func set_respawn_beacon(beacon_transform: Transform3D) -> void:
