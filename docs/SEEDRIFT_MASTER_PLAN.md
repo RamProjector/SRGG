@@ -609,3 +609,9 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Persistent individual identities are no longer silently collapsed into anonymous regional counts when the dormant-record cap is full: `store_dormant_entity` rejects that transition.
 - Ecosystem manual and distance-based despawn now proceed only after dormant storage succeeds. If storage is unavailable or at capacity, the active actor remains registered and alive rather than being discarded.
 - Non-persistent actors can still be represented by regional aggregate counts. This protects identity-bearing actors without removing the configured storage bound.
+
+
+### Dec 1, 2026 — Deterministic predator vocal scheduling
+- Predator growl intervals now draw from the predator's seeded behavior RNG instead of the global random stream.
+- The remaining growl cooldown is included in predator persistence and restored with a bounded finite value, so save/load does not arbitrarily restart the vocal schedule.
+- This makes the timing reproducible for a given predator RNG state and save state; it does not yet provide a general persisted audio-event queue or spatial propagation model.
