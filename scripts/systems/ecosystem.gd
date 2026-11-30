@@ -832,6 +832,11 @@ func _refresh_resource_spatial_index() -> void:
 	var initial_size := _resource_spatial_cache.size()
 	var start_cursor := posmod(_resource_spatial_cursor, initial_size)
 	var count := mini(initial_size, MAX_RESOURCE_SPATIAL_UPDATES_PER_FRAME)
+	var next_instance_id := 0
+	if count < initial_size:
+		var next_resource := _resource_spatial_cache[posmod(start_cursor + count, initial_size)]
+		if next_resource != null and is_instance_valid(next_resource):
+			next_instance_id = next_resource.get_instance_id()
 	var stale_instance_ids: Array[int] = []
 	for offset in range(count):
 		var index := posmod(start_cursor + offset, initial_size)
@@ -844,7 +849,8 @@ func _refresh_resource_spatial_index() -> void:
 			continue
 		var resource_id := StringName("resource:%d" % instance_id)
 		if not _indexed_resources.has(resource_id):
-			_register_spatial_resource(resource)
+			_indexed_resources[resource_id] = resource
+			_resource_spatial_index.insert(resource_id, resource.global_position)
 			continue
 		# A non-finite transform must not overwrite a previously valid cell.
 		# Keep the resource cached so a later finite transform can recover.
@@ -853,9 +859,15 @@ func _refresh_resource_spatial_index() -> void:
 	for instance_id in stale_instance_ids:
 		_resource_spatial_index.remove(StringName("resource:%d" % instance_id))
 		_indexed_resources.erase(StringName("resource:%d" % instance_id))
-		_resource_spatial_cursor = _remove_resource_spatial_cache_entry(instance_id)
-	if not _resource_spatial_cache.is_empty():
-		_resource_spatial_cursor = posmod(_resource_spatial_cursor + count, _resource_spatial_cache.size())
+		_remove_resource_spatial_cache_entry(instance_id)
+	if _resource_spatial_cache.is_empty():
+		_resource_spatial_cursor = 0
+	elif next_instance_id != 0 and _resource_spatial_indices.has(next_instance_id):
+		# Resume at the first actor after the original bounded batch, even if
+		# stale entries before it were compacted out of the cache.
+		_resource_spatial_cursor = int(_resource_spatial_indices[next_instance_id])
+	else:
+		_resource_spatial_cursor = posmod(start_cursor, _resource_spatial_cache.size())
 
 func _seed_creature_behavior_rng(creature: Node3D, entity_id: StringName) -> void:
 	if creature == null or bool(creature.get_meta("seedrift_behavior_rng_seeded", false)):
