@@ -78,6 +78,11 @@ func _process(_delta: float) -> void:
         _rebuild_cooldown = rebuild_interval
 
 func _rebuild(focus_position: Vector3) -> void:
+    # A full rebuild supersedes any ring-by-ring rebuild already in progress.
+    # Reset the pending cursor before replacing all rings so stale work cannot
+    # append old-generation meshes after a seed/version restore.
+    _rebuild_pending = false
+    _rebuild_ring_index = 0
     var focus_cell := Vector2i(floor(focus_position.x / cell_size), floor(focus_position.z / cell_size))
     _last_focus_cell = focus_cell
     _last_focus = Vector3(float(focus_cell.x) * cell_size, 0.0, float(focus_cell.y) * cell_size)
