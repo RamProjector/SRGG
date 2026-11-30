@@ -161,3 +161,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - This prevents cache mutations inside a batch from shifting the cursor by the wrong amount and causing surviving actors to be skipped or revisited prematurely.
 - The per-frame actor budget remains unchanged. This is scheduler fairness/lifecycle work only; it does not add physics, collision, navigation, or audio residency.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Spatial-index input safety
+- The shared XZ spatial hash now rejects empty IDs and non-finite positions on insert/update, and rejects non-finite query centers or radii before cell-range calculations.
+- Cyclic wrapping is applied only for finite positive world extents; invalid/non-finite cell sizes fall back to the index's standard 8 m cell size for coordinate quantization.
+- This prevents malformed runtime coordinates or inspector values from contaminating spatial buckets or reaching invalid floor/modulo calculations. It does not change valid-coordinate query semantics or add a query-size/performance cap.
+- No tests, checks, or runtime audits were run for this change.
