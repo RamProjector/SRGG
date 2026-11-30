@@ -302,7 +302,7 @@ func set_flora_population(region_key: String, species_id: StringName, count: int
     var state := ensure_region(region_key)
     var flora: Dictionary = state["flora_populations"]
     var seeds: Dictionary = state["seed_bank"]
-    flora[String(species_id)] = maxi(count, 0)
+    flora[String(species_id)] = clampi(count, 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
     seeds[String(species_id)] = maxf(seed_count, 0.0)
     state["flora_populations"] = flora
     state["seed_bank"] = seeds
@@ -315,7 +315,7 @@ func adjust_flora_population(region_key: String, species_id: StringName, delta: 
     var state := ensure_region(region_key)
     var flora: Dictionary = state["flora_populations"]
     var key := String(species_id)
-    var next_count := maxi(int(flora.get(key, 0)) + delta, 0)
+    var next_count := clampi(int(flora.get(key, 0)) + delta, 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
     flora[key] = next_count
     state["flora_populations"] = flora
     _regions[region_key] = state
@@ -958,14 +958,14 @@ func _sanitize_count_dictionary(source: Dictionary) -> Dictionary:
     var result := {}
     for key in source:
         if typeof(key) == TYPE_STRING:
-            result[key] = maxi(int(source[key]), 0)
+            result[key] = clampi(int(source[key]), 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
     return result
 
 func _sanitize_float_dictionary(source: Dictionary) -> Dictionary:
     var result := {}
     for key in source:
         if typeof(key) == TYPE_STRING:
-            result[key] = maxf(float(source[key]), 0.0)
+            result[key] = clampf(float(source[key]), 0.0, 1000000.0)
     return result
 
 ## Compact population-level inheritance: trait means and diversity, not per-agent genomes.
@@ -1174,8 +1174,8 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
     var nutrient_growth_scale := 1.0 + 0.25 * clampf(nutrient_reserve / 5.0, 0.0, 1.0)
     var carrying_capacity := maxf(5.0, float(state.get("biomass", 0.0)) * 80.0)
     for species in flora.keys():
-        var count := maxi(int(flora[species]), 0)
-        var seed_count := maxf(float(seeds.get(species, 0.0)), 0.0)
+        var count := clampi(int(flora[species]), 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
+        var seed_count := clampf(float(seeds.get(species, 0.0)), 0.0, 1000000.0)
         var remainder := float(remainders.get(species, 0.0))
         seed_count += float(count) * 0.0015 * suitability
         if count == 0 and seed_count >= 1.0 and suitability >= 0.25:
@@ -1184,9 +1184,10 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
         elif count > 0:
             var growth_rate := 0.025 * suitability * nutrient_growth_scale * (1.0 - float(count) / carrying_capacity)
             remainder += float(count) * growth_rate
-            var whole_growth := maxi(floori(remainder), 0)
+            var available_capacity := maxi(MAX_REGIONAL_POPULATION_PER_SPECIES - count, 0)
+            var whole_growth := mini(maxi(floori(remainder), 0), available_capacity)
             count += whole_growth
-            remainder -= float(whole_growth)
+            remainder = clampf(remainder - float(whole_growth), 0.0, 0.99)
             nutrient_reserve = maxf(nutrient_reserve - float(whole_growth) * 0.001, 0.0)
             if suitability < 0.08:
                 remainder -= 0.01
@@ -1195,7 +1196,7 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
                     remainder += 1.0
                     state["detritus"] = clampf(float(state.get("detritus", 0.0)) + 0.02, 0.0, 1000000.0)
         flora[species] = count
-        seeds[species] = seed_count
+        seeds[species] = clampf(seed_count, 0.0, 1000000.0)
         remainders[species] = clampf(remainder, -0.99, 0.99)
     state["flora_populations"] = flora
     state["seed_bank"] = seeds
