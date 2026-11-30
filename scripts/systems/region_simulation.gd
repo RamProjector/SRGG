@@ -1362,6 +1362,7 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
 
 func get_metrics() -> Dictionary:
     var debt := 0.0
+    var discarded_debt := 0.0
     var updates := 0
     var fungal_population_total := 0
     var detritivore_population_total := 0
@@ -1389,6 +1390,7 @@ func get_metrics() -> Dictionary:
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
+        discarded_debt += float(state.get("time_debt_discarded", 0.0))
         updates += int(state.get("update_count", 0))
         fungal_population_total += _population_total(state.get("fungal_populations", {}))
         detritivore_population_total += int(state.get("populations", {}).get("detritivore", 0))
@@ -1449,6 +1451,7 @@ func get_metrics() -> Dictionary:
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
         "anonymous_population_records": maxi(get_total_population() - _dormant_entities.size(), 0),
         "pending_simulation_seconds": debt,
+        "discarded_simulation_seconds": discarded_debt,
         "update_count": updates,
     }
 
