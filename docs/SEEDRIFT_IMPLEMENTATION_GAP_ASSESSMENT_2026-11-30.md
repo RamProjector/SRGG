@@ -394,3 +394,8 @@ The dormant identity index helper now reconciles canonical record ownership befo
 ### Follow-up 2026-12-01 — finite anonymous-population promotion positions
 
 Promotion of an anonymous regional population member now validates all three fallback-position components before using the caller-supplied location. A non-finite fallback is replaced by the region centre, matching the defensive behavior of explicit dormant-identity promotion. This prevents invalid coordinates from entering newly materialized fauna state through the aggregate-population path. No tests or runtime audits were run for this change.
+
+
+### Follow-up 2026-12-01 — keep creature scheduler traversal bounded
+
+Removed the per-frame full-cache traversal snapshot from the creature distance-tier scheduler. It now captures only the next actor after the bounded batch and resumes directly from that actor when it survives stale-entry pruning. If that one look-ahead actor is stale, the scheduler resumes at the compacted cursor and continues on the next bounded turn. This removes an O(N) cache-copy pass from every rendered frame while retaining the configured actor-update budget. This scheduler remains an AI/visual cadence manager; it does not suspend CharacterBody3D physics or provide full actor residency. No tests or runtime audits were run for this change.
