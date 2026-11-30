@@ -247,3 +247,8 @@ The live regional hydrology step now rejects non-finite or non-positive elapsed 
 ### Persistent dormant-identity rollback ownership — 2026-12-01
 
 A failed reactivation spawn now returns a persistent dormant identity to the exact region recorded in its claimed record. `store_dormant_entity` accepts an optional validated region-key override for transactional rollback; ordinary despawn/storage calls continue deriving ownership from the actor's current position. This prevents a temporary fallback spawn position at a region boundary from silently moving the population count and identity bucket during rollback. Invalid explicit region overrides are rejected rather than trusted. This is a source-level correction; no runtime validation is implied.
+
+
+### Restored fauna regional ownership — 2026-12-01
+
+Fauna registration now prefers the region key carried by a supplied dormant/restoration record instead of deriving ownership from the temporary scene-construction position. When the registration path claims a dormant record itself, it adopts that claim's region key as well. This keeps the actor's regional metadata and genome accounting aligned with the persisted owner even when reactivation constructs the node at a nearby fallback coordinate before restoring its saved position. Ordinary new spawns without a restoration record continue deriving their region from their spawn position.
