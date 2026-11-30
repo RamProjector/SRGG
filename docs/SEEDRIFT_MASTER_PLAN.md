@@ -603,3 +603,9 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 ### Dec 1, 2026 — Predator vocal identity
 - Rift stalker growls now route through the phenotype-driven procedural creature-call synthesizer using the predator timbre and a dedicated spatial `Predator_Growl` event, rather than reusing the grazer call event.
 - The event retains the bounded creature voice pool and cached synthesized streams. Full acoustic propagation and broader creature vocal behavior remain unfinished.
+
+
+### Dec 1, 2026 — Dormant identity capacity safety
+- Persistent individual identities are no longer silently collapsed into anonymous regional counts when the dormant-record cap is full: `store_dormant_entity` rejects that transition.
+- Ecosystem manual and distance-based despawn now proceed only after dormant storage succeeds. If storage is unavailable or at capacity, the active actor remains registered and alive rather than being discarded.
+- Non-persistent actors can still be represented by regional aggregate counts. This protects identity-bearing actors without removing the configured storage bound.
