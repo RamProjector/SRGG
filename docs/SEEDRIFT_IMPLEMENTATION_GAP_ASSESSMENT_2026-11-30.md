@@ -454,3 +454,8 @@ The nearby dormant-population query now uses the same capped species selector as
 ### Follow-up 2026-12-01 — preserve regional scheduler order
 
 Regional snapshots now persist the exact `_region_order` used by the round-robin simulation scheduler, alongside its cursor. Restore validates saved entries against restored regions, ignores duplicates/invalid entries, and appends any missing regions in sorted order. Older snapshots without this field remain supported through the sorted fallback. This avoids restoring a cursor against a different region ordering than the one used when it was saved, which could otherwise change update fairness and temporal progression after load. No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — enforce dormant identity capacity at runtime
+
+`store_dormant_entity` now clamps the mutable exported `max_dormant_entity_records` value to 1–100,000 before applying the persistent-identity capacity check. This makes the storage ceiling effective even if a runtime script writes an out-of-range value that bypasses the Inspector annotation. Non-persistent aggregate population behavior is unchanged. No tests or runtime audits were run.
