@@ -99,7 +99,7 @@ func _build_resources() -> void:
 func _populate_field() -> void:
     for child in _created_props:
         if is_instance_valid(child):
-            child.free()
+            child.queue_free()
     _created_props.clear()
     for index in range(prop_count):
         var position := _next_clear_position()
