@@ -1,8 +1,9 @@
 extends Node
 ## Minimal versioned save service for the first playable slice.
 
+const PlanetSampler = preload("res://scripts/world/planet_sampler.gd")
 const SAVE_VERSION := 2
-const WORLD_GENERATION_VERSION := 1
+const WORLD_GENERATION_VERSION := PlanetSampler.CURRENT_GENERATION_VERSION
 const SAVE_PATH := "user://seedrift_save.json"
 const BACKUP_PATH := "user://seedrift_save.backup.json"
 
@@ -134,7 +135,7 @@ func _world_snapshot(world: Dictionary) -> Dictionary:
     var planetary_world := get_tree().get_first_node_in_group("planetary_world")
     if planetary_world != null:
         snapshot["world_definition"] = {
-            "generation_version": WORLD_GENERATION_VERSION,
+            "generation_version": int(planetary_world.get("generation_version")),
             "planet_seed": int(planetary_world.get("planet_seed")),
             "planet_radius": float(planetary_world.get("planet_radius")),
             "world_half_extent": float(planetary_world.get("world_half_extent")),
