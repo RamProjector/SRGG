@@ -890,6 +890,10 @@ func claim_dormant_entity(region_key: String, species_id: StringName, fallback_p
             continue
         _dormant_entities.erase(String(entity_id))
         _unindex_dormant_entity(StringName(entity_id), record_region, String(record_species))
+        if record_region != region_key or record_species != species_id:
+            # Also purge a stale membership from the bucket that yielded this
+            # candidate; the spatial entry may be shared by either membership.
+            _unindex_dormant_entity(StringName(entity_id), region_key, String(species_id))
         adjust_population(record_region, record_species, -1)
         var claimed := record.duplicate(true)
         claimed["position"] = _vector_from_data(record.get("position", {}))
