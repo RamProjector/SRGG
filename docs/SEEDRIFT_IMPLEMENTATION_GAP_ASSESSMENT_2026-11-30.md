@@ -469,3 +469,8 @@ The bounded resource-index refresh now removes cached resources that are queued 
 ### Follow-up 2026-12-01 — creature spatial-index lifecycle repair
 
 The bounded creature-index refresh now removes actors that are queued for deletion, detached from the scene tree, no longer in the `creatures` group, or missing their stable entity ID. Removal clears the spatial hash and ID-to-node lookup before swap-removing the cache entry. Non-finite transforms leave the last valid spatial position intact for recovery. The refresh captures the next actor after its original bounded batch and resumes from that actor after compaction, avoiding a full-cache copy or cursor drift when stale entries are pruned. Physics and actor residency are not changed by this cleanup. No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — canonical dormant identity bucket ownership
+
+Added a reverse identity-to-population-bucket map alongside the existing per-bucket identity arrays. Indexing updates this ownership map idempotently; reindexing removes the prior canonical membership before adding the new one. Unindexing now removes the requested bucket membership and decrements that bucket's explicit-identity count independently, while only the canonical bucket removes the identity's single spatial-hash entry. This allows stale duplicate memberships to be cleaned without deleting the live spatial entry or corrupting another bucket's count. Invalid canonical ownership metadata is cleaned through the reverse map rather than relying only on the possibly stale query bucket. The reverse map is rebuilt with the other dormant indexes after restore/reset. No tests or audits were run.
