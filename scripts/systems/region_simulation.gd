@@ -999,6 +999,9 @@ func _region_center(region_key: String) -> Vector3:
         return Vector3(-world_half_extent + (float(x) + 0.5) * cell_size, 1.0, -world_half_extent + (float(z) + 0.5) * cell_size)
     return Vector3((float(x) + 0.5) * region_size, 1.0, (float(z) + 0.5) * region_size)
 
+func _is_finite_vector_for_restore(value: Vector3) -> bool:
+    return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
+
 func _vector_to_data(value: Vector3) -> Dictionary:
     return {"x": value.x, "y": value.y, "z": value.z}
 
@@ -1307,13 +1310,18 @@ func restore(snapshot_data: Dictionary) -> bool:
             return false
         var record: Dictionary = dormant_source[entity_id]
         var state_data: Variant = record.get("state", {})
-        if typeof(state_data) != TYPE_DICTIONARY:
+        var species_key := String(record.get("species_id", ""))
+        var region_key := String(record.get("region_key", ""))
+        if typeof(state_data) != TYPE_DICTIONARY or species_key.is_empty() or not _is_valid_region_key(region_key) or not restored.has(region_key):
+            return false
+        var restored_position := _vector_from_data(record.get("position", {}))
+        if not _is_finite_vector_for_restore(restored_position):
             return false
         restored_dormant[entity_id] = {
             "entity_id": entity_id,
-            "species_id": String(record.get("species_id", "")),
-            "region_key": String(record.get("region_key", "")),
-            "position": _vector_to_data(_vector_from_data(record.get("position", {}))),
+            "species_id": species_key,
+            "region_key": region_key,
+            "position": _vector_to_data(restored_position),
             "state": state_data.duplicate(true),
             "persistent_identity": bool(record.get("persistent_identity", false)),
         }
