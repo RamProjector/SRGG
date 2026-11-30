@@ -1945,6 +1945,7 @@ func get_metrics() -> Dictionary:
     var hydrology_baseflow_total := 0.0
     var hydrology_groundwater_overflow_total := 0.0
     var hydrology_routed_total := 0.0
+    var hydrology_routed_in_total := 0.0
     var hydrology_exported_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
@@ -1989,6 +1990,7 @@ func get_metrics() -> Dictionary:
         hydrology_baseflow_total += float(state.get("hydrology_baseflow_mm", 0.0))
         hydrology_groundwater_overflow_total += float(state.get("hydrology_groundwater_overflow_mm", 0.0))
         hydrology_routed_total += float(state.get("hydrology_routed_mm", 0.0))
+        hydrology_routed_in_total += float(state.get("hydrology_routed_in_mm", 0.0))
         hydrology_exported_total += float(state.get("hydrology_exported_mm", 0.0))
     return {
         "region_count": _regions.size(),
@@ -2028,6 +2030,7 @@ func get_metrics() -> Dictionary:
         "hydrology_evapotranspiration_mm": hydrology_evapotranspiration_total,
         "hydrology_groundwater_overflow_mm": hydrology_groundwater_overflow_total,
         "hydrology_routed_mm": hydrology_routed_total,
+        "hydrology_routed_in_mm": hydrology_routed_in_total,
         "hydrology_exported_mm": hydrology_exported_total,
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_spatial_index_records": _dormant_spatial_index.size() if _dormant_spatial_index != null else 0,
@@ -2068,6 +2071,7 @@ func _new_region_state() -> Dictionary:
         "hydrology_evapotranspiration_mm": 0.0,
         "hydrology_groundwater_overflow_mm": 0.0,
         "hydrology_routed_mm": 0.0,
+        "hydrology_routed_in_mm": 0.0,
         "hydrology_exported_mm": 0.0,
         "simulated_seconds": 0.0,
         "time_debt": 0.0,
