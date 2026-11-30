@@ -74,6 +74,12 @@ Planet generation version 2 adds `scripts/world/planetary_geology.gd`. A seed-de
 Planet generation version is now part of the saved world definition. Version 1 remains supported and disables tectonic relief so older saves retain their original elevation field; new worlds use version 2. This is a deterministic tectonic boundary model, not a time-evolving geodynamics solver: plates do not move through geological epochs, and mantle convection, isostatic adjustment, lithosphere thickness, earthquake cycles, and calibrated plate reconstruction are not modeled.
 
 
+### Update 2026-12-01 — bounded ecosystem spatial indexing
+
+The ecosystem's nearby-species spatial hash no longer rebuilds its membership by scanning every creature every 100 ms. Scene-tree add/remove events maintain the indexed actor cache, and position updates run as a 64-actor round-robin batch each rendered frame. Startup registration resolves the planetary world first so deterministic behavior seeds use the actual world seed. This removes the periodic full-group membership scan from the normal update path while preserving the existing wrapped-XZ spatial query contract.
+
+This is bounded index maintenance, not completed player-view residency. Position freshness is eventually consistent for populations larger than one batch, and the creature scheduler still does not independently coordinate physics, collision, navigation, rendering, animation, and audio. The index cache also remains a runtime acceleration structure rather than persisted world state.
+
 ### Player and creatures
 
 - `scripts/player/player_controller.gd` owns movement, gravity, jump, sprint, wrapping, and fall recovery.
