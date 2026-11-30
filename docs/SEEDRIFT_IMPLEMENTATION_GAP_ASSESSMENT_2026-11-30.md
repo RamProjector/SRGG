@@ -384,3 +384,8 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Unregistration now changes the spatial index, bucket, and count only when that identity is actually present in the expected bucket, preventing repeated cleanup paths from decrementing counts twice.
 - Empty IDs, region/species keys, and non-finite positions are rejected before registration.
 - This hardens the explicit dormant-identity index; it does not yet provide a full actor residency manager or a global invariant audit. No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — dormant identity reindex consistency
+
+The dormant identity index helper now reconciles canonical record ownership before refreshing its spatial entry. If an existing identity is re-registered under a different region or species, its prior bucket membership and explicit-population count are removed before the new bucket is populated. Same-bucket registration remains idempotent, and the spatial position is refreshed without duplicating the identity. This protects derived index consistency when future migration, restore, or reactivation paths re-register an existing identity. No tests or runtime audits were run for this change.
