@@ -330,6 +330,8 @@ func play(event_id: StringName, position := Vector3.ZERO, pitch := 1.0, volume_o
 		_last_play_error = "Invalid spatial position for event: %s" % String(event_id)
 		return -1
 	var voice := _acquire_voice(event_id, spec, is_spatial)
+	if is_spatial:
+		voice["source_position"] = position
 	if voice.is_empty():
 		return -1
 	var player: Node = voice["player"]
@@ -368,6 +370,7 @@ func play_material_footstep(material_id: StringName, position: Vector3, intensit
 	if stream == null:
 		return -1
 	var voice := _acquire_voice(event_id, spec, true)
+	voice["source_position"] = position
 	if voice.is_empty():
 		return -1
 	var player := voice["player"] as AudioStreamPlayer3D
@@ -403,6 +406,7 @@ func play_material_impact(material_id: StringName, position: Vector3, impulse: f
 	if stream == null:
 		return -1
 	var voice := _acquire_voice(event_id, spec, true)
+	voice["source_position"] = position
 	if voice.is_empty():
 		return -1
 	var player := voice["player"] as AudioStreamPlayer3D
@@ -438,6 +442,7 @@ func play_fluid_splash(position: Vector3, intensity := 1.0) -> int:
 	if stream == null:
 		return -1
 	var voice := _acquire_voice(event_id, spec, true)
+	voice["source_position"] = position
 	if voice.is_empty():
 		return -1
 	var player := voice["player"] as AudioStreamPlayer3D
@@ -489,6 +494,7 @@ func play_creature_vocalization(kind: StringName, phenotype: Dictionary, call_st
 	if stream == null:
 		return -1
 	var voice := _acquire_voice(event_id, spec, true)
+	voice["source_position"] = position
 	if voice.is_empty():
 		return -1
 	var player := voice["player"] as AudioStreamPlayer3D
@@ -718,6 +724,19 @@ func _release_voice(index: int) -> void:
 
 func _queue_occlusion_check(voice_id: int, player: AudioStreamPlayer3D) -> void:
 	_occlusion_queue.append({"id": voice_id, "player": player})
+
+## Keep active spatial events on the nearest periodic image of their source.
+## The voice pool is bounded, so this update has a strict upper bound per frame.
+func _reproject_spatial_voices() -> void:
+	for voice in _voices:
+		if not bool(voice.get("spatial", false)):
+			continue
+		var player: Node = voice.get("player")
+		if not is_instance_valid(player) or not (player is AudioStreamPlayer3D) or not player.playing:
+			continue
+		var source_position = voice.get("source_position")
+		if source_position is Vector3 and _is_finite_audio_position(source_position):
+			(player as AudioStreamPlayer3D).global_position = _listener_relative_audio_position(source_position)
 
 func _process_occlusion() -> void:
 	_occlusion_raycasts_this_frame = 0
@@ -1031,6 +1050,7 @@ func _on_habitat_changed(biome: StringName, _profile: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_smooth_parameters(delta)
+	_reproject_spatial_voices()
 	_process_occlusion()
 	_process_music(delta)
 	_poll_world_state(delta)
