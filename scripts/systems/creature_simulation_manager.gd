@@ -180,6 +180,8 @@ func _refresh_creature_rates() -> void:
 		if stale_index >= 0 and stale_index < _creature_cache.size():
 			var stale_node: Node = _creature_cache[stale_index]
 			if stale_node == null or not is_instance_valid(stale_node):
+				if stale_index < _creature_cursor:
+					_creature_cursor -= 1
 				_creature_cache.remove_at(stale_index)
 				_rebuild_creature_indices()
 	# Swap-remove live stale registrations after the slot-based removals.
