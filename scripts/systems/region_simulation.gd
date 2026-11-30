@@ -242,7 +242,10 @@ func _index_dormant_entity(entity_id: StringName, position: Vector3, region_key:
     if _dormant_spatial_index == null:
         _dormant_spatial_index = SeedriftSpatialIndex.new()
     _dormant_spatial_index.wrap_half_extent = world_half_extent
-    _dormant_spatial_index.insert(entity_id, position)
+    if _dormant_spatial_index.contains(entity_id):
+        _dormant_spatial_index.update(entity_id, position)
+    else:
+        _dormant_spatial_index.insert(entity_id, position)
     var population_key := "%s|%s" % [region_key, species_key]
     var population_ids: Array = _dormant_population_ids.get(population_key, [])
     if population_ids.has(entity_id):
