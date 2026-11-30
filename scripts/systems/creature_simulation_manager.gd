@@ -111,8 +111,7 @@ static func remove_cached_instance(cache: Array[Node], indices: Dictionary, inst
 		indices.erase(instance_id)
 		return 0 if cache.is_empty() else posmod(cursor, cache.size())
 	var removed_node: Node = cache[removed_index]
-	if removed_node != null and is_instance_valid(removed_node):
-		indices.erase(removed_node.get_instance_id())
+	indices.erase(instance_id)
 	if removed_index != last_index:
 		var moved_node: Node = cache[last_index]
 		cache[removed_index] = moved_node
