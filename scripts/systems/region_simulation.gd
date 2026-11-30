@@ -38,6 +38,8 @@ func _process(delta: float) -> void:
     advance_regions_budgeted(delta, max_regions_per_frame)
 
 func region_key_for_position(position: Vector3) -> String:
+    if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
+        return ""
     var normalized := _normalize_position(position)
     if world_half_extent > 0.0:
         var span := world_half_extent * 2.0
