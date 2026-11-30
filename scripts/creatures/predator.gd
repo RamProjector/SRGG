@@ -19,6 +19,9 @@ func get_persistence_state() -> Dictionary:
 		"target_position": [target_position.x, target_position.y, target_position.z],
 		"velocity": [velocity.x, velocity.y, velocity.z],
 		"last_known_player": [_last_known_player.x, _last_known_player.y, _last_known_player.z],
+		"player_last_position": [_player_last_position.x, _player_last_position.y, _player_last_position.z],
+		"simulation_accumulator": _simulation_accumulator,
+		"carcass_deposited": _carcass_deposited,
 		"behavior_rng_state": _behavior_rng.state,
 	}
 
@@ -55,6 +58,11 @@ func restore_persistence_state(data: Dictionary) -> void:
 	var last_known: Variant = data.get("last_known_player", [])
 	if typeof(last_known) == TYPE_ARRAY and last_known.size() >= 3:
 		_last_known_player = Vector3(_finite_or_default(last_known[0], _last_known_player.x), _finite_or_default(last_known[1], _last_known_player.y), _finite_or_default(last_known[2], _last_known_player.z))
+	var player_last: Variant = data.get("player_last_position", [])
+	if typeof(player_last) == TYPE_ARRAY and player_last.size() >= 3:
+		_player_last_position = Vector3(_finite_or_default(player_last[0], _player_last_position.x), _finite_or_default(player_last[1], _player_last_position.y), _finite_or_default(player_last[2], _player_last_position.z))
+	_simulation_accumulator = clampf(_finite_or_default(data.get("simulation_accumulator", 0.0), 0.0), 0.0, 1.0)
+	_carcass_deposited = bool(data.get("carcass_deposited", false))
 	if data.has("behavior_rng_state"):
 		_behavior_rng.state = int(data.get("behavior_rng_state", _behavior_rng.state))
 
