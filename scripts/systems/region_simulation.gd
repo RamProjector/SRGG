@@ -816,12 +816,15 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
 func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) -> int:
     if not is_finite(elapsed_seconds) or elapsed_seconds <= 0.0 or region_budget <= 0:
         return 0
+    # Inspector ranges are not runtime enforcement; callers can mutate this
+    # argument directly, so keep per-call regional work strictly bounded.
+    var bounded_region_budget := clampi(region_budget, 1, 64)
     _simulation_clock += elapsed_seconds
     if _region_order.is_empty() or region_budget <= 0:
         return 0
     var environment_targets := _get_environment_targets()
     var precipitation_rate := _get_precipitation_rate()
-    var processed := mini(region_budget, _region_order.size())
+    var processed := mini(bounded_region_budget, _region_order.size())
     for _i in range(processed):
         if _round_robin_cursor >= _region_order.size():
             _round_robin_cursor = 0
