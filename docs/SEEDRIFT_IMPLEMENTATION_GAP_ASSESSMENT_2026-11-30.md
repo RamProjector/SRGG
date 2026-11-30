@@ -242,3 +242,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - The audio director now discards a cached listener camera when it is freed or detached from the scene tree, then resolves the active viewport camera again. Spatial placement and occlusion no longer continue using a still-valid but detached camera from a previous scene.
 - Combined with periodic occlusion refresh, active spatial voices re-evaluate obstruction against the current listener instead of retaining a stale scene's camera and a one-time ray result.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Moving resource spatial-index freshness
+- The ecosystem now refreshes indexed resource-node positions through a separate bounded round-robin pass, capped at 32 resources per frame. This keeps moving resource nodes queryable at their current positions without a full resource-group scan every frame.
+- Resource registration is idempotent, adds each resource to the refresh cache once, and updates an existing index entry if registration is repeated. Scene-tree removal also removes the resource from the refresh cache and normalizes its cursor.
+- The explicit `update_resource_spatial_position` API remains available for systems that need immediate position updates; the periodic pass is a safety net for moving resources that do not call it.
+- Position freshness for large resource populations is bounded by the cache size and 32 updates per frame. This is not a general-purpose world spatial index or a residency system.
+- No tests, checks, or runtime audits were run for this change.
