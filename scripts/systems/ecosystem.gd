@@ -59,11 +59,25 @@ func _load_balance() -> void:
 	file.close()
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
-	if parsed.has("tier_distance_bands"):
-		TIER_BANDS.assign(parsed["tier_distance_bands"])
-	spawn_interval = float(parsed.get("spawn_interval", spawn_interval))
-	population_cap = int(parsed.get("population_cap", population_cap))
-	despawn_distance = float(parsed.get("despawn_distance", despawn_distance))
+	var bands_value: Variant = parsed.get("tier_distance_bands", null)
+	if typeof(bands_value) == TYPE_ARRAY and bands_value.size() == TIER_BANDS.size():
+		var candidate_bands: Array[float] = []
+		var bands_valid := true
+		for value in bands_value:
+			var band := _finite_or_default(value, -1.0)
+			if band <= 0.0:
+				bands_valid = false
+				break
+			candidate_bands.append(band)
+		if bands_valid and candidate_bands[0] < candidate_bands[1] and candidate_bands[1] < candidate_bands[2]:
+			TIER_BANDS.assign(candidate_bands)
+	spawn_interval = clampf(_finite_or_default(parsed.get("spawn_interval", spawn_interval), spawn_interval), 1.0, 120.0)
+	population_cap = clampi(int(parsed.get("population_cap", population_cap)), 1, 512)
+	despawn_distance = clampf(_finite_or_default(parsed.get("despawn_distance", despawn_distance), despawn_distance), SPAWN_MAX_DISTANCE + 5.0, 500.0)
+
+func _finite_or_default(value: Variant, fallback: float) -> float:
+	var parsed_value := float(value)
+	return parsed_value if is_finite(parsed_value) else fallback
 
 func _bind_world() -> void:
 	_world = get_tree().get_first_node_in_group("planetary_world") as Node3D
