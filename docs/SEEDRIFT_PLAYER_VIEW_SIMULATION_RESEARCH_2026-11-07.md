@@ -227,3 +227,8 @@ The data-structure choice follows Godot's documented container guidance: `Dictio
 ### Regional water-stock and transfer observability — 2026-12-01
 
 The regional simulation metrics now expose `hydrology_storage_total_mm`, the sum of current soil, surface, and groundwater stores across tracked regions, and `hydrology_net_routed_mm`, calculated as recorded receiver-side routed inflow minus source-side routed outflow. The latter is a boundary-transfer diagnostic for the currently tracked region set; transfers between two tracked regions should cancel in the aggregate, while transfers into newly created or otherwise tracked downstream regions change the net according to which regions are included. These metrics improve observability but do not constitute a proven water-balance residual: precipitation, evapotranspiration, exported runoff, initial stores, terrain-capacity changes, and regional-set changes still need a controlled accounting baseline before claiming conservation.
+
+
+### Surface-water infiltration ledger correction — 2026-12-01
+
+Regional hydrology now records infiltration from standing surface water separately as `hydrology_surface_infiltration_mm`. The existing `hydrology_infiltration_mm` total now includes both accepted precipitation infiltration and surface-water infiltration, reflecting all water transferred into the soil store through infiltration. The new component is initialized for new regions, restored with finite non-negative ledger sanitization, and aggregated in regional metrics. Older snapshots remain compatible because the new field defaults to zero. This corrects a telemetry omission; it does not by itself establish a complete conservation residual.
