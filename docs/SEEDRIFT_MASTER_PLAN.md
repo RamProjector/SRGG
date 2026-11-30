@@ -393,3 +393,16 @@ Validation on PR #92 head `67e4df65b16a04194ab50857bffcc3aba79a2ed1`:
 An earlier run on commit `adfa94058c18a380acde4c0cc093654fa2a46700` recorded a 10.866 ms worst-physics outlier and failed the 8 ms gate. The subsequent full run on the current head passed at 6.921 ms; the budget was not raised. Keep monitoring this metric rather than treating one successful sample as proof of a permanent margin.
 
 Remaining limitations: terrain collision is still represented by the existing flat gameplay proxy, and the low-poly seam/biome-patch/prop presentation still needs a separate art-direction pass. Do not claim full terrain collision, foot IK, or final AAA presentation. The next priority is camera and environment presentation review, with the current player movement, scan, save, and world-wrap contracts preserved.
+
+
+### Update 2026-11-30 — aggregate detritivore guild and nutrient recycling
+
+The regional food web now includes an optional aggregate detritivore guild. When a region has detritivores, they consume a bounded share of available detritus, return part of processed material as organic waste and part as mineral nutrients, and use food availability to drive deterministic population growth or starvation. Starvation deaths return organic matter to the detritus pool. Population counts and growth/mortality remainders use the existing generic regional population and persistence dictionaries; no per-organism scene nodes are created. Regional metrics expose the detritivore population total.
+
+Validation on head `fe85628aa897a19c9a9c2dfd422b951e4dfe8497`:
+- Full playable-slice, genome/inheritance, life-history, fungal ecology (including detritivore feeding, nutrient return, starvation, and carcass recycling), and terrain-grounding regressions passed.
+- Rendered Compatibility review and artifact upload passed.
+- Godot 4.3 Linux build/export passed.
+- Art-pipeline validation passed.
+
+This is an aggregate ecological guild, not a fully modeled detritivore creature species with individual genetics, animation, or active scene behavior. Further work should add additional nutrient pathways only when their mass/energy transfers and persistence can be tested.
