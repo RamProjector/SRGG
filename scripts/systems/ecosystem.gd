@@ -650,7 +650,7 @@ func _find_scannable_for_creature(creature: Node3D) -> Node:
 ## pass, with update_resource_spatial_position() available for immediate updates.
 func query_nearby_resources(position: Vector3, radius: float) -> Array[Node3D]:
 	var result: Array[Node3D] = []
-	if _resource_spatial_index == null:
+	if _resource_spatial_index == null or not _is_finite_vector(position) or not is_finite(radius) or radius < 0.0:
 		return result
 	for resource_id in _resource_spatial_index.query_radius(position, radius):
 		var resource := _indexed_resources.get(resource_id) as Node3D
@@ -660,7 +660,7 @@ func query_nearby_resources(position: Vector3, radius: float) -> Array[Node3D]:
 	return result
 
 func update_resource_spatial_position(resource: Node3D) -> bool:
-	if resource == null or not is_instance_valid(resource) or _resource_spatial_index == null:
+	if resource == null or not is_instance_valid(resource) or _resource_spatial_index == null or not resource.is_inside_tree() or not _is_finite_vector(resource.global_position):
 		return false
 	var resource_id := StringName("resource:%d" % resource.get_instance_id())
 	if not _indexed_resources.has(resource_id):
@@ -672,7 +672,7 @@ func _register_spatial_resource(node: Node) -> void:
 	if not is_instance_valid(node) or not node.is_inside_tree() or not node.is_in_group("resource_nodes"):
 		return
 	var resource := node as Node3D
-	if resource == null or _resource_spatial_index == null:
+	if resource == null or _resource_spatial_index == null or not _is_finite_vector(resource.global_position):
 		return
 	var resource_id := StringName("resource:%d" % resource.get_instance_id())
 	if _indexed_resources.has(resource_id):
