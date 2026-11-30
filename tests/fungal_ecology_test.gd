@@ -37,6 +37,13 @@ func _run() -> void:
 		simulation.call("adjust_population", cap_region, capped_species, 100)
 		_check(int(simulation.call("get_population", cap_region, capped_species)) == regional_population_cap, "population_increment_cap_" + String(capped_species), "Regional population increment exceeded the per-species ceiling")
 
+	var capped_flora := &"cap_grass"
+	simulation.call("set_flora_population", cap_region, capped_flora, regional_population_cap + 1, 1000001.0)
+	_check(int(simulation.call("get_flora_population", cap_region, capped_flora)) == regional_population_cap, "flora_population_setter_cap", "Regional flora setter exceeded the per-species ceiling")
+	simulation.call("adjust_flora_population", cap_region, capped_flora, 100)
+	_check(int(simulation.call("get_flora_population", cap_region, capped_flora)) == regional_population_cap, "flora_population_increment_cap", "Regional flora increment exceeded the per-species ceiling")
+	_check(float(simulation.call("get_seed_bank", cap_region, capped_flora)) <= 1000000.0, "flora_seed_reserve_cap", "Regional seed reserve exceeded its storage ceiling")
+
 	var migration_source := "population_cap_migration_source"
 	var migration_target := "population_cap_migration_target"
 	simulation.call("set_population", migration_source, &"predator", 10)
