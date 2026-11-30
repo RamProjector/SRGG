@@ -213,3 +213,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Ecosystem-created fauna now resolves its direct `ScanTarget` child first when saving/restoring scanned state. The ancestry-based group lookup remains as a compatibility fallback for authored/legacy layouts.
 - These changes do not alter actor residency or disable physics/collision for distant creatures.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Scheduler reference lifecycle and finite-distance safety
+- The creature scheduler now re-resolves player references that are freed, detached, or no longer members of the player group, and re-resolves planetary-world references that leave the active scene tree. Scene transitions therefore fall back to the distant cadence until a live player is available instead of using stale transforms.
+- Distance-tier selection now treats non-finite player/creature positions and invalid wrapped-distance results as infinitely distant. Malformed transforms cannot propagate NaN values into cadence selection.
+- The distant fallback uses the independent 0.40 s AI/physiology and 0.60 s visual intervals, and wrapped distance is sampled once per actor per scheduler update.
+- No physics, collision, navigation, or actor residency behavior is disabled by these scheduler safeguards.
+- No tests, checks, or runtime audits were run for this change.
