@@ -48,6 +48,7 @@ func _run_suite() -> void:
     _test_region_simulation()
     _test_region_entity_lifecycle()
     _test_predator_prey_contract()
+    await _test_creature_manager_registration()
     await _test_ecosystem_region_streaming()
     _test_input_map()
     await _test_initial_physics()
@@ -63,6 +64,25 @@ func _run_suite() -> void:
     await _test_save_and_load()
     await _test_frame_budget()
     _finish_suite()
+
+
+func _test_creature_manager_registration() -> void:
+    var manager := _main.get_node_or_null("CreatureSimulation")
+    _check(manager != null, "creature_manager_present", "Creature simulation manager was not instantiated in the main scene")
+    if manager == null:
+        return
+    var before: Dictionary = manager.call("get_scheduler_metrics")
+    var baseline := int(before.get("cached_creatures", 0))
+    _check(String(before.get("registration_mode", "")) == "scene_tree_events", "creature_manager_event_registration", "Creature manager is not using SceneTree event registration")
+    var creature: Node3D = load("res://scripts/creatures/grazer.gd").new()
+    root.add_child(creature)
+    await _wait_frames(2)
+    var registered: Dictionary = manager.call("get_scheduler_metrics")
+    _check(int(registered.get("cached_creatures", 0)) >= baseline + 1, "creature_manager_registers_added_actor", "New creature was not registered after entering the scene tree")
+    creature.queue_free()
+    await _wait_frames(2)
+    var removed: Dictionary = manager.call("get_scheduler_metrics")
+    _check(int(removed.get("cached_creatures", 0)) == baseline, "creature_manager_removes_departed_actor", "Removed creature remained in the scheduler cache")
 
 
 func _test_spatial_index() -> void:
