@@ -69,6 +69,7 @@ var _phenotype: Dictionary = {}
 var reproduction_cooldown := 0.0
 var _carcass_deposited := false
 var state: StringName = &"forage"
+var _last_vocal_state: StringName = &""
 var home_position := Vector3.ZERO
 var target_position := Vector3.ZERO
 var _state_time := 0.0
@@ -194,6 +195,17 @@ func _physics_process(delta: float) -> void:
     else:
         velocity = velocity.move_toward(Vector3.ZERO, 8.0 * step_delta)
         move_and_slide()
+    _update_vocalization()
+
+func _update_vocalization() -> void:
+    if state == _last_vocal_state:
+        return
+    _last_vocal_state = state
+    if state not in [&"alert", &"flee"]:
+        return
+    var audio_director := get_node_or_null("/root/AudioDirector")
+    if audio_director != null and audio_director.has_method("play_creature_vocalization"):
+        audio_director.call("play_creature_vocalization", &"grazer", _phenotype, state, global_position)
 
 func set_deterministic_seed(seed: int) -> void:
     _behavior_rng.seed = maxi(absi(seed), 1)
