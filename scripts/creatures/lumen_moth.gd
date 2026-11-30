@@ -16,20 +16,24 @@ func get_persistence_state() -> Dictionary:
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
-    _orbit_angle = fposmod(float(data.get("orbit_angle", _orbit_angle)), TAU)
-    _wing_phase = fposmod(float(data.get("wing_phase", _wing_phase)), TAU)
+    _orbit_angle = fposmod(_finite_or_default(data.get("orbit_angle", _orbit_angle), _orbit_angle), TAU)
+    _wing_phase = fposmod(_finite_or_default(data.get("wing_phase", _wing_phase), _wing_phase), TAU)
     var origin: Variant = data.get("orbit_origin", [])
     if typeof(origin) == TYPE_ARRAY and origin.size() >= 3:
-        _orbit_origin = Vector3(float(origin[0]), float(origin[1]), float(origin[2]))
-    nectar_energy = clampf(float(data.get("nectar_energy", nectar_energy)), 0.0, max_nectar_energy)
-    health = clampf(float(data.get("health", health)), 0.0, max_health)
-    age_seconds = clampf(float(data.get("age_seconds", age_seconds)), 0.0, 100000000.0)
+        _orbit_origin = Vector3(_finite_or_default(origin[0], _orbit_origin.x), _finite_or_default(origin[1], _orbit_origin.y), _finite_or_default(origin[2], _orbit_origin.z))
+    nectar_energy = clampf(_finite_or_default(data.get("nectar_energy", nectar_energy), nectar_energy), 0.0, max_nectar_energy)
+    health = clampf(_finite_or_default(data.get("health", health), health), 0.0, max_health)
+    age_seconds = clampf(_finite_or_default(data.get("age_seconds", age_seconds), age_seconds), 0.0, 100000000.0)
     var saved_genome: Variant = data.get("genome", {})
     if typeof(saved_genome) == TYPE_DICTIONARY and not saved_genome.is_empty():
         set_genome(saved_genome)
-    reproduction_cooldown = clampf(float(data.get("reproduction_cooldown", 0.0)), 0.0, 7200.0)
+    reproduction_cooldown = clampf(_finite_or_default(data.get("reproduction_cooldown", 0.0), 0.0), 0.0, 7200.0)
     _pollen_species_id = StringName(data.get("pollen_species_id", ""))
-    _pollination_cooldown = clampf(float(data.get("pollination_cooldown", 0.0)), 0.0, maxf(pollination_cooldown_seconds, 0.0))
+    _pollination_cooldown = clampf(_finite_or_default(data.get("pollination_cooldown", 0.0), 0.0), 0.0, maxf(pollination_cooldown_seconds, 0.0))
+
+func _finite_or_default(value: Variant, fallback: float) -> float:
+    var parsed := float(value)
+    return parsed if is_finite(parsed) else fallback
 
 ## A harmless nocturnal pollinator that circles the field beacon.
 
