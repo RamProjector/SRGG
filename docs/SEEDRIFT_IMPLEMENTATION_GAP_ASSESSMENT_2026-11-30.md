@@ -317,3 +317,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Ecosystem reactivation now rejects non-finite wrapped-distance results instead of allowing invalid geometry to pass both distance-bound comparisons.
 - These guards prevent malformed spatial inputs from promoting an unrelated dormant individual or aggregate proxy. They do not change the bounded 32-record promotion budget or add actor residency.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Clipmap full-refresh supersedes queued ring work
+- A full clipmap rebuild now clears the pending ring-by-ring rebuild flag and cursor before replacing the complete ring set.
+- This prevents an already queued incremental rebuild from resuming after a full refresh (for example, a restored planet seed/generation version) and appending rings generated against stale sampler state.
+- Existing incremental per-ring rebuild behavior and collision-shape replacement remain unchanged. This is a rebuild-lifecycle correctness fix, not expanded terrain coverage or actor residency.
+- No tests, checks, or runtime audits were run for this change.
