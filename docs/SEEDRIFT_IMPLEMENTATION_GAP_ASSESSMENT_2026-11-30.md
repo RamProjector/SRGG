@@ -286,3 +286,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - The cursor resumes at the next surviving actor after removals; failed dormant storage still leaves the actor active, and actors are only removed after their state has been stored successfully.
 - This changes only the cadence of distance-based dormancy checks. It does not disable physics, collision, navigation, or audio on live actors, and it does not claim to implement full actor residency.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Expanded local terrain collision coverage
+- The outer player-following clipmap ring now spans radius 16–40 instead of 16–25 and uses a 24-cell grid. Its collision trimesh is rebuilt from the same sampled mesh as the visible ring, extending continuous local terrain collision coverage to radius 40 around the player.
+- Added the collision coverage radius to clipmap streaming metrics so runtime diagnostics can report the configured extent.
+- This extends the local player-following surface; it does not create global terrain collision, independent terrain chunks, or collision residency beyond the clipmap.
+- No tests, checks, or runtime audits were run for this change.
