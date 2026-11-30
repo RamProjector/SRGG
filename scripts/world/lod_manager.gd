@@ -124,6 +124,7 @@ func _process(delta: float) -> void:
 		return
 	var camera_position := _camera.global_position
 	var batch := batch_indices(_group_order.size(), _group_cursor, max_groups_per_update)
+	var stale_groups: Array[StringName] = []
 	_last_update_processed = 0
 	for order_index in batch:
 		var group_id := _group_order[order_index]
@@ -131,7 +132,14 @@ func _process(delta: float) -> void:
 			continue
 		var group: Dictionary = _groups[group_id]
 		var levels: Array = group["levels"]
-		if levels.is_empty() or not is_instance_valid(levels[0]):
+		var group_valid := not levels.is_empty()
+		for level_value in levels:
+			var level_node := level_value as Node3D
+			if level_node == null or not is_instance_valid(level_node) or not level_node.is_inside_tree():
+				group_valid = false
+				break
+		if not group_valid:
+			stale_groups.append(group_id)
 			continue
 		var anchor: Node3D = levels[0]
 		var distance: float = distance_between(camera_position, anchor.global_position) / maxf(lod_bias, 0.01)
@@ -144,8 +152,13 @@ func _process(delta: float) -> void:
 			_apply(group_id, target)
 		_last_update_processed += 1
 		_total_group_updates += 1
+	# Remove registrations whose scene levels were freed or detached.
+	for stale_group_id in stale_groups:
+		unregister_group(stale_group_id)
 	if not _group_order.is_empty():
 		_group_cursor = posmod(_group_cursor + batch.size(), _group_order.size())
+	else:
+		_group_cursor = 0
 
 ## Prevents a distance table from selecting a level that the group does not own.
 static func max_supported_level(distance_count: int, level_count: int) -> int:
