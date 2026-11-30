@@ -1115,13 +1115,14 @@ func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     var material_profile := PhysicalMaterials.get_profile(material_id)
     var porosity := clampf(float(material_profile.get("porosity", 0.48)), 0.0, 1.0)
     var capacity := 90.0 + porosity * 180.0
+    var sampled_elevation := _finite_or_default(terrain_sample.get("elevation", state.get("elevation_baseline", 0.0)), 0.0)
     state["surface_material"] = material_id
     state["soil_porosity"] = porosity
-    state["runoff_slope_proxy"] = _sample_region_slope(region_key, float(state.get("elevation_baseline", terrain_sample.get("elevation", 0.0))))
+    state["runoff_slope_proxy"] = _sample_region_slope(region_key, sampled_elevation)
     state["water_storage_mm"] = moisture * capacity
     state["surface_water_mm"] = 0.0
     state["groundwater_storage_mm"] = moisture * 80.0
-    state["elevation_baseline"] = float(terrain_sample.get("elevation", 0.0))
+    state["elevation_baseline"] = sampled_elevation
     state["drainage_target"] = _find_downhill_region(region_key, float(state["elevation_baseline"]))
     state["terrain_sampled"] = true
 
