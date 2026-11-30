@@ -192,3 +192,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Voice-acquisition failure is checked before storing source metadata, preserving the existing voice-budget rejection path.
 - Occlusion continues to use the active voice endpoint, which is now refreshed before the per-frame occlusion pass. This remains a single-ray approximation and does not provide diffraction, multi-obstacle propagation, or distance-delayed sound.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Bounded spatial-hash query traversal
+- Spatial queries now cap grid-cell traversal at 4,096 cells. If a large-radius query would visit more cells, the index falls back to filtering its existing position records, avoiding pathological empty-cell loops while preserving exact radius filtering and deterministic result sorting.
+- Cell-size inputs are normalized: non-finite or non-positive values use the 8 m default, and valid values are clamped to 0.25–128 m. Cell coordinates are clamped before integer conversion, and query-area arithmetic is performed in floating point to avoid integer overflow on extreme finite inputs.
+- The fallback is bounded by the number of indexed entities rather than the query's geometric area; very large queries can still return many entities by design.
+- No tests, checks, or runtime audits were run for this change.
