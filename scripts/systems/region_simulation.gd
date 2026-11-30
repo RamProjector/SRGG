@@ -986,6 +986,7 @@ func _advance_fauna(state: Dictionary) -> void:
     var grazers := maxi(int(populations.get("grazer", 0)), 0)
     var predators := maxi(int(populations.get("predator", 0)), 0)
     var moths := maxi(int(populations.get("moth", 0)), 0)
+    var detritivores := maxi(int(populations.get("detritivore", 0)), 0)
     var flora_total := _population_total(flora)
     var gene_pools: Dictionary = state.get("gene_pools", {})
     var grazer_habitat_fitness := _climate_fitness(state, _normalize_gene_pool(gene_pools.get("grazer", {})))
@@ -1029,6 +1030,21 @@ func _advance_fauna(state: Dictionary) -> void:
     var moth_food_ratio := moth_food_availability * moth_habitat_fitness if moths > 0 else 1.0
     nectar_reserve = maxf(nectar_reserve - nectar_consumed, 0.0)
     state["nectar_reserve"] = nectar_reserve
+
+    # Detritivores form a compact fourth trophic guild. They consume dead
+    # organic matter, return waste and mineral nutrients, and are limited by
+    # the same regional detritus pool used by microbial and fungal decomposers.
+    var detritus_available := maxf(float(state.get("detritus", 0.0)), 0.0)
+    var detritivore_demand := float(detritivores) * 0.003
+    var detritivore_consumed := minf(detritus_available, detritivore_demand)
+    var detritivore_food_ratio := clampf(detritivore_consumed / maxf(detritivore_demand, 0.001), 0.0, 1.0) if detritivores > 0 else 1.0
+    state["detritus"] = maxf(detritus_available - detritivore_consumed + detritivore_consumed * 0.35, 0.0)
+    state["nutrient_reserve"] = minf(maxf(float(state.get("nutrient_reserve", 0.0)), 0.0) + detritivore_consumed * 0.20, 1000000.0)
+    var detritivore_remainder := float(growth_remainders.get("detritivore", 0.0)) + float(detritivores) * 0.0015 * detritivore_food_ratio
+    var detritivore_births := mini(floori(detritivore_remainder), maxi(1000000 - detritivores, 0))
+    detritivores += detritivore_births
+    detritivore_remainder -= float(detritivore_births)
+    growth_remainders["detritivore"] = clampf(detritivore_remainder, 0.0, 0.99)
     var grazer_remainder := float(growth_remainders.get("grazer", 0.0)) + float(grazers) * 0.002 * grazer_food_ratio
     var predator_remainder := float(growth_remainders.get("predator", 0.0)) + float(predators) * 0.0015 * predator_food_ratio
     var moth_remainder := float(growth_remainders.get("moth", 0.0)) + float(moths) * 0.002 * moth_food_ratio
@@ -1051,12 +1067,16 @@ func _advance_fauna(state: Dictionary) -> void:
     if predator_food_ratio >= 0.75:
         predator_starvation = maxf(predator_starvation - 0.005, 0.0)
     var moth_starvation := float(mortality_remainders.get("moth", 0.0))
+    var detritivore_starvation := float(mortality_remainders.get("detritivore", 0.0)) + float(detritivores) * 0.002 * (1.0 - detritivore_food_ratio)
+    if detritivore_food_ratio >= 0.75:
+        detritivore_starvation = maxf(detritivore_starvation - 0.005, 0.0)
     moth_starvation += float(moths) * (0.002 * (1.0 - moth_food_availability) + 0.001 * (1.0 - moth_habitat_fitness))
     if moth_food_availability >= 0.75 and moth_habitat_fitness >= 0.75:
         moth_starvation = maxf(moth_starvation - 0.005, 0.0)
     var grazer_deaths := mini(floori(grazer_starvation), grazers)
     var predator_deaths := mini(floori(predator_starvation), predators)
     var moth_deaths := mini(floori(moth_starvation), moths)
+    var detritivore_deaths := mini(floori(detritivore_starvation), detritivores)
     if grazer_deaths > 0:
         grazers -= grazer_deaths
         grazer_starvation -= float(grazer_deaths)
@@ -1069,15 +1089,21 @@ func _advance_fauna(state: Dictionary) -> void:
         moths -= moth_deaths
         moth_starvation -= float(moth_deaths)
         _remove_dormant_records(String(state.get("region_key", "")), &"moth", moth_deaths)
-    var starvation_deaths := grazer_deaths + predator_deaths + moth_deaths
+    if detritivore_deaths > 0:
+        detritivores -= detritivore_deaths
+        detritivore_starvation -= float(detritivore_deaths)
+        _remove_dormant_records(String(state.get("region_key", "")), &"detritivore", detritivore_deaths)
+    var starvation_deaths := grazer_deaths + predator_deaths + moth_deaths + detritivore_deaths
     if starvation_deaths > 0:
         state["detritus"] = clampf(float(state.get("detritus", 0.0)) + float(starvation_deaths) * 0.05, 0.0, 1000000.0)
     mortality_remainders["grazer"] = grazer_starvation
     mortality_remainders["predator"] = predator_starvation
     mortality_remainders["moth"] = moth_starvation
+    mortality_remainders["detritivore"] = detritivore_starvation
     populations["grazer"] = grazers
     populations["predator"] = predators
     populations["moth"] = moths
+    populations["detritivore"] = detritivores
 
     if moths > 0:
         for species in seeds.keys():
@@ -1154,6 +1180,7 @@ func get_metrics() -> Dictionary:
     var debt := 0.0
     var updates := 0
     var fungal_population_total := 0
+    var detritivore_population_total := 0
     var gene_pool_sample_total := 0
     var fungal_spore_total := 0.0
     var fungal_biomass_total := 0.0
@@ -1165,6 +1192,7 @@ func get_metrics() -> Dictionary:
         debt += float(state.get("time_debt", 0.0))
         updates += int(state.get("update_count", 0))
         fungal_population_total += _population_total(state.get("fungal_populations", {}))
+        detritivore_population_total += int(state.get("populations", {}).get("detritivore", 0))
         for gene_pool in state.get("gene_pools", {}).values():
             gene_pool_sample_total += int(gene_pool.get("sample_count", 0))
         for amount in state.get("fungal_spore_bank", {}).values():
@@ -1179,6 +1207,7 @@ func get_metrics() -> Dictionary:
         "population_records": get_total_population(),
         "flora_population_records": get_total_flora_population(),
         "fungal_population_records": fungal_population_total,
+        "detritivore_population_records": detritivore_population_total,
         "tracked_genome_samples": gene_pool_sample_total,
         "fungal_spore_reserve": fungal_spore_total,
         "fungal_biomass": fungal_biomass_total,
