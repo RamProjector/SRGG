@@ -246,6 +246,19 @@ func get_visual_surface_height_at(x: float, z: float) -> float:
     var sample := _sample_world(x, z)
     return float(sample["elevation"]) * elevation_scale - 0.12
 
+## Update the deterministic source and rebuild local rings from the new seed.
+## Deferred rebuilding lets save restoration finish placing the player first.
+func set_planet_seed(value: int) -> void:
+    if planet_seed == value and sampler != null:
+        return
+    planet_seed = value
+    sampler = SeedriftPlanetSampler.new(planet_seed)
+    var player := get_tree().get_first_node_in_group("player") as Node3D
+    if player != null:
+        call_deferred("_rebuild", player.global_position)
+    else:
+        _follow_initialized = false
+
 func get_ring_count() -> int:
     return _ring_nodes.size()
 
