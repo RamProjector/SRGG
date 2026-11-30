@@ -153,7 +153,7 @@ func get_surface_material_at(position: Vector3) -> StringName:
     var soil_water := maxf(float(region_state.get("water_storage_mm", 0.0)), 0.0)
     var soil_capacity := 90.0 + clampf(float(region_state.get("soil_porosity", 0.48)), 0.0, 1.0) * 180.0
     var saturation := clampf(soil_water / maxf(soil_capacity, 1.0), 0.0, 1.0)
-    if surface_water >= 1.5:
+    if surface_water >= 8.0:
         return &"water"
     if surface_water >= 0.15 or saturation >= 0.78:
         return &"wet_soil"
