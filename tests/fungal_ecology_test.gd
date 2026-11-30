@@ -28,7 +28,7 @@ func _run() -> void:
 
 	# Aggregate fauna must stay bounded even when a region is restored or
 	# receives migration pressure at its population ceiling.
-	const regional_population_cap := 1000000
+	var regional_population_cap := 1000000
 	var cap_region := "regional_population_cap_test"
 	simulation.call("ensure_region", cap_region)
 	for capped_species in [&"grazer", &"predator", &"moth", &"detritivore"]:
