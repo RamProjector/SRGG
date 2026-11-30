@@ -182,6 +182,7 @@ var _parameter_targets: Dictionary = {}
 var _occlusion_queue: Array[Dictionary] = []
 var _occlusion_raycasts_this_frame := 0
 var _listener: Node3D
+var _planetary_world: Node
 var _diagnostics_enabled := false
 var _last_play_error := ""
 var _total_plays := 0
@@ -780,14 +781,20 @@ func _listener_relative_audio_position(position: Vector3) -> Vector3:
 	var listener := _get_listener()
 	if listener == null:
 		return position
-	var world := get_tree().get_first_node_in_group("planetary_world")
+	var world := _get_planetary_world()
 	if world != null and world.has_method("wrapped_delta"):
 		var wrapped_delta: Vector3 = world.call("wrapped_delta", listener.global_position, position)
 		return listener.global_position + wrapped_delta
 	return position
 
+func _get_planetary_world() -> Node:
+	if _planetary_world != null and is_instance_valid(_planetary_world) and _planetary_world.is_inside_tree():
+		return _planetary_world
+	_planetary_world = get_tree().get_first_node_in_group("planetary_world")
+	return _planetary_world
+
 func _wrapped_audio_distance(from_position: Vector3, to_position: Vector3) -> float:
-	var world := get_tree().get_first_node_in_group("planetary_world")
+	var world := _get_planetary_world()
 	if world != null and world.has_method("wrapped_distance"):
 		return float(world.call("wrapped_distance", from_position, to_position))
 	return from_position.distance_to(to_position)
