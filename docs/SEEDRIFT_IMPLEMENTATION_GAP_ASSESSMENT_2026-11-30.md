@@ -399,3 +399,8 @@ Promotion of an anonymous regional population member now validates all three fal
 ### Follow-up 2026-12-01 — keep creature scheduler traversal bounded
 
 Removed the per-frame full-cache traversal snapshot from the creature distance-tier scheduler. It now captures only the next actor after the bounded batch and resumes directly from that actor when it survives stale-entry pruning. If that one look-ahead actor is stale, the scheduler resumes at the compacted cursor and continues on the next bounded turn. This removes an O(N) cache-copy pass from every rendered frame while retaining the configured actor-update budget. This scheduler remains an AI/visual cadence manager; it does not suspend CharacterBody3D physics or provide full actor residency. No tests or runtime audits were run for this change.
+
+
+### Follow-up 2026-12-01 — bounded ecosystem despawn traversal
+
+The ecosystem's per-frame despawn pass no longer duplicates the entire active-creature array before checking its bounded batch. It reads the original indexed entries directly, captures only the next cursor candidate, and defers list mutation until after the batch has been evaluated. This preserves stable batch indices and the existing maximum of 32 checks per frame while removing an avoidable O(N) allocation/copy from the normal despawn path. The later cursor lookup still uses the surviving candidate after removals. This does not provide independent actor physics/collision residency. No tests or runtime audits were run for this change.
