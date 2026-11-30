@@ -57,16 +57,38 @@ func distance_between(from_position: Vector3, to_position: Vector3) -> float:
 
 ## Registers a LOD group. `levels` must be ordered LOD0 (highest) .. LODn.
 func register_group(group_id: StringName, levels: Array[Node3D], distances: Array = []) -> void:
-	if levels.is_empty():
+	if group_id == &"" or levels.is_empty():
 		return
-	var resolved: Array[float] = []
-	var source: Array = distances if not distances.is_empty() else DEFAULT_DISTANCES
-	for value in source:
-		resolved.append(float(value))
+	var valid_levels: Array[Node3D] = []
+	for level in levels:
+		if level != null and is_instance_valid(level):
+			valid_levels.append(level)
+	if valid_levels.is_empty():
+		return
+	var resolved := _normalize_distances(distances, valid_levels.size())
 	if not _groups.has(group_id):
 		_group_order.append(group_id)
-	_groups[group_id] = {"levels": levels, "distances": resolved, "current": 0}
+	_groups[group_id] = {"levels": valid_levels, "distances": resolved, "current": 0}
 	_apply(group_id, 0)
+
+## Produces one finite, non-negative, monotonically increasing threshold per
+## level. Invalid or missing authored values fall back to the default curve.
+## This prevents malformed inspector data from pinning a group to the wrong LOD.
+static func _normalize_distances(source: Array, level_count: int) -> Array[float]:
+	var result: Array[float] = [0.0]
+	var previous := 0.0
+	for index in range(1, maxi(level_count, 1)):
+		var fallback := 14.0 if index == 1 else (30.0 if index == 2 else 60.0 * pow(2.0, float(index - 3)))
+		var candidate := fallback
+		if index < source.size():
+			var value: Variant = source[index]
+			var parsed := float(value)
+			if is_finite(parsed) and parsed >= 0.0:
+				candidate = parsed
+		candidate = maxf(candidate, previous + 0.1)
+		result.append(candidate)
+		previous = candidate
+	return result
 
 func unregister_group(group_id: StringName) -> void:
 	if not _groups.has(group_id):
@@ -163,8 +185,12 @@ func get_scheduler_metrics() -> Dictionary:
 func _apply(group_id: StringName, level: int) -> void:
 	var group: Dictionary = _groups.get(group_id, {})
 	var levels: Array = group.get("levels", [])
+	if levels.is_empty():
+		return
+	var selected_level := clampi(level, 0, levels.size() - 1)
 	for index in levels.size():
 		var node: Node3D = levels[index]
-		if is_instance_valid(node):
-			node.visible = index == level
-	lod_changed.emit(group_id, level)
+		if node == null or not is_instance_valid(node):
+			continue
+		node.visible = index == selected_level
+	lod_changed.emit(group_id, selected_level)
