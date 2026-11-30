@@ -1,5 +1,7 @@
 class_name SeedriftPlanetSampler
 extends RefCounted
+
+const PhysicalMaterials := preload("res://scripts/world/physical_material_library.gd")
 ## Deterministic planet data source shared by gameplay, terrain, and the globe map.
 
 const BIOME_COUNT := 12
@@ -48,7 +50,9 @@ func sample(longitude: float, latitude: float) -> Dictionary:
     var second_score: float = float(biome_scores[ranked[1]])
     var best_score: float = float(biome_scores[ranked[0]])
     var biome_blend: float = clamp(1.0 - (best_score - second_score) * 4.0, 0.0, 1.0)
-    return {"biome_index": biome_index, "biome_blend": biome_blend, "biome_scores": biome_scores, "elevation": elevation, "elevation_band": elevation_band, "temperature": temperature, "moisture": moisture, "erosion": erosion, "ocean_depth": ocean_depth, "cave_signal": cave_signal}
+    var result := {"biome_index": biome_index, "biome_blend": biome_blend, "biome_scores": biome_scores, "elevation": elevation, "elevation_band": elevation_band, "temperature": temperature, "moisture": moisture, "erosion": erosion, "ocean_depth": ocean_depth, "cave_signal": cave_signal}
+    result["surface_material"] = PhysicalMaterials.resolve_surface(result)
+    return result
 
 func _biome_scores(temperature: float, moisture: float, elevation: float, ocean_depth: float, cave: float) -> Dictionary:
     var scores := {}
