@@ -53,6 +53,29 @@ func _run() -> void:
 	_check(float(microbial_metrics.get("soil_microbe_biomass", 0.0)) > 0.0, "soil_microbe_metrics", "Regional metrics omitted soil microbial biomass")
 	microbial_clone.queue_free()
 
+	var stress_region_keys: Array[String] = []
+	for region_index in range(12):
+		var stress_key := "long_run_region_%02d" % region_index
+		stress_region_keys.append(stress_key)
+		simulation.call("ensure_region", stress_key)
+		simulation.call("set_environment", stress_key, 0.82, 1.0, 20.0)
+		simulation.call("set_flora_population", stress_key, &"stress_grass", 80, 2.0)
+		simulation.call("set_population", stress_key, &"grazer", 18)
+		simulation.call("set_population", stress_key, &"predator", 3)
+		simulation.call("set_population", stress_key, &"moth", 4)
+		simulation.call("register_fungal_colony", stress_key, &"low_cyan_fungus")
+		simulation.call("add_detritus", stress_key, 50.0)
+	for stress_key in stress_region_keys:
+		for _step_index in range(125):
+			simulation.call("advance_region", stress_key, 8.0, 0.82, 0.9, 20.0)
+		var stress_state: Dictionary = simulation.call("get_region_state", stress_key)
+		_check(float(stress_state.get("time_debt", -1.0)) < 0.001, "long_run_time_debt_clears_" + stress_key, "A 1,000-second regional simulation retained unexpected catch-up debt")
+		_check(is_finite(float(stress_state.get("soil_microbe_biomass", -1.0))) and float(stress_state.get("soil_microbe_biomass", -1.0)) >= 0.0 and float(stress_state.get("soil_microbe_biomass", 2.0)) <= 1.0, "long_run_microbe_bounds_" + stress_key, "Soil microbial biomass escaped its finite 0..1 bounds")
+		_check(is_finite(float(stress_state.get("nutrient_reserve", -1.0))) and float(stress_state.get("nutrient_reserve", -1.0)) >= 0.0 and float(stress_state.get("detritus", -1.0)) >= 0.0, "long_run_resource_bounds_" + stress_key, "Detritus or nutrient reserves became invalid during long-run simulation")
+	var stress_metrics: Dictionary = simulation.call("get_metrics")
+	_check(int(stress_metrics.get("region_count", 0)) >= stress_region_keys.size(), "long_run_region_record_count", "Long-run stress regions were not retained in aggregate simulation state")
+	_check(float(stress_metrics.get("soil_microbe_biomass", -1.0)) >= 0.0 and float(stress_metrics.get("nutrient_reserve", -1.0)) >= 0.0, "long_run_aggregate_metrics_finite", "Aggregate ecology metrics became invalid after long-run simulation")
+
 	var dispersal_source := "1:1"
 	simulation.call("ensure_region", dispersal_source)
 	var adjacent: Array = simulation.call("_adjacent_region_keys", dispersal_source)
