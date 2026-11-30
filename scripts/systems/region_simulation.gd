@@ -13,6 +13,12 @@ const CLIMATE_MIGRATION_INTERVAL_STEPS := 30
 const CLIMATE_MIGRATION_ADVANTAGE := 0.12
 const MAX_REGIONAL_POPULATION_PER_SPECIES := 1000000
 const FUNGAL_BIRTH_NUTRIENT_COST := 0.01
+const DETRITIVORE_FOOD_PER_INDIVIDUAL := 0.003
+const DETRITIVORE_ORGANIC_RETURN_FRACTION := 0.35
+const DETRITIVORE_MINERAL_RETURN_FRACTION := 0.20
+const DETRITIVORE_GROWTH_PER_FOOD_STEP := 0.0015
+const DETRITIVORE_STARVATION_PER_STEP := 0.002
+const FAUNA_CARCASS_DETRITUS_PER_DEATH := 0.05
 
 @export var region_size := DEFAULT_REGION_SIZE
 @export var world_half_extent := 18.0
@@ -1075,12 +1081,12 @@ func _advance_fauna(state: Dictionary) -> void:
     # organic matter, return waste and mineral nutrients, and are limited by
     # the same regional detritus pool used by microbial and fungal decomposers.
     var detritus_available := maxf(float(state.get("detritus", 0.0)), 0.0)
-    var detritivore_demand := float(detritivores) * 0.003
+    var detritivore_demand := float(detritivores) * DETRITIVORE_FOOD_PER_INDIVIDUAL
     var detritivore_consumed := minf(detritus_available, detritivore_demand)
     var detritivore_food_ratio := clampf(detritivore_consumed / maxf(detritivore_demand, 0.001), 0.0, 1.0) if detritivores > 0 else 1.0
-    state["detritus"] = maxf(detritus_available - detritivore_consumed + detritivore_consumed * 0.35, 0.0)
-    state["nutrient_reserve"] = minf(maxf(float(state.get("nutrient_reserve", 0.0)), 0.0) + detritivore_consumed * 0.20, 1000000.0)
-    var detritivore_remainder := float(growth_remainders.get("detritivore", 0.0)) + float(detritivores) * 0.0015 * detritivore_food_ratio
+    state["detritus"] = maxf(detritus_available - detritivore_consumed + detritivore_consumed * DETRITIVORE_ORGANIC_RETURN_FRACTION, 0.0)
+    state["nutrient_reserve"] = minf(maxf(float(state.get("nutrient_reserve", 0.0)), 0.0) + detritivore_consumed * DETRITIVORE_MINERAL_RETURN_FRACTION, 1000000.0)
+    var detritivore_remainder := float(growth_remainders.get("detritivore", 0.0)) + float(detritivores) * DETRITIVORE_GROWTH_PER_FOOD_STEP * detritivore_food_ratio
     var detritivore_births := mini(floori(detritivore_remainder), maxi(1000000 - detritivores, 0))
     detritivores += detritivore_births
     detritivore_remainder -= float(detritivore_births)
@@ -1107,7 +1113,7 @@ func _advance_fauna(state: Dictionary) -> void:
     if predator_food_ratio >= 0.75:
         predator_starvation = maxf(predator_starvation - 0.005, 0.0)
     var moth_starvation := float(mortality_remainders.get("moth", 0.0))
-    var detritivore_starvation := float(mortality_remainders.get("detritivore", 0.0)) + float(detritivores) * 0.002 * (1.0 - detritivore_food_ratio)
+    var detritivore_starvation := float(mortality_remainders.get("detritivore", 0.0)) + float(detritivores) * DETRITIVORE_STARVATION_PER_STEP * (1.0 - detritivore_food_ratio)
     if detritivore_food_ratio >= 0.75:
         detritivore_starvation = maxf(detritivore_starvation - 0.005, 0.0)
     moth_starvation += float(moths) * (0.002 * (1.0 - moth_food_availability) + 0.001 * (1.0 - moth_habitat_fitness))
@@ -1135,7 +1141,7 @@ func _advance_fauna(state: Dictionary) -> void:
         _remove_dormant_records(String(state.get("region_key", "")), &"detritivore", detritivore_deaths)
     var starvation_deaths := grazer_deaths + predator_deaths + moth_deaths + detritivore_deaths
     if starvation_deaths > 0:
-        state["detritus"] = clampf(float(state.get("detritus", 0.0)) + float(starvation_deaths) * 0.05, 0.0, 1000000.0)
+        state["detritus"] = clampf(float(state.get("detritus", 0.0)) + float(starvation_deaths) * FAUNA_CARCASS_DETRITUS_PER_DEATH, 0.0, 1000000.0)
     mortality_remainders["grazer"] = grazer_starvation
     mortality_remainders["predator"] = predator_starvation
     mortality_remainders["moth"] = moth_starvation
