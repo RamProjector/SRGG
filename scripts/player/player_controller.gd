@@ -118,9 +118,12 @@ func _refresh_surface_material(delta: float) -> void:
     if _planetary_world == null:
         _surface_material_id = &"dry_soil"
         return
-    var surface_sample: Dictionary = _planetary_world.sample_biome(global_position)
-    var terrain_sample: Dictionary = surface_sample.get("terrain", {})
-    _surface_material_id = StringName(terrain_sample.get("surface_material", &"dry_soil"))
+    if _planetary_world.has_method("get_surface_material_at"):
+        _surface_material_id = StringName(_planetary_world.call("get_surface_material_at", global_position))
+    else:
+        var surface_sample: Dictionary = _planetary_world.sample_biome(global_position)
+        var terrain_sample: Dictionary = surface_sample.get("terrain", {})
+        _surface_material_id = StringName(terrain_sample.get("surface_material", &"dry_soil"))
 
 func _update_footsteps(delta: float) -> void:
     if not is_on_floor():
