@@ -598,3 +598,8 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - This reduces repeated full-population scans but does not remove all global enumeration: full save snapshots and diagnostic listing still intentionally enumerate canonical records.
 
 - Nearby dormant identity candidates are sorted by persistent ID before the bounded promotion pass, keeping reactivation selection deterministic when spatial-hash bucket iteration order differs.
+
+
+### Dec 1, 2026 — Predator vocal identity
+- Rift stalker growls now route through the phenotype-driven procedural creature-call synthesizer using the predator timbre and a dedicated spatial `Predator_Growl` event, rather than reusing the grazer call event.
+- The event retains the bounded creature voice pool and cached synthesized streams. Full acoustic propagation and broader creature vocal behavior remain unfinished.
