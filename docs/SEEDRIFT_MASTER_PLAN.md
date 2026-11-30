@@ -74,6 +74,10 @@ Planet generation version 2 adds `scripts/world/planetary_geology.gd`. A seed-de
 Planet generation version is now part of the saved world definition. Version 1 remains supported and disables tectonic relief so older saves retain their original elevation field; new worlds use version 2. This is a deterministic tectonic boundary model, not a time-evolving geodynamics solver: plates do not move through geological epochs, and mantle convection, isostatic adjustment, lithosphere thickness, earthquake cycles, and calibrated plate reconstruction are not modeled.
 
 
+### Update 2026-12-01 — groundwater overflow routing
+
+Regional hydrology now includes groundwater-capacity overflow in generated runoff. Previously, groundwater above the 1,000 mm store cap was recorded in a diagnostic overflow counter but did not enter the downstream routing/export calculation. It now follows the same bounded drainage path as direct runoff, infiltration overflow, and baseflow runoff. The overflow diagnostic remains a component ledger and should not be added again to total runoff when calculating water balance.
+
 ### Update 2026-12-01 — indexed resource discovery
 
 Added a second wrapped-XZ spatial hash for nodes in the `resource_nodes` group. Resource membership is registered and removed through scene-tree events, with one startup discovery pass. Grazer forage-target and Lumen Moth nectar-target searches now query only nearby indexed resources rather than enumerating the entire resource group on each search cooldown. Resource implementations that move after registration can call `Ecosystem.update_resource_spatial_position(resource)` to keep the index aligned. Static resource nodes need no per-frame refresh.
