@@ -1316,6 +1316,7 @@ func get_metrics() -> Dictionary:
     var detritivore_population_total := 0
     var gene_pool_sample_total := 0
     var fungal_spore_total := 0.0
+    var seed_bank_total := 0.0
     var fungal_biomass_total := 0.0
     var detritus_total := 0.0
     var nutrient_total := 0.0
@@ -1341,6 +1342,8 @@ func get_metrics() -> Dictionary:
             gene_pool_sample_total += int(gene_pool.get("sample_count", 0))
         for amount in state.get("fungal_spore_bank", {}).values():
             fungal_spore_total += float(amount)
+        for amount in state.get("seed_bank", {}).values():
+            seed_bank_total += float(amount)
         for amount in state.get("fungal_biomass", {}).values():
             fungal_biomass_total += float(amount)
         detritus_total += float(state.get("detritus", 0.0))
@@ -1365,6 +1368,7 @@ func get_metrics() -> Dictionary:
         "detritivore_population_records": detritivore_population_total,
         "tracked_genome_samples": gene_pool_sample_total,
         "fungal_spore_reserve": fungal_spore_total,
+        "seed_bank_reserve": seed_bank_total,
         "fungal_biomass": fungal_biomass_total,
         "detritus_reserve": detritus_total,
         "nutrient_reserve": nutrient_total,
