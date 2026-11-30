@@ -560,14 +560,24 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 	var region_key := ""
 	var entity_id: StringName
 	var restored_record: Dictionary = supplied_record.duplicate(true)
+	var restored_position := creature.global_position
 	if not restored_record.is_empty():
 		entity_id = StringName(restored_record.get("entity_id", ""))
+		# Older snapshots may not contain region_key. Derive their ownership
+		# from the saved location, never from the temporary reactivation point.
+		var saved_position: Variant = restored_record.get("position", restored_position)
+		if typeof(saved_position) == TYPE_ARRAY and saved_position.size() >= 3:
+			var candidate_position := Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+			if _is_finite_vector(candidate_position):
+				restored_position = candidate_position
+		elif saved_position is Vector3 and _is_finite_vector(saved_position):
+			restored_position = saved_position
 	if _region_simulation != null:
 		# A restored identity belongs to its persisted region, not necessarily
 		# the temporary nearby coordinate used to construct its scene node.
 		region_key = String(restored_record.get("region_key", ""))
 		if region_key.is_empty():
-			region_key = String(_region_simulation.call("region_key_for_position", creature.global_position))
+			region_key = String(_region_simulation.call("region_key_for_position", restored_position))
 		if _region_simulation.has_method("ensure_region"):
 			_region_simulation.call("ensure_region", region_key)
 		if restored_record.is_empty():
@@ -597,13 +607,7 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 		creature.initialize_genome(hash(String(entity_id)))
 	_spawned.append(creature)
 	if not restored_record.is_empty():
-		var saved_position: Variant = restored_record.get("position", creature.global_position)
-		if typeof(saved_position) == TYPE_ARRAY and saved_position.size() >= 3:
-			var restored_position := Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
-			if _is_finite_vector(restored_position):
-				creature.global_position = restored_position
-		elif saved_position is Vector3 and _is_finite_vector(saved_position):
-			creature.global_position = saved_position
+		creature.global_position = restored_position
 		if creature.has_method("restore_persistence_state"):
 			creature.call("restore_persistence_state", restored_record.get("state", {}))
 		var restored_scannable := _find_scannable_for_creature(creature)
