@@ -812,7 +812,9 @@ func store_dormant_entity(entity_id: StringName, species_id: StringName, positio
     if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
         return false
     var region_key := region_key_for_position(position)
-    if preserve_identity and _dormant_entities.size() < max_dormant_entity_records:
+    if preserve_identity and _dormant_entities.size() >= max_dormant_entity_records:
+        return false
+    if preserve_identity:
         var record := {
             "entity_id": String(entity_id),
             "species_id": String(species_id),
