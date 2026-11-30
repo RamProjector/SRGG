@@ -10,6 +10,8 @@ func get_persistence_state() -> Dictionary:
 		"energy": energy,
 		"health": health,
 		"age_seconds": age_seconds,
+		"genome": get_genome(),
+		"reproduction_cooldown": reproduction_cooldown,
 		"attack_timer": _attack_timer,
 		"player_speed_avg": _player_speed_avg,
 		"home_position": [home_position.x, home_position.y, home_position.z],
@@ -26,6 +28,10 @@ func restore_persistence_state(data: Dictionary) -> void:
 	energy = clampf(float(data.get("energy", energy)), 0.0, max_energy)
 	health = clampf(float(data.get("health", health)), 0.0, max_health)
 	age_seconds = clampf(float(data.get("age_seconds", age_seconds)), 0.0, 100000000.0)
+	var saved_genome: Variant = data.get("genome", {})
+	if typeof(saved_genome) == TYPE_DICTIONARY and not saved_genome.is_empty():
+		set_genome(saved_genome)
+	reproduction_cooldown = clampf(float(data.get("reproduction_cooldown", 0.0)), 0.0, 7200.0)
 	_prey_target = null
 	_state_time = clampf(float(data.get("state_time", 0.0)), 0.0, 3600.0)
 	_attack_timer = clampf(float(data.get("attack_timer", 0.0)), 0.0, attack_cooldown)
@@ -96,6 +102,9 @@ var _simulation_accumulator := 0.0
 var energy := 100.0
 var health := 100.0
 var age_seconds := 0.0
+var genome: Dictionary = {}
+var _phenotype: Dictionary = {}
+var reproduction_cooldown := 0.0
 var _prey_target: Node3D
 var _prey_attack_timer := 0.0
 var _scavenge_timer := 0.0
@@ -107,6 +116,26 @@ var _behavior_rng_initialized := false
 func set_deterministic_seed(seed: int) -> void:
 	_behavior_rng.seed = maxi(absi(seed), 1)
 	_behavior_rng_initialized = true
+
+func initialize_genome(seed: int) -> void:
+	genome = SeedriftGenome.founder(seed)
+	_phenotype = SeedriftGenome.phenotype(genome)
+
+func set_genome(value: Dictionary) -> void:
+	genome = SeedriftGenome.normalize(value)
+	_phenotype = SeedriftGenome.phenotype(genome)
+
+func get_genome() -> Dictionary:
+	return SeedriftGenome.normalize(genome)
+
+func get_phenotype() -> Dictionary:
+	return _phenotype.duplicate(true)
+
+func can_reproduce() -> bool:
+	return get_life_stage() == &"adult" and energy >= 75.0 and health >= 75.0 and reproduction_cooldown <= 0.0
+
+func mark_reproduced() -> void:
+	reproduction_cooldown = 240.0
 
 func set_simulation_interval(value: float) -> void:
 	var next_interval := maxf(value, 0.0)
@@ -122,6 +151,8 @@ func _ready() -> void:
 	_player_last_position = _player.global_position if _player != null else global_position
 	add_to_group("creatures")
 	add_to_group("predators")
+	if genome.is_empty():
+		initialize_genome(hash(String(name)))
 	_region_simulation = get_node_or_null("/root/RegionSimulation")
 	if not _behavior_rng_initialized:
 		set_deterministic_seed(hash(String(name)))
@@ -252,23 +283,38 @@ func _try_scavenge_detritus(delta: float) -> bool:
 	_scavenge_timer = maxf(scavenging_cooldown, 0.1)
 	return true
 
+func get_genetic_climate_fitness(temperature: float, moisture: float) -> float:
+	var thermal_target := clampf((temperature + 10.0) / 50.0, 0.0, 1.0)
+	var moisture_target := clampf(moisture, 0.0, 1.0)
+	var thermal_error := absf(float(_phenotype.get("thermal", 0.5)) - thermal_target)
+	var moisture_error := absf(float(_phenotype.get("moisture", 0.5)) - moisture_target)
+	return clampf(1.0 - (thermal_error * 0.55 + moisture_error * 0.45), 0.0, 1.0)
+
 func get_regional_climate_fitness() -> float:
 	if _region_simulation == null or not is_instance_valid(_region_simulation):
 		_region_simulation = get_node_or_null("/root/RegionSimulation")
 	if _region_simulation == null or not _region_simulation.has_method("region_key_for_position") or not _region_simulation.has_method("get_species_climate_fitness"):
 		return 1.0
 	var region_key := String(_region_simulation.call("region_key_for_position", global_position))
-	return clampf(float(_region_simulation.call("get_species_climate_fitness", region_key, &"predator")), 0.0, 1.0)
+	var regional_fit := clampf(float(_region_simulation.call("get_species_climate_fitness", region_key, &"predator")), 0.0, 1.0)
+	var region_state: Variant = _region_simulation.call("get_region_state", region_key) if _region_simulation.has_method("get_region_state") else {}
+	if typeof(region_state) != TYPE_DICTIONARY:
+		return regional_fit
+	var genetic_fit := get_genetic_climate_fitness(float(region_state.get("temperature", 20.0)), float(region_state.get("moisture", 0.5)))
+	return regional_fit * lerpf(0.7, 1.0, genetic_fit)
 
 func _advance_physiology(delta: float) -> bool:
 	var step := maxf(delta, 0.0)
 	if step <= 0.0:
 		return health > 0.0
 	age_seconds += step
+	reproduction_cooldown = maxf(reproduction_cooldown - step, 0.0)
 	var climate_fitness := get_regional_climate_fitness()
+	var resilience := float(_phenotype.get("resilience", 0.5))
+	var metabolism_scale := lerpf(1.15, 0.85, resilience)
 	var climate_cost_scale := lerpf(1.3, 0.85, climate_fitness)
-	var movement_cost := velocity.length() * 0.01 * step * lerpf(1.2, 0.85, climate_fitness)
-	energy = clampf(energy - maxf(energy_decay_per_second, 0.0) * climate_cost_scale * step - movement_cost, 0.0, max_energy)
+	var movement_cost := velocity.length() * 0.01 * step * lerpf(1.2, 0.85, climate_fitness) * lerpf(1.1, 0.9, resilience)
+	energy = clampf(energy - maxf(energy_decay_per_second, 0.0) * metabolism_scale * climate_cost_scale * step - movement_cost, 0.0, max_energy)
 	if energy <= 0.001:
 		health = maxf(health - maxf(starvation_damage_per_second, 0.0) * step, 0.0)
 	elif energy >= health_recovery_energy_threshold:
@@ -302,7 +348,8 @@ func get_energy_speed_scale() -> float:
 	var energy_scale := lerpf(0.6, 1.0, clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0))
 	var age_scale := 0.82 if get_life_stage() == &"senescent" else 1.0
 	var climate_scale := lerpf(0.75, 1.05, get_regional_climate_fitness())
-	return energy_scale * age_scale * climate_scale
+	var mobility := float(_phenotype.get("mobility", 0.5))
+	return energy_scale * age_scale * climate_scale * lerpf(0.85, 1.15, mobility)
 
 func get_hunger_ratio() -> float:
 	return 1.0 - clampf(energy / maxf(max_energy, 0.001), 0.0, 1.0)
