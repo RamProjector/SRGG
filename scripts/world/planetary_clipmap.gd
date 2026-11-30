@@ -1,5 +1,7 @@
 class_name SeedriftPlanetaryClipmap
 extends Node3D
+
+const PhysicalMaterials := preload("res://scripts/world/physical_material_library.gd")
 ## Player-following concentric terrain rings for stable local detail and collision.
 
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
@@ -131,7 +133,8 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
     # multiplies that palette a second time and makes the terrain nearly black.
     material.albedo_color = Color.WHITE
     material.vertex_color_use_as_albedo = true
-    material.roughness = 0.92
+    var surface_profile := PhysicalMaterials.get_profile(StringName(center_sample.get("surface_material", &"dry_soil")))
+    material.roughness = clampf(float(surface_profile.get("roughness", 0.92)), 0.04, 1.0)
     material.emission_enabled = true
     material.emission = center_color * 0.1
     material.emission_energy_multiplier = 0.7
