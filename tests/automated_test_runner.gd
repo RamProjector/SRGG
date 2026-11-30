@@ -785,6 +785,22 @@ func _test_planetary_world() -> void:
             tier_coverage[tier_index] = true
         _check(tier_coverage.size() == 5, "creature_tier_refresh_round_robin", "Bounded creature tier refresh starved an actor across a full scheduler cycle")
         _check(SeedriftCreatureSimulationManager.batch_indices(0, 0, 4).is_empty(), "creature_tier_refresh_empty_safe", "Empty creature cache produced invalid scheduler indices")
+        var cache_probe_a := Node3D.new()
+        var cache_probe_b := Node3D.new()
+        var cache_probe_c := Node3D.new()
+        var cache_probe: Array[Node] = [cache_probe_a, cache_probe_b, cache_probe_c]
+        var cache_indices := {
+            cache_probe_a.get_instance_id(): 0,
+            cache_probe_b.get_instance_id(): 1,
+            cache_probe_c.get_instance_id(): 2,
+        }
+        var cache_cursor := SeedriftCreatureSimulationManager.remove_cached_instance(cache_probe, cache_indices, cache_probe_b.get_instance_id(), 2)
+        _check(cache_probe.size() == 2 and not cache_indices.has(cache_probe_b.get_instance_id()), "creature_cache_removal", "Removed creature remained in the event-driven cache")
+        _check(int(cache_indices.get(cache_probe_c.get_instance_id(), -1)) == 1, "creature_cache_swap_index", "Swap-removed creature index was not repaired")
+        _check(cache_cursor >= 0 and cache_cursor < cache_probe.size(), "creature_cache_cursor_after_removal", "Cache removal left the round-robin cursor out of range")
+        cache_probe_a.free()
+        cache_probe_b.free()
+        cache_probe_c.free()
         lod_probe.queue_free()
         _player.global_position.x = world.world_half_extent
         await _wait_frames(2)
