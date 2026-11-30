@@ -11,6 +11,7 @@ extends SeedriftScannable
 @export var charges := 2
 @export var regrow_seconds := 45.0
 @export var flora_species_id: StringName = &""
+@export var persistent_id: StringName = &""
 @export var nectar_capacity := 5.0
 @export var nectar_regen_per_second := 0.12
 
@@ -107,6 +108,24 @@ func get_persistence_state() -> Dictionary:
 		"nectar_reserve": nectar_reserve,
 		"scanned": scanned,
 	}
+
+## Stable across launches and independent of scene-tree paths. Designers can
+## override this with a fixed authored ID; otherwise it derives from world
+## identity, quantized placement, species, and node name.
+func get_persistent_id() -> StringName:
+    if persistent_id != &"":
+        return persistent_id
+    var world_seed := 0
+    var generation_version := 1
+    var world := get_tree().get_first_node_in_group("planetary_world")
+    if world != null:
+        world_seed = int(world.get("planet_seed"))
+        generation_version = int(world.get("generation_version"))
+    var qx := roundi(global_position.x * 100.0)
+    var qy := roundi(global_position.y * 100.0)
+    var qz := roundi(global_position.z * 100.0)
+    var species_key := String(flora_species_id) if flora_species_id != &"" else "resource"
+    return StringName("resource:%d:%d:%d:%d:%d:%s:%s" % [world_seed, generation_version, qx, qy, qz, species_key, String(name)])
 
 ## Sparse delta relative to the deterministic scene defaults. Unchanged
 ## resources are reconstructed from the scene and consume no save entry.
