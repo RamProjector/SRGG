@@ -1782,6 +1782,8 @@ func get_metrics() -> Dictionary:
         "hydrology_routed_mm": hydrology_routed_total,
         "hydrology_exported_mm": hydrology_exported_total,
         "dormant_entity_records": _dormant_entities.size(),
+        "dormant_spatial_index_records": _dormant_spatial_index.size() if _dormant_spatial_index != null else 0,
+        "dormant_population_count_keys": _dormant_population_counts.size(),
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
         "anonymous_population_records": maxi(get_total_population() - _dormant_entities.size(), 0),
