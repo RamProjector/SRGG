@@ -78,7 +78,15 @@ func ensure_region(region_key: String) -> Dictionary:
     else:
         var existing: Dictionary = _regions[region_key]
         if not bool(existing.get("terrain_sampled", true)):
+            var preserve_hydrology := int(existing.get("update_count", 0)) > 0 or float(existing.get("simulated_seconds", 0.0)) > 0.0
+            var saved_soil_water := float(existing.get("water_storage_mm", 0.0))
+            var saved_surface_water := float(existing.get("surface_water_mm", 0.0))
+            var saved_groundwater := float(existing.get("groundwater_storage_mm", 0.0))
             _sample_region_climate(existing, region_key)
+            if preserve_hydrology and bool(existing.get("terrain_sampled", false)):
+                existing["water_storage_mm"] = saved_soil_water
+                existing["surface_water_mm"] = saved_surface_water
+                existing["groundwater_storage_mm"] = saved_groundwater
             _regions[region_key] = existing
     return _regions[region_key]
 
