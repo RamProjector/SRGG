@@ -18,23 +18,27 @@ func get_persistence_state() -> Dictionary:
 func restore_persistence_state(data: Dictionary) -> void:
     var saved_state := StringName(data.get("state", "forage"))
     state = saved_state if saved_state in [&"forage", &"alert", &"flee"] else &"forage"
-    _state_time = clampf(float(data.get("state_time", 0.0)), 0.0, 3600.0)
+    _state_time = clampf(_finite_or_default(data.get("state_time", 0.0), 0.0), 0.0, 3600.0)
     var home: Variant = data.get("home_position", [])
     if typeof(home) == TYPE_ARRAY and home.size() >= 3:
-        home_position = Vector3(float(home[0]), float(home[1]), float(home[2]))
+        home_position = Vector3(_finite_or_default(home[0], home_position.x), _finite_or_default(home[1], home_position.y), _finite_or_default(home[2], home_position.z))
     var target: Variant = data.get("target_position", [])
     if typeof(target) == TYPE_ARRAY and target.size() >= 3:
-        target_position = Vector3(float(target[0]), float(target[1]), float(target[2]))
-    energy = clampf(float(data.get("energy", energy)), 0.0, max_energy)
-    health = clampf(float(data.get("health", health)), 0.0, max_health)
-    age_seconds = clampf(float(data.get("age_seconds", age_seconds)), 0.0, 100000000.0)
+        target_position = Vector3(_finite_or_default(target[0], target_position.x), _finite_or_default(target[1], target_position.y), _finite_or_default(target[2], target_position.z))
+    energy = clampf(_finite_or_default(data.get("energy", energy), energy), 0.0, max_energy)
+    health = clampf(_finite_or_default(data.get("health", health), health), 0.0, max_health)
+    age_seconds = clampf(_finite_or_default(data.get("age_seconds", age_seconds), age_seconds), 0.0, 100000000.0)
     var saved_genome: Variant = data.get("genome", {})
     if typeof(saved_genome) == TYPE_DICTIONARY and not saved_genome.is_empty():
         set_genome(saved_genome)
-    reproduction_cooldown = clampf(float(data.get("reproduction_cooldown", 0.0)), 0.0, 3600.0)
+    reproduction_cooldown = clampf(_finite_or_default(data.get("reproduction_cooldown", 0.0), 0.0), 0.0, 3600.0)
     if data.has("behavior_rng_state"):
         _behavior_rng.state = int(data.get("behavior_rng_state", _behavior_rng.state))
 
+
+func _finite_or_default(value: Variant, fallback: float) -> float:
+    var parsed := float(value)
+    return parsed if is_finite(parsed) else fallback
 
 @export var discovery_id: StringName = &"bloomfields_grazer"
 @export var display_name := "Bloomfields grazer"
