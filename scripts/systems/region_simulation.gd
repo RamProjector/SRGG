@@ -1569,6 +1569,7 @@ func clear() -> void:
     _dormant_entities.clear()
     _dormant_population_counts.clear()
     _dormant_population_ids.clear()
+    _dormant_identity_population_keys.clear()
     if _dormant_spatial_index != null:
         _dormant_spatial_index.clear()
     if _region_spatial_index != null:
