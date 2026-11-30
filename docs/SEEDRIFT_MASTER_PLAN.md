@@ -596,3 +596,5 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Dormant claims, anonymous proxy claims, migration, mortality cleanup, and aggregate enumeration now use the bucket/count indexes instead of repeatedly scanning every dormant identity.
 - The bucket index is rebuilt from canonical dormant records after restore and cleared with runtime state; it is not serialized separately.
 - This reduces repeated full-population scans but does not remove all global enumeration: full save snapshots and diagnostic listing still intentionally enumerate canonical records.
+
+- Nearby dormant identity candidates are sorted by persistent ID before the bounded promotion pass, keeping reactivation selection deterministic when spatial-hash bucket iteration order differs.
