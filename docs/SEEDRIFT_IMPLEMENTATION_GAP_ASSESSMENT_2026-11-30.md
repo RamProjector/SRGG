@@ -459,3 +459,8 @@ Regional snapshots now persist the exact `_region_order` used by the round-robin
 ### Follow-up 2026-12-01 — enforce dormant identity capacity at runtime
 
 `store_dormant_entity` now clamps the mutable exported `max_dormant_entity_records` value to 1–100,000 before applying the persistent-identity capacity check. This makes the storage ceiling effective even if a runtime script writes an out-of-range value that bypasses the Inspector annotation. Non-persistent aggregate population behavior is unchanged. No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — resource spatial-index lifecycle repair
+
+The bounded resource-index refresh now removes cached resources that are queued for deletion, detached from the scene tree, or no longer members of `resource_nodes`, and removes their corresponding hash entries and lookup references. A non-finite transform is skipped without replacing the last valid indexed position, allowing the resource to recover on a later finite transform. Missing hash entries for still-cached resources are repaired directly without appending duplicate cache entries. The refresh captures the next resource after its original bounded batch and resumes at that resource after stale-entry compaction, preserving round-robin fairness without a full cache scan. No tests or runtime audits were run.
