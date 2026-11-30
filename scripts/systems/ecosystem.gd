@@ -25,6 +25,7 @@ var population_cap := 14
 var despawn_distance := 55.0
 
 var _spawn_timer := 0.0
+var _despawn_cursor := 0
 var _world: Node3D
 var _current_tier := 1
 var _spawned: Array[Node3D] = []
@@ -46,6 +47,7 @@ var _spawn_rng_initialized := false
 var _spawn_rng_initial_state: int = 0
 const MAX_SPATIAL_UPDATES_PER_FRAME := 64
 const MAX_RESOURCE_SPATIAL_UPDATES_PER_FRAME := 32
+const MAX_DESPAWN_CHECKS_PER_FRAME := 32
 
 func _ready() -> void:
 	add_to_group("ecosystem")
@@ -889,21 +891,40 @@ func despawn_creature(creature: Node3D) -> bool:
 	return true
 
 func _despawn_far(player_position: Vector3) -> void:
-	var kept: Array[Node3D] = []
-	for creature in _spawned:
-		if not is_instance_valid(creature):
+	if _spawned.is_empty():
+		_despawn_cursor = 0
+		return
+	var original_count := _spawned.size()
+	var start_cursor := posmod(_despawn_cursor, original_count)
+	var checks := mini(original_count, MAX_DESPAWN_CHECKS_PER_FRAME)
+	var traversal: Array[Node3D] = _spawned.duplicate()
+	var removed: Dictionary = {}
+	for offset in range(checks):
+		var index := posmod(start_cursor + offset, original_count)
+		var creature := traversal[index]
+		if creature == null or not is_instance_valid(creature) or creature.is_queued_for_deletion():
+			removed[index] = true
 			continue
-		var distance: float
-		if _world != null and _world.has_method("wrapped_distance"):
-			distance = float(_world.call("wrapped_distance", player_position, creature.global_position))
-		else:
-			distance = player_position.distance_to(creature.global_position)
+		var distance := float(_world.call("wrapped_distance", player_position, creature.global_position)) if _world != null and _world.has_method("wrapped_distance") else player_position.distance_to(creature.global_position)
 		if distance > despawn_distance and _store_dormant(creature):
 			creature.remove_from_group("creatures")
 			creature.queue_free()
-		else:
-			kept.append(creature)
-	_spawned = kept
+			removed[index] = true
+	var next_index := posmod(start_cursor + checks, original_count)
+	var next_creature: Node3D = traversal[next_index] if checks < original_count else null
+	var remove_indices: Array = removed.keys()
+	remove_indices.sort()
+	remove_indices.reverse()
+	for index in remove_indices:
+		if index >= 0 and index < _spawned.size():
+			_spawned.remove_at(index)
+	if _spawned.is_empty():
+		_despawn_cursor = 0
+	elif next_creature != null and is_instance_valid(next_creature):
+		var next_live_index := _spawned.find(next_creature)
+		_despawn_cursor = next_live_index if next_live_index >= 0 else posmod(start_cursor, _spawned.size())
+	else:
+		_despawn_cursor = posmod(start_cursor, _spawned.size())
 
 func _is_night() -> bool:
 	var game_state := get_node_or_null("/root/GameState")
