@@ -93,6 +93,7 @@ const EVENTS := {
 	&"SFX/Expedition/Inventory_Full": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 1, "steal": STEAL_OLDEST, "spatial": false, "volume_db": -7.0, "variants": 1},
 	# --- Creatures --------------------------------------------------------
 	&"SFX/Creature/Grazer_Call": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 3, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -9.0, "max_distance": 26.0, "variants": 3},
+	&"SFX/Creature/Predator_Growl": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -8.0, "max_distance": 32.0, "variants": 3},
 	&"SFX/Creature/Grazer_Alert": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -7.0, "max_distance": 28.0, "variants": 1},
 	&"SFX/Creature/Grazer_Flee": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -6.0, "max_distance": 30.0, "variants": 1},
 	&"SFX/Creature/Moth_Flutter": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -14.0, "max_distance": 12.0, "variants": 1},
@@ -450,10 +451,10 @@ func play_fluid_splash(position: Vector3, intensity := 1.0) -> int:
 ## Creature vocal timbre is generated from a coarse, bounded phenotype
 ## signature so genetic variation is audible without unbounded stream caching.
 func play_creature_vocalization(kind: StringName, phenotype: Dictionary, call_state: StringName, position: Vector3) -> int:
-	var event_id: StringName = &"SFX/Creature/Grazer_Call"
-	if call_state == &"alert":
+	var event_id: StringName = &"SFX/Creature/Predator_Growl" if kind == &"predator" else &"SFX/Creature/Grazer_Call"
+	if kind != &"predator" and call_state == &"alert":
 		event_id = &"SFX/Creature/Grazer_Alert"
-	elif call_state == &"flee":
+	elif kind != &"predator" and call_state == &"flee":
 		event_id = &"SFX/Creature/Grazer_Flee"
 	var spec: Dictionary = EVENTS[event_id]
 	var variant := randi() % int(spec.get("variants", 1))
