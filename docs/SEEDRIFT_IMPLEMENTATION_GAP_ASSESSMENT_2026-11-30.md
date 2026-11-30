@@ -250,3 +250,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - The explicit `update_resource_spatial_position` API remains available for systems that need immediate position updates; the periodic pass is a safety net for moving resources that do not call it.
 - Position freshness for large resource populations is bounded by the cache size and 32 updates per frame. This is not a general-purpose world spatial index or a residency system.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Deferred regional terrain initialization
+- Newly created regions now record whether planetary terrain sampling succeeded. If a region was first requested before the planetary-world node became available, a later `ensure_region` retries climate/material/elevation/drainage initialization instead of leaving the region permanently on generic defaults.
+- Successful sampling marks the region initialized. Restored snapshots are treated as already initialized so loading saved climate and hydrology is never overwritten by a later scene-tree lookup.
+- This specifically closes the world-startup ordering gap for newly created regional state; it does not resample regions when terrain-generation settings change, and it does not change saved region data during restore.
+- No tests, checks, or runtime audits were run for this change.
