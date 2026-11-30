@@ -176,9 +176,13 @@ func _refresh_creature_rates() -> void:
 		# keep actors on the bounded distant cadence rather than leaving stale
 		# near-player rates active indefinitely.
 		var interval := DISTANT_INTERVAL
+		var visual_interval := visual_interval_for_distance(INF)
 		if _player != null and is_instance_valid(_player):
+			# Resolve wrapped distance once; both simulation domains use the
+			# same player-relative sample for this scheduler update.
 			var distance := _distance_to(creature_3d)
 			interval = interval_for_distance(distance)
+			visual_interval = visual_interval_for_distance(distance)
 			if distance < NEAR_RADIUS:
 				_last_near_count += 1
 			elif distance < MID_RADIUS:
@@ -191,9 +195,6 @@ func _refresh_creature_rates() -> void:
 			_last_fallback_count += 1
 		creature.call("set_simulation_interval", interval)
 		if creature.has_method("set_visual_simulation_interval"):
-			var visual_interval := DISTANT_INTERVAL
-			if _player != null and is_instance_valid(_player):
-				visual_interval = visual_interval_for_distance(_distance_to(creature_3d))
 			creature.call("set_visual_simulation_interval", visual_interval)
 		_last_frame_processed += 1
 		_total_rate_updates += 1
