@@ -424,3 +424,8 @@ The LOD scheduler no longer duplicates the full group-order array or linearly sc
 ### Follow-up 2026-12-01 — resource spatial-index input validation
 
 The ecosystem resource query now rejects non-finite positions/radii and negative radii before reaching the spatial hash. Resource registration and explicit position updates require an in-tree Node3D with finite world coordinates, preventing invalid transforms from entering or corrupting the resource index. This complements the existing bounded round-robin refresh and does not change resource simulation or add new residency behavior. No tests or runtime audits were run for this change.
+
+
+### Follow-up 2026-12-01 — creature spatial-index input validation
+
+Creature spatial registration and bounded position refresh now skip actors with non-finite world transforms or detached scene-tree state. Species queries reject invalid positions, negative/non-finite radii, and empty species identifiers before querying the spatial hash. Existing actors remain registered at their last valid indexed position until a later valid refresh or normal removal; this guard does not substitute for actor residency or physics lifecycle management. No tests or runtime audits were run for this change.
