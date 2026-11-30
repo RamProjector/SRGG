@@ -212,9 +212,15 @@ func _is_finite_vector(value: Vector3) -> bool:
 
 
 func _try_reactivate_dormant(player_position: Vector3) -> bool:
-    if _region_simulation == null or not _region_simulation.has_method("get_dormant_entities"):
+    if _region_simulation == null:
         return false
-    var records: Array = _region_simulation.call("get_dormant_entities")
+    var records: Array = []
+    if _region_simulation.has_method("get_dormant_entities_near"):
+        records = _region_simulation.call("get_dormant_entities_near", player_position, SPAWN_MAX_DISTANCE, 32)
+    elif _region_simulation.has_method("get_dormant_entities"):
+        records = _region_simulation.call("get_dormant_entities")
+    else:
+        return false
     for record_value in records:
         if typeof(record_value) != TYPE_DICTIONARY:
             continue
