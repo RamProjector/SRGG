@@ -34,6 +34,7 @@ var _indexed_creatures: Dictionary = {}
 var _resource_spatial_index: SeedriftSpatialIndex
 var _indexed_resources: Dictionary = {}
 var _resource_spatial_cache: Array[Node3D] = []
+var _resource_spatial_indices: Dictionary = {}
 var _resource_spatial_cursor := 0
 var _spatial_creature_cache: Array[Node3D] = []
 var _spatial_creature_indices: Dictionary = {}
@@ -675,6 +676,7 @@ func _register_spatial_resource(node: Node) -> void:
 		return
 	_indexed_resources[resource_id] = resource
 	_resource_spatial_index.insert(resource_id, resource.global_position)
+	_resource_spatial_indices[resource.get_instance_id()] = _resource_spatial_cache.size()
 	_resource_spatial_cache.append(resource)
 
 func query_nearby_species(position: Vector3, radius: float, species_id: StringName) -> Array[Node3D]:
@@ -735,15 +737,7 @@ func _on_spatial_node_removed(node: Node) -> void:
 	if _resource_spatial_index != null:
 		_resource_spatial_index.remove(resource_id)
 	_indexed_resources.erase(resource_id)
-	var resource_index := _resource_spatial_cache.find(node as Node3D)
-	if resource_index >= 0:
-		_resource_spatial_cache.remove_at(resource_index)
-		if _resource_spatial_cache.is_empty():
-			_resource_spatial_cursor = 0
-		else:
-			if resource_index < _resource_spatial_cursor:
-				_resource_spatial_cursor -= 1
-			_resource_spatial_cursor = posmod(_resource_spatial_cursor, _resource_spatial_cache.size())
+	_resource_spatial_cursor = _remove_resource_spatial_cache_entry(instance_id)
 
 func _register_spatial_creature(node: Node) -> void:
 	if _world == null:
@@ -808,6 +802,24 @@ func _refresh_spatial_index() -> void:
 		_indexed_creatures[entity_id] = creature
 	if not _spatial_creature_cache.is_empty():
 		_spatial_cursor = posmod(_spatial_cursor + count, _spatial_creature_cache.size())
+
+func _remove_resource_spatial_cache_entry(instance_id: int) -> int:
+	if not _resource_spatial_indices.has(instance_id):
+		return 0 if _resource_spatial_cache.is_empty() else posmod(_resource_spatial_cursor, _resource_spatial_cache.size())
+	var removed_index := int(_resource_spatial_indices[instance_id])
+	var last_index := _resource_spatial_cache.size() - 1
+	_resource_spatial_indices.erase(instance_id)
+	if removed_index >= 0 and removed_index <= last_index:
+		if removed_index != last_index:
+			var moved := _resource_spatial_cache[last_index]
+			_resource_spatial_cache[removed_index] = moved
+			_resource_spatial_indices[moved.get_instance_id()] = removed_index
+		_resource_spatial_cache.pop_back()
+	if _resource_spatial_cache.is_empty():
+		return 0
+	if removed_index < _resource_spatial_cursor:
+		_resource_spatial_cursor -= 1
+	return posmod(_resource_spatial_cursor, _resource_spatial_cache.size())
 
 func _refresh_resource_spatial_index() -> void:
 	if _resource_spatial_index == null or _resource_spatial_cache.is_empty():
