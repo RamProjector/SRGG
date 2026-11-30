@@ -54,7 +54,7 @@ func _initialize_follow() -> void:
     if _follow_initialized:
         return
     var player := get_tree().get_first_node_in_group("player") as Node3D
-    if player == null:
+    if player == null or not _is_finite_vector(player.global_position):
         return
     _rebuild(player.global_position)
     _follow_initialized = true
@@ -65,7 +65,7 @@ func _process(_delta: float) -> void:
         _rebuild_next_ring()
         return
     var player := get_tree().get_first_node_in_group("player") as Node3D
-    if player == null:
+    if player == null or not _is_finite_vector(player.global_position):
         return
     var focus := Vector2i(floor(player.global_position.x / cell_size), floor(player.global_position.z / cell_size))
     if not _follow_initialized:
@@ -78,6 +78,8 @@ func _process(_delta: float) -> void:
         _rebuild_cooldown = rebuild_interval
 
 func _rebuild(focus_position: Vector3) -> void:
+    if not _is_finite_vector(focus_position):
+        return
     # A full rebuild supersedes any ring-by-ring rebuild already in progress.
     # Reset the pending cursor before replacing all rings so stale work cannot
     # append old-generation meshes after a seed/version restore.
@@ -242,6 +244,9 @@ func _sample_world(x: float, z: float) -> Dictionary:
     var longitude: float = wrapped_x / max(playable_extent, 0.001) * PI
     var latitude: float = wrapped_z / max(playable_extent, 0.001) * (PI * 0.5)
     return sampler.sample(longitude, latitude)
+
+func _is_finite_vector(value: Vector3) -> bool:
+    return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
 
 func _wrap_surface_coordinate(value: float) -> float:
     var span := playable_extent * 2.0
