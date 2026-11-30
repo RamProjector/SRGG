@@ -875,13 +875,8 @@ func claim_dormant_entity_by_id(entity_id: StringName) -> Dictionary:
 func claim_anonymous_population(region_key: String, species_id: StringName, fallback_position: Vector3 = Vector3.ZERO, has_fallback_position: bool = false) -> Dictionary:
     if region_key.is_empty() or species_id == &"":
         return {}
-    var explicit_count := 0
-    for record_value in _dormant_entities.values():
-        if typeof(record_value) != TYPE_DICTIONARY:
-            continue
-        var record: Dictionary = record_value
-        if String(record.get("region_key", "")) == region_key and StringName(record.get("species_id", "")) == species_id:
-            explicit_count += 1
+    var population_key := "%s|%s" % [region_key, species_id]
+    var explicit_count := int(_dormant_population_counts.get(population_key, 0))
     if get_population(region_key, species_id) <= explicit_count:
         return {}
     adjust_population(region_key, species_id, -1)
