@@ -9,6 +9,7 @@ signal biome_changed(name: StringName, blend: float)
 @export var biome_cycle_offset := 0.0
 @export var planet_radius := 18.0
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
+@export_range(1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION, 1) var generation_version := SeedriftPlanetSampler.CURRENT_GENERATION_VERSION
 
 const BIOME_NAMES: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge", &"crystal_canopy", &"ember_mire", &"saltwind_dunes", &"aurora_tundra", &"tidewater_expanse", &"deepsea_shelf", &"hollowroot_caverns", &"crystal_grotto"]
 const BIOME_COLORS := [
@@ -47,7 +48,7 @@ var _sampler: SeedriftPlanetSampler
 
 func _ready() -> void:
     add_to_group("planetary_world")
-    _sampler = SeedriftPlanetSampler.new(planet_seed)
+    _sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     var floor_mesh := get_node_or_null("Floor/Mesh") as MeshInstance3D
     if floor_mesh != null:
         _floor_material = floor_mesh.material_override as StandardMaterial3D
@@ -99,13 +100,13 @@ func planetary_to_world(coordinates: Vector2, height: float = 0.0) -> Vector3:
 
 func sample_biome(position: Vector3) -> Dictionary:
     if _sampler == null:
-        _sampler = SeedriftPlanetSampler.new(planet_seed)
+        _sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     var coordinates := world_to_planetary(position)
     var sample := _sampler.sample(coordinates.x + biome_cycle_offset, coordinates.y)
     var index: int = sample["biome_index"]
     return {"name": BIOME_NAMES[index], "blend": float(sample["biome_blend"]), "index": index, "terrain": sample}
 
-func validate_world_definition(definition: Dictionary, supported_generation_version: int = 1) -> bool:
+func validate_world_definition(definition: Dictionary, supported_generation_version: int = SeedriftPlanetSampler.CURRENT_GENERATION_VERSION) -> bool:
     var generation_version := int(definition.get("generation_version", 0))
     var seed_value: Variant = definition.get("planet_seed", null)
     if generation_version < 1 or generation_version > supported_generation_version:
@@ -121,13 +122,14 @@ func apply_world_definition(definition: Dictionary) -> bool:
     if not validate_world_definition(definition):
         return false
     planet_seed = int(definition.get("planet_seed", planet_seed))
+    generation_version = clampi(int(definition.get("generation_version", 1)), 1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION)
     planet_radius = float(definition.get("planet_radius", planet_radius))
     world_half_extent = float(definition.get("world_half_extent", world_half_extent))
     wrap_margin = float(definition.get("wrap_margin", wrap_margin))
-    _sampler = SeedriftPlanetSampler.new(planet_seed)
+    _sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     var playable_terrain := get_node_or_null("PlayableTerrain")
     if playable_terrain != null and playable_terrain.has_method("set_planet_seed"):
-        playable_terrain.call("set_planet_seed", planet_seed)
+        playable_terrain.call("set_planet_seed", planet_seed, generation_version)
     _refresh_biome(Vector3.ZERO)
     return true
 
