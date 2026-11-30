@@ -133,10 +133,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
     if not is_finite(delta) or delta <= 0.0:
         return
-    _wing_phase = fposmod(_wing_phase + wing_flap_speed * delta, TAU)
     _visual_simulation_accumulator = minf(_visual_simulation_accumulator + delta, 1.0)
     if _visual_simulation_interval <= 0.0 or _visual_simulation_accumulator >= _visual_simulation_interval:
+        var visual_delta := _visual_simulation_accumulator
         _visual_simulation_accumulator = 0.0
+        _wing_phase = fposmod(_wing_phase + wing_flap_speed * visual_delta, TAU)
         _animate_wings()
     # Keep flight and physiology catch-up bounded after pauses/hitches.
     _simulation_accumulator = minf(_simulation_accumulator + delta, 1.0)
