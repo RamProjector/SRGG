@@ -130,6 +130,9 @@ func apply_world_definition(definition: Dictionary) -> bool:
     var playable_terrain := get_node_or_null("PlayableTerrain")
     if playable_terrain != null and playable_terrain.has_method("set_planet_seed"):
         playable_terrain.call("set_planet_seed", planet_seed, generation_version)
+    for consumer in get_tree().get_nodes_in_group("planet_generation_consumers"):
+        if is_instance_valid(consumer) and consumer.has_method("set_planet_generation"):
+            consumer.call("set_planet_generation", planet_seed, generation_version)
     _refresh_biome(Vector3.ZERO)
     return true
 
