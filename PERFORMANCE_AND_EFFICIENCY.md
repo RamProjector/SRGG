@@ -125,3 +125,6 @@ The `hydrology_infiltration_mm` ledger includes both accepted rainfall infiltrat
 
 
 Live hydrology rejects non-finite/non-positive elapsed time and applies finite fallbacks/clamps to weather inputs, biomass, soil properties, and stored water before advancing fluxes. The guard does not cap valid elapsed time; simulation scheduling remains responsible for bounded work and time debt.
+
+
+Dormant reactivation rollback can supply a validated original region key when restoring a claimed persistent identity. Normal storage still derives the region from current position; the override exists for claim rollback so a temporary spawn coordinate cannot shift regional ownership. Invalid overrides fail closed.
