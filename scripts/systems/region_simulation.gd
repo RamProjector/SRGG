@@ -1087,12 +1087,13 @@ func _find_downhill_region(region_key: String, current_elevation: float) -> Stri
     var world := get_tree().get_first_node_in_group("planetary_world")
     if world == null or not world.has_method("sample_biome"):
         return ""
-    var lowest_elevation := current_elevation - 0.01
+    var lowest_elevation := _finite_or_default(current_elevation, 0.0) - 0.01
     var target := ""
+    var safe_current_elevation := _finite_or_default(current_elevation, 0.0)
     for neighbor_key in _adjacent_region_keys(region_key):
         var neighbor_sample: Dictionary = world.call("sample_biome", _region_center(neighbor_key))
         var terrain: Dictionary = neighbor_sample.get("terrain", {})
-        var neighbor_elevation := float(terrain.get("elevation", current_elevation))
+        var neighbor_elevation := _finite_or_default(terrain.get("elevation", safe_current_elevation), safe_current_elevation)
         if neighbor_elevation < lowest_elevation:
             lowest_elevation = neighbor_elevation
             target = neighbor_key
