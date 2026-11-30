@@ -393,7 +393,7 @@ func unregister_fungal_colony(region_key: String, species_id: StringName) -> int
     return int(populations[key])
 
 func add_fungal_spores(region_key: String, species_id: StringName, amount: float) -> float:
-    if region_key.is_empty() or species_id == &"" or amount <= 0.0:
+    if region_key.is_empty() or species_id == &"" or not is_finite(amount) or amount <= 0.0:
         return get_fungal_spores(region_key, species_id)
     var state := ensure_region(region_key)
     var spores: Dictionary = state.get("fungal_spore_bank", {})
@@ -474,11 +474,9 @@ func _advance_soil_decomposers(state: Dictionary, step: float) -> void:
     var thermal_suitability := clampf(1.0 - absf(temperature - 20.0) / 32.0, 0.0, 1.0)
     var suitability := clampf(moisture * 0.75 + thermal_suitability * 0.25, 0.0, 1.0)
     var detritus := maxf(float(state.get("detritus", 0.0)), 0.0)
-    var nutrients := maxf(float(state.get("nutrient_reserve", 0.0)), 0.0)
     var microbial_biomass := clampf(float(state.get("soil_microbe_biomass", 0.15)), 0.0, 1.0)
     var decomposition := minf(detritus, detritus * microbial_biomass * 0.0015 * suitability * maxf(step, 0.0))
     detritus -= decomposition
-    nutrients = minf(nutrients + decomposition * 0.55, 1000000.0)
     var growth := decomposition * 0.12
     var environmental_decay := (1.0 - suitability) * microbial_biomass * 0.0005 * maxf(step, 0.0)
     microbial_biomass = clampf(microbial_biomass + growth - environmental_decay, 0.0, 1.0)
