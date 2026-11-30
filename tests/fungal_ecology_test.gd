@@ -90,7 +90,7 @@ func _run() -> void:
 	var scheduler_fair := true
 	for scheduled_key in scheduled_regions:
 		var scheduled_state: Dictionary = scheduler.call("get_region_state", scheduled_key)
-		scheduler_fair = scheduler_fair and int(scheduled_state.get("update_count", 0)) == 2
+		scheduler_fair = scheduler_fair and int(scheduled_state.get("update_count", 0)) >= 2 and is_equal_approx(float(scheduled_state.get("last_simulation_clock", -1.0)), 6.0)
 	_check(scheduler_budget_respected, "region_scheduler_respects_budget", "Budget of one region was exceeded or skipped")
 	_check(scheduler_fair, "region_scheduler_round_robin_fairness", "A region was starved instead of receiving two updates over six scheduling turns")
 	scheduler.queue_free()
