@@ -436,6 +436,7 @@ func consume_detritus(region_key: String, requested_amount: float) -> float:
     if consumed <= 0.0:
         return 0.0
     state["detritus"] = maxf(available - consumed, 0.0)
+    _record_ledger_flux(state, "detritus_consumption", consumed)
     _regions[region_key] = state
     return consumed
 
@@ -969,6 +970,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["nectar_overflow"] = clampf(float(incoming.get("nectar_overflow", 0.0)), 0.0, 1.0e12)
         normalized["nectar_decay"] = clampf(float(incoming.get("nectar_decay", 0.0)), 0.0, 1.0e12)
         normalized["nutrient_consumption"] = clampf(float(incoming.get("nutrient_consumption", 0.0)), 0.0, 1.0e12)
+        normalized["detritus_consumption"] = clampf(float(incoming.get("detritus_consumption", 0.0)), 0.0, 1.0e12)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -1173,6 +1175,7 @@ func _advance_fauna(state: Dictionary) -> void:
     var detritus_available := maxf(float(state.get("detritus", 0.0)), 0.0)
     var detritivore_demand := float(detritivores) * DETRITIVORE_FOOD_PER_INDIVIDUAL
     var detritivore_consumed := minf(detritus_available, detritivore_demand)
+    _record_ledger_flux(state, "detritus_consumption", detritivore_consumed)
     var detritivore_food_ratio := clampf(detritivore_consumed / maxf(detritivore_demand, 0.001), 0.0, 1.0) if detritivores > 0 else 1.0
     state["detritus"] = maxf(detritus_available - detritivore_consumed + detritivore_consumed * DETRITIVORE_ORGANIC_RETURN_FRACTION, 0.0)
     _record_nutrient_addition(state, detritivore_consumed * DETRITIVORE_MINERAL_RETURN_FRACTION)
@@ -1352,6 +1355,7 @@ func get_metrics() -> Dictionary:
     var nectar_overflow_total := 0.0
     var nectar_decay_total := 0.0
     var nutrient_consumption_total := 0.0
+    var detritus_consumption_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
@@ -1381,6 +1385,7 @@ func get_metrics() -> Dictionary:
         nectar_overflow_total += float(state.get("nectar_overflow", 0.0))
         nectar_decay_total += float(state.get("nectar_decay", 0.0))
         nutrient_consumption_total += float(state.get("nutrient_consumption", 0.0))
+        detritus_consumption_total += float(state.get("detritus_consumption", 0.0))
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
@@ -1406,6 +1411,7 @@ func get_metrics() -> Dictionary:
         "nectar_overflow_total": nectar_overflow_total,
         "nectar_decay_total": nectar_decay_total,
         "nutrient_consumption_total": nutrient_consumption_total,
+        "detritus_consumption_total": detritus_consumption_total,
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
@@ -1455,6 +1461,7 @@ func _new_region_state() -> Dictionary:
         "nectar_overflow": 0.0,
         "nectar_decay": 0.0,
         "nutrient_consumption": 0.0,
+        "detritus_consumption": 0.0,
     }
 
 func _record_detritus_addition(state: Dictionary, amount: float) -> void:
