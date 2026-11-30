@@ -216,7 +216,7 @@ func _try_reactivate_dormant(player_position: Vector3) -> bool:
         else:
             if not _region_simulation.has_method("claim_anonymous_population"):
                 continue
-            claimed = _region_simulation.call("claim_anonymous_population", region_key, species_id, position)
+            claimed = _region_simulation.call("claim_anonymous_population", region_key, species_id, position, true)
         if claimed.is_empty():
             continue
         if spawn_creature(kind, position, claimed):
@@ -505,7 +505,7 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 		if _region_simulation.has_method("ensure_region"):
 			_region_simulation.call("ensure_region", region_key)
 		if restored_record.is_empty():
-			restored_record = _region_simulation.call("claim_dormant_entity", region_key, species_id, creature.global_position)
+			restored_record = _region_simulation.call("claim_dormant_entity", region_key, species_id, creature.global_position, true)
 		if not restored_record.is_empty():
 			entity_id = StringName(restored_record.get("entity_id", ""))
 		if entity_id == &"":
