@@ -12,12 +12,14 @@ var _positions: Dictionary = {}
 var _entity_cells: Dictionary = {}
 
 func insert(entity_id: StringName, position: Vector3) -> bool:
-    if entity_id == &"" or _positions.has(entity_id):
+    if entity_id == &"" or _positions.has(entity_id) or not _is_finite_position(position):
         return false
     _store(entity_id, position)
     return true
 
 func update(entity_id: StringName, position: Vector3) -> bool:
+    if entity_id == &"" or not _is_finite_position(position):
+        return false
     if not _positions.has(entity_id):
         return insert(entity_id, position)
     var next_position := _normalize_position(position)
@@ -41,12 +43,12 @@ func remove(entity_id: StringName) -> bool:
 
 func query_radius(center: Vector3, radius: float) -> Array[StringName]:
     var result: Array[StringName] = []
-    if radius < 0.0 or _positions.is_empty():
+    if not _is_finite_position(center) or not is_finite(radius) or radius < 0.0 or _positions.is_empty():
         return result
     var candidates: Dictionary = {}
     var normalized_center := _normalize_position(center)
     var centers: Array[Vector2] = [Vector2(normalized_center.x, normalized_center.z)]
-    if wrap_half_extent > 0.0:
+    if _has_valid_wrap_extent():
         var span := wrap_half_extent * 2.0
         var base := centers[0]
         for x_offset in [-span, 0.0, span]:
@@ -54,7 +56,6 @@ func query_radius(center: Vector3, radius: float) -> Array[StringName]:
                 if x_offset == 0.0 and z_offset == 0.0:
                     continue
                 centers.append(base + Vector2(x_offset, z_offset))
-    var cell_radius := int(ceil(radius / maxf(cell_size, 0.001)))
     for query_center in centers:
         var min_cell := _cell_for(Vector3(query_center.x - radius, 0.0, query_center.y - radius))
         var max_cell := _cell_for(Vector3(query_center.x + radius, 0.0, query_center.y + radius))
@@ -68,7 +69,7 @@ func query_radius(center: Vector3, radius: float) -> Array[StringName]:
     for entity_id in candidates.keys():
         var position: Vector3 = _positions[entity_id]
         var delta := position - normalized_center
-        if wrap_half_extent > 0.0:
+        if _has_valid_wrap_extent():
             var span := wrap_half_extent * 2.0
             if absf(delta.x) > wrap_half_extent:
                 delta.x -= signf(delta.x) * span
@@ -102,15 +103,21 @@ func _store(entity_id: StringName, position: Vector3) -> void:
 
 func _normalize_position(position: Vector3) -> Vector3:
     var normalized := position
-    if wrap_half_extent > 0.0:
+    if _has_valid_wrap_extent():
         var span := wrap_half_extent * 2.0
         normalized.x = fposmod(position.x + wrap_half_extent, span) - wrap_half_extent
         normalized.z = fposmod(position.z + wrap_half_extent, span) - wrap_half_extent
     return normalized
 
 func _cell_for(position: Vector3) -> Vector2i:
-    var safe_cell_size := maxf(cell_size, 0.001)
+    var safe_cell_size := maxf(cell_size, 0.001) if is_finite(cell_size) else 8.0
     return Vector2i(floori(position.x / safe_cell_size), floori(position.z / safe_cell_size))
+
+func _is_finite_position(position: Vector3) -> bool:
+    return is_finite(position.x) and is_finite(position.y) and is_finite(position.z)
+
+func _has_valid_wrap_extent() -> bool:
+    return is_finite(wrap_half_extent) and wrap_half_extent > 0.0
 
 func _add_to_cell(entity_id: StringName, cell: Vector2i) -> void:
     var bucket: Dictionary = _cells.get(cell, {})
