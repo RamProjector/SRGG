@@ -210,7 +210,9 @@ func _try_reactivate_dormant(player_position: Vector3) -> bool:
             continue
         var candidate: Dictionary = record_value
         var position_value: Variant = candidate.get("position", Vector3.ZERO)
-        var position := position_value as Vector3 if position_value is Vector3 else Vector3.ZERO
+        var position := Vector3.ZERO
+        if position_value is Vector3:
+            position = position_value
         if not _is_finite_vector(position):
             continue
         var distance := float(_world.call("wrapped_distance", player_position, position)) if _world != null and _world.has_method("wrapped_distance") else player_position.distance_to(position)
