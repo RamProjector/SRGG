@@ -644,8 +644,8 @@ func _find_scannable_for_creature(creature: Node3D) -> Node:
 
 
 ## Returns only resource nodes in the requested wrapped XZ radius. Resource
-## membership is event-driven; positions are refreshed by resource owners only
-## when they explicitly move through update_resource_spatial_position().
+## membership is event-driven; positions are refreshed by a bounded round-robin
+## pass, with update_resource_spatial_position() available for immediate updates.
 func query_nearby_resources(position: Vector3, radius: float) -> Array[Node3D]:
 	var result: Array[Node3D] = []
 	if _resource_spatial_index == null:
