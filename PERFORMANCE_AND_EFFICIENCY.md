@@ -119,3 +119,6 @@ The current sandbox does not include Godot, so the project still requires local 
 ## Regional hydrology telemetry
 
 The regional simulation metrics expose current combined soil/surface/groundwater stock as `hydrology_storage_total_mm` and the difference between receiver-side routed inflow and source-side routed outflow as `hydrology_net_routed_mm`. Use these alongside the separate storage and flux fields when profiling hydrology. They are diagnostic totals, not a conservation proof: a valid water-balance test still needs a fixed region domain, a recorded initial stock, explicit precipitation and evapotranspiration totals, exported runoff, and controlled handling of region creation and terrain-generation changes. Do not add `hydrology_routed_mm` and `hydrology_routed_in_mm` together as independent water fluxes.
+
+
+The `hydrology_infiltration_mm` ledger includes both accepted rainfall infiltration and infiltration from existing surface-water storage. The latter is also available as the component `hydrology_surface_infiltration_mm`. When comparing ledger totals, treat the component as a breakdown of the total, not an additional independent input.
