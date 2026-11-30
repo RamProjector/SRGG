@@ -715,6 +715,8 @@ func allocate_entity_id(species_id: StringName) -> StringName:
 func store_dormant_entity(entity_id: StringName, species_id: StringName, position: Vector3, state_data: Dictionary = {}, preserve_identity: bool = false) -> bool:
     if entity_id == &"" or species_id == &"" or _dormant_entities.has(String(entity_id)):
         return false
+    if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
+        return false
     var region_key := region_key_for_position(position)
     if preserve_identity and _dormant_entities.size() < max_dormant_entity_records:
         var record := {
@@ -730,6 +732,8 @@ func store_dormant_entity(entity_id: StringName, species_id: StringName, positio
     return true
 
 func claim_dormant_entity(region_key: String, species_id: StringName, fallback_position: Vector3 = Vector3.ZERO, has_fallback_position: bool = false) -> Dictionary:
+    if region_key.is_empty() or species_id == &"":
+        return {}
     var entity_ids: Array = _dormant_entities.keys()
     entity_ids.sort()
     for entity_id in entity_ids:
@@ -743,7 +747,7 @@ func claim_dormant_entity(region_key: String, species_id: StringName, fallback_p
         return claimed
     if get_population(region_key, species_id) > 0:
         adjust_population(region_key, species_id, -1)
-        var spawn_position := fallback_position if has_fallback_position else _region_center(region_key)
+        var spawn_position := fallback_position if has_fallback_position and is_finite(fallback_position.x) and is_finite(fallback_position.y) and is_finite(fallback_position.z) else _region_center(region_key)
         return {
             "entity_id": String(allocate_entity_id(species_id)),
             "species_id": String(species_id),
