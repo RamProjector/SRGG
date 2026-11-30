@@ -728,6 +728,52 @@ func claim_dormant_entity(region_key: String, species_id: StringName, fallback_p
         }
     return {}
 
+## Claims one saved individual by its exact identity. This prevents a nearby
+## reactivation candidate from accidentally consuming a different dormant record.
+func claim_dormant_entity_by_id(entity_id: StringName) -> Dictionary:
+    if entity_id == &"":
+        return {}
+    var key := String(entity_id)
+    if not _dormant_entities.has(key):
+        return {}
+    var record: Dictionary = _dormant_entities[key]
+    var region_key := String(record.get("region_key", ""))
+    var species_id := StringName(record.get("species_id", ""))
+    if region_key.is_empty() or species_id == &"":
+        return {}
+    _dormant_entities.erase(key)
+    adjust_population(region_key, species_id, -1)
+    var claimed := record.duplicate(true)
+    claimed["position"] = _vector_from_data(record.get("position", {}))
+    return claimed
+
+
+## Promotes one anonymous aggregate member without consuming an explicit saved
+## individual. The population decrement and fresh identity allocation are synchronous.
+func claim_anonymous_population(region_key: String, species_id: StringName, fallback_position: Vector3 = Vector3.ZERO) -> Dictionary:
+    if region_key.is_empty() or species_id == &"":
+        return {}
+    var explicit_count := 0
+    for record_value in _dormant_entities.values():
+        if typeof(record_value) != TYPE_DICTIONARY:
+            continue
+        var record: Dictionary = record_value
+        if String(record.get("region_key", "")) == region_key and StringName(record.get("species_id", "")) == species_id:
+            explicit_count += 1
+    if get_population(region_key, species_id) <= explicit_count:
+        return {}
+    adjust_population(region_key, species_id, -1)
+    var spawn_position := fallback_position if fallback_position != Vector3.ZERO else _region_center(region_key)
+    return {
+        "entity_id": String(allocate_entity_id(species_id)),
+        "species_id": String(species_id),
+        "region_key": region_key,
+        "position": spawn_position,
+        "state": {},
+        "persistent_identity": false,
+    }
+
+
 func get_dormant_entity_count() -> int:
     return _dormant_entities.size()
 
