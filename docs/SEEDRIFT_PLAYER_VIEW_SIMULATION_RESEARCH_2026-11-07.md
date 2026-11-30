@@ -214,3 +214,8 @@ The active branch now has bounded round-robin AI/visual scheduling, event-driven
 Regional hydrology now records routed runoff at both ends of an accepted transfer: source-side `hydrology_routed_mm` and receiver-side `hydrology_routed_in_mm`. The regional metrics expose both totals separately. They are diagnostic transfer ledgers, not independent water inputs: summing source and receiver values together double-counts the same transferred water. The system remains coarse regional routing with bounded surface-water storage, not a continuous river network or hydrodynamic solver.
 
 The next implementation gate remains a deliberate residency manager with separate visual, AI, physics/collision, navigation, and persistence policies, plus boundary-crossing save/reactivation coverage and representative hardware profiling. Existing scheduler budgets must remain bounded; a residency transition must not silently delete an actor when dormant persistence capacity is exhausted.
+
+
+### Dormant population bucket maintenance — 2026-12-01
+
+Dormant identity membership buckets now use dictionaries as sets keyed by stable entity ID instead of arrays. Insert, membership checks, and removal therefore avoid scanning and shifting a potentially large per-region/species array. Operations that need a deterministic bounded promotion/migration order materialize the keys and sort them before processing. This reduces mutation cost but does not eliminate the cost of sorting a bucket when a full ordered traversal is required; those traversals must remain bounded by their caller's work budget.
