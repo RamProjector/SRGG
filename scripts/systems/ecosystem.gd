@@ -50,9 +50,8 @@ func _ready() -> void:
 	_spawn_timer = spawn_interval
 	get_tree().node_added.connect(_on_spatial_node_added)
 	get_tree().node_removed.connect(_on_spatial_node_removed)
-	for creature in get_tree().get_nodes_in_group("creatures"):
-		_register_spatial_creature(creature)
 	call_deferred("_bind_world")
+	call_deferred("_initialize_spatial_cache")
 
 func _load_balance() -> void:
 	var path := "res://balance_config.json"
@@ -644,6 +643,12 @@ func _record_scene_genome(creature: Node3D) -> void:
 	_region_simulation.call("record_individual_genome", region_key, species_id, genome)
 	creature.set_meta("seedrift_genome_recorded", true)
 
+func _initialize_spatial_cache() -> void:
+	if _world == null:
+		_bind_world()
+	for creature in get_tree().get_nodes_in_group("creatures"):
+		_register_spatial_creature(creature)
+
 func _on_spatial_node_added(node: Node) -> void:
 	# Group membership is commonly assigned in _ready(), after node_added.
 	_register_spatial_creature.call_deferred(node)
@@ -662,6 +667,8 @@ func _on_spatial_node_removed(node: Node) -> void:
 		_indexed_creatures.erase(entity_id)
 
 func _register_spatial_creature(node: Node) -> void:
+	if _world == null:
+		_bind_world()
 	if not is_instance_valid(node) or not node.is_inside_tree() or not node.is_in_group("creatures"):
 		return
 	var creature := node as Node3D
