@@ -165,6 +165,33 @@ static func impact(material_id: StringName, impulse: float, variant: int = 0) ->
 	return _to_stream(samples, rate, false)
 
 
+static func fluid_splash(impact: float, variant: int = 0) -> AudioStreamWAV:
+	var water_profile := PhysicalMaterials.get_profile(&"water")
+	var rate := DEFAULT_RATE
+	var dur := 0.38
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(29173 + variant * 211)
+	var strength := clampf(impact, 0.15, 1.5)
+	var damping := clampf(float(water_profile.get("damping", 0.94)), 0.0, 1.0)
+	var lp := 0.0
+	var hp := 0.0
+	var previous_noise := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var envelope: float = exp(-(18.0 + damping * 12.0) * t)
+		var noise := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, noise, 0.22)
+		hp = noise - previous_noise
+		previous_noise = noise
+		var droplet_frequency := 420.0 + rng.randf_range(0.0, 980.0)
+		var droplet := sin(TAU * droplet_frequency * t) * exp(-32.0 * t)
+		var body := sin(TAU * (48.0 + 22.0 * t) * t) * exp(-13.0 * t)
+		var splash_noise := (hp * 0.52 + lp * 0.26) * envelope
+		samples[i] = _soft_clip((splash_noise + droplet * 0.12 + body * 0.18) * strength * 0.72)
+	return _to_stream(samples, rate, false)
+
+
 static func jump() -> AudioStreamWAV:
 	var rate := DEFAULT_RATE
 	var dur := 0.3
