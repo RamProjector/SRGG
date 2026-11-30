@@ -377,3 +377,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Existing soil, surface, and groundwater stores are preserved across this terrain resampling (within their existing storage bounds); simulation history, ecology, and cumulative hydrology ledgers are not reset.
 - Older saves without this provenance field naturally trigger one terrain resample on first access. This does not yet create a continuous river network or simulate water flow across terrain triangles.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Dormant population index mutation safety
+- Dormant identity indexing is now idempotent: registering an already-indexed identity updates its spatial position without duplicating its region/species bucket entry or count.
+- Unregistration now changes the spatial index, bucket, and count only when that identity is actually present in the expected bucket, preventing repeated cleanup paths from decrementing counts twice.
+- Empty IDs, region/species keys, and non-finite positions are rejected before registration.
+- This hardens the explicit dormant-identity index; it does not yet provide a full actor residency manager or a global invariant audit. No tests or runtime audits were run.
