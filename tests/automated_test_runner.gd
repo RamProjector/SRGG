@@ -804,6 +804,10 @@ func _test_planetary_world() -> void:
         _check(SeedriftLodManager.max_supported_level(4, 2) == 1, "lod_level_cap_short_group", "LOD scheduler selected a detail level that the group did not own")
         _check(SeedriftLodManager.max_supported_level(2, 4) == 1, "lod_level_cap_short_distance_table", "LOD scheduler selected a level without a matching distance threshold")
         _check(SeedriftLodManager.max_supported_level(0, 0) == 0, "lod_level_cap_empty_safe", "Empty LOD group produced a negative maximum level")
+        var lod_default_distances: Array = [0.0, 14.0, 30.0, 60.0]
+        _check(SeedriftLodManager.target_level_for_distance(3, 100.0, lod_default_distances, 2) == 1, "lod_transition_clamps_shrunk_group", "LOD tier transition exceeded the detail levels after a group shrank")
+        _check(SeedriftLodManager.target_level_for_distance(1, 0.0, lod_default_distances, 2) == 0, "lod_transition_upgrades_nearby", "LOD tier transition did not upgrade detail when approaching")
+        _check(SeedriftLodManager.target_level_for_distance(0, 100.0, lod_default_distances, 2) == 1, "lod_transition_downgrades_one_tier", "LOD tier transition skipped more than one detail tier in a single update")
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(10.0), 0.0), "creature_simulation_near_full_rate", "Nearby creatures were throttled")
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(24.0), 0.08), "creature_simulation_mid_rate", "Mid-range creature interval is incorrect")
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(40.0), 0.20), "creature_simulation_far_rate", "Far creature interval is incorrect")
