@@ -925,7 +925,8 @@ func claim_anonymous_population(region_key: String, species_id: StringName, fall
     if get_population(region_key, species_id) <= explicit_count:
         return {}
     adjust_population(region_key, species_id, -1)
-    var spawn_position := fallback_position if has_fallback_position else _region_center(region_key)
+    var fallback_is_finite := is_finite(fallback_position.x) and is_finite(fallback_position.y) and is_finite(fallback_position.z)
+    var spawn_position := fallback_position if has_fallback_position and fallback_is_finite else _region_center(region_key)
     return {
         "entity_id": String(allocate_entity_id(species_id)),
         "species_id": String(species_id),
