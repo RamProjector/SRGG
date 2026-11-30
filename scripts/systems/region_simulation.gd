@@ -1929,6 +1929,7 @@ func _new_region_state() -> Dictionary:
         "surface_water_mm": 0.0,
         "elevation_baseline": 0.0,
         "drainage_target": "",
+        "terrain_generation_version": 0,
         "terrain_sampled": false,
         "groundwater_storage_mm": 40.0,
         "hydrology_precipitation_mm": 0.0,
