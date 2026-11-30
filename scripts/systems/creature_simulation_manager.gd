@@ -13,14 +13,25 @@ const FAR_INTERVAL := 0.20
 const DISTANT_INTERVAL := 0.40
 
 @export var refresh_interval := 0.25
+## Maximum actors whose distance tier is recalculated during one refresh.
+## This spreads large population updates across frames instead of creating an O(N) spike.
+@export_range(1, 512, 1) var max_creatures_per_refresh := 32
+## Group membership is rebuilt less often than distance tiers are updated.
+@export_range(0.25, 10.0, 0.25) var creature_cache_refresh_interval := 1.0
 
 var _refresh_timer := 0.0
+var _cache_refresh_timer := 0.0
 var _player: Node3D
 var _world: Node
+var _creature_cache: Array[Node] = []
+var _creature_cursor := 0
+var _last_refresh_processed := 0
+var _total_rate_updates := 0
 
 func _ready() -> void:
 	add_to_group("creature_simulation_manager")
 	_resolve_references()
+	_refresh_creature_cache()
 	_refresh_creature_rates()
 
 func _process(delta: float) -> void:
@@ -28,7 +39,11 @@ func _process(delta: float) -> void:
 	if _refresh_timer > 0.0:
 		return
 	_refresh_timer = maxf(refresh_interval, 0.05)
+	_cache_refresh_timer -= _refresh_timer
 	_resolve_references()
+	if _cache_refresh_timer <= 0.0:
+		_cache_refresh_timer = maxf(creature_cache_refresh_interval, 0.25)
+		_refresh_creature_cache()
 	_refresh_creature_rates()
 
 ## Pure distance policy; exposed for regression tests and tuning tools.
@@ -49,14 +64,56 @@ func _resolve_references() -> void:
 		if _world == null:
 			_world = get_tree().current_scene
 
-func _refresh_creature_rates() -> void:
-	if _player == null:
-		return
+## Deterministic bounded batch selection. Exposed so fairness and budget limits
+## can be regression-tested without constructing hundreds of scene actors.
+static func batch_indices(total: int, cursor: int, budget: int) -> Array[int]:
+	var indices: Array[int] = []
+	var count := maxi(total, 0)
+	var batch_size := mini(count, maxi(budget, 0))
+	if count <= 0 or batch_size <= 0:
+		return indices
+	var start := posmod(cursor, count)
+	for offset in range(batch_size):
+		indices.append(posmod(start + offset, count))
+	return indices
+
+func _refresh_creature_cache() -> void:
+	_creature_cache.clear()
 	for creature in get_tree().get_nodes_in_group("creatures"):
-		if not is_instance_valid(creature) or not creature.has_method("set_simulation_interval"):
+		if is_instance_valid(creature) and creature.has_method("set_simulation_interval"):
+			_creature_cache.append(creature)
+	if _creature_cache.is_empty():
+		_creature_cursor = 0
+	else:
+		_creature_cursor = posmod(_creature_cursor, _creature_cache.size())
+
+func _refresh_creature_rates() -> void:
+	_last_refresh_processed = 0
+	if _player == null or _creature_cache.is_empty():
+		return
+	var batch := batch_indices(_creature_cache.size(), _creature_cursor, max_creatures_per_refresh)
+	for index in batch:
+		var creature: Node = _creature_cache[index]
+		if not is_instance_valid(creature):
 			continue
-		var distance := _distance_to(creature as Node3D)
+		var creature_3d := creature as Node3D
+		if creature_3d == null:
+			continue
+		var distance := _distance_to(creature_3d)
 		creature.call("set_simulation_interval", interval_for_distance(distance))
+		_last_refresh_processed += 1
+		_total_rate_updates += 1
+	if not _creature_cache.is_empty():
+		_creature_cursor = posmod(_creature_cursor + batch.size(), _creature_cache.size())
+
+func get_scheduler_metrics() -> Dictionary:
+	return {
+		"cached_creatures": _creature_cache.size(),
+		"cursor": _creature_cursor,
+		"per_refresh_budget": maxi(max_creatures_per_refresh, 0),
+		"last_refresh_processed": _last_refresh_processed,
+		"total_rate_updates": _total_rate_updates,
+	}
 
 func _distance_to(creature: Node3D) -> float:
 	if creature == null:
