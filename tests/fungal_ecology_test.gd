@@ -84,8 +84,12 @@ func _run() -> void:
 	simulation.call("advance_region", nutrient_limited_fungus, 1000.0, 1.0, 1.0, 18.0)
 	var fungal_count_without_nutrients := int(simulation.call("get_fungal_population", nutrient_limited_fungus, &"low_cyan_fungus"))
 	_check(fungal_count_without_nutrients == fungal_count_before, "fungal_growth_requires_mineral_nutrients", "Fungal aggregate population grew without a nutrient reserve or decomposable substrate")
-	simulation.call("add_nutrients", nutrient_limited_fungus, 0.1)
-	simulation.call("advance_region", nutrient_limited_fungus, 1000.0, 1.0, 1.0, 18.0)
+	# advance_region deliberately caps catch-up work at eight fixed steps;
+	# use repeated bounded advances rather than one oversized delta. At full
+	# nutrient suitability, 1,000 simulated seconds accrue one birth.
+	simulation.call("add_nutrients", nutrient_limited_fungus, 5.0)
+	for _funded_step in range(125):
+		simulation.call("advance_region", nutrient_limited_fungus, 8.0, 1.0, 1.0, 18.0)
 	var fungal_count_funded := int(simulation.call("get_fungal_population", nutrient_limited_fungus, &"low_cyan_fungus"))
 	_check(fungal_count_funded > fungal_count_without_nutrients, "fungal_growth_consumes_nutrient_budget", "Fungal population failed to grow after receiving mineral nutrients")
 	_check(float(simulation.call("get_nutrient_reserve", nutrient_limited_fungus)) >= 0.0, "fungal_nutrient_budget_nonnegative", "Fungal growth drove the regional nutrient reserve below zero")
