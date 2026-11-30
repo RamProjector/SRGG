@@ -564,3 +564,10 @@ This reduces global dormant-record materialization and bounds how many candidate
 Dormant persistent fauna identities now have their own `SeedriftSpatialIndex` in regional simulation. Storing, claiming, migrating, starvation removal, restore, and reset maintain the index and a per-region/species explicit-identity count. Nearby promotion queries retrieve explicit dormant identities from the XZ spatial hash rather than scanning every dormant record; aggregate population proxies subtract the maintained explicit count without rebuilding that count from the full identity table. The index is derived runtime state and is rebuilt from the saved dormant records after restore. Metrics expose index record count and the number of tracked region/species count keys.
 
 This closes the full dormant-identity proximity scan for normal nearby promotion. The regional aggregate-proxy discovery still scans the region table to identify nearby region centers, and this does not itself implement actor-to-proxy demotion, per-domain physics/render/audio residency, or a complete simulation bubble. No tests or runtime audits were run for this change.
+
+
+### Follow-up 2026-12-01 — regional aggregate query indexing
+
+The regional simulation now maintains a second spatial hash for region centers. Region creation inserts the region, restore rebuilds the index after restoring region size and world extent, and reset clears it. Nearby dormant-population discovery uses this index to find nearby regional aggregate proxies rather than scanning every region key. The existing dormant-identity index independently resolves explicit persistent individuals, while the region/species count ledger prevents those identities from being counted again as anonymous population. Both indexes are derived from canonical region/dormant records and are reconstructed rather than serialized.
+
+The query is now spatially bounded for both explicit dormant individuals and aggregate region proxies. It still expands a bounded set of nearby region/species records and does not constitute full active/proxy actor simulation or independent render/physics/audio residency.
