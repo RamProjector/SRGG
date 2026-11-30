@@ -971,6 +971,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["seed_bank_germination"] = clampf(float(incoming.get("seed_bank_germination", 0.0)), 0.0, 1.0e12)
         normalized["nectar_overflow"] = clampf(float(incoming.get("nectar_overflow", 0.0)), 0.0, 1.0e12)
         normalized["nectar_decay"] = clampf(float(incoming.get("nectar_decay", 0.0)), 0.0, 1.0e12)
+        normalized["nectar_consumption"] = clampf(float(incoming.get("nectar_consumption", 0.0)), 0.0, 1.0e12)
         normalized["nutrient_consumption"] = clampf(float(incoming.get("nutrient_consumption", 0.0)), 0.0, 1.0e12)
         normalized["detritus_consumption"] = clampf(float(incoming.get("detritus_consumption", 0.0)), 0.0, 1.0e12)
         restored[key] = normalized
@@ -1169,6 +1170,7 @@ func _advance_fauna(state: Dictionary) -> void:
     var moth_food_availability := clampf(nectar_consumed / maxf(moth_food_demand, 0.001), 0.0, 1.0) if moths > 0 else 1.0
     var moth_food_ratio := moth_food_availability * moth_habitat_fitness if moths > 0 else 1.0
     nectar_reserve = maxf(nectar_reserve - nectar_consumed, 0.0)
+    _record_ledger_flux(state, "nectar_consumption", nectar_consumed)
     state["nectar_reserve"] = nectar_reserve
 
     # Detritivores form a compact fourth trophic guild. They consume dead
@@ -1356,6 +1358,7 @@ func get_metrics() -> Dictionary:
     var seed_bank_germination_total := 0.0
     var nectar_overflow_total := 0.0
     var nectar_decay_total := 0.0
+    var nectar_consumption_total := 0.0
     var nutrient_consumption_total := 0.0
     var detritus_consumption_total := 0.0
     for state_value in _regions.values():
@@ -1386,6 +1389,7 @@ func get_metrics() -> Dictionary:
         seed_bank_germination_total += float(state.get("seed_bank_germination", 0.0))
         nectar_overflow_total += float(state.get("nectar_overflow", 0.0))
         nectar_decay_total += float(state.get("nectar_decay", 0.0))
+        nectar_consumption_total += float(state.get("nectar_consumption", 0.0))
         nutrient_consumption_total += float(state.get("nutrient_consumption", 0.0))
         detritus_consumption_total += float(state.get("detritus_consumption", 0.0))
     return {
@@ -1412,6 +1416,7 @@ func get_metrics() -> Dictionary:
         "seed_bank_germination_total": seed_bank_germination_total,
         "nectar_overflow_total": nectar_overflow_total,
         "nectar_decay_total": nectar_decay_total,
+        "nectar_consumption_total": nectar_consumption_total,
         "nutrient_consumption_total": nutrient_consumption_total,
         "detritus_consumption_total": detritus_consumption_total,
         "dormant_entity_records": _dormant_entities.size(),
@@ -1462,6 +1467,7 @@ func _new_region_state() -> Dictionary:
         "seed_bank_germination": 0.0,
         "nectar_overflow": 0.0,
         "nectar_decay": 0.0,
+        "nectar_consumption": 0.0,
         "nutrient_consumption": 0.0,
         "detritus_consumption": 0.0,
     }
