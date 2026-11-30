@@ -31,13 +31,15 @@ var _spawned: Array[Node3D] = []
 var _region_simulation: Node
 var _spatial_index: SeedriftSpatialIndex
 var _indexed_creatures: Dictionary = {}
-var _spatial_refresh_timer := 0.0
+var _spatial_creature_cache: Array[Node3D] = []
+var _spatial_creature_indices: Dictionary = {}
+var _spatial_cursor := 0
 var _genome_birth_serial := 0
 var _reproduction_timer := 10.0
 var _spawn_rng := RandomNumberGenerator.new()
 var _spawn_rng_initialized := false
 var _spawn_rng_initial_state: int = 0
-const SPATIAL_REFRESH_INTERVAL := 0.1
+const MAX_SPATIAL_UPDATES_PER_FRAME := 64
 
 func _ready() -> void:
 	add_to_group("ecosystem")
@@ -46,6 +48,10 @@ func _ready() -> void:
 	_spatial_index = SeedriftSpatialIndex.new()
 	_spatial_index.cell_size = 8.0
 	_spawn_timer = spawn_interval
+	get_tree().node_added.connect(_on_spatial_node_added)
+	get_tree().node_removed.connect(_on_spatial_node_removed)
+	for creature in get_tree().get_nodes_in_group("creatures"):
+		_register_spatial_creature(creature)
 	call_deferred("_bind_world")
 
 func _load_balance() -> void:
@@ -96,10 +102,7 @@ func _process(delta: float) -> void:
 	if _world == null:
 		_bind_world()
 		return
-	_spatial_refresh_timer -= delta
-	if _spatial_refresh_timer <= 0.0:
-		_spatial_refresh_timer = SPATIAL_REFRESH_INTERVAL
-		_refresh_spatial_index()
+	_refresh_spatial_index()
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
 		return
@@ -641,33 +644,84 @@ func _record_scene_genome(creature: Node3D) -> void:
 	_region_simulation.call("record_individual_genome", region_key, species_id, genome)
 	creature.set_meta("seedrift_genome_recorded", true)
 
-func _refresh_spatial_index() -> void:
-	if _spatial_index == null:
+func _on_spatial_node_added(node: Node) -> void:
+	# Group membership is commonly assigned in _ready(), after node_added.
+	_register_spatial_creature.call_deferred(node)
+
+func _on_spatial_node_removed(node: Node) -> void:
+	if node == null:
 		return
-	var seen: Dictionary = {}
-	for node in get_tree().get_nodes_in_group("creatures"):
-		var creature := node as Node3D
+	var instance_id := node.get_instance_id()
+	if not _spatial_creature_indices.has(instance_id):
+		return
+	_spatial_cursor = _remove_spatial_cache_entry(instance_id)
+	var entity_id := StringName(node.get_meta("seedrift_entity_id", ""))
+	if entity_id != &"":
+		if _spatial_index != null:
+			_spatial_index.remove(entity_id)
+		_indexed_creatures.erase(entity_id)
+
+func _register_spatial_creature(node: Node) -> void:
+	if not is_instance_valid(node) or not node.is_inside_tree() or not node.is_in_group("creatures"):
+		return
+	var creature := node as Node3D
+	if creature == null:
+		return
+	var instance_id := creature.get_instance_id()
+	if _spatial_creature_indices.has(instance_id):
+		return
+	var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
+	if entity_id == &"" or String(entity_id).begins_with("scene-"):
+		var species_id := _species_for_creature(creature)
+		entity_id = StringName("scene:%s" % String(creature.get_path()))
+		creature.set_meta("seedrift_entity_id", entity_id)
+		creature.set_meta("seedrift_species_id", species_id)
+		creature.set_meta("seedrift_persistent_identity", true)
+	_seed_creature_behavior_rng(creature, entity_id)
+	_record_scene_genome(creature)
+	_spatial_creature_indices[instance_id] = _spatial_creature_cache.size()
+	_spatial_creature_cache.append(creature)
+	if _spatial_index != null:
+		_spatial_index.insert(entity_id, creature.global_position)
+	_indexed_creatures[entity_id] = creature
+
+func _remove_spatial_cache_entry(instance_id: int) -> int:
+	if not _spatial_creature_indices.has(instance_id):
+		return 0 if _spatial_creature_cache.is_empty() else posmod(_spatial_cursor, _spatial_creature_cache.size())
+	var removed_index := int(_spatial_creature_indices[instance_id])
+	var last_index := _spatial_creature_cache.size() - 1
+	_spatial_creature_indices.erase(instance_id)
+	if removed_index >= 0 and removed_index <= last_index:
+		if removed_index != last_index:
+			var moved := _spatial_creature_cache[last_index]
+			_spatial_creature_cache[removed_index] = moved
+			_spatial_creature_indices[moved.get_instance_id()] = removed_index
+		_spatial_creature_cache.pop_back()
+	if _spatial_creature_cache.is_empty():
+		return 0
+	if removed_index < _spatial_cursor:
+		_spatial_cursor -= 1
+	return posmod(_spatial_cursor, _spatial_creature_cache.size())
+
+func _refresh_spatial_index() -> void:
+	if _spatial_index == null or _spatial_creature_cache.is_empty():
+		_spatial_cursor = 0
+		return
+	var count := mini(_spatial_creature_cache.size(), MAX_SPATIAL_UPDATES_PER_FRAME)
+	for offset in range(count):
+		if _spatial_creature_cache.is_empty():
+			break
+		var index := posmod(_spatial_cursor + offset, _spatial_creature_cache.size())
+		var creature := _spatial_creature_cache[index]
 		if creature == null or not is_instance_valid(creature) or creature.is_queued_for_deletion():
 			continue
 		var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
-		if entity_id == &"" or String(entity_id).begins_with("scene-"):
-			var species_id := _species_for_creature(creature)
-			entity_id = StringName("scene:%s" % String(creature.get_path()))
-			creature.set_meta("seedrift_entity_id", entity_id)
-			creature.set_meta("seedrift_species_id", species_id)
-			creature.set_meta("seedrift_persistent_identity", true)
-		_seed_creature_behavior_rng(creature, entity_id)
-		_record_scene_genome(creature)
-		if _spatial_index.contains(entity_id):
-			_spatial_index.update(entity_id, creature.global_position)
-		else:
-			_spatial_index.insert(entity_id, creature.global_position)
+		if entity_id == &"":
+			continue
+		_spatial_index.update(entity_id, creature.global_position)
 		_indexed_creatures[entity_id] = creature
-		seen[entity_id] = true
-	for entity_id in _indexed_creatures.keys():
-		if not seen.has(entity_id):
-			_spatial_index.remove(entity_id)
-			_indexed_creatures.erase(entity_id)
+	if not _spatial_creature_cache.is_empty():
+		_spatial_cursor = posmod(_spatial_cursor + count, _spatial_creature_cache.size())
 
 func _seed_creature_behavior_rng(creature: Node3D, entity_id: StringName) -> void:
 	if creature == null or bool(creature.get_meta("seedrift_behavior_rng_seeded", false)):
