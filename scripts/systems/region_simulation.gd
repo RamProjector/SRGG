@@ -718,7 +718,7 @@ func store_dormant_entity(entity_id: StringName, species_id: StringName, positio
     adjust_population(region_key, species_id, 1)
     return true
 
-func claim_dormant_entity(region_key: String, species_id: StringName, fallback_position: Vector3 = Vector3.ZERO) -> Dictionary:
+func claim_dormant_entity(region_key: String, species_id: StringName, fallback_position: Vector3 = Vector3.ZERO, has_fallback_position: bool = false) -> Dictionary:
     var entity_ids: Array = _dormant_entities.keys()
     entity_ids.sort()
     for entity_id in entity_ids:
@@ -732,7 +732,7 @@ func claim_dormant_entity(region_key: String, species_id: StringName, fallback_p
         return claimed
     if get_population(region_key, species_id) > 0:
         adjust_population(region_key, species_id, -1)
-        var spawn_position := fallback_position if fallback_position != Vector3.ZERO else _region_center(region_key)
+        var spawn_position := fallback_position if has_fallback_position else _region_center(region_key)
         return {
             "entity_id": String(allocate_entity_id(species_id)),
             "species_id": String(species_id),
@@ -764,7 +764,7 @@ func claim_dormant_entity_by_id(entity_id: StringName) -> Dictionary:
 
 ## Promotes one anonymous aggregate member without consuming an explicit saved
 ## individual. The population decrement and fresh identity allocation are synchronous.
-func claim_anonymous_population(region_key: String, species_id: StringName, fallback_position: Vector3 = Vector3.ZERO) -> Dictionary:
+func claim_anonymous_population(region_key: String, species_id: StringName, fallback_position: Vector3 = Vector3.ZERO, has_fallback_position: bool = false) -> Dictionary:
     if region_key.is_empty() or species_id == &"":
         return {}
     var explicit_count := 0
@@ -777,7 +777,7 @@ func claim_anonymous_population(region_key: String, species_id: StringName, fall
     if get_population(region_key, species_id) <= explicit_count:
         return {}
     adjust_population(region_key, species_id, -1)
-    var spawn_position := fallback_position if fallback_position != Vector3.ZERO else _region_center(region_key)
+    var spawn_position := fallback_position if has_fallback_position else _region_center(region_key)
     return {
         "entity_id": String(allocate_entity_id(species_id)),
         "species_id": String(species_id),
