@@ -1351,6 +1351,7 @@ func restore(snapshot_data: Dictionary) -> bool:
     _round_robin_cursor = posmod(int(snapshot_data.get("round_robin_cursor", 0)), maxi(_region_order.size(), 1))
     region_size = maxf(_finite_or_default(snapshot_data.get("region_size", DEFAULT_REGION_SIZE), DEFAULT_REGION_SIZE), 1.0)
     world_half_extent = maxf(_finite_or_default(snapshot_data.get("world_half_extent", 18.0), 18.0), 0.0)
+    _rebuild_region_spatial_index()
     _rebuild_dormant_spatial_index()
     return true
 
@@ -1366,6 +1367,8 @@ func clear() -> void:
     _dormant_population_counts.clear()
     if _dormant_spatial_index != null:
         _dormant_spatial_index.clear()
+    if _region_spatial_index != null:
+        _region_spatial_index.clear()
 
 func get_region_count() -> int:
     return _regions.size()
@@ -1813,6 +1816,7 @@ func get_metrics() -> Dictionary:
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_spatial_index_records": _dormant_spatial_index.size() if _dormant_spatial_index != null else 0,
         "dormant_population_count_keys": _dormant_population_counts.size(),
+        "region_spatial_index_records": _region_spatial_index.size() if _region_spatial_index != null else 0,
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
         "anonymous_population_records": maxi(get_total_population() - _dormant_entities.size(), 0),
