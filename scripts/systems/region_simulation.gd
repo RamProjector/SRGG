@@ -41,6 +41,7 @@ var _dormant_spatial_index := SeedriftSpatialIndex.new()
 var _region_spatial_index := SeedriftSpatialIndex.new()
 var _dormant_population_counts: Dictionary = {}
 var _dormant_population_ids: Dictionary = {}
+var _dormant_identity_population_keys: Dictionary = {}
 var _planetary_world: Node
 
 func _process(delta: float) -> void:
@@ -260,6 +261,7 @@ func _index_dormant_entity(entity_id: StringName, position: Vector3, region_key:
         return
     population_ids.append(entity_id)
     _dormant_population_ids[population_key] = population_ids
+    _dormant_identity_population_keys[entity_id] = population_key
     _dormant_population_counts[population_key] = int(_dormant_population_counts.get(population_key, 0)) + 1
 
 func _unindex_dormant_entity(entity_id: StringName, region_key: String, species_key: String) -> void:
@@ -267,20 +269,25 @@ func _unindex_dormant_entity(entity_id: StringName, region_key: String, species_
         return
     var population_key := "%s|%s" % [region_key, species_key]
     var population_ids: Array = _dormant_population_ids.get(population_key, [])
-    if not population_ids.has(entity_id):
-        return
-    if _dormant_spatial_index != null:
-        _dormant_spatial_index.remove(entity_id)
-    population_ids.erase(entity_id)
-    var next_count := maxi(int(_dormant_population_counts.get(population_key, 0)) - 1, 0)
-    if next_count == 0:
-        _dormant_population_counts.erase(population_key)
-    else:
-        _dormant_population_counts[population_key] = next_count
-    if population_ids.is_empty():
-        _dormant_population_ids.erase(population_key)
-    else:
-        _dormant_population_ids[population_key] = population_ids
+    var membership_found := population_ids.has(entity_id)
+    if membership_found:
+        population_ids.erase(entity_id)
+        if population_ids.is_empty():
+            _dormant_population_ids.erase(population_key)
+        else:
+            _dormant_population_ids[population_key] = population_ids
+    # The reverse map identifies the one canonical bucket for this identity.
+    # A stale duplicate bucket must not decrement the canonical count or
+    # remove the spatial entry while the real membership still exists.
+    if String(_dormant_identity_population_keys.get(entity_id, "")) == population_key:
+        _dormant_identity_population_keys.erase(entity_id)
+        if _dormant_spatial_index != null:
+            _dormant_spatial_index.remove(entity_id)
+        var next_count := maxi(int(_dormant_population_counts.get(population_key, 0)) - 1, 0)
+        if next_count == 0:
+            _dormant_population_counts.erase(population_key)
+        else:
+            _dormant_population_counts[population_key] = next_count
 
 func _rebuild_region_spatial_index() -> void:
     _region_spatial_index = SeedriftSpatialIndex.new()
@@ -299,6 +306,7 @@ func _rebuild_dormant_spatial_index() -> void:
     _dormant_spatial_index.wrap_half_extent = world_half_extent
     _dormant_population_counts.clear()
     _dormant_population_ids.clear()
+    _dormant_identity_population_keys.clear()
     var entity_ids: Array = _dormant_entities.keys()
     entity_ids.sort()
     for entity_id in entity_ids:
