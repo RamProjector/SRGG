@@ -481,6 +481,7 @@ func _advance_soil_decomposers(state: Dictionary, step: float) -> void:
     var microbial_biomass := clampf(float(state.get("soil_microbe_biomass", 0.15)), 0.0, 1.0)
     var decomposition := minf(detritus, detritus * microbial_biomass * 0.0015 * suitability * maxf(step, 0.0))
     detritus -= decomposition
+    _record_ledger_flux(state, "detritus_consumption", decomposition)
     var growth := decomposition * 0.12
     var environmental_decay := (1.0 - suitability) * microbial_biomass * 0.0005 * maxf(step, 0.0)
     microbial_biomass = clampf(microbial_biomass + growth - environmental_decay, 0.0, 1.0)
@@ -519,6 +520,7 @@ func _advance_fungi(state: Dictionary, step: float) -> void:
             _record_ledger_flux(state, "fungal_spore_germination", 1.0)
         var decomposition := minf(detritus, float(count) * 0.002 * suitability * step)
         detritus -= decomposition
+        _record_ledger_flux(state, "detritus_consumption", decomposition)
         _record_nutrient_addition(state, decomposition * 0.85)
         _record_ledger_flux(state, "decomposer_respiration", decomposition * 0.15)
         nutrients = maxf(float(state.get("nutrient_reserve", 0.0)), 0.0)
