@@ -4,6 +4,7 @@ extends Node3D
 
 @export var planet_radius := 6.2
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
+@export_range(1, 2, 1) var generation_version := SeedriftPlanetSampler.CURRENT_GENERATION_VERSION
 @export var max_level := 2
 @export var root_level := 0
 @export var tile_resolution := 8
@@ -23,7 +24,7 @@ var _focus_direction := Vector3(0, 0, 1)
 var _last_focus := Vector3.ZERO
 
 func _ready() -> void:
-    sampler = SeedriftPlanetSampler.new(planet_seed)
+    sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     stream_at(Vector3(0, 0, 1))
 
 func stream_at(direction: Vector3) -> void:
