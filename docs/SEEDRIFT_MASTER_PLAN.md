@@ -406,3 +406,24 @@ Validation on head `fe85628aa897a19c9a9c2dfd422b951e4dfe8497`:
 - Art-pipeline validation passed.
 
 This is an aggregate ecological guild, not a fully modeled detritivore creature species with individual genetics, animation, or active scene behavior. Further work should add additional nutrient pathways only when their mass/energy transfers and persistence can be tested.
+
+
+### Update 2026-11-30 — bounded creature-tier scheduling
+
+The active creature distance-tier manager now uses a round-robin work budget: at most 32 cached creatures have their wrapped player distance and simulation interval recalculated per rendered frame. The cursor advances across batches so actors later in the cache are eventually serviced. Group membership is rebuilt once per second rather than scanning and recalculating every actor in the same frame. Scheduler metrics expose cached count, cursor, per-frame budget, last-frame processed count, and cumulative rate updates.
+
+Regression coverage checks the batch cap, wrap-around, complete round-robin coverage, and empty-cache behavior. This is a bounded distance-tier update pass, not the complete player-view simulation bubble: actor residency, render/collision/navigation/audio separation, per-region relevance priority, and incremental registration remain outstanding. The one-second group-cache rebuild is still an O(N) scan and should be profiled before increasing population caps.
+
+Validation on code head `c2995dda558c8bf3864b4d1418d4cd8f06ea7598`:
+- Full playable-slice regression: passed.
+- Organism genome/inheritance: 52 checks, 0 failures.
+- Organism life-history: 36 checks, 0 failures.
+- Regional fungal ecology: 88 checks, 0 failures.
+- Terrain grounding: passed.
+- Rendered Compatibility capture and artifact upload: passed.
+- Godot 4.3 Linux build/export: passed.
+- Shader, VFX budget, and LOD validation: passed.
+
+The headless runner reports performance metrics but explicitly marks physics/frame budgets as not enforced under headless execution. Its observed values were 17.672 ms average / 31.887 ms worst physics and 10.576 ms average / 20.808 ms worst frame. These are not representative hardware measurements and do not establish that the 8 ms physics or 16.7 ms frame targets are met. Representative-device profiling remains required.
+
+The same run still logged 506 dummy-renderer `mesh_get_surface_count` null-mesh messages and ObjectDB/resource-leak warnings (including two resources still in use at one test-process exit). They remain unresolved diagnostics; successful CI and rendered captures do not make them clean-runtime results. The manual debug-audit workflow was not run.
