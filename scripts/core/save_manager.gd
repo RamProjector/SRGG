@@ -2,7 +2,7 @@ extends Node
 ## Minimal versioned save service for the first playable slice.
 
 const PlanetSampler = preload("res://scripts/world/planet_sampler.gd")
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const WORLD_GENERATION_VERSION := PlanetSampler.CURRENT_GENERATION_VERSION
 const SAVE_PATH := "user://seedrift_save.json"
 const BACKUP_PATH := "user://seedrift_save.backup.json"
