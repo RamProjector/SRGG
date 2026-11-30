@@ -1019,16 +1019,12 @@ func _advance_fauna(state: Dictionary) -> void:
     growth_remainders["moth"] = moth_remainder - float(moth_births)
 
     var grazer_starvation := float(mortality_remainders.get("grazer", 0.0))
-    if flora_total <= 0:
-        grazer_starvation += float(grazers) * 0.002
-    else:
-        grazer_starvation += float(grazers) * 0.001 * (1.0 - grazer_habitat_fitness)
+    grazer_starvation += float(grazers) * 0.002 * (1.0 - grazer_food_ratio)
+    if grazer_food_ratio >= 0.75:
         grazer_starvation = maxf(grazer_starvation - 0.005, 0.0)
     var predator_starvation := float(mortality_remainders.get("predator", 0.0))
-    if grazers <= 0:
-        predator_starvation += float(predators) * 0.003
-    else:
-        predator_starvation += float(predators) * 0.001 * (1.0 - predator_habitat_fitness)
+    predator_starvation += float(predators) * 0.003 * (1.0 - predator_food_ratio)
+    if predator_food_ratio >= 0.75:
         predator_starvation = maxf(predator_starvation - 0.005, 0.0)
     var moth_starvation := float(mortality_remainders.get("moth", 0.0))
     moth_starvation += float(moths) * (0.002 * (1.0 - moth_food_availability) + 0.001 * (1.0 - moth_habitat_fitness))
