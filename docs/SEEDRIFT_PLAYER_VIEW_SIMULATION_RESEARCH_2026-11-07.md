@@ -237,3 +237,8 @@ Regional hydrology now records infiltration from standing surface water separate
 ### Dormant aggregate promotion rollback — 2026-12-01
 
 When promotion of an anonymous regional population proxy fails to spawn an active creature, the rollback now increments the population in the claim's original `region_key`. Previously the generic dormant-store path derived a region again from the fallback spawn position, which can differ from the source region when a nearby proxy is promoted near a region boundary. The reactivation query also prefers the proxy's stored region key and only derives one from position for legacy candidates without that field. Persistent-identity rollback continues to restore the saved individual record. This preserves regional population ownership across a failed promotion attempt.
+
+
+### Live hydrology input sanitization — 2026-12-01
+
+The live regional hydrology step now rejects non-finite or non-positive elapsed time and sanitizes precipitation rate, sunlight, temperature, biomass, soil porosity, slope proxy, and all three water stores before calculations. This protects cumulative flux ledgers and downstream region stores from malformed runtime values, not just malformed save snapshots. Elapsed time is not silently truncated by this guard; normal simulation time-debt and update-budget controls remain responsible for scheduling. No runtime validation or performance measurement is implied by this source change.
