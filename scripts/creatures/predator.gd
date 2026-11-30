@@ -23,30 +23,34 @@ func get_persistence_state() -> Dictionary:
 func restore_persistence_state(data: Dictionary) -> void:
 	var saved_state := StringName(data.get("state", "patrol"))
 	state = saved_state if saved_state in [&"patrol", &"investigate", &"hunt", &"attack", &"retreat", &"hunt_prey", &"attack_prey"] else &"patrol"
-	_prey_attack_timer = clampf(float(data.get("prey_attack_timer", 0.0)), 0.0, prey_attack_cooldown)
-	_scavenge_timer = clampf(float(data.get("scavenge_timer", 0.0)), 0.0, scavenging_cooldown)
-	energy = clampf(float(data.get("energy", energy)), 0.0, max_energy)
-	health = clampf(float(data.get("health", health)), 0.0, max_health)
-	age_seconds = clampf(float(data.get("age_seconds", age_seconds)), 0.0, 100000000.0)
+	_prey_attack_timer = clampf(_finite_or_default(data.get("prey_attack_timer", 0.0), 0.0), 0.0, prey_attack_cooldown)
+	_scavenge_timer = clampf(_finite_or_default(data.get("scavenge_timer", 0.0), 0.0), 0.0, scavenging_cooldown)
+	energy = clampf(_finite_or_default(data.get("energy", energy), energy), 0.0, max_energy)
+	health = clampf(_finite_or_default(data.get("health", health), health), 0.0, max_health)
+	age_seconds = clampf(_finite_or_default(data.get("age_seconds", age_seconds), age_seconds), 0.0, 100000000.0)
 	var saved_genome: Variant = data.get("genome", {})
 	if typeof(saved_genome) == TYPE_DICTIONARY and not saved_genome.is_empty():
 		set_genome(saved_genome)
-	reproduction_cooldown = clampf(float(data.get("reproduction_cooldown", 0.0)), 0.0, 7200.0)
+	reproduction_cooldown = clampf(_finite_or_default(data.get("reproduction_cooldown", 0.0), 0.0), 0.0, 7200.0)
 	_prey_target = null
-	_state_time = clampf(float(data.get("state_time", 0.0)), 0.0, 3600.0)
-	_attack_timer = clampf(float(data.get("attack_timer", 0.0)), 0.0, attack_cooldown)
-	_player_speed_avg = clampf(float(data.get("player_speed_avg", 0.0)), 0.0, 100.0)
+	_state_time = clampf(_finite_or_default(data.get("state_time", 0.0), 0.0), 0.0, 3600.0)
+	_attack_timer = clampf(_finite_or_default(data.get("attack_timer", 0.0), 0.0), 0.0, attack_cooldown)
+	_player_speed_avg = clampf(_finite_or_default(data.get("player_speed_avg", 0.0), 0.0), 0.0, 100.0)
 	var home: Variant = data.get("home_position", [])
 	if typeof(home) == TYPE_ARRAY and home.size() >= 3:
-		home_position = Vector3(float(home[0]), float(home[1]), float(home[2]))
+		home_position = Vector3(_finite_or_default(home[0], home_position.x), _finite_or_default(home[1], home_position.y), _finite_or_default(home[2], home_position.z))
 	var target: Variant = data.get("target_position", [])
 	if typeof(target) == TYPE_ARRAY and target.size() >= 3:
-		target_position = Vector3(float(target[0]), float(target[1]), float(target[2]))
+		target_position = Vector3(_finite_or_default(target[0], target_position.x), _finite_or_default(target[1], target_position.y), _finite_or_default(target[2], target_position.z))
 	var last_known: Variant = data.get("last_known_player", [])
 	if typeof(last_known) == TYPE_ARRAY and last_known.size() >= 3:
-		_last_known_player = Vector3(float(last_known[0]), float(last_known[1]), float(last_known[2]))
+		_last_known_player = Vector3(_finite_or_default(last_known[0], _last_known_player.x), _finite_or_default(last_known[1], _last_known_player.y), _finite_or_default(last_known[2], _last_known_player.z))
 	if data.has("behavior_rng_state"):
 		_behavior_rng.state = int(data.get("behavior_rng_state", _behavior_rng.state))
+
+func _finite_or_default(value: Variant, fallback: float) -> float:
+	var parsed := float(value)
+	return parsed if is_finite(parsed) else fallback
 
 ## Rift stalker — the Bloomfields/Relay Scar predator.
 ##
