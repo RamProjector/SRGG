@@ -13,6 +13,7 @@ func get_persistence_state() -> Dictionary:
 		"genome": get_genome(),
 		"reproduction_cooldown": reproduction_cooldown,
 		"attack_timer": _attack_timer,
+		"growl_timer": _growl_timer,
 		"player_speed_avg": _player_speed_avg,
 		"home_position": [home_position.x, home_position.y, home_position.z],
 		"target_position": [target_position.x, target_position.y, target_position.z],
@@ -35,6 +36,7 @@ func restore_persistence_state(data: Dictionary) -> void:
 	_prey_target = null
 	_state_time = clampf(_finite_or_default(data.get("state_time", 0.0), 0.0), 0.0, 3600.0)
 	_attack_timer = clampf(_finite_or_default(data.get("attack_timer", 0.0), 0.0), 0.0, attack_cooldown)
+	_growl_timer = clampf(_finite_or_default(data.get("growl_timer", _growl_timer), _growl_timer), 0.0, 7.0)
 	_player_speed_avg = clampf(_finite_or_default(data.get("player_speed_avg", 0.0), 0.0), 0.0, 100.0)
 	var home: Variant = data.get("home_position", [])
 	if typeof(home) == TYPE_ARRAY and home.size() >= 3:
@@ -504,7 +506,7 @@ func _update_audio(delta: float, distance: float) -> void:
 	var audio := SeedriftAudio.singleton
 	_growl_timer -= delta
 	if _growl_timer <= 0.0:
-		_growl_timer = randf_range(3.0, 7.0)
+		_growl_timer = _behavior_rng.randf_range(3.0, 7.0)
 		if distance < 26.0 and audio != null:
 			audio.play_creature_vocalization(&"predator", _phenotype, &"call", global_position)
 	var proximity := clampf(1.0 - distance / 20.0, 0.0, 1.0)
