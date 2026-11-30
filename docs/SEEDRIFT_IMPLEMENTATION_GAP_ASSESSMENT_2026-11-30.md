@@ -449,3 +449,8 @@ Regional flora growth, fungal growth/spore dispersal, genetics updates, and clim
 ### Follow-up 2026-12-01 — bounded dormant aggregate queries
 
 The nearby dormant-population query now uses the same capped species selector as regional simulation instead of copying and sorting every population key in each nearby region. This keeps anonymous aggregate enumeration bounded to at most 64 species per visited region, in addition to the existing 512-result maximum and bounded dormant-identity capacity. Species beyond the cap remain in saved state and are not returned by this query until the selected key set changes. No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — preserve regional scheduler order
+
+Regional snapshots now persist the exact `_region_order` used by the round-robin simulation scheduler, alongside its cursor. Restore validates saved entries against restored regions, ignores duplicates/invalid entries, and appends any missing regions in sorted order. Older snapshots without this field remain supported through the sorted fallback. This avoids restoring a cursor against a different region ordering than the one used when it was saved, which could otherwise change update fairness and temporal progression after load. No tests or runtime audits were run.
