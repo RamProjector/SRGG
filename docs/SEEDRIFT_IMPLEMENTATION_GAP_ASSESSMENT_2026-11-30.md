@@ -228,3 +228,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Dormant-population distance evaluation rejects non-finite endpoints and treats invalid wrapped-distance results as out of range, preventing malformed positions from entering proximity results.
 - The existing spatial-index candidate caps and deterministic ordering remain unchanged; this is a lookup/lifecycle improvement, not a change to population counts or migration rules.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Active spatial occlusion refresh and stale-voice safety
+- Occlusion queue entries are now validated against the current voice ID and player instance before a ray result is applied. A queued check left behind after a voice is stopped or removed is discarded rather than affecting a later pooled playback node.
+- Pending checks are coalesced by voice ID, preventing repeated enqueue operations from growing duplicate work for the same active voice.
+- Active spatial voices now request an occlusion refresh every 0.65 seconds. This updates obstruction state as the listener or source moves, including across wrapped-world reprojection, rather than retaining only the obstruction result measured at event start.
+- The existing four-raycasts-per-frame budget remains in force. The queue is bounded by active spatial voice count; this remains single-ray line-of-sight occlusion, not diffraction, multi-bounce propagation, or physically modeled acoustic transmission.
+- No tests, checks, or runtime audits were run for this change.
