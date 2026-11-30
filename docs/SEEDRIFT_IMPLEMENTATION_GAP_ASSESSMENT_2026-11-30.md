@@ -236,3 +236,9 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Active spatial voices now request an occlusion refresh every 0.65 seconds. This updates obstruction state as the listener or source moves, including across wrapped-world reprojection, rather than retaining only the obstruction result measured at event start.
 - The existing four-raycasts-per-frame budget remains in force. The queue is bounded by active spatial voice count; this remains single-ray line-of-sight occlusion, not diffraction, multi-bounce propagation, or physically modeled acoustic transmission.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Audio listener lifecycle across scene changes
+- The audio director now discards a cached listener camera when it is freed or detached from the scene tree, then resolves the active viewport camera again. Spatial placement and occlusion no longer continue using a still-valid but detached camera from a previous scene.
+- Combined with periodic occlusion refresh, active spatial voices re-evaluate obstruction against the current listener instead of retaining a stale scene's camera and a one-time ray result.
+- No tests, checks, or runtime audits were run for this change.
