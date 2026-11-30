@@ -124,3 +124,12 @@ This closes the full dormant-identity proximity scan for normal nearby promotion
 The regional simulation now maintains a second spatial hash for region centers. Region creation inserts the region, restore rebuilds the index after restoring region size and world extent, and reset clears it. Nearby dormant-population discovery uses this index to find nearby regional aggregate proxies rather than scanning every region key. The existing dormant-identity index independently resolves explicit persistent individuals, while the region/species count ledger prevents those identities from being counted again as anonymous population. Both indexes are derived from canonical region/dormant records and are reconstructed rather than serialized.
 
 The query is now spatially bounded for both explicit dormant individuals and aggregate region proxies. It still expands a bounded set of nearby region/species records and does not constitute full active/proxy actor simulation or independent render/physics/audio residency.
+
+
+## 2026-12-01 — Independent creature visual cadence
+
+- The distance scheduler now computes a visual update interval independently from the AI/physiology interval. Near actors retain per-frame visual updates; mid-, far-, and distant-tier visual intervals are 0.12 s, 0.30 s, and 0.60 s respectively.
+- Grazers receive the visual cadence through `set_visual_simulation_interval`; nested procedural visual rigs inherit it. Their `CharacterBody3D` physics and collision remain active and are not disabled by this visual scheduler.
+- Lumen moth wing animation now advances on its own visual accumulator while flight, feeding, and physiology continue on the gameplay simulation cadence.
+- This is a first separation of the visual activity domain, not a complete simulation bubble. Rendering visibility, collision residency, navigation, audio residency, and aggregate-to-individual actor lifecycle still require separate integration.
+- No tests or runtime checks were run for this implementation.
