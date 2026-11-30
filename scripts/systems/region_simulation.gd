@@ -628,6 +628,8 @@ func set_environment(region_key: String, moisture: float, biomass: float, temper
 ## Advances only the requested region and caps catch-up work to a fixed number
 ## of steps. Remaining elapsed time stays as debt for a later call.
 func advance_region(region_key: String, elapsed_seconds: float, target_moisture: float = 0.5, sunlight: float = 0.5, target_temperature: float = 20.0) -> Dictionary:
+    if region_key.is_empty() or not is_finite(elapsed_seconds) or not is_finite(target_moisture) or not is_finite(sunlight) or not is_finite(target_temperature):
+        return {}
     var state := ensure_region(region_key)
     if state.is_empty():
         return {}
