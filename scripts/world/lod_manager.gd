@@ -115,13 +115,7 @@ func _process(delta: float) -> void:
 		var distance: float = distance_between(camera_position, anchor.global_position) / maxf(lod_bias, 0.01)
 		var distances: Array = group["distances"]
 		var current: int = int(group["current"])
-		var max_level := max_supported_level(distances.size(), levels.size())
-		var target := mini(current, max_level)
-		# Downgrade only past threshold + hysteresis; upgrade immediately.
-		if target < max_level and distance > float(distances[target + 1]) + HYSTERESIS:
-			target += 1
-		elif target > 0 and distance < float(distances[target]) - HYSTERESIS:
-			target -= 1
+		var target := target_level_for_distance(current, distance, distances, levels.size())
 		if target != current:
 			group["current"] = target
 			_groups[group_id] = group
@@ -134,6 +128,16 @@ func _process(delta: float) -> void:
 ## Prevents a distance table from selecting a level that the group does not own.
 static func max_supported_level(distance_count: int, level_count: int) -> int:
 	return maxi(mini(maxi(distance_count, 0), maxi(level_count, 0)) - 1, 0)
+
+## Applies one hysteresis transition while clamping to the group's actual level count.
+static func target_level_for_distance(current: int, distance: float, distances: Array, level_count: int) -> int:
+	var max_level := max_supported_level(distances.size(), level_count)
+	var target := clampi(current, 0, max_level)
+	if target < max_level and distance > float(distances[target + 1]) + HYSTERESIS:
+		return target + 1
+	if target > 0 and distance < float(distances[target]) - HYSTERESIS:
+		return target - 1
+	return target
 
 ## Deterministic bounded round-robin batch selection.
 static func batch_indices(total: int, cursor: int, budget: int) -> Array[int]:
