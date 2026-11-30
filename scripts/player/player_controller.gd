@@ -18,6 +18,7 @@ var respawn_transform := Transform3D.IDENTITY
 var _last_traversal_position := Vector3.ZERO
 var _planetary_world: SeedriftPlanetaryWorld
 var _jump_was_down := false
+var _footstep_timer := 0.0
 
 func _ready() -> void:
     add_to_group("player")
@@ -81,6 +82,7 @@ func _physics_process(delta: float) -> void:
         game_state.call("record_traversal", traversal_distance)
     _last_traversal_position = global_position
     animation_state.update_from_player(self, walk_speed, sprint_speed, Input.is_action_pressed(&"sprint"))
+    _update_footsteps(delta)
 
     if Input.is_action_just_pressed(&"toggle_camera"):
         camera_rig.toggle_mode()
@@ -88,6 +90,30 @@ func _physics_process(delta: float) -> void:
         var beacon := _find_nearby_beacon()
         if beacon != null:
             beacon.interact(self)
+
+func _update_footsteps(delta: float) -> void:
+    if not is_on_floor():
+        _footstep_timer = minf(_footstep_timer, 0.12)
+        return
+    var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+    if horizontal_speed < 0.75:
+        _footstep_timer = minf(_footstep_timer, 0.12)
+        return
+    var sprinting := Input.is_action_pressed(&"sprint")
+    var step_interval := 0.36 if sprinting else 0.52
+    _footstep_timer -= delta
+    if _footstep_timer > 0.0:
+        return
+    _footstep_timer = step_interval
+    var material_id: StringName = &"dry_soil"
+    if _planetary_world != null:
+        var surface_sample: Dictionary = _planetary_world.sample_biome(global_position)
+        var terrain_sample: Dictionary = surface_sample.get("terrain", {})
+        material_id = StringName(terrain_sample.get("surface_material", &"dry_soil"))
+    var audio_director := get_node_or_null("/root/AudioDirector")
+    if audio_director != null and audio_director.has_method("play_material_footstep"):
+        var intensity := clampf(horizontal_speed / maxf(sprint_speed, 0.01), 0.55, 1.0)
+        audio_director.call("play_material_footstep", material_id, global_position, intensity)
 
 func set_respawn_beacon(beacon_transform: Transform3D) -> void:
     respawn_transform = beacon_transform
