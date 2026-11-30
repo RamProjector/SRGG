@@ -2,6 +2,7 @@ class_name SeedriftRegionSimulation
 extends Node
 
 const GenomeModel = preload("res://scripts/systems/organism_genome.gd")
+const PhysicalMaterials = preload("res://scripts/world/physical_material_library.gd")
 ## Compact, persistent simulation state for regions without active scene entities.
 ## This layer owns ecological aggregates, not creature nodes or visual assets.
 
@@ -632,8 +633,8 @@ func set_environment(region_key: String, moisture: float, biomass: float, temper
 
 ## Advances only the requested region and caps catch-up work to a fixed number
 ## of steps. Remaining elapsed time stays as debt for a later call.
-func advance_region(region_key: String, elapsed_seconds: float, target_moisture: float = 0.5, sunlight: float = 0.5, target_temperature: float = 20.0) -> Dictionary:
-    if region_key.is_empty() or not is_finite(elapsed_seconds) or not is_finite(target_moisture) or not is_finite(sunlight) or not is_finite(target_temperature):
+func advance_region(region_key: String, elapsed_seconds: float, target_moisture: float = 0.5, sunlight: float = 0.5, target_temperature: float = 20.0, precipitation_rate: float = 0.01) -> Dictionary:
+    if region_key.is_empty() or not is_finite(elapsed_seconds) or not is_finite(target_moisture) or not is_finite(sunlight) or not is_finite(target_temperature) or not is_finite(precipitation_rate):
         return {}
     var state := ensure_region(region_key)
     if state.is_empty():
@@ -657,7 +658,11 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
         var predator_count := int(populations.get("predator", 0))
         var moth_count := int(populations.get("moth", 0))
         var population_total := _population_total(populations)
-        moisture = move_toward(moisture, moisture_target, 0.025)
+        _advance_hydrology(state, step, maxf(precipitation_rate, 0.0), light, temperature, biomass)
+        var soil_capacity := 90.0 + clampf(float(state.get("soil_porosity", 0.48)), 0.0, 1.0) * 180.0
+        var hydrology_moisture := clampf(float(state.get("water_storage_mm", 0.0)) / maxf(soil_capacity, 1.0), 0.0, 1.0)
+        var moisture_driver := lerpf(moisture_target, hydrology_moisture, 0.72)
+        moisture = move_toward(moisture, moisture_driver, 0.025)
         temperature = move_toward(temperature, target_temperature, 0.2)
         var growth := moisture * light * 0.012
         var consumption := minf(biomass, float(grazer_count) * 0.0008 + float(predator_count) * 0.0004 + float(moth_count) * 0.0001)
@@ -697,6 +702,7 @@ func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) ->
     if _region_order.is_empty() or region_budget <= 0:
         return 0
     var environment_targets := _get_environment_targets()
+    var precipitation_rate := _get_precipitation_rate()
     var processed := mini(region_budget, _region_order.size())
     for _i in range(processed):
         if _round_robin_cursor >= _region_order.size():
@@ -707,7 +713,7 @@ func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) ->
         var base_moisture := float(state.get("base_moisture", state.get("moisture", 0.5)))
         var moisture_target := lerpf(base_moisture, environment_targets.x, 0.35)
         var temperature_target := float(state.get("temperature_baseline", state.get("temperature", 20.0))) + environment_targets.z
-        advance_region(region_key, elapsed, moisture_target, environment_targets.y, temperature_target)
+        advance_region(region_key, elapsed, moisture_target, environment_targets.y, temperature_target, precipitation_rate)
         state = _regions.get(region_key, {})
         state["last_simulation_clock"] = _simulation_clock
         _regions[region_key] = state
@@ -892,6 +898,71 @@ func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     state["temperature"] = temperature
     state["temperature_baseline"] = temperature
     state["biome_id"] = StringName(biome_sample.get("name", "unknown"))
+    var material_id := StringName(terrain_sample.get("surface_material", &"dry_soil"))
+    var material_profile := PhysicalMaterials.get_profile(material_id)
+    var porosity := clampf(float(material_profile.get("porosity", 0.48)), 0.0, 1.0)
+    var capacity := 90.0 + porosity * 180.0
+    state["surface_material"] = material_id
+    state["soil_porosity"] = porosity
+    state["runoff_slope_proxy"] = clampf(float(terrain_sample.get("erosion", 0.2)) * 0.55 + float(terrain_sample.get("elevation_band", 0.5)) * 0.25, 0.0, 1.0)
+    state["water_storage_mm"] = moisture * capacity
+    state["groundwater_storage_mm"] = moisture * 80.0
+
+## Regional hydrology uses millimetres of water-equivalent storage. Rainfall
+## is an input; runoff and evapotranspiration are outputs; infiltration,
+## percolation and baseflow transfer water between local stores.
+func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: float, sunlight: float, temperature: float, biomass: float) -> void:
+    var porosity := clampf(float(state.get("soil_porosity", 0.48)), 0.0, 1.0)
+    var slope := clampf(float(state.get("runoff_slope_proxy", 0.2)), 0.0, 1.0)
+    var capacity := 90.0 + porosity * 180.0
+    var soil_water := clampf(float(state.get("water_storage_mm", 0.0)), 0.0, capacity)
+    var groundwater := clampf(float(state.get("groundwater_storage_mm", 0.0)), 0.0, 1000.0)
+    var canopy_cover := clampf(biomass / 40.0, 0.0, 1.0)
+    var precipitation := maxf(precipitation_rate, 0.0) * step
+    var saturation := soil_water / maxf(capacity, 1.0)
+    var runoff_fraction := clampf(slope * 0.42 + saturation * 0.18 + (1.0 - porosity) * 0.22 - canopy_cover * 0.08, 0.01, 0.82)
+    var direct_runoff := precipitation * runoff_fraction
+    var infiltration := precipitation - direct_runoff
+    var accepted_infiltration := minf(infiltration, capacity - soil_water)
+    var infiltration_overflow := infiltration - accepted_infiltration
+    soil_water += accepted_infiltration
+    var thermal_evaporation := clampf((temperature - 5.0) / 40.0, 0.0, 1.0)
+    var evapotranspiration_rate := 0.006 + thermal_evaporation * 0.014 + clampf(sunlight, 0.0, 1.0) * 0.008
+    var evapotranspiration := minf(soil_water, evapotranspiration_rate * step * (0.6 + canopy_cover * 0.8))
+    soil_water -= evapotranspiration
+    var percolation := minf(soil_water, maxf(soil_water - capacity * 0.68, 0.0) * 0.012 * step)
+    soil_water -= percolation
+    groundwater += percolation
+    var groundwater_overflow := maxf(groundwater - 1000.0, 0.0)
+    groundwater = minf(groundwater, 1000.0)
+    var baseflow := minf(groundwater, 0.0015 * step)
+    groundwater -= baseflow
+    var baseflow_to_soil := minf(baseflow, capacity - soil_water)
+    soil_water += baseflow_to_soil
+    var baseflow_runoff := baseflow - baseflow_to_soil
+    state["water_storage_mm"] = clampf(soil_water, 0.0, capacity)
+    state["groundwater_storage_mm"] = clampf(groundwater, 0.0, 1000.0)
+    _record_ledger_flux(state, "hydrology_precipitation_mm", precipitation)
+    _record_ledger_flux(state, "hydrology_infiltration_mm", accepted_infiltration)
+    _record_ledger_flux(state, "hydrology_percolation_mm", percolation)
+    _record_ledger_flux(state, "hydrology_baseflow_mm", baseflow)
+    _record_ledger_flux(state, "hydrology_runoff_mm", direct_runoff + infiltration_overflow + baseflow_runoff)
+    _record_ledger_flux(state, "hydrology_evapotranspiration_mm", evapotranspiration)
+    _record_ledger_flux(state, "hydrology_groundwater_overflow_mm", groundwater_overflow)
+
+func _get_precipitation_rate() -> float:
+    var weather := get_node_or_null("/root/WeatherController")
+    if weather == null:
+        return 0.01
+    match String(weather.get("current_weather")):
+        "rain":
+            return 0.16
+        "storm":
+            return 0.32
+        "spore_fog":
+            return 0.025
+        _:
+            return 0.004
 
 func _get_environment_targets() -> Vector3:
     var weather := get_node_or_null("/root/WeatherController")
@@ -952,6 +1023,13 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["biomass"] = maxf(_finite_or_default(incoming.get("biomass", 1.0), 1.0), 0.0)
         normalized["temperature"] = _finite_or_default(incoming.get("temperature", 20.0), 20.0)
         normalized["temperature_baseline"] = _finite_or_default(incoming.get("temperature_baseline", incoming.get("temperature", 20.0)), 20.0)
+        normalized["surface_material"] = StringName(incoming.get("surface_material", &"dry_soil"))
+        normalized["soil_porosity"] = clampf(_finite_or_default(incoming.get("soil_porosity", 0.48), 0.48), 0.0, 1.0)
+        normalized["runoff_slope_proxy"] = clampf(_finite_or_default(incoming.get("runoff_slope_proxy", 0.2), 0.2), 0.0, 1.0)
+        normalized["water_storage_mm"] = clampf(_finite_or_default(incoming.get("water_storage_mm", 88.2), 88.2), 0.0, 270.0)
+        normalized["groundwater_storage_mm"] = clampf(_finite_or_default(incoming.get("groundwater_storage_mm", 40.0), 40.0), 0.0, 1000.0)
+        for ledger_key in ["hydrology_precipitation_mm", "hydrology_infiltration_mm", "hydrology_percolation_mm", "hydrology_baseflow_mm", "hydrology_runoff_mm", "hydrology_evapotranspiration_mm", "hydrology_groundwater_overflow_mm"]:
+            normalized[ledger_key] = clampf(_finite_or_default(incoming.get(ledger_key, 0.0), 0.0), 0.0, 1.0e12)
         normalized["simulated_seconds"] = maxf(_finite_or_default(incoming.get("simulated_seconds", 0.0), 0.0), 0.0)
         normalized["time_debt"] = clampf(_finite_or_default(incoming.get("time_debt", 0.0), 0.0), 0.0, MAX_TIME_DEBT_SECONDS)
         normalized["time_debt_discarded"] = clampf(_finite_or_default(incoming.get("time_debt_discarded", 0.0), 0.0), 0.0, 1.0e12)
@@ -1465,6 +1543,18 @@ func _new_region_state() -> Dictionary:
         "biomass": 1.0,
         "temperature": 20.0,
         "temperature_baseline": 20.0,
+        "surface_material": &"dry_soil",
+        "soil_porosity": 0.48,
+        "runoff_slope_proxy": 0.2,
+        "water_storage_mm": 88.2,
+        "groundwater_storage_mm": 40.0,
+        "hydrology_precipitation_mm": 0.0,
+        "hydrology_infiltration_mm": 0.0,
+        "hydrology_percolation_mm": 0.0,
+        "hydrology_baseflow_mm": 0.0,
+        "hydrology_runoff_mm": 0.0,
+        "hydrology_evapotranspiration_mm": 0.0,
+        "hydrology_groundwater_overflow_mm": 0.0,
         "simulated_seconds": 0.0,
         "time_debt": 0.0,
         "time_debt_discarded": 0.0,
