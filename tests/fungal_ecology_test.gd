@@ -26,6 +26,33 @@ func _run() -> void:
 	_check(nutrients > 0.0, "fungus_releases_nutrients", "Decomposition did not add a nutrient reserve")
 	_check(float(simulation.call("get_fungal_spores", region, &"low_cyan_fungus")) > 0.0, "fungal_spores_remain_viable", "Fungal spore reserve was lost during regional simulation")
 
+	var microbial_region := "soil_microbe_decomposition_test"
+	simulation.call("ensure_region", microbial_region)
+	simulation.call("set_environment", microbial_region, 1.0, 1.0, 20.0)
+	simulation.call("add_detritus", microbial_region, 100.0)
+	var microbial_before: Dictionary = simulation.call("get_region_state", microbial_region)
+	simulation.call("advance_region", microbial_region, 8.0, 1.0, 1.0, 20.0)
+	var microbial_after: Dictionary = simulation.call("get_region_state", microbial_region)
+	_check(float(microbial_after.get("detritus", 100.0)) < float(microbial_before.get("detritus", 0.0)), "soil_microbes_decompose_without_fungi", "Soil microbes did not decompose detritus in a region with no fungal colonies")
+	_check(float(microbial_after.get("nutrient_reserve", 0.0)) > 0.0, "soil_microbes_release_plant_nutrients", "Microbial decomposition did not release plant-available nutrients")
+	_check(float(microbial_after.get("soil_microbe_biomass", 0.0)) >= float(microbial_before.get("soil_microbe_biomass", 0.0)), "soil_microbes_respond_to_decomposition", "Microbial biomass did not respond to available decomposable material")
+	var microbial_snapshot: Dictionary = simulation.call("snapshot")
+	var microbial_clone: Node = RegionScript.new()
+	root.add_child(microbial_clone)
+	_check(bool(microbial_clone.call("restore", microbial_snapshot)), "soil_microbe_state_restore", "Snapshot with microbial biomass was rejected")
+	var restored_microbes: Dictionary = microbial_clone.call("get_region_state", microbial_region)
+	_check(is_equal_approx(float(restored_microbes.get("soil_microbe_biomass", -1.0)), float(microbial_after.get("soil_microbe_biomass", 0.0))), "soil_microbe_biomass_persists", "Soil microbial biomass changed after snapshot restore")
+	var dry_microbe_region := "soil_microbe_dry_decay_test"
+	simulation.call("ensure_region", dry_microbe_region)
+	simulation.call("set_environment", dry_microbe_region, 0.0, 0.0, 20.0)
+	var dry_before: Dictionary = simulation.call("get_region_state", dry_microbe_region)
+	simulation.call("advance_region", dry_microbe_region, 8.0, 0.0, 0.0, 20.0)
+	var dry_after: Dictionary = simulation.call("get_region_state", dry_microbe_region)
+	_check(float(dry_after.get("soil_microbe_biomass", 1.0)) < float(dry_before.get("soil_microbe_biomass", 0.0)), "soil_microbes_dry_stress", "Soil microbial biomass did not decline under sustained dry, unsuitable conditions")
+	var microbial_metrics: Dictionary = simulation.call("get_metrics")
+	_check(float(microbial_metrics.get("soil_microbe_biomass", 0.0)) > 0.0, "soil_microbe_metrics", "Regional metrics omitted soil microbial biomass")
+	microbial_clone.queue_free()
+
 	var dispersal_source := "1:1"
 	simulation.call("ensure_region", dispersal_source)
 	var adjacent: Array = simulation.call("_adjacent_region_keys", dispersal_source)
