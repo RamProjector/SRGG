@@ -12,6 +12,7 @@ const MAX_STEPS_PER_ADVANCE := 8
 const CLIMATE_MIGRATION_INTERVAL_STEPS := 30
 const CLIMATE_MIGRATION_ADVANTAGE := 0.12
 const MAX_REGIONAL_POPULATION_PER_SPECIES := 1000000
+const FUNGAL_BIRTH_NUTRIENT_COST := 0.01
 
 @export var region_size := DEFAULT_REGION_SIZE
 @export var world_half_extent := 18.0
@@ -506,9 +507,15 @@ func _advance_fungi(state: Dictionary, step: float) -> void:
         nutrients = minf(nutrients + decomposition * 0.85, 1000000.0)
         var nutrient_factor := clampf(nutrients / 5.0, 0.0, 1.0)
         remainder += float(count) * 0.001 * suitability * nutrient_factor * step
-        var births := mini(floori(remainder), maxi(1000000 - count, 0))
+        # New fungal population requires mineral nutrients. Keep accrued
+        # fractional growth when nutrients are scarce, but never create
+        # aggregate fungal organisms without paying the bounded nutrient cost.
+        var potential_births := mini(floori(remainder), maxi(1000000 - count, 0))
+        var nutrient_supported_births := floori(nutrients / FUNGAL_BIRTH_NUTRIENT_COST)
+        var births := mini(potential_births, nutrient_supported_births)
         count += births
         remainder -= float(births)
+        nutrients = maxf(nutrients - float(births) * FUNGAL_BIRTH_NUTRIENT_COST, 0.0)
         var spore_yield := float(count) * 0.0015 * suitability * step
         viable_spores = clampf(viable_spores + spore_yield, 0.0, 1000000.0)
         populations[species] = count
