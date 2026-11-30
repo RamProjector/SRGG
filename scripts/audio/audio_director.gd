@@ -330,10 +330,10 @@ func play(event_id: StringName, position := Vector3.ZERO, pitch := 1.0, volume_o
 		_last_play_error = "Invalid spatial position for event: %s" % String(event_id)
 		return -1
 	var voice := _acquire_voice(event_id, spec, is_spatial)
-	if is_spatial:
-		voice["source_position"] = position
 	if voice.is_empty():
 		return -1
+	if is_spatial:
+		voice["source_position"] = position
 	var player: Node = voice["player"]
 	player.stream = stream
 	player.bus = String(spec.get("bus", BUS_SFX))
@@ -370,9 +370,9 @@ func play_material_footstep(material_id: StringName, position: Vector3, intensit
 	if stream == null:
 		return -1
 	var voice := _acquire_voice(event_id, spec, true)
-	voice["source_position"] = position
 	if voice.is_empty():
 		return -1
+	voice["source_position"] = position
 	var player := voice["player"] as AudioStreamPlayer3D
 	player.stream = stream
 	player.bus = String(spec.get("bus", BUS_SFX))
@@ -406,9 +406,9 @@ func play_material_impact(material_id: StringName, position: Vector3, impulse: f
 	if stream == null:
 		return -1
 	var voice := _acquire_voice(event_id, spec, true)
-	voice["source_position"] = position
 	if voice.is_empty():
 		return -1
+	voice["source_position"] = position
 	var player := voice["player"] as AudioStreamPlayer3D
 	player.stream = stream
 	player.bus = String(spec.get("bus", BUS_SFX))
@@ -442,9 +442,9 @@ func play_fluid_splash(position: Vector3, intensity := 1.0) -> int:
 	if stream == null:
 		return -1
 	var voice := _acquire_voice(event_id, spec, true)
-	voice["source_position"] = position
 	if voice.is_empty():
 		return -1
+	voice["source_position"] = position
 	var player := voice["player"] as AudioStreamPlayer3D
 	player.stream = stream
 	player.bus = String(spec.get("bus", BUS_SFX))
@@ -494,9 +494,9 @@ func play_creature_vocalization(kind: StringName, phenotype: Dictionary, call_st
 	if stream == null:
 		return -1
 	var voice := _acquire_voice(event_id, spec, true)
-	voice["source_position"] = position
 	if voice.is_empty():
 		return -1
+	voice["source_position"] = position
 	var player := voice["player"] as AudioStreamPlayer3D
 	player.stream = stream
 	player.bus = String(spec.get("bus", BUS_SFX))
