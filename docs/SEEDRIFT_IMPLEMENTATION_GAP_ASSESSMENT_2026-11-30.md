@@ -103,3 +103,10 @@ This assessment describes the feature branch, not the repository's default `main
 - A script or shader is not considered integrated unless the active runtime path consumes it.
 
 The feature branch has moved beyond the initial exploration-only foundation, but the complete Seedrift vision remains a staged implementation target rather than a finished system.
+
+
+### Update 2026-12-01 — bounded nearby population promotion
+
+Regional simulation now exposes a nearby dormant-population query that returns explicit dormant individuals within the requested wrapped radius and bounded aggregate proxies for nearby regions, with a caller-supplied result cap. Aggregate counts subtract all explicit identities in the relevant regions (including explicit records outside the immediate radius) so a query does not double-count saved individuals as anonymous population. Ecosystem reactivation uses this query with a 32-record promotion window and retains the previous global-query fallback for compatibility.
+
+This reduces global dormant-record materialization and bounds how many candidate records the ecosystem can consider in one spawn attempt. It does not yet provide a persistent spatial index over dormant identities, continuous aggregate migration of individual state, or a complete simulation-bubble residency system. Aggregate proxies remain regional summaries, not fully simulated individual actors.
