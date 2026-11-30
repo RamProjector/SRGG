@@ -146,3 +146,5 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 ### Dec 1, 2026 — Dormant identity bucket indexing
 - Added derived region/species identity buckets; claim, migration, mortality cleanup, and anonymous-proxy claims now avoid global dormant-record scans.
 - Restore reconstructs buckets and counts from canonical records. Full snapshot serialization still enumerates records by design.
+
+- Dormant identity candidates returned for proximity promotion are sorted by persistent ID before the result cap is applied, preserving deterministic selection order.
