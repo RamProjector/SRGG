@@ -682,7 +682,9 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
 ## Advances at most region_budget dormant regions per call using round-robin
 ## scheduling. Each selected region catches up from its own last simulated time.
 func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) -> int:
-    _simulation_clock += maxf(elapsed_seconds, 0.0)
+    if not is_finite(elapsed_seconds) or elapsed_seconds <= 0.0 or region_budget <= 0:
+        return 0
+    _simulation_clock += elapsed_seconds
     if _region_order.is_empty() or region_budget <= 0:
         return 0
     var environment_targets := _get_environment_targets()
