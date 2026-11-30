@@ -410,7 +410,7 @@ This is an aggregate ecological guild, not a fully modeled detritivore creature 
 
 ### Update 2026-11-30 — bounded creature-tier scheduling
 
-The active creature distance-tier manager now uses a round-robin work budget: at most 32 cached creatures have their wrapped player distance and simulation interval recalculated per rendered frame. The cursor advances across batches so actors later in the cache are eventually serviced. Group membership is rebuilt once per second rather than scanning and recalculating every actor in the same frame. Scheduler metrics expose cached count, cursor, per-frame budget, last-frame processed count, and cumulative rate updates.
+The active creature distance-tier manager now uses a round-robin work budget: at most 32 cached creatures have their wrapped player distance and simulation interval recalculated per rendered frame. The cursor advances across batches so actors later in the cache are eventually serviced. Creature membership is now tracked through SceneTree node-added/node-removed events after one startup group scan; runtime no longer performs periodic O(N) group rescans. Cache deletion uses swap-remove plus an instance-ID index so removal is O(1) and repairs the round-robin cursor. Added integration coverage for live actor registration and removal. This still does not throttle every physics callback: creature scripts retain their own movement/physics behavior while their expensive decision/physiology updates use the assigned interval. Scheduler metrics expose cached count, cursor, per-frame budget, last-frame processed count, and cumulative rate updates.
 
 Regression coverage checks the batch cap, wrap-around, complete round-robin coverage, and empty-cache behavior. This is a bounded distance-tier update pass, not the complete player-view simulation bubble: actor residency, render/collision/navigation/audio separation, per-region relevance priority, and incremental registration remain outstanding. The one-second group-cache rebuild is still an O(N) scan and should be profiled before increasing population caps.
 
@@ -427,3 +427,11 @@ Validation on code head `c2995dda558c8bf3864b4d1418d4cd8f06ea7598`:
 The headless runner reports performance metrics but explicitly marks physics/frame budgets as not enforced under headless execution. Its observed values were 17.672 ms average / 31.887 ms worst physics and 10.576 ms average / 20.808 ms worst frame. These are not representative hardware measurements and do not establish that the 8 ms physics or 16.7 ms frame targets are met. Representative-device profiling remains required.
 
 The same run still logged 506 dummy-renderer `mesh_get_surface_count` null-mesh messages and ObjectDB/resource-leak warnings (including two resources still in use at one test-process exit). They remain unresolved diagnostics; successful CI and rendered captures do not make them clean-runtime results. The manual debug-audit workflow was not run.
+
+
+### Update 2026-11-30 — event-driven creature residency cache
+
+The creature distance-tier manager no longer rebuilds its group cache on a timer. It performs one startup discovery pass, then listens to SceneTree `node_added` and `node_removed` signals. Registration is deferred so creature scripts that join the `creatures` group in `_ready()` are visible. Removed actors are deleted from the cache with swap-remove and an instance-ID-to-index map; the round-robin cursor is repaired after removals. Detached actors are rejected by the deferred registration callback.
+
+New integration checks add a live Grazer and verify it appears in the manager metrics, then queue its removal and verify the cache returns to baseline. This reduces repeated full-scene scans, but does not disable actor physics callbacks: existing creature scripts still run movement/collision callbacks while their behavior/physiology updates are interval-throttled. A complete player-view bubble still needs a deliberate active-vs-proxy representation and collision policy; it must not be approximated by hiding or despawning gameplay actors.
+
