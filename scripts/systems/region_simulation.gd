@@ -969,7 +969,7 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
     state["water_storage_mm"] = clampf(soil_water, 0.0, capacity)
     state["surface_water_mm"] = clampf(surface_water, 0.0, 500.0)
     state["groundwater_storage_mm"] = clampf(groundwater, 0.0, 1000.0)
-    var generated_runoff := direct_runoff + infiltration_overflow + baseflow_runoff
+    var generated_runoff := direct_runoff + infiltration_overflow + baseflow_runoff + groundwater_overflow
     var routed_runoff := 0.0
     var drainage_target := String(state.get("drainage_target", ""))
     if not drainage_target.is_empty() and generated_runoff > 0.0:
