@@ -275,8 +275,8 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 
 
 ### Dec 1, 2026 — Terrain-derived regional runoff slope
-- Regional runoff partitioning now derives its slope proxy from the maximum elevation gradient between a region centre and its adjacent region centres, sampled from the planetary terrain.
-- The gradient is normalized and bounded before it influences runoff fraction. Drainage direction continues to use the lowest adjacent region, while the existing fallback remains when the planetary world is not available.
+- Regional runoff partitioning now derives its slope proxy from the steepest positive downhill elevation gradient between a region centre and its adjacent region centres, sampled from the planetary terrain.
+- Uphill neighbours no longer inflate the runoff slope proxy. Gradients use finite terrain elevations, are normalized and bounded before influencing runoff fraction, and remain consistent with drainage direction toward the lowest adjacent region.
 - This replaces the prior erosion/elevation-band heuristic with a local terrain-neighbour estimate. It remains a coarse regional approximation, not a fine-resolution watershed or channel model.
 - No tests, checks, or runtime audits were run for this change.
 
