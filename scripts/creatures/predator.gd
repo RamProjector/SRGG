@@ -85,6 +85,8 @@ var _last_known_player := Vector3.ZERO
 var _growl_timer := 0.0
 var _simulation_interval := 0.0
 var _simulation_accumulator := 0.0
+var _visual_simulation_interval := 0.0
+var _visual_simulation_accumulator := 0.0
 @export var prey_detection_range := 12.0
 @export var prey_attack_range := 1.8
 @export var prey_damage := 18.0
@@ -144,11 +146,16 @@ func mark_reproduced() -> void:
 func set_simulation_interval(value: float) -> void:
 	if not is_finite(value):
 		return
-	var next_interval := clampf(value, 0.0, 1.0)
-	if is_equal_approx(_simulation_interval, next_interval):
+	_simulation_interval = clampf(value, 0.0, 1.0)
+
+## Visual animation cadence is independent from AI, physiology, and body physics.
+func set_visual_simulation_interval(value: float) -> void:
+	if not is_finite(value):
 		return
-	_simulation_interval = next_interval
-	# Propagate the tier to nested visual rigs without touching gameplay bodies.
+	var next_interval := clampf(value, 0.0, 1.0)
+	if is_equal_approx(_visual_simulation_interval, next_interval):
+		return
+	_visual_simulation_interval = next_interval
 	_propagate_visual_interval(self, next_interval)
 
 func _propagate_visual_interval(root: Node, interval: float) -> void:
@@ -176,6 +183,16 @@ func _ready() -> void:
 	if not _behavior_rng_initialized:
 		set_deterministic_seed(hash(String(name)))
 
+func _process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_visual_simulation_accumulator = minf(_visual_simulation_accumulator + delta, 1.0)
+	if _visual_simulation_interval > 0.0 and _visual_simulation_accumulator < _visual_simulation_interval:
+		return
+	var visual_delta := _visual_simulation_accumulator
+	_visual_simulation_accumulator = 0.0
+	_advance_visuals(self, visual_delta)
+
 func _physics_process(delta: float) -> void:
 	if not is_finite(delta) or delta <= 0.0:
 		return
@@ -187,8 +204,6 @@ func _physics_process(delta: float) -> void:
 		return
 	var step_delta := _simulation_accumulator
 	_simulation_accumulator = 0.0
-	if _simulation_interval > 0.0:
-		_advance_visuals(self, step_delta)
 	_state_time += step_delta
 	if not _advance_physiology(step_delta):
 		return
