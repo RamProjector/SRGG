@@ -201,7 +201,7 @@ func deter() -> void:
 
 ## Predator attacks damage persistent organism health and trigger an escape response.
 func take_predator_damage(amount: float, attacker: Node3D = null) -> bool:
-    if health <= 0.0 or amount <= 0.0:
+    if not is_finite(amount) or health <= 0.0 or amount <= 0.0:
         return false
     health = clampf(health - amount, 0.0, max_health)
     _predator_threat = attacker
