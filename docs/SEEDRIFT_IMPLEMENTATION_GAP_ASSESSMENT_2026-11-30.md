@@ -404,3 +404,8 @@ Removed the per-frame full-cache traversal snapshot from the creature distance-t
 ### Follow-up 2026-12-01 — bounded ecosystem despawn traversal
 
 The ecosystem's per-frame despawn pass no longer duplicates the entire active-creature array before checking its bounded batch. It reads the original indexed entries directly, captures only the next cursor candidate, and defers list mutation until after the batch has been evaluated. This preserves stable batch indices and the existing maximum of 32 checks per frame while removing an avoidable O(N) allocation/copy from the normal despawn path. The later cursor lookup still uses the surviving candidate after removals. This does not provide independent actor physics/collision residency. No tests or runtime audits were run for this change.
+
+
+### Follow-up 2026-12-01 — constant-time LOD continuation
+
+The LOD scheduler no longer duplicates the full group-order array or linearly scans the pre-prune traversal to find its next cursor after each bounded update. It captures one next-group ID before processing, resolves its live index through a maintained ID-to-index dictionary, and repairs that dictionary only when a group is registered or removed. Stale registrations are still pruned after the batch, and cursor continuation remains tied to the next unprocessed group when it survives. The existing per-update group budget and visual-only LOD behavior are unchanged. This does not add collision, navigation, animation, audio, or simulation residency. No tests or runtime audits were run for this change.
