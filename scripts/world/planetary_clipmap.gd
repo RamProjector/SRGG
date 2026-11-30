@@ -47,11 +47,33 @@ var _max_ring_build_ms := 0.0
 var _last_ring_build_ms := 0.0
 
 func _ready() -> void:
+    _sanitize_configuration()
     sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     _create_collision_proxy()
     # The player adds itself to its group in _ready(). Defer initialization so
     # the first visual rings and collision proxy are centered on the real spawn.
     call_deferred("_initialize_follow")
+
+## Runtime scripts can modify exported values after the inspector validates them.
+## Keep sampling, focus quantization, and rebuild cadence finite and non-degenerate.
+func _sanitize_configuration() -> void:
+    if not is_finite(cell_size):
+        cell_size = 1.5
+    cell_size = clampf(cell_size, 0.05, 32.0)
+    if not is_finite(playable_extent):
+        playable_extent = 18.0
+    playable_extent = clampf(playable_extent, 1.0, 100000.0)
+    if not is_finite(elevation_scale):
+        elevation_scale = 0.18
+    elevation_scale = clampf(elevation_scale, 0.001, 10.0)
+    if not is_finite(rebuild_interval):
+        rebuild_interval = 0.18
+    rebuild_interval = clampf(rebuild_interval, 0.02, 5.0)
+    if not is_finite(rebuild_distance):
+        rebuild_distance = 4.5
+    rebuild_distance = clampf(rebuild_distance, 0.1, 128.0)
+    generation_version = clampi(generation_version, 1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION)
+
 
 func _initialize_follow() -> void:
     if _follow_initialized:
@@ -63,6 +85,9 @@ func _initialize_follow() -> void:
     _follow_initialized = true
 
 func _process(_delta: float) -> void:
+    _sanitize_configuration()
+    if not is_finite(_delta) or _delta < 0.0:
+        return
     _rebuild_cooldown = max(_rebuild_cooldown - _delta, 0.0)
     if _rebuild_pending:
         _rebuild_next_ring()
