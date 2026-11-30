@@ -62,7 +62,7 @@ func query_radius(center: Vector3, radius: float) -> Array[StringName]:
     for query_center in centers:
         var min_cell := _cell_for(Vector3(query_center.x - radius, 0.0, query_center.y - radius))
         var max_cell := _cell_for(Vector3(query_center.x + radius, 0.0, query_center.y + radius))
-        var cell_count := float(max_cell.x - min_cell.x + 1) * float(max_cell.y - min_cell.y + 1)
+        var cell_count := (float(max_cell.x) - float(min_cell.x) + 1.0) * (float(max_cell.y) - float(min_cell.y) + 1.0)
         if cell_count <= 0 or cell_count > MAX_QUERY_CELLS:
             scan_all_positions = true
             break
