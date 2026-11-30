@@ -9,6 +9,7 @@ const SAVE_SCHEMA := 3
 const DEFAULT_REGION_SIZE := 8.0
 const DEFAULT_FIXED_STEP := 1.0
 const MAX_STEPS_PER_ADVANCE := 8
+const MAX_TIME_DEBT_SECONDS := 60.0
 const CLIMATE_MIGRATION_INTERVAL_STEPS := 30
 const CLIMATE_MIGRATION_ADVANTAGE := 0.12
 const MAX_REGIONAL_POPULATION_PER_SPECIES := 1000000
@@ -636,7 +637,11 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
     var state := ensure_region(region_key)
     if state.is_empty():
         return {}
-    state["time_debt"] = maxf(float(state.get("time_debt", 0.0)) + maxf(elapsed_seconds, 0.0), 0.0)
+    var previous_debt := clampf(_finite_or_default(state.get("time_debt", 0.0), 0.0), 0.0, MAX_TIME_DEBT_SECONDS)
+    var requested_debt := previous_debt + maxf(elapsed_seconds, 0.0)
+    var bounded_debt := minf(requested_debt, MAX_TIME_DEBT_SECONDS)
+    state["time_debt_discarded"] = clampf(_finite_or_default(state.get("time_debt_discarded", 0.0), 0.0) + requested_debt - bounded_debt, 0.0, 1.0e12)
+    state["time_debt"] = bounded_debt
     var step := maxf(fixed_step_seconds, 0.05)
     var steps := mini(floori(float(state["time_debt"]) / step), MAX_STEPS_PER_ADVANCE)
     var moisture_target := clampf(target_moisture, 0.0, 1.0)
@@ -1457,6 +1462,7 @@ func _new_region_state() -> Dictionary:
         "temperature_baseline": 20.0,
         "simulated_seconds": 0.0,
         "time_debt": 0.0,
+        "time_debt_discarded": 0.0,
         "update_count": 0,
         "last_simulation_clock": _simulation_clock,
         "populations": {},
