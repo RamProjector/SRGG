@@ -435,3 +435,10 @@ The creature distance-tier manager no longer rebuilds its group cache on a timer
 
 New integration checks add a live Grazer and verify it appears in the manager metrics, then queue its removal and verify the cache returns to baseline. This reduces repeated full-scene scans, but does not disable actor physics callbacks: existing creature scripts still run movement/collision callbacks while their behavior/physiology updates are interval-throttled. A complete player-view bubble still needs a deliberate active-vs-proxy representation and collision policy; it must not be approximated by hiding or despawning gameplay actors.
 
+
+
+### Update 2026-11-30 — nutrient-limited active fungal growth
+
+Active fungal colony growth now withdraws a bounded amount of mineral nutrient from its region. The regional simulation exposes validated `add_nutrients` and atomic `consume_nutrients` operations; colony growth is limited to the biomass increment supported by nutrients actually consumed. This closes a previous material-input gap where an active colony could increase biomass without drawing on a regional resource pool. Dry-condition colony decay continues to return a fraction of lost biomass to detritus.
+
+Regression coverage creates one nutrient-rich colony and verifies growth plus nutrient withdrawal, then creates a separate nutrient-starved colony and verifies it cannot grow from an empty reserve. The aggregate dormant fungal guild remains a separate process and continues to consume detritus and return nutrients through the regional fixed-step simulation.
