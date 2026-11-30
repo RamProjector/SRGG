@@ -389,3 +389,8 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 ### Follow-up 2026-12-01 — dormant identity reindex consistency
 
 The dormant identity index helper now reconciles canonical record ownership before refreshing its spatial entry. If an existing identity is re-registered under a different region or species, its prior bucket membership and explicit-population count are removed before the new bucket is populated. Same-bucket registration remains idempotent, and the spatial position is refreshed without duplicating the identity. This protects derived index consistency when future migration, restore, or reactivation paths re-register an existing identity. No tests or runtime audits were run for this change.
+
+
+### Follow-up 2026-12-01 — finite anonymous-population promotion positions
+
+Promotion of an anonymous regional population member now validates all three fallback-position components before using the caller-supplied location. A non-finite fallback is replaced by the region centre, matching the defensive behavior of explicit dormant-identity promotion. This prevents invalid coordinates from entering newly materialized fauna state through the aggregate-population path. No tests or runtime audits were run for this change.
