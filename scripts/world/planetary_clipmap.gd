@@ -162,10 +162,13 @@ func _create_collision_proxy() -> void:
 ## The mesh vertices are already in world-local coordinates, so the static body
 ## remains at the clipmap origin rather than translating the geometry twice.
 func _update_collision_shape(ring_index: int, mesh: Mesh) -> void:
-    if not collision_enabled or ring_index < 0 or ring_index >= _collision_shapes.size():
+    if ring_index < 0 or ring_index >= _collision_shapes.size():
         return
     var collision_shape := _collision_shapes[ring_index]
     if not is_instance_valid(collision_shape):
+        return
+    if not collision_enabled or not bool(RINGS[ring_index].get("collision", true)):
+        collision_shape.shape = null
         return
     if mesh == null or mesh.get_surface_count() <= 0:
         collision_shape.shape = null
