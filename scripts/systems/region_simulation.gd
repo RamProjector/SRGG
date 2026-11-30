@@ -277,18 +277,17 @@ func _unindex_dormant_entity(entity_id: StringName, region_key: String, species_
             _dormant_population_ids.erase(population_key)
         else:
             _dormant_population_ids[population_key] = population_ids
-    # The reverse map identifies the one canonical bucket for this identity.
-    # A stale duplicate bucket must not decrement the canonical count or
-    # remove the spatial entry while the real membership still exists.
-    if String(_dormant_identity_population_keys.get(entity_id, "")) == population_key:
-        _dormant_identity_population_keys.erase(entity_id)
-        if _dormant_spatial_index != null:
-            _dormant_spatial_index.remove(entity_id)
         var next_count := maxi(int(_dormant_population_counts.get(population_key, 0)) - 1, 0)
         if next_count == 0:
             _dormant_population_counts.erase(population_key)
         else:
             _dormant_population_counts[population_key] = next_count
+    # Only the canonical bucket owns the single spatial-index entry. Stale
+    # duplicate bucket memberships are removed and counted independently.
+    if String(_dormant_identity_population_keys.get(entity_id, "")) == population_key:
+        _dormant_identity_population_keys.erase(entity_id)
+        if _dormant_spatial_index != null:
+            _dormant_spatial_index.remove(entity_id)
 
 func _unindex_dormant_identity(entity_id: StringName) -> void:
     if entity_id == &"":
