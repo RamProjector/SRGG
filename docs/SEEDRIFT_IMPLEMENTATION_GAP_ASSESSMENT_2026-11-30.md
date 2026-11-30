@@ -272,3 +272,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - If the spatial index is unavailable, placement now fails closed rather than accepting a potentially overlapping birth. This keeps the safety invariant intact during initialization instead of silently reverting to an unbounded scan.
 - This removes repeated global scans from the bounded eight-attempt placement loop; it does not change the number of placement attempts or population limits.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Terrain-derived regional runoff slope
+- Regional runoff partitioning now derives its slope proxy from the maximum elevation gradient between a region centre and its adjacent region centres, sampled from the planetary terrain.
+- The gradient is normalized and bounded before it influences runoff fraction. Drainage direction continues to use the lowest adjacent region, while the existing fallback remains when the planetary world is not available.
+- This replaces the prior erosion/elevation-band heuristic with a local terrain-neighbour estimate. It remains a coarse regional approximation, not a fine-resolution watershed or channel model.
+- No tests, checks, or runtime audits were run for this change.
