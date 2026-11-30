@@ -276,7 +276,8 @@ func _try_reactivate_dormant(player_position: Vector3) -> bool:
                 species_id,
                 position,
                 claimed.get("state", {}),
-                true
+                true,
+                String(claimed.get("region_key", region_key))
             )
         else:
             # Anonymous claims have no identity record to restore. Return the
