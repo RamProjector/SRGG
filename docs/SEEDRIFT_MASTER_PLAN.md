@@ -61,9 +61,9 @@ This reduces per-save resource-node state and makes procedural world identity ex
 
 Regional simulation now tracks soil-water and groundwater stores in millimetres of water-equivalent. Weather contributes bounded precipitation; sampled surface porosity and an erosion/elevation runoff proxy influence infiltration and runoff; soil saturation controls percolation; temperature, sunlight, and biomass influence evapotranspiration; groundwater contributes a small baseflow return. Regional moisture now follows both the climate target and the resulting soil-water fraction, so weather and hydrology affect the ecological moisture variable rather than remaining disconnected metadata.
 
-Cumulative precipitation, infiltration, percolation, baseflow, runoff, evapotranspiration, and groundwater-overflow metrics are persisted and exposed through regional metrics. New fields restore with bounded defaults, preserving older regional snapshots.
+Cumulative precipitation, infiltration, percolation, baseflow, runoff, evapotranspiration, groundwater overflow, routed flow, and exported flow are persisted and exposed through regional metrics. Each region selects its lowest adjacent region from the shared planetary elevation samples; a bounded portion of generated runoff is added to that downstream region's surface-water store, where it can later infiltrate or evaporate. New fields restore with bounded defaults, preserving older regional snapshots.
 
-This is a bounded regional water-cycle model, not yet a spatial watershed solver: runoff is accounted as an outgoing regional flux but is not routed downhill into neighboring cells, and the slope term is a proxy derived from current erosion/elevation signals rather than a measured terrain gradient. River networks, lakes, floodplains, aquifer connectivity, and ocean exchange remain unfinished.
+This is a coarse regional drainage model, not a full watershed solver. It routes toward one lower neighbor using a slope proxy derived from current erosion/elevation signals rather than a measured terrain gradient. River networks with width/depth, lakes, floodplains, aquifer connectivity, watershed-scale accumulation, and ocean exchange remain unfinished.
 
 
 ### Player and creatures
