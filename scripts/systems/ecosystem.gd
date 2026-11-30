@@ -252,7 +252,9 @@ func _try_reactivate_dormant(player_position: Vector3) -> bool:
                 kind = &"moth"
             _:
                 continue
-        var region_key := String(_region_simulation.call("region_key_for_position", position))
+        var region_key := String(candidate.get("region_key", ""))
+        if region_key.is_empty():
+            region_key = String(_region_simulation.call("region_key_for_position", position))
         var claimed: Dictionary = {}
         var saved_entity_id := StringName(candidate.get("entity_id", ""))
         if saved_entity_id != &"":
@@ -267,14 +269,21 @@ func _try_reactivate_dormant(player_position: Vector3) -> bool:
             continue
         if spawn_creature(kind, position, claimed):
             return true
-        _region_simulation.call(
-            "store_dormant_entity",
-            StringName(claimed.get("entity_id", "")),
-            species_id,
-            position,
-            claimed.get("state", {}),
-            bool(claimed.get("persistent_identity", false))
-        )
+        if bool(claimed.get("persistent_identity", false)):
+            _region_simulation.call(
+                "store_dormant_entity",
+                StringName(claimed.get("entity_id", "")),
+                species_id,
+                position,
+                claimed.get("state", {}),
+                true
+            )
+        else:
+            # Anonymous claims have no identity record to restore. Return the
+            # count to its original region instead of deriving a new region
+            # from the nearby fallback spawn position.
+            var claimed_region := String(claimed.get("region_key", region_key))
+            _region_simulation.call("adjust_population", claimed_region, species_id, 1)
     return false
 
 func _spawn_position(player_position: Vector3, ground_offset: float = 0.65) -> Vector3:
