@@ -183,18 +183,22 @@ func _try_spawn(player_position: Vector3) -> void:
 ## Returns the registered creature, or null when the population budget is full.
 func spawn_creature(kind: StringName, position: Vector3, restore_record: Dictionary = {}) -> bool:
 	_prune()
-	if _world == null or _spawned.size() >= population_cap:
+	if _world == null or _spawned.size() >= population_cap or not _is_finite_vector(position):
 		return false
+	var creature: Node3D
 	match kind:
 		&"predator":
-			_spawn_predator(position, restore_record)
+			creature = _spawn_predator(position, restore_record)
 		&"moth":
-			_spawn_moth(position, restore_record)
+			creature = _spawn_moth(position, restore_record)
 		&"grazer":
-			_spawn_grazer(position, {}, restore_record)
+			creature = _spawn_grazer(position, {}, restore_record)
 		_:
 			return false
-	return true
+	return creature != null and is_instance_valid(creature) and _spawned.has(creature)
+
+func _is_finite_vector(value: Vector3) -> bool:
+	return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
 
 
 func _try_reactivate_dormant(player_position: Vector3) -> bool:
