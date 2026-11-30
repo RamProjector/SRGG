@@ -199,3 +199,9 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Cell-size inputs are normalized: non-finite or non-positive values use the 8 m default, and valid values are clamped to 0.25–128 m. Cell coordinates are clamped before integer conversion, and query-area arithmetic is performed in floating point to avoid integer overflow on extreme finite inputs.
 - The fallback is bounded by the number of indexed entities rather than the query's geometric area; very large queries can still return many entities by design.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Spatial-audio world reference caching
+- The spatial audio director now caches the active planetary-world node used for wrapped source placement and distance calculations, re-resolving it only when the cached node is invalid or leaves the scene tree.
+- This avoids repeating a scene-group lookup for every active spatial voice during per-frame seam reprojection while still supporting scene replacement.
+- No tests, checks, or runtime audits were run for this change.
