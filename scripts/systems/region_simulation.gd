@@ -918,6 +918,7 @@ func get_dormant_entities_near(position: Vector3, radius: float, max_results: in
 	region_keys.sort()
 	if _dormant_spatial_index != null:
 		var nearby_ids := _dormant_spatial_index.query_radius(position, search_radius)
+		nearby_ids.sort()
 		for entity_id in nearby_ids:
 			if result.size() >= result_limit:
 				break
