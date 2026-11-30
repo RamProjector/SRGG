@@ -419,3 +419,8 @@ The LOD scheduler no longer duplicates the full group-order array or linearly sc
 ### Follow-up 2026-12-01 — dormant claim ownership reconciliation
 
 `claim_dormant_entity` now resolves the population decrement and canonical index cleanup from the saved identity record rather than assuming the lookup bucket is authoritative. If the record's region/species differs from the candidate bucket, it removes both possible bucket memberships so a stale pre-migration membership cannot leave a dangling spatial-index entry or explicit-identity count. Invalid ownership metadata is removed from the lookup bucket and skipped rather than being returned as a malformed actor. This is defensive reconciliation; normal migration/reindex paths should already keep the canonical record and bucket aligned. No tests or runtime audits were run for this change.
+
+
+### Follow-up 2026-12-01 — resource spatial-index input validation
+
+The ecosystem resource query now rejects non-finite positions/radii and negative radii before reaching the spatial hash. Resource registration and explicit position updates require an in-tree Node3D with finite world coordinates, preventing invalid transforms from entering or corrupting the resource index. This complements the existing bounded round-robin refresh and does not change resource simulation or add new residency behavior. No tests or runtime audits were run for this change.
