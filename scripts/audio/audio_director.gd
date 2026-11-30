@@ -189,6 +189,7 @@ var _total_plays := 0
 var _total_steals := 0
 
 const MAX_OCCLUSION_RAYS_PER_FRAME := 4
+const OCCLUSION_PROBE_COUNT := 3
 const OCCLUSION_REFRESH_INTERVAL := 0.65
 const OCCLUSION_MID_CUTOFF := 2200.0
 const OCCLUSION_HEAVY_CUTOFF := 800.0
@@ -798,7 +799,6 @@ func _process_occlusion() -> void:
 		# Three short parallel probes estimate partial obstruction around the
 		# listener's centre line. Reserve the complete fan before starting so the
 		# per-frame physics-query budget is never exceeded mid-sample.
-		const OCCLUSION_PROBE_COUNT := 3
 		if _occlusion_raycasts_this_frame + OCCLUSION_PROBE_COUNT > MAX_OCCLUSION_RAYS_PER_FRAME:
 			remaining.append(entry)
 			continue
