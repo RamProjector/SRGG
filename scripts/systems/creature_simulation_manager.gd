@@ -152,13 +152,13 @@ func _refresh_creature_rates() -> void:
 		return
 	var original_count := _creature_cache.size()
 	var start_cursor := posmod(_creature_cursor, original_count)
-	var traversal_ids: Array[int] = []
-	for cached_node in _creature_cache:
-		if cached_node != null and is_instance_valid(cached_node):
-			traversal_ids.append(cached_node.get_instance_id())
-		else:
-			traversal_ids.append(0)
 	var batch := batch_indices(original_count, start_cursor, max_creatures_per_frame)
+	# Capture only the first actor after this bounded batch. Copying the full
+	# cache here made the supposedly bounded scheduler perform O(N) work each
+	# rendered frame even when it updated only a handful of creatures.
+	var next_original_index := posmod(start_cursor + batch.size(), original_count)
+	var next_candidate: Node = _creature_cache[next_original_index]
+	var next_candidate_id := next_candidate.get_instance_id() if next_candidate != null and is_instance_valid(next_candidate) else 0
 	var stale_instance_ids: Array[int] = []
 	var stale_slots: Array[int] = []
 	for index in batch:
@@ -215,16 +215,14 @@ func _refresh_creature_rates() -> void:
 	# Swap-remove live stale registrations after the slot-based removals.
 	for stale_id in stale_instance_ids:
 		_creature_cursor = remove_cached_instance(_creature_cache, _creature_indices, stale_id, _creature_cursor)
-	# Resume at the next surviving actor from the original traversal order.
-	# Swap-removal can reorder the live cache, so adding the old batch size to
-	# the cursor is not sufficient when stale entries were pruned in that batch.
+	# Resume from the next original actor when it survived pruning. This is
+	# constant-time in the normal case; if that actor was stale, resume at the
+	# compacted start position and let the next bounded turn advance the cursor.
 	_creature_cursor = 0
-	for offset in range(original_count):
-		var original_index := posmod(start_cursor + batch.size() + offset, original_count)
-		var next_instance_id := traversal_ids[original_index]
-		if next_instance_id > 0 and _creature_indices.has(next_instance_id):
-			_creature_cursor = int(_creature_indices[next_instance_id])
-			break
+	if next_candidate_id > 0 and _creature_indices.has(next_candidate_id):
+		_creature_cursor = int(_creature_indices[next_candidate_id])
+	elif not _creature_cache.is_empty():
+		_creature_cursor = posmod(start_cursor, _creature_cache.size())
 
 func _rebuild_creature_indices() -> void:
 	_creature_indices.clear()
