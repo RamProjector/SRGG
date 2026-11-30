@@ -543,3 +543,10 @@ This does not complete the player-view simulation bubble. LOD still changes visu
 ### Update 2026-12-01 — regional restore key validation
 
 Regional snapshot restore now rejects region entries whose keys are malformed or outside the configured finite world grid. Persisted drainage targets are retained only when the target itself is a valid in-grid region key and is orthogonally adjacent under the world's wrap rules. Invalid or stale drainage targets are cleared rather than creating out-of-grid regional state during runoff routing. This is input/state validation only; it does not change the hydrology model or claim a complete river network.
+
+
+### Update 2026-12-01 — bounded scheduler cache lifecycle
+
+The creature simulation scheduler now prunes stale registrations encountered within its existing round-robin batch: freed cache slots, detached actors, actors removed from the creature group, and actors that no longer expose the simulation-interval contract are removed rather than consuming future scheduling budget indefinitely. Pruning is deferred until the stable batch has been processed; freed slots are removed in descending index order and live entries use swap-remove, preserving bounded per-frame discovery and O(1) live-entry removal.
+
+The visual LOD manager now detects groups with freed or detached level nodes during its existing bounded batch and unregisters those groups, preventing invalid scene references from occupying the LOD rotation forever. Neither change hides or despawns gameplay actors as a residency substitute. They improve scheduler lifecycle correctness but do not implement the missing actor/proxy promotion system or physics, collision, navigation, and audio residency controls.
