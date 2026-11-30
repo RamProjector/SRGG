@@ -36,6 +36,16 @@ Audit `42726088828` validated the visibility change: every gameplay and referenc
 - `scripts/world/environment_prop_field.gd` creates deterministic procedural 3D environmental props.
 - The current surface is a gameplay slice, not a full planet-scale continuous terrain implementation. Preserve that distinction in documentation.
 
+
+### Update 2026-11-30 — shared physical surface contract
+
+The feature branch now has a shared `scripts/world/physical_material_library.gd` contract. It defines bounded profiles for organic ground, dry/wet soil, stone, crystal, metal, water, and ice. Profiles contain relative density, hardness, roughness, porosity, elasticity, damping, friction, water content, grain size, and resonance descriptors. These are authored simulation parameters, not measured laboratory constants.
+
+The shared sampler resolves a deterministic `surface_material` from its existing biome, climate, elevation, cave, and ocean-depth outputs. The player caches that sampled material at a 4 Hz refresh cadence, applies its traction to grounded acceleration and top speed, and uses the same material ID to request footsteps. The audio synthesizer derives its resonant body tone, filtered contact noise, decay, and scrape component from the shared profile. `AudioDirector` provides a bounded voice path and caches generated streams by material and variant; the feature branch registers it as an autoload.
+
+This is the first integrated material-to-physics-to-audio path, not a complete physical acoustics engine. It does not yet model contact-force impulses from collision geometry, frequency-dependent absorption, room impulse responses, wave propagation, or material-aware impact sounds for props and creatures. Terrain rendering and collision shapes also do not yet carry per-surface material IDs; the shared sampler currently supplies the gameplay surface classification.
+
+
 ### Player and creatures
 
 - `scripts/player/player_controller.gd` owns movement, gravity, jump, sprint, wrapping, and fall recovery.
