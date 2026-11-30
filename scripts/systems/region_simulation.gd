@@ -967,6 +967,7 @@ func restore(snapshot_data: Dictionary) -> bool:
             "region_key": String(record.get("region_key", "")),
             "position": _vector_to_data(_vector_from_data(record.get("position", {}))),
             "state": state_data.duplicate(true),
+            "persistent_identity": bool(record.get("persistent_identity", false)),
         }
     _dormant_entities = restored_dormant
     _next_entity_serial = maxi(int(snapshot_data.get("next_entity_serial", 1)), 1)
