@@ -952,7 +952,8 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["temperature"] = _finite_or_default(incoming.get("temperature", 20.0), 20.0)
         normalized["temperature_baseline"] = _finite_or_default(incoming.get("temperature_baseline", incoming.get("temperature", 20.0)), 20.0)
         normalized["simulated_seconds"] = maxf(_finite_or_default(incoming.get("simulated_seconds", 0.0), 0.0), 0.0)
-        normalized["time_debt"] = maxf(_finite_or_default(incoming.get("time_debt", 0.0), 0.0), 0.0)
+        normalized["time_debt"] = clampf(_finite_or_default(incoming.get("time_debt", 0.0), 0.0), 0.0, MAX_TIME_DEBT_SECONDS)
+        normalized["time_debt_discarded"] = clampf(_finite_or_default(incoming.get("time_debt_discarded", 0.0), 0.0), 0.0, 1.0e12)
         normalized["update_count"] = maxi(int(incoming.get("update_count", 0)), 0)
         normalized["last_simulation_clock"] = maxf(_finite_or_default(incoming.get("last_simulation_clock", 0.0), 0.0), 0.0)
         var safe_populations := {}
