@@ -311,7 +311,6 @@ func set_flora_population(region_key: String, species_id: StringName, count: int
     var seeds: Dictionary = state["seed_bank"]
     flora[String(species_id)] = clampi(count, 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
     var seed_key := String(species_id)
-    seeds[seed_key] = 0.0
     _record_seed_bank_addition(state, seeds, seed_key, seed_count)
     state["flora_populations"] = flora
     state["seed_bank"] = seeds
@@ -623,7 +622,6 @@ func set_environment(region_key: String, moisture: float, biomass: float, temper
     state["base_moisture"] = clampf(moisture, 0.0, 1.0)
     state["biomass"] = maxf(biomass, 0.0)
     state["temperature"] = temperature
-    state["temperature_baseline"] = temperature
     state["temperature_baseline"] = temperature
     _regions[region_key] = state
 
