@@ -326,6 +326,9 @@ func play(event_id: StringName, position := Vector3.ZERO, pitch := 1.0, volume_o
 		_last_play_error = "No stream for event: %s" % String(event_id)
 		return -1
 	var is_spatial := bool(spec.get("spatial", false))
+	if is_spatial and (not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z)):
+		_last_play_error = "Invalid spatial position for event: %s" % String(event_id)
+		return -1
 	var voice := _acquire_voice(event_id, spec, is_spatial)
 	if voice.is_empty():
 		return -1
@@ -336,7 +339,7 @@ func play(event_id: StringName, position := Vector3.ZERO, pitch := 1.0, volume_o
 	player.pitch_scale = clampf(pitch, 0.25, 4.0)
 	if is_spatial:
 		var player_3d := player as AudioStreamPlayer3D
-		player_3d.global_position = position
+		player_3d.global_position = _listener_relative_audio_position(position)
 		player_3d.max_distance = float(spec.get("max_distance", 24.0))
 		player_3d.unit_size = 3.0
 		player_3d.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
@@ -640,8 +643,9 @@ func _stealability(voice: Dictionary, mode: StringName) -> float:
 				db = (player as AudioStreamPlayer).volume_db
 			return -db
 		STEAL_FARTHEST:
-			if player is AudioStreamPlayer3D and _listener != null:
-				return (player as AudioStreamPlayer3D).global_position.distance_to(_listener.global_position)
+			var listener := _get_listener()
+			if player is AudioStreamPlayer3D and listener != null:
+				return _wrapped_audio_distance(listener.global_position, (player as AudioStreamPlayer3D).global_position)
 			return 0.0
 		_:
 			return -float(voice["started"])
@@ -741,6 +745,22 @@ func _process_occlusion() -> void:
 			var ratio := occluder_distance / maxf(distance, 0.001)
 			player.bus = String(BUS_SFX_OCCLUDED_HEAVY if ratio < 0.5 else BUS_SFX_OCCLUDED_MID)
 	_occlusion_queue = remaining
+
+func _listener_relative_audio_position(position: Vector3) -> Vector3:
+	var listener := _get_listener()
+	if listener == null:
+		return position
+	var world := get_tree().get_first_node_in_group("planetary_world")
+	if world != null and world.has_method("wrapped_delta"):
+		var wrapped_delta: Vector3 = world.call("wrapped_delta", listener.global_position, position)
+		return listener.global_position + wrapped_delta
+	return position
+
+func _wrapped_audio_distance(from_position: Vector3, to_position: Vector3) -> float:
+	var world := get_tree().get_first_node_in_group("planetary_world")
+	if world != null and world.has_method("wrapped_distance"):
+		return float(world.call("wrapped_distance", from_position, to_position))
+	return from_position.distance_to(to_position)
 
 func _get_listener() -> Node3D:
 	if _listener != null and is_instance_valid(_listener):
