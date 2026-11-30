@@ -123,18 +123,24 @@ static func remove_cached_instance(cache: Array[Node], indices: Dictionary, inst
 
 func _refresh_creature_rates() -> void:
 	_last_frame_processed = 0
-	if _player == null or _creature_cache.is_empty():
+	if _creature_cache.is_empty():
+		_creature_cursor = 0
 		return
 	var batch := batch_indices(_creature_cache.size(), _creature_cursor, max_creatures_per_frame)
 	for index in batch:
 		var creature: Node = _creature_cache[index]
-		if not is_instance_valid(creature):
+		if not is_instance_valid(creature) or creature.is_queued_for_deletion():
 			continue
 		var creature_3d := creature as Node3D
 		if creature_3d == null:
 			continue
-		var distance := _distance_to(creature_3d)
-		creature.call("set_simulation_interval", interval_for_distance(distance))
+		# If the player is temporarily unavailable (scene transition/loading),
+		# keep actors on the bounded distant cadence rather than leaving stale
+		# near-player rates active indefinitely.
+		var interval := DISTANT_INTERVAL
+		if _player != null and is_instance_valid(_player):
+			interval = interval_for_distance(_distance_to(creature_3d))
+		creature.call("set_simulation_interval", interval)
 		_last_frame_processed += 1
 		_total_rate_updates += 1
 	if not _creature_cache.is_empty():
