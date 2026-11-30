@@ -792,6 +792,15 @@ func _test_planetary_world() -> void:
         _main.add_child(lod_probe)
         _check(lod_probe.distance_between(seam_start, seam_end) < 3.0, "lod_distance_wraps_planet", "LOD distance ignored the cyclic planetary seam")
         _check(abs(lod_probe.distance_between(Vector3.ZERO, Vector3(3.0, 4.0, 0.0)) - 5.0) < 0.001, "lod_distance_preserves_euclidean_fallback", "LOD distance fallback changed ordinary world-space distance")
+        var lod_batch_a := SeedriftLodManager.batch_indices(7, 0, 3)
+        var lod_batch_b := SeedriftLodManager.batch_indices(7, 3, 3)
+        var lod_batch_c := SeedriftLodManager.batch_indices(7, 6, 3)
+        _check(lod_batch_a.size() <= 3 and lod_batch_b.size() <= 3 and lod_batch_c.size() <= 3, "lod_scheduler_respects_update_budget", "LOD scheduler exceeded its per-update group budget")
+        var lod_coverage: Dictionary = {}
+        for lod_index in lod_batch_a + lod_batch_b + lod_batch_c:
+            lod_coverage[lod_index] = true
+        _check(lod_coverage.size() == 7, "lod_scheduler_round_robin_fairness", "LOD groups were starved across a full scheduler cycle")
+        _check(SeedriftLodManager.batch_indices(0, 0, 3).is_empty(), "lod_scheduler_empty_safe", "Empty LOD group list produced invalid scheduler indices")
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(10.0), 0.0), "creature_simulation_near_full_rate", "Nearby creatures were throttled")
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(24.0), 0.08), "creature_simulation_mid_rate", "Mid-range creature interval is incorrect")
         _check(is_equal_approx(SeedriftCreatureSimulationManager.interval_for_distance(40.0), 0.20), "creature_simulation_far_rate", "Far creature interval is incorrect")
