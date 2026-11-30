@@ -442,3 +442,18 @@ New integration checks add a live Grazer and verify it appears in the manager me
 Active fungal colony growth now withdraws a bounded amount of mineral nutrient from its region. The regional simulation exposes validated `add_nutrients` and atomic `consume_nutrients` operations; colony growth is limited to the biomass increment supported by nutrients actually consumed. This closes a previous material-input gap where an active colony could increase biomass without drawing on a regional resource pool. Dry-condition colony decay continues to return a fraction of lost biomass to detritus.
 
 Regression coverage creates one nutrient-rich colony and verifies growth plus nutrient withdrawal, then creates a separate nutrient-starved colony and verifies it cannot grow from an empty reserve. The aggregate dormant fungal guild remains a separate process and continues to consume detritus and return nutrients through the regional fixed-step simulation.
+
+
+### Latest validation — 2026-11-30
+
+Validated code head: `1a2243d036dff9c5e4038be254318037640ce111`.
+
+- Full playable-slice regression: passed, including event-driven creature manager registration and removal, swap-remove index repair, and round-robin cache safety.
+- Organism genome/inheritance: **52 checks, 0 failures**.
+- Organism life-history: **36 checks, 0 failures**.
+- Regional fungal ecology: **95 checks, 0 failures**, including nutrient-supported active fungal growth, exact biomass-to-nutrient cost, zero-nutrient growth prevention, and no overcharge at the biomass cap.
+- Terrain grounding and rendered Compatibility review/capture: passed; artifact uploaded.
+- Godot 4.3 Linux import/export: passed.
+- Art-pipeline shader, VFX-budget, and LOD validation: passed.
+
+Headless timing is not enforced and is not a hardware verdict: physics averaged **18.663 ms** (36.756 ms worst) against the 8 ms target; frame time averaged **12.695 ms** (24.872 ms worst) against the 16.7 ms target. Representative-device profiling remains required. The run still emitted **506** dummy-renderer null-mesh messages, four outside-tree transform errors, and ObjectDB leak warnings. These diagnostics remain unresolved despite successful test/build/render workflows. The manual debug-audit workflow was not run.
