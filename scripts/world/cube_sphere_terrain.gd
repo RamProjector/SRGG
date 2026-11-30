@@ -24,8 +24,23 @@ var _focus_direction := Vector3(0, 0, 1)
 var _last_focus := Vector3.ZERO
 
 func _ready() -> void:
+    add_to_group("planet_generation_consumers")
     sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     stream_at(Vector3(0, 0, 1))
+
+func set_planet_generation(world_seed: int, next_generation_version: int) -> void:
+    var next_version := clampi(next_generation_version, 1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION)
+    if planet_seed == world_seed and generation_version == next_version and sampler != null:
+        return
+    planet_seed = world_seed
+    generation_version = next_version
+    sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
+    for tile in _tiles.values():
+        if is_instance_valid(tile):
+            tile.queue_free()
+    _tiles.clear()
+    _last_focus = Vector3.ZERO
+    stream_at(_focus_direction)
 
 func stream_at(direction: Vector3) -> void:
     _focus_direction = direction.normalized() if direction.length_squared() > 0.001 else Vector3(0, 0, 1)
