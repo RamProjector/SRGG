@@ -1273,7 +1273,6 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
     # is also called during live simulation.
     if not is_finite(step) or step <= 0.0:
         return
-    step = minf(step, 3600.0)
     precipitation_rate = maxf(_finite_or_default(precipitation_rate, 0.0), 0.0)
     sunlight = clampf(_finite_or_default(sunlight, 0.5), 0.0, 1.0)
     temperature = _finite_or_default(temperature, 20.0)
