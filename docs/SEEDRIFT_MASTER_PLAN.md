@@ -587,3 +587,5 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Predator visual animation is advanced from its own bounded `_process` accumulator; the physics/AI callback no longer advances visual rigs as a side effect of an AI tick.
 - The creature scheduler already supplies the separate visual interval. CharacterBody3D physics and collision remain active at every physics tick; this change does not claim physics residency or collision LOD.
 - Remaining simulation-bubble work includes independent physics/collision/navigation/audio residency and aggregate-to-individual actor promotion. No tests or runtime profiling were run for this change.
+
+- Lumen moth wing phase accumulation now runs only when its independent visual cadence fires; accumulated visual time is applied in one bounded step rather than doing phase work every rendered frame.
