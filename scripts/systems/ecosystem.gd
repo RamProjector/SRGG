@@ -897,11 +897,15 @@ func _despawn_far(player_position: Vector3) -> void:
 	var original_count := _spawned.size()
 	var start_cursor := posmod(_despawn_cursor, original_count)
 	var checks := mini(original_count, MAX_DESPAWN_CHECKS_PER_FRAME)
-	var traversal: Array[Node3D] = _spawned.duplicate()
+	# The active list is not mutated until the batch has been evaluated, so
+	# original indices remain stable. Avoid duplicating the full population
+	# array just to inspect this bounded slice.
+	var next_index := posmod(start_cursor + checks, original_count)
+	var next_creature: Node3D = _spawned[next_index] if checks < original_count else null
 	var removed: Dictionary = {}
 	for offset in range(checks):
 		var index := posmod(start_cursor + offset, original_count)
-		var creature := traversal[index]
+		var creature := _spawned[index]
 		if creature == null or not is_instance_valid(creature) or creature.is_queued_for_deletion():
 			removed[index] = true
 			continue
@@ -910,8 +914,6 @@ func _despawn_far(player_position: Vector3) -> void:
 			creature.remove_from_group("creatures")
 			creature.queue_free()
 			removed[index] = true
-	var next_index := posmod(start_cursor + checks, original_count)
-	var next_creature: Node3D = traversal[next_index] if checks < original_count else null
 	var remove_indices: Array = removed.keys()
 	remove_indices.sort()
 	remove_indices.reverse()
