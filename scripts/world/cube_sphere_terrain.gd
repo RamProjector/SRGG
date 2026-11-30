@@ -1,5 +1,7 @@
 class_name SeedriftCubeSphereTerrain
 extends Node3D
+
+const PhysicalMaterials := preload("res://scripts/world/physical_material_library.gd")
 ## Cube-sphere planetary terrain with quadtree tiles and distance-based LOD.
 
 @export var planet_radius := 6.2
@@ -78,7 +80,8 @@ func _create_tile(face: int, level: int, tile_x: int, tile_y: int) -> MeshInstan
     var sample := _sample_direction(center)
     material.albedo_color = BIOME_COLORS[int(sample["biome_index"])]
     material.vertex_color_use_as_albedo = true
-    material.roughness = 0.88
+    var material_profile := PhysicalMaterials.get_profile(StringName(sample.get("surface_material", &"dry_soil")))
+    material.roughness = clampf(float(material_profile.get("roughness", 0.88)), 0.04, 1.0)
     material.emission_enabled = true
     material.emission = material.albedo_color * 0.14
     material.emission_energy_multiplier = 0.8
