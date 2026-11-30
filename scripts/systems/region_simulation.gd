@@ -830,6 +830,81 @@ func claim_anonymous_population(region_key: String, species_id: StringName, fall
     }
 
 
+## Returns dormant individuals and aggregate population proxies near a position.
+## Only regions whose centers intersect the search radius are expanded, and the
+## result is capped so a large distant population cannot create an unbounded
+## promotion scan in one frame.
+func get_dormant_entities_near(position: Vector3, radius: float, max_results: int = 32) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
+		return result
+	var search_radius := clampf(radius, 0.0, 100000.0)
+	var result_limit := clampi(max_results, 1, 512)
+	var region_keys: Array[String] = []
+	for key_value in _regions.keys():
+		var region_key := String(key_value)
+		var center := _region_center(region_key)
+		var distance := _wrapped_population_distance(position, center)
+		if distance <= search_radius + maxf(region_size, 1.0) * 0.75:
+			region_keys.append(region_key)
+	region_keys.sort()
+	var explicit_counts: Dictionary = {}
+	var entity_ids: Array = _dormant_entities.keys()
+	entity_ids.sort()
+	for entity_id in entity_ids:
+		if result.size() >= result_limit:
+			break
+		var record: Dictionary = _dormant_entities[entity_id]
+		var region_key := String(record.get("region_key", ""))
+		if not region_keys.has(region_key):
+			continue
+		var record_position := _vector_from_data(record.get("position", {}))
+		if _wrapped_population_distance(position, record_position) > search_radius:
+			continue
+		result.append({
+			"entity_id": String(entity_id),
+			"species_id": String(record.get("species_id", "")),
+			"region_key": region_key,
+			"position": record_position,
+			"state": (record.get("state", {}) as Dictionary).duplicate(true),
+			"persistent_identity": bool(record.get("persistent_identity", false)),
+		})
+		var population_key := "%s|%s" % [region_key, record.get("species_id", "")]
+		explicit_counts[population_key] = int(explicit_counts.get(population_key, 0)) + 1
+	for region_key in region_keys:
+		if result.size() >= result_limit:
+			break
+		var center := _region_center(region_key)
+		if _wrapped_population_distance(position, center) > search_radius:
+			continue
+		var populations: Dictionary = _regions[region_key].get("populations", {})
+		var species_keys: Array = populations.keys()
+		species_keys.sort()
+		for species_value in species_keys:
+			if result.size() >= result_limit:
+				break
+			var species_key := String(species_value)
+			var population_key := "%s|%s" % [region_key, species_key]
+			var anonymous_count := maxi(int(populations[species_key]) - int(explicit_counts.get(population_key, 0)), 0)
+			if anonymous_count <= 0:
+				continue
+			result.append({
+				"entity_id": "",
+				"species_id": species_key,
+				"region_key": region_key,
+				"position": center,
+				"state": {},
+				"persistent_identity": false,
+				"aggregate_count": anonymous_count,
+			})
+	return result
+
+func _wrapped_population_distance(from_position: Vector3, to_position: Vector3) -> float:
+	var world := get_tree().get_first_node_in_group("planetary_world")
+	if world != null and world.has_method("wrapped_distance"):
+		return float(world.call("wrapped_distance", from_position, to_position))
+	return from_position.distance_to(to_position)
+
 func get_dormant_entity_count() -> int:
     return _dormant_entities.size()
 
