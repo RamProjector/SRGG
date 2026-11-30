@@ -699,6 +699,7 @@ func store_dormant_entity(entity_id: StringName, species_id: StringName, positio
             "region_key": region_key,
             "position": _vector_to_data(position),
             "state": state_data.duplicate(true),
+            "persistent_identity": preserve_identity,
         }
         _dormant_entities[String(entity_id)] = record
     adjust_population(region_key, species_id, 1)
