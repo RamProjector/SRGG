@@ -148,3 +148,5 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Restore reconstructs buckets and counts from canonical records. Full snapshot serialization still enumerates records by design.
 
 - Dormant identity candidates returned for proximity promotion are sorted by persistent ID before the result cap is applied, preserving deterministic selection order.
+
+- Corrected predator growls to use a dedicated spatial event and the predator-specific procedural timbre; they no longer reuse the grazer call event.
