@@ -3,6 +3,7 @@ extends SceneTree
 
 const GenomeModel = preload("res://scripts/systems/organism_genome.gd")
 const GrazerScript = preload("res://scripts/creatures/grazer.gd")
+const MothScript = preload("res://scripts/creatures/lumen_moth.gd")
 const PredatorScript = preload("res://scripts/creatures/predator.gd")
 const RegionScript = preload("res://scripts/systems/region_simulation.gd")
 
@@ -144,6 +145,12 @@ func _run() -> void:
 	var predator_region := String(regional_simulation.call("region_key_for_position", Vector3(20.0, 1.0, 20.0)))
 	var predator_pool: Dictionary = regional_simulation.call("get_species_traits", predator_region, &"predator")
 	_check(int(predator_pool.get("sample_count", 0)) == 1, "ecosystem_records_predator_genome", "Newly spawned Rift Stalker genome was not added to its regional gene pool")
+	_check(bool(ecosystem.call("spawn_creature", &"moth", Vector3(24.0, 2.0, 20.0))), "ecosystem_spawn_moth", "Lumen moth could not be spawned for genetic integration")
+	var spawned_moths: Array = ecosystem.call("get_spawned_creatures")
+	var spawned_moth := spawned_moths.back() as Node3D
+	var moth_region := String(regional_simulation.call("region_key_for_position", spawned_moth.global_position))
+	var moth_pool: Dictionary = regional_simulation.call("get_species_traits", moth_region, &"moth")
+	_check(int(moth_pool.get("sample_count", 0)) == 1, "ecosystem_records_moth_genome", "Newly spawned Lumen Moth genome was not added to its regional gene pool")
 	var parent_one: Node3D = GrazerScript.new()
 	var parent_two: Node3D = GrazerScript.new()
 	parent_one.name = "GenomeParentOne"
@@ -202,6 +209,29 @@ func _run() -> void:
 		predator_offspring.queue_free()
 	predator_parent_one.queue_free()
 	predator_parent_two.queue_free()
+
+	var moth_parent_one: Node3D = MothScript.new()
+	var moth_parent_two: Node3D = MothScript.new()
+	moth_parent_one.name = "GenomeMothParentOne"
+	moth_parent_two.name = "GenomeMothParentTwo"
+	moth_parent_one.position = Vector3(40.0, 2.0, 40.0)
+	moth_parent_two.position = Vector3(42.0, 2.0, 40.0)
+	world.add_child(moth_parent_one)
+	world.add_child(moth_parent_two)
+	moth_parent_one.call("set_genome", parent_a)
+	moth_parent_two.call("set_genome", parent_b)
+	for moth_parent in [moth_parent_one, moth_parent_two]:
+		moth_parent.set("age_seconds", 60.0)
+		moth_parent.set("nectar_energy", 90.0)
+		moth_parent.set("health", 35.0)
+	var moth_offspring := ecosystem.call("reproduce_moth", moth_parent_one, moth_parent_two) as Node3D
+	_check(moth_offspring != null, "ecosystem_creates_moth_offspring", "Eligible nearby Lumen Moths did not produce an offspring")
+	if moth_offspring != null:
+		_check(moth_offspring.call("get_genome").size() == 4, "moth_offspring_inherits_genome", "Lumen Moth offspring did not receive a diploid genome")
+		_check(float(moth_parent_one.get("reproduction_cooldown")) > 0.0 and float(moth_parent_two.get("reproduction_cooldown")) > 0.0, "moth_offspring_applies_cooldowns", "Successful moth reproduction did not apply parent cooldowns")
+		moth_offspring.queue_free()
+	moth_parent_one.queue_free()
+	moth_parent_two.queue_free()
 
 	low_resilience.queue_free()
 	high_resilience.queue_free()
