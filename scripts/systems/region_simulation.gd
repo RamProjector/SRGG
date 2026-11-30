@@ -170,6 +170,43 @@ func _climate_fitness(region: Dictionary, traits: Dictionary) -> float:
     var moisture_error := absf(float(traits.get("moisture_affinity", 0.5)) - moisture_target)
     return 1.0 - (thermal_error * 0.55 + moisture_error * 0.45)
 
+func _is_valid_region_key_for_dimensions(region_key: String, size: float, half_extent: float) -> bool:
+    var coordinates := region_key.split(":")
+    if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
+        return false
+    if half_extent <= 0.0:
+        return true
+    var cell_count := maxi(ceili((half_extent * 2.0) / maxf(size, 1.0)), 1)
+    var x := int(coordinates[0])
+    var z := int(coordinates[1])
+    return x >= 0 and x < cell_count and z >= 0 and z < cell_count
+
+func _adjacent_region_keys_for_dimensions(region_key: String, size: float, half_extent: float) -> Array[String]:
+    var coordinates := region_key.split(":")
+    if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
+        return []
+    var x := int(coordinates[0])
+    var z := int(coordinates[1])
+    var cell_count := 0
+    if half_extent > 0.0:
+        cell_count = maxi(ceili((half_extent * 2.0) / maxf(size, 1.0)), 1)
+    var candidates: Array[Vector2i] = [
+        Vector2i(x - 1, z), Vector2i(x + 1, z),
+        Vector2i(x, z - 1), Vector2i(x, z + 1),
+    ]
+    var result: Array[String] = []
+    for candidate in candidates:
+        var nx := candidate.x
+        var nz := candidate.y
+        if cell_count > 0:
+            nx = posmod(nx, cell_count)
+            nz = posmod(nz, cell_count)
+        var key := "%d:%d" % [nx, nz]
+        if key != region_key and not result.has(key):
+            result.append(key)
+    result.sort()
+    return result
+
 func _is_valid_region_key(region_key: String) -> bool:
 	var coordinates := region_key.split(":")
 	if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
@@ -1371,11 +1408,15 @@ func restore(snapshot_data: Dictionary) -> bool:
     var source: Variant = snapshot_data.get("regions", {})
     if typeof(source) != TYPE_DICTIONARY:
         return false
+    # Validate region coordinates and drainage links against the dimensions
+    # stored in this snapshot, not the currently loaded world's dimensions.
+    var restored_region_size := maxf(_finite_or_default(snapshot_data.get("region_size", DEFAULT_REGION_SIZE), DEFAULT_REGION_SIZE), 1.0)
+    var restored_world_half_extent := maxf(_finite_or_default(snapshot_data.get("world_half_extent", 18.0), 18.0), 0.0)
     var restored: Dictionary = {}
     for key in source:
         if typeof(key) != TYPE_STRING or typeof(source[key]) != TYPE_DICTIONARY:
             return false
-        if not _is_valid_region_key(String(key)):
+        if not _is_valid_region_key_for_dimensions(String(key), restored_region_size, restored_world_half_extent):
             return false
         var incoming: Dictionary = source[key]
         var populations: Variant = incoming.get("populations", {})
@@ -1405,7 +1446,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["surface_water_mm"] = clampf(_finite_or_default(incoming.get("surface_water_mm", 0.0), 0.0), 0.0, 500.0)
         normalized["elevation_baseline"] = _finite_or_default(incoming.get("elevation_baseline", 0.0), 0.0)
         var saved_drainage_target := String(incoming.get("drainage_target", ""))
-        normalized["drainage_target"] = saved_drainage_target if _is_valid_region_key(saved_drainage_target) and _adjacent_region_keys(String(key)).has(saved_drainage_target) else ""
+        normalized["drainage_target"] = saved_drainage_target if _is_valid_region_key_for_dimensions(saved_drainage_target, restored_region_size, restored_world_half_extent) and _adjacent_region_keys_for_dimensions(String(key), restored_region_size, restored_world_half_extent).has(saved_drainage_target) else ""
         normalized["groundwater_storage_mm"] = clampf(_finite_or_default(incoming.get("groundwater_storage_mm", 40.0), 40.0), 0.0, 1000.0)
         for ledger_key in ["hydrology_precipitation_mm", "hydrology_infiltration_mm", "hydrology_percolation_mm", "hydrology_baseflow_mm", "hydrology_runoff_mm", "hydrology_evapotranspiration_mm", "hydrology_groundwater_overflow_mm", "hydrology_routed_mm", "hydrology_exported_mm"]:
             normalized[ledger_key] = clampf(_finite_or_default(incoming.get(ledger_key, 0.0), 0.0), 0.0, 1.0e12)
@@ -1511,8 +1552,8 @@ func restore(snapshot_data: Dictionary) -> bool:
     max_dormant_entity_records = clampi(int(snapshot_data.get("max_dormant_entity_records", max_dormant_entity_records)), 1, 100000)
     _simulation_clock = maxf(_finite_or_default(snapshot_data.get("simulation_clock", 0.0), 0.0), 0.0)
     _round_robin_cursor = posmod(int(snapshot_data.get("round_robin_cursor", 0)), maxi(_region_order.size(), 1))
-    region_size = maxf(_finite_or_default(snapshot_data.get("region_size", DEFAULT_REGION_SIZE), DEFAULT_REGION_SIZE), 1.0)
-    world_half_extent = maxf(_finite_or_default(snapshot_data.get("world_half_extent", 18.0), 18.0), 0.0)
+    region_size = restored_region_size
+    world_half_extent = restored_world_half_extent
     _rebuild_region_spatial_index()
     _rebuild_dormant_spatial_index()
     return true
