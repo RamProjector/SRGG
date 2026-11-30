@@ -841,6 +841,8 @@ func allocate_entity_id(species_id: StringName) -> StringName:
     return StringName(entity_id)
 
 func store_dormant_entity(entity_id: StringName, species_id: StringName, position: Vector3, state_data: Dictionary = {}, preserve_identity: bool = false) -> bool:
+    # Inspector annotations do not constrain runtime writes to exported values.
+    max_dormant_entity_records = clampi(max_dormant_entity_records, 1, 100000)
     if entity_id == &"" or species_id == &"" or _dormant_entities.has(String(entity_id)):
         return false
     if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
