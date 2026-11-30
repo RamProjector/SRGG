@@ -264,3 +264,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Routing tracks visited region keys, validates each key against the configured world grid, and stops on missing targets, cycles, exhausted water, or the hop budget. This prevents loops and unbounded work while preserving the existing 70% routing share and the separate exported-runoff ledger.
 - This improves coarse regional drainage continuity; it is not a river-channel, watershed flow-accumulation, or hydrodynamic solver.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Spatially bounded offspring clearance
+- Grazer, Rift Stalker, and Lumen Moth offspring placement now checks nearby active creatures through the ecosystem's existing wrapped spatial hash instead of scanning the entire scene-wide creature group for every candidate placement.
+- The query radius covers the largest current species spacing threshold; the existing species-specific minimum distances, world-ancestry filter, parent exclusions, and wrapped-distance check remain authoritative.
+- If the spatial index is unavailable, placement now fails closed rather than accepting a potentially overlapping birth. This keeps the safety invariant intact during initialization instead of silently reverting to an unbounded scan.
+- This removes repeated global scans from the bounded eight-attempt placement loop; it does not change the number of placement attempts or population limits.
+- No tests, checks, or runtime audits were run for this change.
