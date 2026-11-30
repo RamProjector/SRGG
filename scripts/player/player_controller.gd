@@ -78,7 +78,15 @@ func _physics_process(delta: float) -> void:
         blend *= lerpf(0.55, 1.0, traction)
     velocity.x = move_toward(velocity.x, target_velocity.x, blend * delta)
     velocity.z = move_toward(velocity.z, target_velocity.z, blend * delta)
+    var was_on_floor := is_on_floor()
+    var landing_impact_speed := absf(velocity.y)
     move_and_slide()
+    if not was_on_floor and is_on_floor() and landing_impact_speed > 2.2:
+        _surface_refresh_timer = 0.0
+        _refresh_surface_material(0.0)
+        var audio_director := get_node_or_null("/root/AudioDirector")
+        if audio_director != null and audio_director.has_method("play_material_impact"):
+            audio_director.call("play_material_impact", _surface_material_id, global_position, landing_impact_speed)
     if global_position.y < -8.0:
         global_transform = respawn_transform
         velocity = Vector3.ZERO
