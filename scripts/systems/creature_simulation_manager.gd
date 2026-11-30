@@ -155,8 +155,10 @@ func _refresh_creature_rates() -> void:
 				_last_near_count += 1
 			elif distance < MID_RADIUS:
 				_last_mid_count += 1
-			else:
+			elif distance < FAR_RADIUS:
 				_last_far_count += 1
+			else:
+				_last_distant_count += 1
 		else:
 			_last_fallback_count += 1
 		creature.call("set_simulation_interval", interval)
