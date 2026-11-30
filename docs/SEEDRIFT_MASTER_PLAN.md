@@ -589,3 +589,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Remaining simulation-bubble work includes independent physics/collision/navigation/audio residency and aggregate-to-individual actor promotion. No tests or runtime profiling were run for this change.
 
 - Lumen moth wing phase accumulation now runs only when its independent visual cadence fires; accumulated visual time is applied in one bounded step rather than doing phase work every rendered frame.
+
+
+### Dec 1, 2026 — Dormant identity buckets
+- Added a derived region/species-to-identity bucket index alongside the dormant spatial hash and count ledger.
+- Dormant claims, anonymous proxy claims, migration, mortality cleanup, and aggregate enumeration now use the bucket/count indexes instead of repeatedly scanning every dormant identity.
+- The bucket index is rebuilt from canonical dormant records after restore and cleared with runtime state; it is not serialized separately.
+- This reduces repeated full-population scans but does not remove all global enumeration: full save snapshots and diagnostic listing still intentionally enumerate canonical records.
