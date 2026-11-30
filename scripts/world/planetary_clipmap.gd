@@ -17,6 +17,9 @@ const RINGS := [
     {"inner": 0.0, "outer": 8.0, "cells": 16, "collision": true},
     {"inner": 8.0, "outer": 16.0, "cells": 14, "collision": true},
     {"inner": 16.0, "outer": 40.0, "cells": 24, "collision": true},
+    # A coarser outer collision band extends safe walking coverage while
+    # keeping the expensive near-player rings at their original resolution.
+    {"inner": 40.0, "outer": 64.0, "cells": 24, "collision": true},
 ]
 const BIOME_COLORS := [
     Color(0.08, 0.22, 0.20), Color(0.06, 0.28, 0.31), Color(0.10, 0.18, 0.34),
