@@ -142,7 +142,6 @@ func set_simulation_interval(value: float) -> void:
 	if is_equal_approx(_simulation_interval, next_interval):
 		return
 	_simulation_interval = next_interval
-	_simulation_accumulator = 0.0
 
 func _ready() -> void:
 	home_position = global_position
