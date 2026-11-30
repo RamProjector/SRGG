@@ -75,6 +75,17 @@ static func interval_for_distance(distance: float) -> float:
 		return FAR_INTERVAL
 	return DISTANT_INTERVAL
 
+## Visual cadence is deliberately independent from AI/physiology cadence.
+## It can be reduced further without changing collision or gameplay simulation.
+static func visual_interval_for_distance(distance: float) -> float:
+	if distance < NEAR_RADIUS:
+		return 0.0
+	if distance < MID_RADIUS:
+		return 0.12
+	if distance < FAR_RADIUS:
+		return 0.30
+	return 0.60
+
 func _resolve_references() -> void:
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
@@ -171,6 +182,11 @@ func _refresh_creature_rates() -> void:
 		else:
 			_last_fallback_count += 1
 		creature.call("set_simulation_interval", interval)
+		if creature.has_method("set_visual_simulation_interval"):
+			var visual_interval := DISTANT_INTERVAL
+			if _player != null and is_instance_valid(_player):
+				visual_interval = visual_interval_for_distance(_distance_to(creature_3d))
+			creature.call("set_visual_simulation_interval", visual_interval)
 		_last_frame_processed += 1
 		_total_rate_updates += 1
 	# Remove freed slots from highest to lowest so earlier slot indices remain stable.
