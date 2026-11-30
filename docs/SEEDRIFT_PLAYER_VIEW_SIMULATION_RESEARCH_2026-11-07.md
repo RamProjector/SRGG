@@ -222,3 +222,8 @@ Dormant identity membership buckets now use dictionaries as sets keyed by stable
 
 
 The data-structure choice follows Godot's documented container guidance: `Dictionary` is a key-value associative container implemented as a hash map, while `Array` is a sequential container. Dictionary key enumeration returns an array, so the implementation explicitly sorts copied keys at deterministic traversal boundaries rather than relying on insertion order. See the [Godot Dictionary reference](https://docs.godotengine.org/en/4.3/classes/class_dictionary.html) and [Godot data-structure performance guidance](https://docs.godotengine.org/en/stable/tutorials/best_practices/data_preferences.html). This is a source-level complexity improvement; it has not yet been measured in a running Seedrift workload.
+
+
+### Regional water-stock and transfer observability — 2026-12-01
+
+The regional simulation metrics now expose `hydrology_storage_total_mm`, the sum of current soil, surface, and groundwater stores across tracked regions, and `hydrology_net_routed_mm`, calculated as recorded receiver-side routed inflow minus source-side routed outflow. The latter is a boundary-transfer diagnostic for the currently tracked region set; transfers between two tracked regions should cancel in the aggregate, while transfers into newly created or otherwise tracked downstream regions change the net according to which regions are included. These metrics improve observability but do not constitute a proven water-balance residual: precipitation, evapotranspiration, exported runoff, initial stores, terrain-capacity changes, and regional-set changes still need a controlled accounting baseline before claiming conservation.
