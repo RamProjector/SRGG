@@ -563,11 +563,21 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 	if not restored_record.is_empty():
 		entity_id = StringName(restored_record.get("entity_id", ""))
 	if _region_simulation != null:
-		region_key = String(_region_simulation.call("region_key_for_position", creature.global_position))
+		# A restored identity belongs to its persisted region, not necessarily
+		# the temporary nearby coordinate used to construct its scene node.
+		region_key = String(restored_record.get("region_key", ""))
+		if region_key.is_empty():
+			region_key = String(_region_simulation.call("region_key_for_position", creature.global_position))
 		if _region_simulation.has_method("ensure_region"):
 			_region_simulation.call("ensure_region", region_key)
 		if restored_record.is_empty():
 			restored_record = _region_simulation.call("claim_dormant_entity", region_key, species_id, creature.global_position, true)
+			if not restored_record.is_empty():
+				var claimed_region := String(restored_record.get("region_key", ""))
+				if not claimed_region.is_empty():
+					region_key = claimed_region
+					if _region_simulation.has_method("ensure_region"):
+						_region_simulation.call("ensure_region", region_key)
 		if not restored_record.is_empty():
 			entity_id = StringName(restored_record.get("entity_id", ""))
 		if entity_id == &"":
