@@ -143,6 +143,16 @@ func _run() -> void:
 	var detritivore_metrics: Dictionary = simulation.call("get_metrics")
 	_check(int(detritivore_metrics.get("detritivore_population_records", 0)) >= 20, "detritivore_population_metrics", "Regional metrics omitted the aggregate detritivore population")
 
+	var starved_detritivore_region := "detritivore_starvation_test"
+	simulation.call("ensure_region", starved_detritivore_region)
+	simulation.call("set_environment", starved_detritivore_region, 0.9, 1.0, 20.0)
+	simulation.call("set_population", starved_detritivore_region, &"detritivore", 200)
+	for _starvation_step in range(80):
+		simulation.call("advance_region", starved_detritivore_region, 8.0, 0.9, 1.0, 20.0)
+	var starved_detritivore_state: Dictionary = simulation.call("get_region_state", starved_detritivore_region)
+	_check(int(starved_detritivore_state.get("populations", {}).get("detritivore", 200)) < 200, "detritivore_starves_without_detritus", "Detritivore population did not decline when its detritus food source was absent")
+	_check(float(starved_detritivore_state.get("detritus", 0.0)) > 0.0, "detritivore_deaths_recycle_to_detritus", "Detritivore starvation deaths did not return organic matter to the detritus pool")
+
 	var dispersal_source := "1:1"
 	simulation.call("ensure_region", dispersal_source)
 	var adjacent: Array = simulation.call("_adjacent_region_keys", dispersal_source)
