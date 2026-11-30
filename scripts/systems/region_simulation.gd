@@ -79,7 +79,8 @@ func set_population(region_key: String, species_id: StringName, count: int) -> b
         return false
     var state := ensure_region(region_key)
     var populations: Dictionary = state["populations"]
-    populations[String(species_id)] = clampi(count, 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
+    var explicit_count := int(_dormant_population_counts.get("%s|%s" % [region_key, String(species_id)], 0))
+    populations[String(species_id)] = clampi(maxi(count, explicit_count), 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
     state["populations"] = populations
     _regions[region_key] = state
     return true
@@ -90,7 +91,8 @@ func adjust_population(region_key: String, species_id: StringName, delta: int) -
     var state := ensure_region(region_key)
     var populations: Dictionary = state["populations"]
     var key := String(species_id)
-    var next_count := clampi(int(populations.get(key, 0)) + delta, 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
+    var explicit_count := int(_dormant_population_counts.get("%s|%s" % [region_key, key], 0))
+    var next_count := clampi(maxi(int(populations.get(key, 0)) + delta, explicit_count), 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
     populations[key] = next_count
     state["populations"] = populations
     _regions[region_key] = state
