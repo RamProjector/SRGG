@@ -256,6 +256,16 @@ func _migrate_dormant_records(source_region: String, target_region: String, spec
         record["region_key"] = target_region
         record["position"] = _vector_to_data(target_position)
         _dormant_entities[entity_id] = record
+        if _dormant_spatial_index != null:
+            _dormant_spatial_index.update(StringName(entity_id), target_position)
+        var source_population_key := "%s|%s" % [source_region, species_key]
+        var target_population_key := "%s|%s" % [target_region, species_key]
+        var source_indexed_count := maxi(int(_dormant_population_counts.get(source_population_key, 0)) - 1, 0)
+        if source_indexed_count == 0:
+            _dormant_population_counts.erase(source_population_key)
+        else:
+            _dormant_population_counts[source_population_key] = source_indexed_count
+        _dormant_population_counts[target_population_key] = int(_dormant_population_counts.get(target_population_key, 0)) + 1
         remaining -= 1
 
 func _blend_migrating_gene_pool(source: Dictionary, target: Dictionary, species_key: String, source_count: int, target_count: int, moved: int) -> void:
@@ -1592,6 +1602,7 @@ func _remove_dormant_records(region_key: String, species_id: StringName, amount:
         var record: Dictionary = _dormant_entities[entity_id]
         if String(record.get("region_key", "")) == region_key and StringName(record.get("species_id", "")) == species_id:
             _dormant_entities.erase(entity_id)
+            _unindex_dormant_entity(StringName(entity_id), region_key, String(species_id))
             remaining -= 1
 
 func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void:
