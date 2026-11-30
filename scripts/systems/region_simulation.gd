@@ -271,6 +271,9 @@ func _rebuild_dormant_spatial_index() -> void:
         _index_dormant_entity(StringName(entity_id), position, region_key, species_key)
 
 func _migrate_dormant_records(source_region: String, target_region: String, species_key: String, moved: int) -> void:
+    var remaining := maxi(moved, 0)
+    if remaining <= 0:
+        return
     var target_position := _region_center(target_region)
     var source_population_key := "%s|%s" % [source_region, species_key]
     var entity_ids: Array = _dormant_population_ids.get(source_population_key, []).duplicate()
@@ -1813,6 +1816,7 @@ func get_metrics() -> Dictionary:
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_spatial_index_records": _dormant_spatial_index.size() if _dormant_spatial_index != null else 0,
         "dormant_population_count_keys": _dormant_population_counts.size(),
+        "dormant_population_id_buckets": _dormant_population_ids.size(),
         "region_spatial_index_records": _region_spatial_index.size() if _region_spatial_index != null else 0,
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
