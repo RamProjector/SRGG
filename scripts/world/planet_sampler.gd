@@ -14,7 +14,7 @@ var continental_noise: FastNoiseLite
 var detail_noise: FastNoiseLite
 var climate_noise: FastNoiseLite
 var moisture_noise: FastNoiseLite
-var geology: SeedriftPlanetaryGeology
+var geology
 var generation_version := CURRENT_GENERATION_VERSION
 
 func _init(world_seed: int = DEFAULT_SEED, world_generation_version: int = CURRENT_GENERATION_VERSION) -> void:
