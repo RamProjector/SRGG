@@ -317,11 +317,11 @@ func _test_region_simulation() -> void:
     simulation.set_flora_population(food_web_region, &"reed_grass", 6000, 0.0)
     simulation.set_population(food_web_region, &"grazer", 10)
     simulation.set_population(food_web_region, &"predator", 2)
-    simulation.set_population(food_web_region, &"moth", 3)
+    simulation.set_population(food_web_region, &"moth", 20)
     simulation.set_species_traits(food_web_region, &"moth", {
         "thermal_affinity": 0.64,
         "moisture_affinity": 0.9,
-        "mobility": 0.1,
+        "mobility": 0.0,
         "resilience": 0.5,
         "sample_count": 3,
         "diversity": 0.12,
@@ -331,7 +331,7 @@ func _test_region_simulation() -> void:
         simulation.advance_region(food_web_region, 8.0, 0.9, 1.0)
     _check(simulation.get_population(food_web_region, &"grazer") > 10, "region_grazer_reproduction", "Herbivore population did not reproduce with adequate forage")
     _check(simulation.get_population(food_web_region, &"predator") >= 2, "region_predator_population_stable", "Predator population collapsed despite available prey")
-    _check(simulation.get_population(food_web_region, &"moth") > 3, "region_pollinator_reproduction", "Pollinator population did not reproduce with adequate flora")
+    _check(simulation.get_population(food_web_region, &"moth") > 20, "region_pollinator_reproduction", "Pollinator population did not reproduce with adequate flora")
     _check(simulation.get_seed_bank(food_web_region, &"reed_grass") > 0.0, "region_pollination", "Pollinators did not increase the regional seed bank")
 
     var grazer_food_shortage_region := "grazer_food_shortage_test"
