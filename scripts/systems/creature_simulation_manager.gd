@@ -22,6 +22,10 @@ var _creature_indices: Dictionary = {}
 var _creature_cursor := 0
 var _last_frame_processed := 0
 var _total_rate_updates := 0
+var _last_near_count := 0
+var _last_mid_count := 0
+var _last_far_count := 0
+var _last_fallback_count := 0
 
 func _ready() -> void:
 	add_to_group("creature_simulation_manager")
@@ -123,6 +127,10 @@ static func remove_cached_instance(cache: Array[Node], indices: Dictionary, inst
 
 func _refresh_creature_rates() -> void:
 	_last_frame_processed = 0
+	_last_near_count = 0
+	_last_mid_count = 0
+	_last_far_count = 0
+	_last_fallback_count = 0
 	if _creature_cache.is_empty():
 		_creature_cursor = 0
 		return
@@ -139,7 +147,16 @@ func _refresh_creature_rates() -> void:
 		# near-player rates active indefinitely.
 		var interval := DISTANT_INTERVAL
 		if _player != null and is_instance_valid(_player):
-			interval = interval_for_distance(_distance_to(creature_3d))
+			var distance := _distance_to(creature_3d)
+			interval = interval_for_distance(distance)
+			if distance < NEAR_RADIUS:
+				_last_near_count += 1
+			elif distance < MID_RADIUS:
+				_last_mid_count += 1
+			else:
+				_last_far_count += 1
+		else:
+			_last_fallback_count += 1
 		creature.call("set_simulation_interval", interval)
 		_last_frame_processed += 1
 		_total_rate_updates += 1
@@ -154,6 +171,10 @@ func get_scheduler_metrics() -> Dictionary:
 		"per_frame_budget": maxi(max_creatures_per_frame, 0),
 		"last_frame_processed": _last_frame_processed,
 		"total_rate_updates": _total_rate_updates,
+		"last_near_count": _last_near_count,
+		"last_mid_count": _last_mid_count,
+		"last_far_count": _last_far_count,
+		"last_player_fallback_count": _last_fallback_count,
 	}
 
 func _distance_to(creature: Node3D) -> float:
