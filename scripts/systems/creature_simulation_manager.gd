@@ -22,23 +22,47 @@ var _cache_refresh_timer := 0.0
 var _player: Node3D
 var _world: Node
 var _creature_cache: Array[Node] = []
+var _creature_indices: Dictionary = {}
 var _creature_cursor := 0
 var _last_frame_processed := 0
 var _total_rate_updates := 0
 
 func _ready() -> void:
 	add_to_group("creature_simulation_manager")
+	var scene_tree := get_tree()
+	scene_tree.node_added.connect(_on_tree_node_added)
+	scene_tree.node_removed.connect(_on_tree_node_removed)
 	_resolve_references()
 	_refresh_creature_cache()
 	_refresh_creature_rates()
 
-func _process(delta: float) -> void:
-	_cache_refresh_timer -= delta
+func _process(_delta: float) -> void:
 	_resolve_references()
-	if _cache_refresh_timer <= 0.0:
-		_cache_refresh_timer = maxf(creature_cache_refresh_interval, 0.25)
-		_refresh_creature_cache()
 	_refresh_creature_rates()
+
+func _on_tree_node_added(node: Node) -> void:
+	# Creature scripts commonly join their group in _ready(), after node_added.
+	# Deferring one frame observes their completed initialization without rescanning the group.
+	_register_creature.call_deferred(node)
+
+func _on_tree_node_removed(node: Node) -> void:
+	if node == null:
+		return
+	var instance_id := node.get_instance_id()
+	if not _creature_indices.has(instance_id):
+		return
+	_creature_cursor = remove_cached_instance(_creature_cache, _creature_indices, instance_id, _creature_cursor)
+
+func _register_creature(node: Node) -> void:
+	if not is_instance_valid(node) or not node.is_in_group("creatures") or not node.has_method("set_simulation_interval"):
+		return
+	if not node is Node3D:
+		return
+	var instance_id := node.get_instance_id()
+	if _creature_indices.has(instance_id):
+		return
+	_creature_indices[instance_id] = _creature_cache.size()
+	_creature_cache.append(node)
 
 ## Pure distance policy; exposed for regression tests and tuning tools.
 static func interval_for_distance(distance: float) -> float:
@@ -71,15 +95,36 @@ static func batch_indices(total: int, cursor: int, budget: int) -> Array[int]:
 		indices.append(posmod(start + offset, count))
 	return indices
 
+## One-time startup discovery. Runtime membership thereafter is event-driven.
 func _refresh_creature_cache() -> void:
-	_creature_cache.clear()
 	for creature in get_tree().get_nodes_in_group("creatures"):
-		if is_instance_valid(creature) and creature.has_method("set_simulation_interval"):
-			_creature_cache.append(creature)
-	if _creature_cache.is_empty():
-		_creature_cursor = 0
-	else:
-		_creature_cursor = posmod(_creature_cursor, _creature_cache.size())
+		_register_creature(creature)
+
+## Swap-remove keeps deletion O(1) and repairs the moved actor's index.
+## Returns a cursor that remains valid after the cache shrinks.
+static func remove_cached_instance(cache: Array[Node], indices: Dictionary, instance_id: int, cursor: int) -> int:
+	if not indices.has(instance_id):
+		return 0 if cache.is_empty() else posmod(cursor, cache.size())
+	var removed_index := int(indices[instance_id])
+	var last_index := cache.size() - 1
+	if removed_index < 0 or removed_index > last_index:
+		indices.erase(instance_id)
+		return 0 if cache.is_empty() else posmod(cursor, cache.size())
+	var removed_node: Node = cache[removed_index]
+	if removed_node != null and is_instance_valid(removed_node):
+		indices.erase(removed_node.get_instance_id())
+	if removed_index != last_index:
+		var moved_node: Node = cache[last_index]
+		cache[removed_index] = moved_node
+		if moved_node != null and is_instance_valid(moved_node):
+			indices[moved_node.get_instance_id()] = removed_index
+	cache.pop_back()
+	if cache.is_empty():
+		return 0
+	var adjusted_cursor := cursor
+	if removed_index < cursor:
+		adjusted_cursor -= 1
+	return posmod(adjusted_cursor, cache.size())
 
 func _refresh_creature_rates() -> void:
 	_last_frame_processed = 0
@@ -103,6 +148,7 @@ func _refresh_creature_rates() -> void:
 func get_scheduler_metrics() -> Dictionary:
 	return {
 		"cached_creatures": _creature_cache.size(),
+		"registration_mode": "scene_tree_events",
 		"cursor": _creature_cursor,
 		"per_frame_budget": maxi(max_creatures_per_frame, 0),
 		"last_frame_processed": _last_frame_processed,
