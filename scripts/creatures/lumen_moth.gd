@@ -123,7 +123,10 @@ func _ready() -> void:
         _orbit_angle = atan2(offset.z, offset.x)
 
 func _process(delta: float) -> void:
-    _simulation_accumulator += delta
+    if not is_finite(delta) or delta <= 0.0:
+        return
+    # Keep decorative flight and physiology catch-up bounded after pauses/hitches.
+    _simulation_accumulator = minf(_simulation_accumulator + delta, 1.0)
     if _simulation_interval > 0.0 and _simulation_accumulator < _simulation_interval:
         return
     var step_delta := _simulation_accumulator
