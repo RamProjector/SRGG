@@ -447,6 +447,55 @@ func play_fluid_splash(position: Vector3, intensity := 1.0) -> int:
 	_total_plays += 1
 	return int(voice["id"])
 
+## Creature vocal timbre is generated from a coarse, bounded phenotype
+## signature so genetic variation is audible without unbounded stream caching.
+func play_creature_vocalization(kind: StringName, phenotype: Dictionary, call_state: StringName, position: Vector3) -> int:
+	var event_id: StringName = &"SFX/Creature/Grazer_Call"
+	if call_state == &"alert":
+		event_id = &"SFX/Creature/Grazer_Alert"
+	elif call_state == &"flee":
+		event_id = &"SFX/Creature/Grazer_Flee"
+	var spec: Dictionary = EVENTS[event_id]
+	var variant := randi() % int(spec.get("variants", 1))
+	var thermal_band := 1 if float(phenotype.get("thermal", 0.5)) >= 0.5 else 0
+	var moisture_band := 1 if float(phenotype.get("moisture", 0.5)) >= 0.5 else 0
+	var mobility_band := 1 if float(phenotype.get("mobility", 0.5)) >= 0.5 else 0
+	var resilience_band := 1 if float(phenotype.get("resilience", 0.5)) >= 0.5 else 0
+	var phenotype_key := "%d%d%d%d" % [thermal_band, moisture_band, mobility_band, resilience_band]
+	var cache_key := "creature_call|%s|%s|%s|%d" % [String(kind), String(call_state), phenotype_key, variant]
+	var stream: AudioStreamWAV = _stream_cache.get(cache_key)
+	if stream == null:
+		var profile := {
+			"thermal": float(thermal_band),
+			"moisture": float(moisture_band),
+			"mobility": float(mobility_band),
+			"resilience": float(resilience_band),
+		}
+		stream = Synth.creature_call(kind, variant, profile, call_state)
+		if stream != null:
+			_stream_cache[cache_key] = stream
+	if stream == null:
+		return -1
+	var voice := _acquire_voice(event_id, spec, true)
+	if voice.is_empty():
+		return -1
+	var player := voice["player"] as AudioStreamPlayer3D
+	player.stream = stream
+	player.bus = String(spec.get("bus", BUS_SFX))
+	player.volume_db = float(spec.get("volume_db", -9.0))
+	player.pitch_scale = randf_range(0.97, 1.03)
+	player.global_position = position
+	player.max_distance = float(spec.get("max_distance", 26.0))
+	player.unit_size = 3.0
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	player.panning_strength = 1.0
+	player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	player.max_polyphony = 1
+	_queue_occlusion_check(voice["id"], player)
+	player.play()
+	_total_plays += 1
+	return int(voice["id"])
+
 ## Convenience for non-spatial events (UI, player-local feedback).
 func play_2d(event_id: StringName, pitch := 1.0, volume_offset_db := 0.0) -> int:
 	return play(event_id, Vector3.ZERO, pitch, volume_offset_db)
