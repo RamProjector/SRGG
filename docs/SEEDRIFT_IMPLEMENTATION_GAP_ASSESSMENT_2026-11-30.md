@@ -133,3 +133,9 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Lumen moth wing animation now advances on its own visual accumulator while flight, feeding, and physiology continue on the gameplay simulation cadence.
 - This is a first separation of the visual activity domain, not a complete simulation bubble. Rendering visibility, collision residency, navigation, audio residency, and aggregate-to-individual actor lifecycle still require separate integration.
 - No tests or runtime checks were run for this implementation.
+
+
+### Dec 1, 2026 — Predator visual cadence follow-through
+- `predator.gd` now consumes the scheduler's separate visual interval and advances nested procedural visual rigs independently of AI/physiology updates.
+- The predator's body physics and collision remain active; visual cadence does not disable or hide the gameplay actor.
+- This is a partial activity-domain separation, not completion of collision, navigation, audio, or render residency.
