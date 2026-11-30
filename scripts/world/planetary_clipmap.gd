@@ -25,7 +25,7 @@ const BIOME_COLORS := [
 var sampler: SeedriftPlanetSampler
 var _ring_nodes: Array[MeshInstance3D] = []
 var _collision_proxy: StaticBody3D
-var _collision_shape: CollisionShape3D
+var _collision_shapes: Array[CollisionShape3D] = []
 var _last_focus_cell := Vector2i(999999, 999999)
 var _last_focus := Vector3.ZERO
 var _rebuild_cooldown := 0.0
@@ -86,8 +86,7 @@ func _rebuild(focus_position: Vector3) -> void:
         var ring := _create_ring(RINGS[ring_index])
         _ring_nodes.append(ring)
         add_child(ring)
-        if ring_index == 0:
-            _update_collision_shape(ring.mesh)
+        _update_collision_shape(ring_index, ring.mesh)
 
 func _schedule_rebuild(focus_position: Vector3) -> void:
     var focus_cell := Vector2i(floor(focus_position.x / cell_size), floor(focus_position.z / cell_size))
@@ -108,8 +107,7 @@ func _rebuild_next_ring() -> void:
         var previous := _ring_nodes[_rebuild_ring_index]
         _ring_nodes[_rebuild_ring_index] = replacement
         add_child(replacement)
-        if _rebuild_ring_index == 0:
-            _update_collision_shape(replacement.mesh)
+        _update_collision_shape(_rebuild_ring_index, replacement.mesh)
         if is_instance_valid(previous):
             previous.visible = false
             previous.queue_free()
@@ -151,9 +149,11 @@ func _create_collision_proxy() -> void:
     _collision_proxy.name = "CollisionRing"
     var body := StaticBody3D.new()
     body.name = "Collision"
-    _collision_shape = CollisionShape3D.new()
-    _collision_shape.name = "CollisionShape3D"
-    body.add_child(_collision_shape)
+    for ring_index in RINGS.size():
+        var collision_shape := CollisionShape3D.new()
+        collision_shape.name = "CollisionShape_%d" % ring_index
+        body.add_child(collision_shape)
+        _collision_shapes.append(collision_shape)
     _collision_proxy.add_child(body)
     add_child(_collision_proxy)
     _collision_proxy.position = Vector3.ZERO
@@ -161,11 +161,14 @@ func _create_collision_proxy() -> void:
 ## Collision follows the same sampled inner-ring triangles as the visible surface.
 ## The mesh vertices are already in world-local coordinates, so the static body
 ## remains at the clipmap origin rather than translating the geometry twice.
-func _update_collision_shape(mesh: Mesh) -> void:
-    if not collision_enabled or _collision_shape == null or mesh == null:
+func _update_collision_shape(ring_index: int, mesh: Mesh) -> void:
+    if not collision_enabled or ring_index < 0 or ring_index >= _collision_shapes.size() or mesh == null:
         return
-    _collision_shape.shape = mesh.create_trimesh_shape()
-    _collision_shape.position = Vector3.ZERO
+    var collision_shape := _collision_shapes[ring_index]
+    if not is_instance_valid(collision_shape):
+        return
+    collision_shape.shape = mesh.create_trimesh_shape()
+    collision_shape.position = Vector3.ZERO
 
 func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
     var vertices := PackedVector3Array()
@@ -225,8 +228,8 @@ func _wrap_surface_coordinate(value: float) -> float:
     var span := playable_extent * 2.0
     return fposmod(value + playable_extent, span) - playable_extent
 
-## Returns the visible clipmap surface height in this node's local X/Z space.
-## This is a visual height query; the current gameplay collision proxy remains flat.
+## Returns the sampled clipmap surface height in this node's local X/Z space.
+## Collision meshes are generated from the same sampled ring geometry.
 func get_visual_surface_height_at(x: float, z: float) -> float:
     if sampler == null:
         sampler = SeedriftPlanetSampler.new(planet_seed)
