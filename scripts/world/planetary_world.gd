@@ -105,6 +105,32 @@ func sample_biome(position: Vector3) -> Dictionary:
     var index: int = sample["biome_index"]
     return {"name": BIOME_NAMES[index], "blend": float(sample["biome_blend"]), "index": index, "terrain": sample}
 
+func validate_world_definition(definition: Dictionary, supported_generation_version: int = 1) -> bool:
+    var generation_version := int(definition.get("generation_version", 0))
+    var seed_value: Variant = definition.get("planet_seed", null)
+    if generation_version < 1 or generation_version > supported_generation_version:
+        return false
+    if typeof(seed_value) != TYPE_INT:
+        return false
+    var radius := float(definition.get("planet_radius", planet_radius))
+    var half_extent := float(definition.get("world_half_extent", world_half_extent))
+    var margin := float(definition.get("wrap_margin", wrap_margin))
+    return is_finite(radius) and radius > 0.0 and radius <= 100000.0 and is_finite(half_extent) and half_extent > 1.0 and half_extent <= 10000.0 and is_finite(margin) and margin >= 0.0 and margin < half_extent
+
+func apply_world_definition(definition: Dictionary) -> bool:
+    if not validate_world_definition(definition):
+        return false
+    planet_seed = int(definition.get("planet_seed", planet_seed))
+    planet_radius = float(definition.get("planet_radius", planet_radius))
+    world_half_extent = float(definition.get("world_half_extent", world_half_extent))
+    wrap_margin = float(definition.get("wrap_margin", wrap_margin))
+    _sampler = SeedriftPlanetSampler.new(planet_seed)
+    var playable_terrain := get_node_or_null("PlayableTerrain")
+    if playable_terrain != null and playable_terrain.has_method("set_planet_seed"):
+        playable_terrain.call("set_planet_seed", planet_seed)
+    _refresh_biome(Vector3.ZERO)
+    return true
+
 func _refresh_biome(position: Vector3) -> void:
     var sample := sample_biome(position)
     var index: int = sample["index"]
