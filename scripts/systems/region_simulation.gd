@@ -141,6 +141,17 @@ func _climate_fitness(region: Dictionary, traits: Dictionary) -> float:
     var moisture_error := absf(float(traits.get("moisture_affinity", 0.5)) - moisture_target)
     return 1.0 - (thermal_error * 0.55 + moisture_error * 0.45)
 
+func _is_valid_region_key(region_key: String) -> bool:
+	var coordinates := region_key.split(":")
+	if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
+		return false
+	if world_half_extent <= 0.0:
+		return true
+	var cell_count := maxi(ceili((world_half_extent * 2.0) / maxf(region_size, 1.0)), 1)
+	var x := int(coordinates[0])
+	var z := int(coordinates[1])
+	return x >= 0 and x < cell_count and z >= 0 and z < cell_count
+
 func _adjacent_region_keys(region_key: String) -> Array[String]:
     var coordinates := region_key.split(":")
     if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
@@ -1083,6 +1094,8 @@ func restore(snapshot_data: Dictionary) -> bool:
     for key in source:
         if typeof(key) != TYPE_STRING or typeof(source[key]) != TYPE_DICTIONARY:
             return false
+        if not _is_valid_region_key(String(key)):
+            return false
         var incoming: Dictionary = source[key]
         var populations: Variant = incoming.get("populations", {})
         var flora: Variant = incoming.get("flora_populations", {})
@@ -1108,7 +1121,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["surface_water_mm"] = clampf(_finite_or_default(incoming.get("surface_water_mm", 0.0), 0.0), 0.0, 500.0)
         normalized["elevation_baseline"] = _finite_or_default(incoming.get("elevation_baseline", 0.0), 0.0)
         var saved_drainage_target := String(incoming.get("drainage_target", ""))
-        normalized["drainage_target"] = saved_drainage_target if _adjacent_region_keys(String(key)).has(saved_drainage_target) else ""
+        normalized["drainage_target"] = saved_drainage_target if _is_valid_region_key(saved_drainage_target) and _adjacent_region_keys(String(key)).has(saved_drainage_target) else ""
         normalized["groundwater_storage_mm"] = clampf(_finite_or_default(incoming.get("groundwater_storage_mm", 40.0), 40.0), 0.0, 1000.0)
         for ledger_key in ["hydrology_precipitation_mm", "hydrology_infiltration_mm", "hydrology_percolation_mm", "hydrology_baseflow_mm", "hydrology_runoff_mm", "hydrology_evapotranspiration_mm", "hydrology_groundwater_overflow_mm", "hydrology_routed_mm", "hydrology_exported_mm"]:
             normalized[ledger_key] = clampf(_finite_or_default(incoming.get(ledger_key, 0.0), 0.0), 0.0, 1.0e12)
