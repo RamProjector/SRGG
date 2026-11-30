@@ -17,6 +17,7 @@ func get_persistence_state() -> Dictionary:
 		"player_speed_avg": _player_speed_avg,
 		"home_position": [home_position.x, home_position.y, home_position.z],
 		"target_position": [target_position.x, target_position.y, target_position.z],
+		"velocity": [velocity.x, velocity.y, velocity.z],
 		"last_known_player": [_last_known_player.x, _last_known_player.y, _last_known_player.z],
 		"behavior_rng_state": _behavior_rng.state,
 	}
@@ -26,6 +27,13 @@ func restore_persistence_state(data: Dictionary) -> void:
 	state = saved_state if saved_state in [&"patrol", &"investigate", &"hunt", &"attack", &"retreat", &"hunt_prey", &"attack_prey"] else &"patrol"
 	_prey_attack_timer = clampf(_finite_or_default(data.get("prey_attack_timer", 0.0), 0.0), 0.0, prey_attack_cooldown)
 	_scavenge_timer = clampf(_finite_or_default(data.get("scavenge_timer", 0.0), 0.0), 0.0, scavenging_cooldown)
+	var saved_velocity: Variant = data.get("velocity", [])
+	if typeof(saved_velocity) == TYPE_ARRAY and saved_velocity.size() >= 3:
+		velocity = Vector3(
+			_finite_or_default(saved_velocity[0], 0.0),
+			_finite_or_default(saved_velocity[1], 0.0),
+			_finite_or_default(saved_velocity[2], 0.0)
+		).limit_length(40.0)
 	energy = clampf(_finite_or_default(data.get("energy", energy), energy), 0.0, max_energy)
 	health = clampf(_finite_or_default(data.get("health", health), health), 0.0, max_health)
 	age_seconds = clampf(_finite_or_default(data.get("age_seconds", age_seconds), age_seconds), 0.0, 100000000.0)
