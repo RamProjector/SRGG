@@ -255,9 +255,15 @@ func _update_prey_behavior(delta: float) -> bool:
 		if _prey_attack_timer <= 0.0:
 			_prey_attack_timer = maxf(prey_attack_cooldown, 0.1)
 			if _prey_target.has_method("take_predator_damage"):
+				var prey_health_value: Variant = _prey_target.get("health")
+				var prey_max_health_value: Variant = _prey_target.get("max_health")
+				var prey_health_before := float(prey_health_value) if prey_health_value != null else 0.0
+				var prey_max_health := maxf(float(prey_max_health_value), 1.0) if prey_max_health_value != null else maxf(prey_health_before, 1.0)
 				var fed := bool(_prey_target.call("take_predator_damage", prey_damage, self))
 				if fed:
-					energy = minf(energy + maxf(prey_energy_gain, 0.0), max_energy)
+					_gain_energy_from_prey_damage(_prey_target, prey_health_before, prey_max_health)
+					if _prey_target.is_queued_for_deletion():
+						_prey_target = null
 				else:
 					_prey_target = null
 			else:
@@ -266,6 +272,17 @@ func _update_prey_behavior(delta: float) -> bool:
 		_enter(&"hunt_prey")
 		_move_toward(_prey_target.global_position, hunt_speed * 0.85, delta)
 	return true
+
+func _gain_energy_from_prey_damage(prey: Node3D, health_before: float, prey_max_health: float) -> float:
+	if prey == null or not is_instance_valid(prey):
+		return 0.0
+	var health_after_value: Variant = prey.get("health")
+	if health_after_value == null:
+		return 0.0
+	var damage_fraction := clampf(maxf(health_before - float(health_after_value), 0.0) / maxf(prey_max_health, 1.0), 0.0, 1.0)
+	var gained_energy := maxf(prey_energy_gain, 0.0) * damage_fraction
+	energy = minf(energy + gained_energy, max_energy)
+	return gained_energy
 
 func _try_scavenge_detritus(delta: float) -> bool:
 	if _scavenge_timer > 0.0:
