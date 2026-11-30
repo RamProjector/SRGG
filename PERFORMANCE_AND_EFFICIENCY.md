@@ -122,3 +122,6 @@ The regional simulation metrics expose current combined soil/surface/groundwater
 
 
 The `hydrology_infiltration_mm` ledger includes both accepted rainfall infiltration and infiltration from existing surface-water storage. The latter is also available as the component `hydrology_surface_infiltration_mm`. When comparing ledger totals, treat the component as a breakdown of the total, not an additional independent input.
+
+
+Live hydrology rejects non-finite/non-positive elapsed time and applies finite fallbacks/clamps to weather inputs, biomass, soil properties, and stored water before advancing fluxes. The guard does not cap valid elapsed time; simulation scheduling remains responsible for bounded work and time debt.
