@@ -77,6 +77,8 @@ var _state_time := 0.0
 var _player: Node3D
 var _simulation_interval := 0.0
 var _simulation_accumulator := 0.0
+var _visual_simulation_interval := 0.0
+var _visual_simulation_accumulator := 0.0
 var _forage_target: Node3D
 var _forage_search_timer := 0.0
 var _forage_cooldown := 0.0
@@ -87,12 +89,17 @@ var _behavior_rng_initialized := false
 func set_simulation_interval(value: float) -> void:
     if not is_finite(value):
         return
-    var next_interval := clampf(value, 0.0, 1.0)
-    if is_equal_approx(_simulation_interval, next_interval):
+    _simulation_interval = clampf(value, 0.0, 1.0)
+
+## Visual rigs have their own cadence; this never pauses CharacterBody3D physics.
+func set_visual_simulation_interval(value: float) -> void:
+    if not is_finite(value):
         return
-    _simulation_interval = next_interval
-# Propagate the tier to nested visual rigs without touching gameplay bodies.
-_propagate_visual_interval(self, next_interval)
+    var next_interval := clampf(value, 0.0, 1.0)
+    if is_equal_approx(_visual_simulation_interval, next_interval):
+        return
+    _visual_simulation_interval = next_interval
+    _propagate_visual_interval(self, next_interval)
 
 func _propagate_visual_interval(root: Node, interval: float) -> void:
 	for child in root.get_children():
@@ -116,6 +123,16 @@ func _ready() -> void:
     if not _behavior_rng_initialized:
         set_deterministic_seed(hash(String(name)))
 
+func _process(delta: float) -> void:
+    if not is_finite(delta) or delta <= 0.0:
+        return
+    _visual_simulation_accumulator = minf(_visual_simulation_accumulator + delta, 1.0)
+    if _visual_simulation_interval > 0.0 and _visual_simulation_accumulator < _visual_simulation_interval:
+        return
+    var visual_delta := _visual_simulation_accumulator
+    _visual_simulation_accumulator = 0.0
+    _advance_visuals(self, visual_delta)
+
 func _physics_process(delta: float) -> void:
     if not is_finite(delta) or delta <= 0.0:
         return
@@ -127,8 +144,6 @@ func _physics_process(delta: float) -> void:
         return
     var step_delta := _simulation_accumulator
     _simulation_accumulator = 0.0
-    if _simulation_interval > 0.0:
-        _advance_visuals(self, step_delta)
     _state_time += step_delta
     _vocalization_cooldown = maxf(_vocalization_cooldown - step_delta, 0.0)
     if not _advance_physiology(step_delta):
