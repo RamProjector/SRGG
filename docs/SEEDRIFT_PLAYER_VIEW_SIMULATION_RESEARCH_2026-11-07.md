@@ -242,3 +242,8 @@ When promotion of an anonymous regional population proxy fails to spawn an activ
 ### Live hydrology input sanitization — 2026-12-01
 
 The live regional hydrology step now rejects non-finite or non-positive elapsed time and sanitizes precipitation rate, sunlight, temperature, biomass, soil porosity, slope proxy, and all three water stores before calculations. This protects cumulative flux ledgers and downstream region stores from malformed runtime values, not just malformed save snapshots. Elapsed time is not silently truncated by this guard; normal simulation time-debt and update-budget controls remain responsible for scheduling. No runtime validation or performance measurement is implied by this source change.
+
+
+### Persistent dormant-identity rollback ownership — 2026-12-01
+
+A failed reactivation spawn now returns a persistent dormant identity to the exact region recorded in its claimed record. `store_dormant_entity` accepts an optional validated region-key override for transactional rollback; ordinary despawn/storage calls continue deriving ownership from the actor's current position. This prevents a temporary fallback spawn position at a region boundary from silently moving the population count and identity bucket during rollback. Invalid explicit region overrides are rejected rather than trusted. This is a source-level correction; no runtime validation is implied.
