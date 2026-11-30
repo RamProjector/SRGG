@@ -148,10 +148,14 @@ func set_simulation_interval(value: float) -> void:
 	if is_equal_approx(_simulation_interval, next_interval):
 		return
 	_simulation_interval = next_interval
-	# Keep attached procedural animation on the same distance-tier cadence.
-	for child in get_children():
-		if child.has_method("set_simulation_interval"):
-			child.call("set_simulation_interval", next_interval)
+	# Propagate the tier to nested visual rigs without touching gameplay bodies.
+	_propagate_visual_interval(self, next_interval)
+
+	func _propagate_visual_interval(root: Node, interval: float) -> void:
+		for child in root.get_children():
+			if child.has_method("set_simulation_interval"):
+				child.call("set_simulation_interval", interval)
+			_propagate_visual_interval(child, interval)
 
 func _ready() -> void:
 	home_position = global_position
