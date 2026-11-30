@@ -25,6 +25,7 @@ const HYSTERESIS := 2.5
 
 var _groups: Dictionary = {}
 var _group_order: Array[StringName] = []
+var _group_indices: Dictionary = {}
 var _group_cursor := 0
 var _last_update_processed := 0
 var _total_group_updates := 0
@@ -69,6 +70,7 @@ func register_group(group_id: StringName, levels: Array[Node3D], distances: Arra
 		return
 	var resolved := _normalize_distances(distances, valid_levels.size())
 	if not _groups.has(group_id):
+		_group_indices[group_id] = _group_order.size()
 		_group_order.append(group_id)
 	_groups[group_id] = {"levels": valid_levels, "distances": resolved, "current": 0}
 	_apply(group_id, 0)
@@ -96,9 +98,13 @@ func unregister_group(group_id: StringName) -> void:
 	if not _groups.has(group_id):
 		return
 	_groups.erase(group_id)
-	var removed_index := _group_order.find(group_id)
-	if removed_index >= 0:
+	var removed_index := int(_group_indices.get(group_id, -1))
+	_group_indices.erase(group_id)
+	if removed_index >= 0 and removed_index < _group_order.size():
 		_group_order.remove_at(removed_index)
+		# Index repair is paid only when registrations are removed.
+		for index in range(removed_index, _group_order.size()):
+			_group_indices[_group_order[index]] = index
 		if removed_index < _group_cursor:
 			_group_cursor -= 1
 	if _group_order.is_empty():
@@ -134,13 +140,12 @@ func _process(delta: float) -> void:
 	var camera_position := _camera.global_position
 	if not _is_finite_position(camera_position):
 		return
-	# Preserve the pre-prune traversal order. unregister_group() compacts the
-	# live order array, so advancing its old cursor by batch size can otherwise
-	# skip or revisit groups when stale registrations are removed.
-	var traversal_order: Array[StringName] = _group_order.duplicate()
-	var original_count := traversal_order.size()
+	# Capture only the next candidate; avoid copying or rescanning the full order.
+	var original_count := _group_order.size()
 	var start_cursor := posmod(_group_cursor, original_count)
 	var batch := batch_indices(original_count, start_cursor, max_groups_per_update)
+	var next_index := posmod(start_cursor + batch.size(), original_count)
+	var next_group_id: StringName = _group_order[next_index] if batch.size() < original_count else &""
 	var stale_groups: Array[StringName] = []
 	_last_update_processed = 0
 	for order_index in batch:
@@ -169,18 +174,14 @@ func _process(delta: float) -> void:
 			_apply(group_id, target)
 		_last_update_processed += 1
 		_total_group_updates += 1
-	# Remove registrations whose scene levels were freed or detached.
 	for stale_group_id in stale_groups:
 		unregister_group(stale_group_id)
 	_group_cursor = 0
 	if not _group_order.is_empty():
-		for offset in range(original_count):
-			var original_index := posmod(start_cursor + batch.size() + offset, original_count)
-			var next_group_id := traversal_order[original_index]
-			var surviving_index := _group_order.find(next_group_id)
-			if surviving_index >= 0:
-				_group_cursor = surviving_index
-				break
+		if next_group_id != &"" and _group_indices.has(next_group_id):
+			_group_cursor = int(_group_indices[next_group_id])
+		else:
+			_group_cursor = posmod(start_cursor, _group_order.size())
 
 ## Prevents a distance table from selecting a level that the group does not own.
 static func max_supported_level(distance_count: int, level_count: int) -> int:
