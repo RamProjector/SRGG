@@ -3,6 +3,8 @@ extends RefCounted
 ## Compact XZ spatial hash for bounded entity-neighborhood queries.
 ## Stores stable IDs and positions only; it does not own or retain scene nodes.
 
+const MAX_QUERY_CELLS := 4096
+
 @export var cell_size := 8.0
 ## Set to a positive value to enable a square, cyclic XZ world.
 @export var wrap_half_extent := -1.0
@@ -56,15 +58,23 @@ func query_radius(center: Vector3, radius: float) -> Array[StringName]:
                 if x_offset == 0.0 and z_offset == 0.0:
                     continue
                 centers.append(base + Vector2(x_offset, z_offset))
+    var scan_all_positions := false
     for query_center in centers:
         var min_cell := _cell_for(Vector3(query_center.x - radius, 0.0, query_center.y - radius))
         var max_cell := _cell_for(Vector3(query_center.x + radius, 0.0, query_center.y + radius))
+        var cell_count := (max_cell.x - min_cell.x + 1) * (max_cell.y - min_cell.y + 1)
+        if cell_count <= 0 or cell_count > MAX_QUERY_CELLS:
+            scan_all_positions = true
+            break
         for cell_x in range(min_cell.x, max_cell.x + 1):
             for cell_z in range(min_cell.y, max_cell.y + 1):
                 var cell := Vector2i(cell_x, cell_z)
                 var bucket: Dictionary = _cells.get(cell, {})
                 for entity_id in bucket.keys():
                     candidates[entity_id] = true
+    if scan_all_positions:
+        for entity_id in _positions.keys():
+            candidates[entity_id] = true
     var radius_squared := radius * radius
     for entity_id in candidates.keys():
         var position: Vector3 = _positions[entity_id]
@@ -110,8 +120,13 @@ func _normalize_position(position: Vector3) -> Vector3:
     return normalized
 
 func _cell_for(position: Vector3) -> Vector2i:
-    var safe_cell_size := maxf(cell_size, 0.001) if is_finite(cell_size) else 8.0
+    var safe_cell_size := _effective_cell_size()
     return Vector2i(floori(position.x / safe_cell_size), floori(position.z / safe_cell_size))
+
+func _effective_cell_size() -> float:
+    if not is_finite(cell_size) or cell_size <= 0.0:
+        return 8.0
+    return clampf(cell_size, 0.25, 128.0)
 
 func _is_finite_position(position: Vector3) -> bool:
     return is_finite(position.x) and is_finite(position.y) and is_finite(position.z)
