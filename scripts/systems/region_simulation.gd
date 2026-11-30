@@ -239,6 +239,14 @@ func _index_dormant_entity(entity_id: StringName, position: Vector3, region_key:
         return
     if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
         return
+    # Keep the derived per-region/species membership synchronized even if a
+    # caller re-registers an identity after changing its canonical record.
+    var existing_record: Dictionary = _dormant_entities.get(String(entity_id), {})
+    var previous_region := String(existing_record.get("region_key", ""))
+    var previous_species := String(existing_record.get("species_id", ""))
+    if not previous_region.is_empty() and not previous_species.is_empty():
+        if previous_region != region_key or previous_species != species_key:
+            _unindex_dormant_entity(entity_id, previous_region, previous_species)
     if _dormant_spatial_index == null:
         _dormant_spatial_index = SeedriftSpatialIndex.new()
     _dormant_spatial_index.wrap_half_extent = world_half_extent
