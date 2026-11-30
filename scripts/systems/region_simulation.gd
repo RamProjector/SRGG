@@ -293,11 +293,11 @@ func _index_dormant_entity(entity_id: StringName, position: Vector3, region_key:
     else:
         _dormant_spatial_index.insert(entity_id, position)
     var population_key := "%s|%s" % [region_key, species_key]
-    var population_ids: Array = _dormant_population_ids.get(population_key, [])
+    var population_ids: Dictionary = _dormant_population_ids.get(population_key, {})
     if population_ids.has(entity_id):
         _dormant_identity_population_keys[entity_id] = population_key
         return
-    population_ids.append(entity_id)
+    population_ids[entity_id] = true
     _dormant_population_ids[population_key] = population_ids
     _dormant_identity_population_keys[entity_id] = population_key
     _dormant_population_counts[population_key] = int(_dormant_population_counts.get(population_key, 0)) + 1
@@ -306,7 +306,7 @@ func _unindex_dormant_entity(entity_id: StringName, region_key: String, species_
     if entity_id == &"" or region_key.is_empty() or species_key.is_empty():
         return
     var population_key := "%s|%s" % [region_key, species_key]
-    var population_ids: Array = _dormant_population_ids.get(population_key, [])
+    var population_ids: Dictionary = _dormant_population_ids.get(population_key, {})
     var membership_found := population_ids.has(entity_id)
     if membership_found:
         population_ids.erase(entity_id)
@@ -373,7 +373,8 @@ func _migrate_dormant_records(source_region: String, target_region: String, spec
         return
     var target_position := _region_center(target_region)
     var source_population_key := "%s|%s" % [source_region, species_key]
-    var entity_ids: Array = _dormant_population_ids.get(source_population_key, []).duplicate()
+    var source_population_ids: Dictionary = _dormant_population_ids.get(source_population_key, {})
+    var entity_ids: Array = source_population_ids.keys()
     entity_ids.sort()
     for entity_id in entity_ids:
         if remaining <= 0:
@@ -927,7 +928,8 @@ func claim_dormant_entity(region_key: String, species_id: StringName, fallback_p
     if region_key.is_empty() or species_id == &"":
         return {}
     var population_key := "%s|%s" % [region_key, species_id]
-    var entity_ids: Array = _dormant_population_ids.get(population_key, []).duplicate()
+    var population_ids: Dictionary = _dormant_population_ids.get(population_key, {})
+    var entity_ids: Array = population_ids.keys()
     entity_ids.sort()
     for entity_id in entity_ids:
         if not _dormant_entities.has(String(entity_id)):
@@ -1827,7 +1829,8 @@ func _consume_flora(flora: Dictionary, amount: int) -> void:
 func _remove_dormant_records(region_key: String, species_id: StringName, amount: int) -> void:
     var remaining := maxi(amount, 0)
     var population_key := "%s|%s" % [region_key, species_id]
-    var entity_ids: Array = _dormant_population_ids.get(population_key, []).duplicate()
+    var population_ids: Dictionary = _dormant_population_ids.get(population_key, {})
+    var entity_ids: Array = population_ids.keys()
     entity_ids.sort()
     for entity_id in entity_ids:
         if remaining <= 0:
