@@ -74,6 +74,22 @@ func _run() -> void:
 	_check(int(cap_clone.call("get_population", cap_region, &"grazer")) == regional_population_cap, "population_cap_snapshot_normalization", "Restored regional population was not normalized to its storage ceiling")
 	cap_clone.queue_free()
 
+	# Fungal population growth is nutrient-funded: spores and existing
+	# colonies cannot create aggregate biomass when mineral nutrients are absent.
+	var nutrient_limited_fungus := "fungal_nutrient_cost_test"
+	simulation.call("ensure_region", nutrient_limited_fungus)
+	simulation.call("set_environment", nutrient_limited_fungus, 1.0, 1.0, 18.0)
+	simulation.call("register_fungal_colony", nutrient_limited_fungus, &"low_cyan_fungus")
+	var fungal_count_before := int(simulation.call("get_fungal_population", nutrient_limited_fungus, &"low_cyan_fungus"))
+	simulation.call("advance_region", nutrient_limited_fungus, 1000.0, 1.0, 1.0, 18.0)
+	var fungal_count_without_nutrients := int(simulation.call("get_fungal_population", nutrient_limited_fungus, &"low_cyan_fungus"))
+	_check(fungal_count_without_nutrients == fungal_count_before, "fungal_growth_requires_mineral_nutrients", "Fungal aggregate population grew without a nutrient reserve or decomposable substrate")
+	simulation.call("add_nutrients", nutrient_limited_fungus, 0.1)
+	simulation.call("advance_region", nutrient_limited_fungus, 1000.0, 1.0, 1.0, 18.0)
+	var fungal_count_funded := int(simulation.call("get_fungal_population", nutrient_limited_fungus, &"low_cyan_fungus"))
+	_check(fungal_count_funded > fungal_count_without_nutrients, "fungal_growth_consumes_nutrient_budget", "Fungal population failed to grow after receiving mineral nutrients")
+	_check(float(simulation.call("get_nutrient_reserve", nutrient_limited_fungus)) >= 0.0, "fungal_nutrient_budget_nonnegative", "Fungal growth drove the regional nutrient reserve below zero")
+
 	var microbial_region := "soil_microbe_decomposition_test"
 	simulation.call("ensure_region", microbial_region)
 	simulation.call("set_environment", microbial_region, 1.0, 1.0, 20.0)
