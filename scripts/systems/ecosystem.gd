@@ -593,16 +593,13 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 	creature_spawned.emit(entity_id if entity_id != &"" else StringName(creature.name))
 	return creature
 
-func _store_dormant(creature: Node3D) -> void:
+func _store_dormant(creature: Node3D) -> bool:
 	if _region_simulation == null or not is_instance_valid(creature):
-		return
+		return false
 	var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
 	var species_id := StringName(creature.get_meta("seedrift_species_id", ""))
 	if entity_id == &"" or species_id == &"":
-		return
-	if _spatial_index != null:
-		_spatial_index.remove(entity_id)
-	_indexed_creatures.erase(entity_id)
+		return false
 	var state_data: Dictionary = {}
 	if creature.has_method("get_persistence_state"):
 		var captured: Variant = creature.call("get_persistence_state")
@@ -612,7 +609,13 @@ func _store_dormant(creature: Node3D) -> void:
 	if scannable != null:
 		state_data["scanned"] = bool(scannable.get("scanned"))
 	state_data["genome_recorded"] = bool(creature.get_meta("seedrift_genome_recorded", false))
-	_region_simulation.call("store_dormant_entity", entity_id, species_id, creature.global_position, state_data, bool(creature.get_meta("seedrift_persistent_identity", false)))
+	var stored := bool(_region_simulation.call("store_dormant_entity", entity_id, species_id, creature.global_position, state_data, bool(creature.get_meta("seedrift_persistent_identity", false))))
+	if not stored:
+		return false
+	if _spatial_index != null:
+		_spatial_index.remove(entity_id)
+	_indexed_creatures.erase(entity_id)
+	return true
 
 
 
@@ -821,7 +824,8 @@ func despawn_creature(creature: Node3D) -> bool:
 	var index := _spawned.find(creature)
 	if index < 0:
 		return false
-	_store_dormant(creature)
+	if not _store_dormant(creature):
+		return false
 	_spawned.remove_at(index)
 	creature.remove_from_group("creatures")
 	creature.queue_free()
@@ -837,8 +841,7 @@ func _despawn_far(player_position: Vector3) -> void:
 			distance = float(_world.call("wrapped_distance", player_position, creature.global_position))
 		else:
 			distance = player_position.distance_to(creature.global_position)
-		if distance > despawn_distance:
-			_store_dormant(creature)
+		if distance > despawn_distance and _store_dormant(creature):
 			creature.remove_from_group("creatures")
 			creature.queue_free()
 		else:
