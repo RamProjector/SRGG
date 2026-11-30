@@ -1511,6 +1511,7 @@ func get_metrics() -> Dictionary:
     var nutrient_consumption_total := 0.0
     var detritus_consumption_total := 0.0
     var soil_water_total := 0.0
+    var surface_water_total := 0.0
     var groundwater_total := 0.0
     var hydrology_precipitation_total := 0.0
     var hydrology_runoff_total := 0.0
@@ -1519,6 +1520,8 @@ func get_metrics() -> Dictionary:
     var hydrology_percolation_total := 0.0
     var hydrology_baseflow_total := 0.0
     var hydrology_groundwater_overflow_total := 0.0
+    var hydrology_routed_total := 0.0
+    var hydrology_exported_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
@@ -1552,6 +1555,7 @@ func get_metrics() -> Dictionary:
         nutrient_consumption_total += float(state.get("nutrient_consumption", 0.0))
         detritus_consumption_total += float(state.get("detritus_consumption", 0.0))
         soil_water_total += float(state.get("water_storage_mm", 0.0))
+        surface_water_total += float(state.get("surface_water_mm", 0.0))
         groundwater_total += float(state.get("groundwater_storage_mm", 0.0))
         hydrology_precipitation_total += float(state.get("hydrology_precipitation_mm", 0.0))
         hydrology_runoff_total += float(state.get("hydrology_runoff_mm", 0.0))
@@ -1560,6 +1564,8 @@ func get_metrics() -> Dictionary:
         hydrology_percolation_total += float(state.get("hydrology_percolation_mm", 0.0))
         hydrology_baseflow_total += float(state.get("hydrology_baseflow_mm", 0.0))
         hydrology_groundwater_overflow_total += float(state.get("hydrology_groundwater_overflow_mm", 0.0))
+        hydrology_routed_total += float(state.get("hydrology_routed_mm", 0.0))
+        hydrology_exported_total += float(state.get("hydrology_exported_mm", 0.0))
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
@@ -1588,6 +1594,7 @@ func get_metrics() -> Dictionary:
         "nutrient_consumption_total": nutrient_consumption_total,
         "detritus_consumption_total": detritus_consumption_total,
         "soil_water_storage_mm": soil_water_total,
+        "surface_water_storage_mm": surface_water_total,
         "groundwater_storage_mm": groundwater_total,
         "hydrology_precipitation_mm": hydrology_precipitation_total,
         "hydrology_infiltration_mm": hydrology_infiltration_total,
@@ -1596,6 +1603,8 @@ func get_metrics() -> Dictionary:
         "hydrology_runoff_mm": hydrology_runoff_total,
         "hydrology_evapotranspiration_mm": hydrology_evapotranspiration_total,
         "hydrology_groundwater_overflow_mm": hydrology_groundwater_overflow_total,
+        "hydrology_routed_mm": hydrology_routed_total,
+        "hydrology_exported_mm": hydrology_exported_total,
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
