@@ -580,3 +580,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Lumen moth wing animation now advances on its own visual accumulator while flight, feeding, and physiology continue on the gameplay simulation cadence.
 - This is a first separation of the visual activity domain, not a complete simulation bubble. Rendering visibility, collision residency, navigation, audio residency, and aggregate-to-individual actor lifecycle still require separate integration.
 - No tests or runtime checks were run for this implementation.
+
+
+### Dec 1, 2026 — Predator visual activity separated
+- Rift stalker visual rigs now receive an independent distance-tier cadence through `set_visual_simulation_interval`, rather than inheriting the AI/physiology interval.
+- Predator visual animation is advanced from its own bounded `_process` accumulator; the physics/AI callback no longer advances visual rigs as a side effect of an AI tick.
+- The creature scheduler already supplies the separate visual interval. CharacterBody3D physics and collision remain active at every physics tick; this change does not claim physics residency or collision LOD.
+- Remaining simulation-bubble work includes independent physics/collision/navigation/audio residency and aggregate-to-individual actor promotion. No tests or runtime profiling were run for this change.
