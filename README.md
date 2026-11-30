@@ -99,3 +99,8 @@ For the animation slice, confirm that the third-person capsule is visible only i
 5. Add a versioned save manager.
 6. Replace the greybox floor and walls with the first Bloomfields environment kit.
 7. Replace placeholder meshes and clips with the final Warden skeletons and authored animation takes.
+
+
+## Current architecture assessment
+
+See [the file-by-file implementation gap assessment](docs/SEEDRIFT_IMPLEMENTATION_GAP_ASSESSMENT_2026-11-30.md) for the current integrated, partial, scaffold, and missing status across planetary generation, ecology, acoustics, persistence, and presentation.
