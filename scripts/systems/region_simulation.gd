@@ -11,6 +11,7 @@ const DEFAULT_FIXED_STEP := 1.0
 const MAX_STEPS_PER_ADVANCE := 8
 const CLIMATE_MIGRATION_INTERVAL_STEPS := 30
 const CLIMATE_MIGRATION_ADVANTAGE := 0.12
+const MAX_REGIONAL_POPULATION_PER_SPECIES := 1000000
 
 @export var region_size := DEFAULT_REGION_SIZE
 @export var world_half_extent := 18.0
@@ -63,7 +64,7 @@ func set_population(region_key: String, species_id: StringName, count: int) -> b
         return false
     var state := ensure_region(region_key)
     var populations: Dictionary = state["populations"]
-    populations[String(species_id)] = maxi(count, 0)
+    populations[String(species_id)] = clampi(count, 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
     state["populations"] = populations
     _regions[region_key] = state
     return true
@@ -74,7 +75,7 @@ func adjust_population(region_key: String, species_id: StringName, delta: int) -
     var state := ensure_region(region_key)
     var populations: Dictionary = state["populations"]
     var key := String(species_id)
-    var next_count := maxi(int(populations.get(key, 0)) + delta, 0)
+    var next_count := clampi(int(populations.get(key, 0)) + delta, 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
     populations[key] = next_count
     state["populations"] = populations
     _regions[region_key] = state
@@ -164,12 +165,13 @@ func migrate_population(source_region: String, target_region: String, species_id
     var source_populations: Dictionary = source.get("populations", {})
     var species_key := String(species_id)
     var source_count := maxi(int(source_populations.get(species_key, 0)), 0)
-    var moved := mini(source_count, requested_count)
-    if moved <= 0:
-        return 0
     var target := ensure_region(target_region)
     var target_populations: Dictionary = target.get("populations", {})
     var target_count := maxi(int(target_populations.get(species_key, 0)), 0)
+    var target_capacity := maxi(MAX_REGIONAL_POPULATION_PER_SPECIES - target_count, 0)
+    var moved := mini(mini(source_count, requested_count), target_capacity)
+    if moved <= 0:
+        return 0
     source_populations[species_key] = source_count - moved
     target_populations[species_key] = target_count + moved
     source["populations"] = source_populations
@@ -853,7 +855,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         for species in populations:
             if typeof(species) != TYPE_STRING:
                 return false
-            safe_populations[species] = maxi(int(populations[species]), 0)
+            safe_populations[species] = clampi(int(populations[species]), 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
         normalized["populations"] = safe_populations
         normalized["flora_populations"] = _sanitize_count_dictionary(flora)
         normalized["seed_bank"] = _sanitize_float_dictionary(seeds)
@@ -1072,15 +1074,15 @@ func _advance_fauna(state: Dictionary) -> void:
     var grazer_remainder := float(growth_remainders.get("grazer", 0.0)) + float(grazers) * 0.002 * grazer_food_ratio
     var predator_remainder := float(growth_remainders.get("predator", 0.0)) + float(predators) * 0.0015 * predator_food_ratio
     var moth_remainder := float(growth_remainders.get("moth", 0.0)) + float(moths) * 0.002 * moth_food_ratio
-    var grazer_births := floori(grazer_remainder)
-    var predator_births := floori(predator_remainder)
-    var moth_births := floori(moth_remainder)
+    var grazer_births := mini(floori(grazer_remainder), maxi(MAX_REGIONAL_POPULATION_PER_SPECIES - grazers, 0))
+    var predator_births := mini(floori(predator_remainder), maxi(MAX_REGIONAL_POPULATION_PER_SPECIES - predators, 0))
+    var moth_births := mini(floori(moth_remainder), maxi(MAX_REGIONAL_POPULATION_PER_SPECIES - moths, 0))
     grazers += grazer_births
     predators += predator_births
     moths += moth_births
-    growth_remainders["grazer"] = grazer_remainder - float(grazer_births)
-    growth_remainders["predator"] = predator_remainder - float(predator_births)
-    growth_remainders["moth"] = moth_remainder - float(moth_births)
+    growth_remainders["grazer"] = clampf(grazer_remainder - float(grazer_births), 0.0, 0.99)
+    growth_remainders["predator"] = clampf(predator_remainder - float(predator_births), 0.0, 0.99)
+    growth_remainders["moth"] = clampf(moth_remainder - float(moth_births), 0.0, 0.99)
 
     var grazer_starvation := float(mortality_remainders.get("grazer", 0.0))
     grazer_starvation += float(grazers) * 0.002 * (1.0 - grazer_food_ratio)
