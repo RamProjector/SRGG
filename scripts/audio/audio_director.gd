@@ -189,6 +189,7 @@ var _total_plays := 0
 var _total_steals := 0
 
 const MAX_OCCLUSION_RAYS_PER_FRAME := 4
+const OCCLUSION_REFRESH_INTERVAL := 0.65
 const OCCLUSION_MID_CUTOFF := 2200.0
 const OCCLUSION_HEAVY_CUTOFF := 800.0
 
@@ -601,6 +602,7 @@ func _acquire_voice(event_id: StringName, spec: Dictionary, is_spatial: bool) ->
 		"steal": spec.get("steal", STEAL_OLDEST),
 		"started": Time.get_ticks_msec(),
 		"spatial": is_spatial,
+		"occlusion_timer": OCCLUSION_REFRESH_INTERVAL,
 	}
 	_voices.append(voice)
 	return voice
@@ -754,6 +756,23 @@ func _reproject_spatial_voices() -> void:
 		var source_position = voice.get("source_position")
 		if source_position is Vector3 and _is_finite_audio_position(source_position):
 			(player as AudioStreamPlayer3D).global_position = _listener_relative_audio_position(source_position)
+
+## Recheck active spatial voices periodically so moving listeners and sources
+## do not retain an obsolete obstruction state. Queue size remains voice-bounded.
+func _queue_periodic_occlusion_checks(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	for voice in _voices:
+		if not bool(voice.get("spatial", false)):
+			continue
+		var player := voice.get("player") as AudioStreamPlayer3D
+		if not is_instance_valid(player) or not player.playing:
+			continue
+		var timer := float(voice.get("occlusion_timer", OCCLUSION_REFRESH_INTERVAL)) - delta
+		if timer <= 0.0:
+			_queue_occlusion_check(int(voice.get("id", -1)), player)
+			timer = OCCLUSION_REFRESH_INTERVAL
+		voice["occlusion_timer"] = timer
 
 func _process_occlusion() -> void:
 	_occlusion_raycasts_this_frame = 0
@@ -1077,6 +1096,7 @@ func _on_habitat_changed(biome: StringName, _profile: Dictionary) -> void:
 func _process(delta: float) -> void:
 	_smooth_parameters(delta)
 	_reproject_spatial_voices()
+	_queue_periodic_occlusion_checks(delta)
 	_process_occlusion()
 	_process_music(delta)
 	_poll_world_state(delta)
