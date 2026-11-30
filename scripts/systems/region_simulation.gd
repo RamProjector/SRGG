@@ -1001,10 +1001,10 @@ func restore(snapshot_data: Dictionary) -> bool:
     _dormant_entities = restored_dormant
     _next_entity_serial = maxi(int(snapshot_data.get("next_entity_serial", 1)), 1)
     max_dormant_entity_records = clampi(int(snapshot_data.get("max_dormant_entity_records", max_dormant_entity_records)), 1, 100000)
-    _simulation_clock = maxf(float(snapshot_data.get("simulation_clock", 0.0)), 0.0)
+    _simulation_clock = maxf(_finite_or_default(snapshot_data.get("simulation_clock", 0.0), 0.0), 0.0)
     _round_robin_cursor = posmod(int(snapshot_data.get("round_robin_cursor", 0)), maxi(_region_order.size(), 1))
-    region_size = maxf(float(snapshot_data.get("region_size", DEFAULT_REGION_SIZE)), 1.0)
-    world_half_extent = maxf(float(snapshot_data.get("world_half_extent", 18.0)), 0.0)
+    region_size = maxf(_finite_or_default(snapshot_data.get("region_size", DEFAULT_REGION_SIZE), DEFAULT_REGION_SIZE), 1.0)
+    world_half_extent = maxf(_finite_or_default(snapshot_data.get("world_half_extent", 18.0), 18.0), 0.0)
     return true
 
 func clear() -> void:
@@ -1041,12 +1041,12 @@ func _sanitize_gene_pools(source: Dictionary) -> Dictionary:
 
 func _normalize_gene_pool(source: Dictionary) -> Dictionary:
     return {
-        "thermal_affinity": clampf(float(source.get("thermal_affinity", 0.5)), 0.0, 1.0),
-        "moisture_affinity": clampf(float(source.get("moisture_affinity", 0.5)), 0.0, 1.0),
-        "mobility": clampf(float(source.get("mobility", 0.5)), 0.0, 1.0),
-        "resilience": clampf(float(source.get("resilience", 0.5)), 0.0, 1.0),
+        "thermal_affinity": clampf(_finite_or_default(source.get("thermal_affinity", 0.5), 0.5), 0.0, 1.0),
+        "moisture_affinity": clampf(_finite_or_default(source.get("moisture_affinity", 0.5), 0.5), 0.0, 1.0),
+        "mobility": clampf(_finite_or_default(source.get("mobility", 0.5), 0.5), 0.0, 1.0),
+        "resilience": clampf(_finite_or_default(source.get("resilience", 0.5), 0.5), 0.0, 1.0),
         "sample_count": clampi(int(source.get("sample_count", 0)), 0, 1000000),
-        "diversity": clampf(float(source.get("diversity", 0.12)), 0.0, 1.0),
+        "diversity": clampf(_finite_or_default(source.get("diversity", 0.12), 0.12), 0.0, 1.0),
         "generation": maxi(int(source.get("generation", 0)), 0),
     }
 
