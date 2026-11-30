@@ -369,3 +369,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Non-finite camera positions now defer the LOD pass instead of forcing every group into a distant tier.
 - This is scheduling correctness for the existing visual LOD system, not a collision/navigation/audio residency implementation.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Regional hydrology follows terrain generation revisions
+- Regional state now records the terrain generation version used to derive its elevation baseline, slope proxy, soil material/porosity, and drainage target.
+- When a restored world uses a different generation version, ensure_region resamples those terrain-derived fields and recomputes the downhill drainage target instead of retaining a stale route from the previous terrain.
+- Existing soil, surface, and groundwater stores are preserved across this terrain resampling (within their existing storage bounds); simulation history, ecology, and cumulative hydrology ledgers are not reset.
+- Older saves without this provenance field naturally trigger one terrain resample on first access. This does not yet create a continuous river network or simulate water flow across terrain triangles.
+- No tests, checks, or runtime audits were run for this change.
