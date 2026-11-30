@@ -685,7 +685,7 @@ func _register_spatial_resource(node: Node) -> void:
 
 func query_nearby_species(position: Vector3, radius: float, species_id: StringName) -> Array[Node3D]:
 	var result: Array[Node3D] = []
-	if _spatial_index == null:
+	if _spatial_index == null or not _is_finite_vector(position) or not is_finite(radius) or radius < 0.0 or species_id == &"":
 		return result
 	for entity_id in _spatial_index.query_radius(position, radius):
 		var creature := _indexed_creatures.get(entity_id) as Node3D
@@ -749,7 +749,7 @@ func _register_spatial_creature(node: Node) -> void:
 	if not is_instance_valid(node) or not node.is_inside_tree() or not node.is_in_group("creatures"):
 		return
 	var creature := node as Node3D
-	if creature == null:
+	if creature == null or not _is_finite_vector(creature.global_position):
 		return
 	var instance_id := creature.get_instance_id()
 	if _spatial_creature_indices.has(instance_id):
@@ -797,7 +797,7 @@ func _refresh_spatial_index() -> void:
 			break
 		var index := posmod(_spatial_cursor + offset, _spatial_creature_cache.size())
 		var creature := _spatial_creature_cache[index]
-		if creature == null or not is_instance_valid(creature) or creature.is_queued_for_deletion():
+		if creature == null or not is_instance_valid(creature) or creature.is_queued_for_deletion() or not creature.is_inside_tree() or not _is_finite_vector(creature.global_position):
 			continue
 		var entity_id := StringName(creature.get_meta("seedrift_entity_id", ""))
 		if entity_id == &"":
