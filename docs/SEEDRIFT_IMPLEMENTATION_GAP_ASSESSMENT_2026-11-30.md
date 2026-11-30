@@ -254,6 +254,6 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 
 ### Dec 1, 2026 — Deferred regional terrain initialization
 - Newly created regions now record whether planetary terrain sampling succeeded. If a region was first requested before the planetary-world node became available, a later `ensure_region` retries climate/material/elevation/drainage initialization instead of leaving the region permanently on generic defaults.
-- Successful sampling marks the region initialized. Restored snapshots are treated as already initialized so loading saved climate and hydrology is never overwritten by a later scene-tree lookup.
+- Successful sampling marks the region initialized. If the region accumulated simulation steps before the world became available, its soil, surface, and groundwater stores are retained while terrain-derived climate/material/elevation/drainage fields are initialized. Restored snapshots are treated as already initialized so loading saved climate and hydrology is never overwritten by a later scene-tree lookup.
 - This specifically closes the world-startup ordering gap for newly created regional state; it does not resample regions when terrain-generation settings change, and it does not change saved region data during restore.
 - No tests, checks, or runtime audits were run for this change.
