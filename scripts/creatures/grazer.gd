@@ -98,6 +98,12 @@ func _propagate_visual_interval(root: Node, interval: float) -> void:
 			child.call("set_simulation_interval", interval)
 		_propagate_visual_interval(child, interval)
 
+func _advance_visuals(root: Node, delta: float) -> void:
+    for child in root.get_children():
+        if child.has_method("advance_visual"):
+            child.call("advance_visual", delta)
+        _advance_visuals(child, delta)
+
 func _ready() -> void:
     home_position = global_position
     target_position = home_position
@@ -119,6 +125,8 @@ func _physics_process(delta: float) -> void:
         return
     var step_delta := _simulation_accumulator
     _simulation_accumulator = 0.0
+    if _simulation_interval > 0.0:
+        _advance_visuals(self, step_delta)
     _state_time += step_delta
     if not _advance_physiology(step_delta):
         return
