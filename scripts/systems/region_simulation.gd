@@ -852,8 +852,6 @@ func get_dormant_entities_near(position: Vector3, radius: float, max_results: in
 	var entity_ids: Array = _dormant_entities.keys()
 	entity_ids.sort()
 	for entity_id in entity_ids:
-		if result.size() >= result_limit:
-			break
 		var record: Dictionary = _dormant_entities[entity_id]
 		var region_key := String(record.get("region_key", ""))
 		if not region_keys.has(region_key):
