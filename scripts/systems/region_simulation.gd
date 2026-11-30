@@ -36,6 +36,8 @@ var _round_robin_cursor := 0
 var _simulation_clock := 0.0
 var _next_entity_serial := 1
 var _dormant_entities: Dictionary = {}
+var _dormant_spatial_index := SeedriftSpatialIndex.new()
+var _dormant_population_counts: Dictionary = {}
 
 func _process(delta: float) -> void:
     advance_regions_budgeted(delta, max_regions_per_frame)
@@ -755,6 +757,7 @@ func store_dormant_entity(entity_id: StringName, species_id: StringName, positio
             "persistent_identity": preserve_identity,
         }
         _dormant_entities[String(entity_id)] = record
+        _index_dormant_entity(StringName(entity_id), position, region_key, String(species_id))
     adjust_population(region_key, species_id, 1)
     return true
 
