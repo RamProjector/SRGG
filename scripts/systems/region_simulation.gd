@@ -235,27 +235,37 @@ func migrate_population(source_region: String, target_region: String, species_id
     return moved
 
 func _index_dormant_entity(entity_id: StringName, position: Vector3, region_key: String, species_key: String) -> void:
+    if entity_id == &"" or region_key.is_empty() or species_key.is_empty():
+        return
+    if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
+        return
     if _dormant_spatial_index == null:
         _dormant_spatial_index = SeedriftSpatialIndex.new()
     _dormant_spatial_index.wrap_half_extent = world_half_extent
     _dormant_spatial_index.insert(entity_id, position)
     var population_key := "%s|%s" % [region_key, species_key]
-    _dormant_population_counts[population_key] = int(_dormant_population_counts.get(population_key, 0)) + 1
     var population_ids: Array = _dormant_population_ids.get(population_key, [])
+    if population_ids.has(entity_id):
+        return
     population_ids.append(entity_id)
     _dormant_population_ids[population_key] = population_ids
+    _dormant_population_counts[population_key] = int(_dormant_population_counts.get(population_key, 0)) + 1
 
 func _unindex_dormant_entity(entity_id: StringName, region_key: String, species_key: String) -> void:
+    if entity_id == &"" or region_key.is_empty() or species_key.is_empty():
+        return
+    var population_key := "%s|%s" % [region_key, species_key]
+    var population_ids: Array = _dormant_population_ids.get(population_key, [])
+    if not population_ids.has(entity_id):
+        return
     if _dormant_spatial_index != null:
         _dormant_spatial_index.remove(entity_id)
-    var population_key := "%s|%s" % [region_key, species_key]
+    population_ids.erase(entity_id)
     var next_count := maxi(int(_dormant_population_counts.get(population_key, 0)) - 1, 0)
     if next_count == 0:
         _dormant_population_counts.erase(population_key)
     else:
         _dormant_population_counts[population_key] = next_count
-    var population_ids: Array = _dormant_population_ids.get(population_key, [])
-    population_ids.erase(entity_id)
     if population_ids.is_empty():
         _dormant_population_ids.erase(population_key)
     else:
