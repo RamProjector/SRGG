@@ -303,7 +303,7 @@ func set_flora_population(region_key: String, species_id: StringName, count: int
     var flora: Dictionary = state["flora_populations"]
     var seeds: Dictionary = state["seed_bank"]
     flora[String(species_id)] = clampi(count, 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
-    seeds[String(species_id)] = maxf(seed_count, 0.0)
+    seeds[String(species_id)] = clampf(seed_count, 0.0, 1000000.0)
     state["flora_populations"] = flora
     state["seed_bank"] = seeds
     _regions[region_key] = state
