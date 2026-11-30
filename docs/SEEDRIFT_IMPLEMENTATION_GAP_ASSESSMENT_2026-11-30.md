@@ -409,3 +409,8 @@ The ecosystem's per-frame despawn pass no longer duplicates the entire active-cr
 ### Follow-up 2026-12-01 — constant-time LOD continuation
 
 The LOD scheduler no longer duplicates the full group-order array or linearly scans the pre-prune traversal to find its next cursor after each bounded update. It captures one next-group ID before processing, resolves its live index through a maintained ID-to-index dictionary, and repairs that dictionary only when a group is registered or removed. Stale registrations are still pruned after the batch, and cursor continuation remains tied to the next unprocessed group when it survives. The existing per-update group budget and visual-only LOD behavior are unchanged. This does not add collision, navigation, animation, audio, or simulation residency. No tests or runtime audits were run for this change.
+
+
+### Follow-up 2026-12-01 — regional simulation runtime budget
+
+`advance_regions_budgeted` now clamps its caller-supplied region budget to 1–64 before selecting the round-robin batch. This complements the inspector range on `max_regions_per_frame`: direct runtime callers can no longer bypass the intended per-call regional work ceiling by supplying an arbitrarily large integer. Invalid/nonpositive elapsed time and nonpositive budgets remain rejected. This bounds region count processed per call, not the complexity of each region's ecological step or the total simulation cost across multiple callers. No tests or runtime audits were run for this change.
