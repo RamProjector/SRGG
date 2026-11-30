@@ -464,3 +464,8 @@ Regional snapshots now persist the exact `_region_order` used by the round-robin
 ### Follow-up 2026-12-01 — resource spatial-index lifecycle repair
 
 The bounded resource-index refresh now removes cached resources that are queued for deletion, detached from the scene tree, or no longer members of `resource_nodes`, and removes their corresponding hash entries and lookup references. A non-finite transform is skipped without replacing the last valid indexed position, allowing the resource to recover on a later finite transform. Missing hash entries for still-cached resources are repaired directly without appending duplicate cache entries. The refresh captures the next resource after its original bounded batch and resumes at that resource after stale-entry compaction, preserving round-robin fairness without a full cache scan. No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — creature spatial-index lifecycle repair
+
+The bounded creature-index refresh now removes actors that are queued for deletion, detached from the scene tree, no longer in the `creatures` group, or missing their stable entity ID. Removal clears the spatial hash and ID-to-node lookup before swap-removing the cache entry. Non-finite transforms leave the last valid spatial position intact for recovery. The refresh captures the next actor after its original bounded batch and resumes from that actor after compaction, avoiding a full-cache copy or cursor drift when stale entries are pruned. Physics and actor residency are not changed by this cleanup. No tests or runtime audits were run.
