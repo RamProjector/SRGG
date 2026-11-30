@@ -49,7 +49,8 @@ func sample(direction: Vector3) -> Dictionary:
     var second_dot := -2.0
     for index in range(_plates.size()):
         var plate: Dictionary = _plates[index]
-        var alignment := point.dot(plate["center"])
+        var plate_center: Vector3 = plate["center"]
+        var alignment: float = point.dot(plate_center)
         if alignment > nearest_dot:
             second_dot = nearest_dot
             second_index = nearest_index
@@ -65,7 +66,9 @@ func sample(direction: Vector3) -> Dictionary:
     var first_distance := acos(clampf(nearest_dot, -1.0, 1.0))
     var second_distance := acos(clampf(second_dot, -1.0, 1.0))
     var boundary_strength := clampf(1.0 - maxf(second_distance - first_distance, 0.0) / BOUNDARY_WIDTH_RADIANS, 0.0, 1.0)
-    var boundary_normal := (second["center"] - first["center"]).normalized()
+    var first_center: Vector3 = first["center"]
+    var second_center: Vector3 = second["center"]
+    var boundary_normal: Vector3 = (second_center - first_center).normalized()
     boundary_normal = (boundary_normal - point * boundary_normal.dot(point)).normalized()
     if boundary_normal.length_squared() < 0.001:
         boundary_normal = point.cross(Vector3.UP).normalized()
