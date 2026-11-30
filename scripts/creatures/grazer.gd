@@ -14,6 +14,11 @@ func get_persistence_state() -> Dictionary:
         "genome": get_genome(),
         "reproduction_cooldown": reproduction_cooldown,
         "behavior_rng_state": _behavior_rng.state,
+        "simulation_accumulator": _simulation_accumulator,
+        "forage_search_timer": _forage_search_timer,
+        "forage_cooldown": _forage_cooldown,
+        "vocalization_cooldown": _vocalization_cooldown,
+        "carcass_deposited": _carcass_deposited,
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
@@ -40,6 +45,13 @@ func restore_persistence_state(data: Dictionary) -> void:
     if typeof(saved_genome) == TYPE_DICTIONARY and not saved_genome.is_empty():
         set_genome(saved_genome)
     reproduction_cooldown = clampf(_finite_or_default(data.get("reproduction_cooldown", 0.0), 0.0), 0.0, 3600.0)
+    _simulation_accumulator = clampf(_finite_or_default(data.get("simulation_accumulator", 0.0), 0.0), 0.0, 1.0)
+    _forage_search_timer = clampf(_finite_or_default(data.get("forage_search_timer", 0.0), 0.0), 0.0, 30.0)
+    _forage_cooldown = clampf(_finite_or_default(data.get("forage_cooldown", 0.0), 0.0), 0.0, 30.0)
+    _vocalization_cooldown = clampf(_finite_or_default(data.get("vocalization_cooldown", 0.0), 0.0), 0.0, 10.0)
+    _carcass_deposited = bool(data.get("carcass_deposited", false))
+    _forage_target = null
+    _predator_threat = null
     if data.has("behavior_rng_state"):
         _behavior_rng.state = int(data.get("behavior_rng_state", _behavior_rng.state))
 
