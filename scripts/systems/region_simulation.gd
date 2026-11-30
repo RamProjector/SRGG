@@ -1312,7 +1312,8 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
         routed_runoff = _route_runoff_downstream(drainage_target, generated_runoff * 0.7, String(state.get("region_key", "")))
     var exported_runoff := generated_runoff - routed_runoff
     _record_ledger_flux(state, "hydrology_precipitation_mm", precipitation)
-    _record_ledger_flux(state, "hydrology_infiltration_mm", accepted_infiltration)
+    _record_ledger_flux(state, "hydrology_infiltration_mm", accepted_infiltration + surface_infiltration)
+    _record_ledger_flux(state, "hydrology_surface_infiltration_mm", surface_infiltration)
     _record_ledger_flux(state, "hydrology_percolation_mm", percolation)
     _record_ledger_flux(state, "hydrology_baseflow_mm", baseflow)
     _record_ledger_flux(state, "hydrology_runoff_mm", generated_runoff)
@@ -1451,7 +1452,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         var saved_drainage_target := String(incoming.get("drainage_target", ""))
         normalized["drainage_target"] = saved_drainage_target if _is_valid_region_key_for_dimensions(saved_drainage_target, restored_region_size, restored_world_half_extent) and _adjacent_region_keys_for_dimensions(String(key), restored_region_size, restored_world_half_extent).has(saved_drainage_target) else ""
         normalized["groundwater_storage_mm"] = clampf(_finite_or_default(incoming.get("groundwater_storage_mm", 40.0), 40.0), 0.0, 1000.0)
-        for ledger_key in ["hydrology_precipitation_mm", "hydrology_infiltration_mm", "hydrology_percolation_mm", "hydrology_baseflow_mm", "hydrology_runoff_mm", "hydrology_evapotranspiration_mm", "hydrology_groundwater_overflow_mm", "hydrology_routed_mm", "hydrology_routed_in_mm", "hydrology_exported_mm"]:
+        for ledger_key in ["hydrology_precipitation_mm", "hydrology_infiltration_mm", "hydrology_surface_infiltration_mm", "hydrology_percolation_mm", "hydrology_baseflow_mm", "hydrology_runoff_mm", "hydrology_evapotranspiration_mm", "hydrology_groundwater_overflow_mm", "hydrology_routed_mm", "hydrology_routed_in_mm", "hydrology_exported_mm"]:
             normalized[ledger_key] = clampf(_finite_or_default(incoming.get(ledger_key, 0.0), 0.0), 0.0, 1.0e12)
         normalized["simulated_seconds"] = maxf(_finite_or_default(incoming.get("simulated_seconds", 0.0), 0.0), 0.0)
         normalized["time_debt"] = clampf(_finite_or_default(incoming.get("time_debt", 0.0), 0.0), 0.0, MAX_TIME_DEBT_SECONDS)
@@ -1945,6 +1946,7 @@ func get_metrics() -> Dictionary:
     var hydrology_runoff_total := 0.0
     var hydrology_evapotranspiration_total := 0.0
     var hydrology_infiltration_total := 0.0
+    var hydrology_surface_infiltration_total := 0.0
     var hydrology_percolation_total := 0.0
     var hydrology_baseflow_total := 0.0
     var hydrology_groundwater_overflow_total := 0.0
@@ -1991,6 +1993,7 @@ func get_metrics() -> Dictionary:
         hydrology_runoff_total += float(state.get("hydrology_runoff_mm", 0.0))
         hydrology_evapotranspiration_total += float(state.get("hydrology_evapotranspiration_mm", 0.0))
         hydrology_infiltration_total += float(state.get("hydrology_infiltration_mm", 0.0))
+        hydrology_surface_infiltration_total += float(state.get("hydrology_surface_infiltration_mm", 0.0))
         hydrology_percolation_total += float(state.get("hydrology_percolation_mm", 0.0))
         hydrology_baseflow_total += float(state.get("hydrology_baseflow_mm", 0.0))
         hydrology_groundwater_overflow_total += float(state.get("hydrology_groundwater_overflow_mm", 0.0))
@@ -2031,6 +2034,7 @@ func get_metrics() -> Dictionary:
         "hydrology_net_routed_mm": hydrology_routed_in_total - hydrology_routed_total,
         "hydrology_precipitation_mm": hydrology_precipitation_total,
         "hydrology_infiltration_mm": hydrology_infiltration_total,
+        "hydrology_surface_infiltration_mm": hydrology_surface_infiltration_total,
         "hydrology_percolation_mm": hydrology_percolation_total,
         "hydrology_baseflow_mm": hydrology_baseflow_total,
         "hydrology_runoff_mm": hydrology_runoff_total,
@@ -2072,6 +2076,7 @@ func _new_region_state() -> Dictionary:
         "groundwater_storage_mm": 40.0,
         "hydrology_precipitation_mm": 0.0,
         "hydrology_infiltration_mm": 0.0,
+        "hydrology_surface_infiltration_mm": 0.0,
         "hydrology_percolation_mm": 0.0,
         "hydrology_baseflow_mm": 0.0,
         "hydrology_runoff_mm": 0.0,
