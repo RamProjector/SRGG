@@ -13,6 +13,9 @@ func get_persistence_state() -> Dictionary:
         "reproduction_cooldown": reproduction_cooldown,
         "pollen_species_id": String(_pollen_species_id),
         "pollination_cooldown": _pollination_cooldown,
+        "nectar_search_timer": _nectar_search_timer,
+        "simulation_accumulator": _simulation_accumulator,
+        "carcass_deposited": _carcass_deposited,
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
@@ -30,6 +33,9 @@ func restore_persistence_state(data: Dictionary) -> void:
     reproduction_cooldown = clampf(_finite_or_default(data.get("reproduction_cooldown", 0.0), 0.0), 0.0, 7200.0)
     _pollen_species_id = StringName(data.get("pollen_species_id", ""))
     _pollination_cooldown = clampf(_finite_or_default(data.get("pollination_cooldown", 0.0), 0.0), 0.0, maxf(pollination_cooldown_seconds, 0.0))
+    _nectar_search_timer = clampf(_finite_or_default(data.get("nectar_search_timer", 0.0), 0.0), 0.0, 30.0)
+    _simulation_accumulator = clampf(_finite_or_default(data.get("simulation_accumulator", 0.0), 0.0), 0.0, 1.0)
+    _carcass_deposited = bool(data.get("carcass_deposited", false))
 
 func _finite_or_default(value: Variant, fallback: float) -> float:
     var parsed := float(value)
