@@ -858,19 +858,22 @@ func get_dormant_entities_near(position: Vector3, radius: float, max_results: in
 		var region_key := String(record.get("region_key", ""))
 		if not region_keys.has(region_key):
 			continue
+		var species_key := String(record.get("species_id", ""))
+		var population_key := "%s|%s" % [region_key, species_key]
+		explicit_counts[population_key] = int(explicit_counts.get(population_key, 0)) + 1
 		var record_position := _vector_from_data(record.get("position", {}))
 		if _wrapped_population_distance(position, record_position) > search_radius:
 			continue
+		var state_value: Variant = record.get("state", {})
+		var state_data: Dictionary = state_value.duplicate(true) if typeof(state_value) == TYPE_DICTIONARY else {}
 		result.append({
 			"entity_id": String(entity_id),
-			"species_id": String(record.get("species_id", "")),
+			"species_id": species_key,
 			"region_key": region_key,
 			"position": record_position,
-			"state": (record.get("state", {}) as Dictionary).duplicate(true),
+			"state": state_data,
 			"persistent_identity": bool(record.get("persistent_identity", false)),
 		})
-		var population_key := "%s|%s" % [region_key, record.get("species_id", "")]
-		explicit_counts[population_key] = int(explicit_counts.get(population_key, 0)) + 1
 	for region_key in region_keys:
 		if result.size() >= result_limit:
 			break
