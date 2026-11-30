@@ -223,10 +223,14 @@ func _restore_world_snapshot(world: Dictionary) -> bool:
             return false
 
     var resource_states: Dictionary = world.get("resource_nodes", {})
-    for node_path in resource_states:
-        var resource_node := get_node_or_null(NodePath(String(node_path)))
-        if resource_node != null:
-            resource_node.call("restore_persistence_state", resource_states[node_path])
+    for resource_node in get_tree().get_nodes_in_group("resource_nodes"):
+        if not is_instance_valid(resource_node) or not resource_node.has_method("restore_persistence_state"):
+            continue
+        var node_path := String(resource_node.get_path())
+        var delta: Dictionary = resource_states.get(node_path, {})
+        # Reset omitted entries to deterministic scene defaults before applying
+        # the sparse delta, otherwise a second load can retain stale mutations.
+        resource_node.call("restore_persistence_state", delta)
 
     var weather_snapshot: Dictionary = world.get("weather", {})
     if not weather_snapshot.is_empty():
