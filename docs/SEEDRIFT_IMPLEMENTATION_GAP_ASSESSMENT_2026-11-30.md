@@ -302,3 +302,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Existing simulated water stores remain protected by the deferred-initialization preservation guard; this correction changes the terrain input used for the slope estimate, not accumulated hydrology.
 - This corrects the regional slope input for late-initialized regions. It does not add fine-resolution watershed routing or hydrodynamic flow.
 - No tests, checks, or runtime audits were run for this change.
+
+
+
+### Dec 1, 2026 — Finite-safe drainage target selection
+- Downhill-neighbour selection now normalizes the source-region elevation and each sampled neighbour elevation through the finite-value fallback before comparing heights.
+- A malformed terrain sample can no longer poison the lowest-elevation comparison or silently prevent a valid downhill neighbour from being selected.
+- The existing adjacency constraints and minimum downhill-drop threshold remain unchanged. This is input hardening for coarse drainage direction, not a new hydrology model.
+- No tests, checks, or runtime audits were run for this change.
