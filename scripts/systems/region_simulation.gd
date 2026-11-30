@@ -40,6 +40,7 @@ var _dormant_spatial_index := SeedriftSpatialIndex.new()
 var _region_spatial_index := SeedriftSpatialIndex.new()
 var _dormant_population_counts: Dictionary = {}
 var _dormant_population_ids: Dictionary = {}
+var _planetary_world: Node
 
 func _process(delta: float) -> void:
     advance_regions_budgeted(delta, max_regions_per_frame)
@@ -968,11 +969,21 @@ func get_dormant_entities_near(position: Vector3, radius: float, max_results: in
 			})
 	return result
 
+func _get_planetary_world() -> Node:
+	if _planetary_world != null and is_instance_valid(_planetary_world) and _planetary_world.is_inside_tree():
+		return _planetary_world
+	_planetary_world = get_tree().get_first_node_in_group("planetary_world")
+	return _planetary_world
+
 func _wrapped_population_distance(from_position: Vector3, to_position: Vector3) -> float:
-	var world := get_tree().get_first_node_in_group("planetary_world")
-	if world != null and world.has_method("wrapped_distance"):
-		return float(world.call("wrapped_distance", from_position, to_position))
-	return from_position.distance_to(to_position)
+	if not _is_finite_vector(from_position) or not _is_finite_vector(to_position):
+		return INF
+	var world := _get_planetary_world()
+	var distance := float(world.call("wrapped_distance", from_position, to_position)) if world != null and world.has_method("wrapped_distance") else from_position.distance_to(to_position)
+	return distance if is_finite(distance) and distance >= 0.0 else INF
+
+func _is_finite_vector(value: Vector3) -> bool:
+	return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
 
 func get_dormant_entity_count() -> int:
     return _dormant_entities.size()
