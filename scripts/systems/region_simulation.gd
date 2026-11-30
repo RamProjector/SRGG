@@ -464,6 +464,7 @@ func consume_nutrients(region_key: String, requested_amount: float) -> float:
     if consumed <= 0.0:
         return 0.0
     state["nutrient_reserve"] = maxf(available - consumed, 0.0)
+    _record_ledger_flux(state, "nutrient_consumption", consumed)
     _regions[region_key] = state
     return consumed
 
@@ -530,7 +531,9 @@ func _advance_fungi(state: Dictionary, step: float) -> void:
         var births := mini(potential_births, nutrient_supported_births)
         count += births
         remainder -= float(births)
-        nutrients = maxf(nutrients - float(births) * FUNGAL_BIRTH_NUTRIENT_COST, 0.0)
+        var fungal_nutrient_cost := float(births) * FUNGAL_BIRTH_NUTRIENT_COST
+        nutrients = maxf(nutrients - fungal_nutrient_cost, 0.0)
+        _record_ledger_flux(state, "nutrient_consumption", fungal_nutrient_cost)
         var spore_yield := float(count) * 0.0015 * suitability * maxf(step, 0.0)
         var accepted_spores := minf(spore_yield, 1000000.0 - viable_spores)
         viable_spores += accepted_spores
@@ -965,6 +968,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["seed_bank_germination"] = clampf(float(incoming.get("seed_bank_germination", 0.0)), 0.0, 1.0e12)
         normalized["nectar_overflow"] = clampf(float(incoming.get("nectar_overflow", 0.0)), 0.0, 1.0e12)
         normalized["nectar_decay"] = clampf(float(incoming.get("nectar_decay", 0.0)), 0.0, 1.0e12)
+        normalized["nutrient_consumption"] = clampf(float(incoming.get("nutrient_consumption", 0.0)), 0.0, 1.0e12)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -1307,7 +1311,9 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
             var whole_growth := mini(maxi(floori(remainder), 0), available_capacity)
             count += whole_growth
             remainder = clampf(remainder - float(whole_growth), 0.0, 0.99)
-            nutrient_reserve = maxf(nutrient_reserve - float(whole_growth) * 0.001, 0.0)
+            var flora_nutrient_cost := float(whole_growth) * 0.001
+            nutrient_reserve = maxf(nutrient_reserve - flora_nutrient_cost, 0.0)
+            _record_ledger_flux(state, "nutrient_consumption", flora_nutrient_cost)
             if suitability < 0.08:
                 remainder -= 0.01
                 if remainder <= -1.0 and count > 0:
@@ -1345,6 +1351,7 @@ func get_metrics() -> Dictionary:
     var seed_bank_germination_total := 0.0
     var nectar_overflow_total := 0.0
     var nectar_decay_total := 0.0
+    var nutrient_consumption_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
@@ -1373,6 +1380,7 @@ func get_metrics() -> Dictionary:
         seed_bank_germination_total += float(state.get("seed_bank_germination", 0.0))
         nectar_overflow_total += float(state.get("nectar_overflow", 0.0))
         nectar_decay_total += float(state.get("nectar_decay", 0.0))
+        nutrient_consumption_total += float(state.get("nutrient_consumption", 0.0))
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
@@ -1397,6 +1405,7 @@ func get_metrics() -> Dictionary:
         "seed_bank_germination_total": seed_bank_germination_total,
         "nectar_overflow_total": nectar_overflow_total,
         "nectar_decay_total": nectar_decay_total,
+        "nutrient_consumption_total": nutrient_consumption_total,
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
@@ -1445,6 +1454,7 @@ func _new_region_state() -> Dictionary:
         "seed_bank_germination": 0.0,
         "nectar_overflow": 0.0,
         "nectar_decay": 0.0,
+        "nutrient_consumption": 0.0,
     }
 
 func _record_detritus_addition(state: Dictionary, amount: float) -> void:
