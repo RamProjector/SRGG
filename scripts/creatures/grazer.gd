@@ -70,6 +70,7 @@ var reproduction_cooldown := 0.0
 var _carcass_deposited := false
 var state: StringName = &"forage"
 var _last_vocal_state: StringName = &""
+var _vocalization_cooldown := 0.0
 var home_position := Vector3.ZERO
 var target_position := Vector3.ZERO
 var _state_time := 0.0
@@ -129,6 +130,7 @@ func _physics_process(delta: float) -> void:
     if _simulation_interval > 0.0:
         _advance_visuals(self, step_delta)
     _state_time += step_delta
+    _vocalization_cooldown = maxf(_vocalization_cooldown - step_delta, 0.0)
     if not _advance_physiology(step_delta):
         return
     _forage_search_timer = maxf(_forage_search_timer - step_delta, 0.0)
@@ -201,8 +203,9 @@ func _update_vocalization() -> void:
     if state == _last_vocal_state:
         return
     _last_vocal_state = state
-    if state not in [&"alert", &"flee"]:
+    if state not in [&"alert", &"flee"] or _vocalization_cooldown > 0.0:
         return
+    _vocalization_cooldown = 1.4
     var audio_director := get_node_or_null("/root/AudioDirector")
     if audio_director != null and audio_director.has_method("play_creature_vocalization"):
         audio_director.call("play_creature_vocalization", &"grazer", _phenotype, state, global_position)
