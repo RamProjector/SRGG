@@ -221,6 +221,25 @@ func _run() -> void:
 	_check(int(starved_detritivore_state.get("populations", {}).get("detritivore", 200)) < 200, "detritivore_starves_without_detritus", "Detritivore population did not decline when its detritus food source was absent")
 	_check(float(starved_detritivore_state.get("detritus", 0.0)) > 0.0, "detritivore_deaths_recycle_to_detritus", "Detritivore starvation deaths did not return organic matter to the detritus pool")
 
+	# Exercise detritivore conversion in isolation so the transfer fractions
+	# can be checked without the microbial/fungal passes consuming the same pool.
+	var detritivore_transfer_state := {
+		"region_key": "detritivore_transfer_accounting_test",
+		"populations": {"detritivore": 1000},
+		"flora_populations": {},
+		"seed_bank": {},
+		"fauna_growth_remainder": {},
+		"fauna_mortality_remainder": {},
+		"detritus": 10.0,
+		"nutrient_reserve": 2.0,
+	}
+	simulation.call("_advance_fauna", detritivore_transfer_state)
+	var detritivore_transfer_populations: Dictionary = detritivore_transfer_state["populations"]
+	_check(is_equal_approx(float(detritivore_transfer_state["detritus"]), 8.05), "detritivore_organic_return_fraction", "Detritivore waste return did not preserve its configured share of consumed detritus")
+	_check(is_equal_approx(float(detritivore_transfer_state["nutrient_reserve"]), 2.6), "detritivore_mineral_return_fraction", "Detritivore mineralization did not return its configured nutrient share")
+	_check(int(detritivore_transfer_populations.get("detritivore", 0)) == 1001, "detritivore_food_supported_growth", "Detritivore growth did not respond to a fully supplied food budget")
+	_check(is_equal_approx(3.0, (10.0 - float(detritivore_transfer_state["detritus"])) + 0.6 + 1.35), "detritivore_transfer_accounting", "Consumed detritus was not partitioned into waste, mineral nutrients, and metabolic loss")
+
 	var nutrient_simulation := root.get_node_or_null("RegionSimulation")
 	_check(nutrient_simulation != null, "active_fungus_nutrient_dependency", "Active fungal colony nutrient autoload was unavailable")
 	var nutrient_growth_parent := Node3D.new()
