@@ -1275,8 +1275,15 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
     var nutrient_reserve := maxf(float(state.get("nutrient_reserve", 0.0)), 0.0)
     var nutrient_growth_scale := 1.0 + 0.25 * clampf(nutrient_reserve / 5.0, 0.0, 1.0)
     var carrying_capacity := maxf(5.0, float(state.get("biomass", 0.0)) * 80.0)
+    var species_keys: Array[String] = []
     for species in flora.keys():
-        var count := clampi(int(flora[species]), 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
+        species_keys.append(String(species))
+    for species in seeds.keys():
+        if not species_keys.has(String(species)):
+            species_keys.append(String(species))
+    species_keys.sort()
+    for species in species_keys:
+        var count := clampi(int(flora.get(species, 0)), 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
         var seed_count := clampf(float(seeds.get(species, 0.0)), 0.0, 1000000.0)
         var remainder := float(remainders.get(species, 0.0))
         var seed_production := float(count) * 0.0015 * suitability
