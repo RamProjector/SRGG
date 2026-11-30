@@ -14,13 +14,10 @@ func _init(world_seed: int) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = int(world_seed) ^ 0x5F3759DF
     for plate_index in range(PLATE_COUNT):
-        var center := Vector3(
-            rng.randf_range(-1.0, 1.0),
-            rng.randf_range(-1.0, 1.0),
-            rng.randf_range(-1.0, 1.0)
-        ).normalized()
-        if center.length_squared() < 0.001:
-            center = Vector3.UP
+        var latitude_sine := rng.randf_range(-1.0, 1.0)
+        var azimuth := rng.randf_range(0.0, TAU)
+        var horizontal_radius := sqrt(maxf(1.0 - latitude_sine * latitude_sine, 0.0))
+        var center := Vector3(cos(azimuth) * horizontal_radius, latitude_sine, sin(azimuth) * horizontal_radius)
         var raw_velocity := Vector3(
             rng.randf_range(-1.0, 1.0),
             rng.randf_range(-1.0, 1.0),
@@ -72,6 +69,8 @@ func sample(direction: Vector3) -> Dictionary:
     boundary_normal = (boundary_normal - point * boundary_normal.dot(point)).normalized()
     if boundary_normal.length_squared() < 0.001:
         boundary_normal = point.cross(Vector3.UP).normalized()
+    if boundary_normal.length_squared() < 0.001:
+        boundary_normal = point.cross(Vector3.RIGHT).normalized()
     var first_velocity: Vector3 = first["velocity"]
     var second_velocity: Vector3 = second["velocity"]
     first_velocity -= point * first_velocity.dot(point)
