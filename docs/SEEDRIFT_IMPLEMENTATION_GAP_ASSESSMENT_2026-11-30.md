@@ -176,3 +176,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Invalid non-finite spatial event positions are rejected before creating or acquiring a voice. Non-cyclic scenes retain Euclidean placement/stealing fallback.
 - Long-lived spatial loops are not yet continuously repositioned when the listener crosses a seam; this change covers placement at event start and wrapped steal scoring, not a full audio propagation/residency system.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Consistent wrapped placement for all spatial audio events
+- Material footsteps, material impacts, fluid splashes, and creature vocalizations now use the same listener-relative wrapped placement as generic spatial events.
+- All four dedicated playback APIs reject non-finite positions before acquiring a voice. This closes the bypass where helper-specific audio paths could still place sound at the opposite side of the cyclic world or inject invalid coordinates.
+- Occlusion raycasts already use the listener and active voice positions, so after this change they also test the short wrapped path for these dedicated events.
+- This remains event-start positioning: persistent loops are not yet reprojected while the listener moves, and propagation still uses a single ray with a fixed collision mask.
+- No tests, checks, or runtime audits were run for this change.
