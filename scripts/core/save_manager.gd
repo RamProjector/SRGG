@@ -1,7 +1,8 @@
 extends Node
 ## Minimal versioned save service for the first playable slice.
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
+const WORLD_GENERATION_VERSION := 1
 const SAVE_PATH := "user://seedrift_save.json"
 const BACKUP_PATH := "user://seedrift_save.backup.json"
 
@@ -120,16 +121,41 @@ func _world_snapshot(world: Dictionary) -> Dictionary:
         snapshot["region_simulation"] = region_simulation.call("snapshot")
     var resource_states := {}
     for resource_node in get_tree().get_nodes_in_group("resource_nodes"):
-        if not is_instance_valid(resource_node) or not resource_node.has_method("get_persistence_state"):
+        if not is_instance_valid(resource_node):
             continue
-        resource_states[String(resource_node.get_path())] = resource_node.call("get_persistence_state")
+        var state: Variant = {}
+        if resource_node.has_method("get_persistence_delta"):
+            state = resource_node.call("get_persistence_delta")
+        elif resource_node.has_method("get_persistence_state"):
+            state = resource_node.call("get_persistence_state")
+        if typeof(state) == TYPE_DICTIONARY and not state.is_empty():
+            resource_states[String(resource_node.get_path())] = state
     snapshot["resource_nodes"] = resource_states
+    var planetary_world := get_tree().get_first_node_in_group("planetary_world")
+    if planetary_world != null:
+        snapshot["world_definition"] = {
+            "generation_version": WORLD_GENERATION_VERSION,
+            "planet_seed": int(planetary_world.get("planet_seed")),
+            "planet_radius": float(planetary_world.get("planet_radius")),
+            "world_half_extent": float(planetary_world.get("world_half_extent")),
+            "wrap_margin": float(planetary_world.get("wrap_margin")),
+        }
     var weather_controller := get_node_or_null("/root/WeatherController")
     if weather_controller != null and weather_controller.has_method("get_snapshot"):
         snapshot["weather"] = weather_controller.call("get_snapshot")
     return snapshot
 
 func _validate_world_snapshot(world: Dictionary) -> bool:
+    var world_definition: Variant = world.get("world_definition", {})
+    if typeof(world_definition) != TYPE_DICTIONARY:
+        return false
+    if not world_definition.is_empty():
+        var planetary_world := get_tree().get_first_node_in_group("planetary_world")
+        if planetary_world == null or not planetary_world.has_method("validate_world_definition"):
+            return false
+        if not bool(planetary_world.call("validate_world_definition", world_definition, WORLD_GENERATION_VERSION)):
+            return false
+
     var region_snapshot: Variant = world.get("region_simulation", {})
     if typeof(region_snapshot) != TYPE_DICTIONARY:
         return false
@@ -177,6 +203,12 @@ func _validate_world_snapshot(world: Dictionary) -> bool:
 func _restore_world_snapshot(world: Dictionary) -> bool:
     if not _validate_world_snapshot(world):
         return false
+
+    var world_definition: Dictionary = world.get("world_definition", {})
+    if not world_definition.is_empty():
+        var planetary_world := get_tree().get_first_node_in_group("planetary_world")
+        if planetary_world == null or not bool(planetary_world.call("apply_world_definition", world_definition)):
+            return false
 
     var region_snapshot: Dictionary = world.get("region_simulation", {})
     if not region_snapshot.is_empty():
