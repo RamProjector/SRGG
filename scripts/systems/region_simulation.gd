@@ -514,6 +514,7 @@ func _advance_fungi(state: Dictionary, step: float) -> void:
         if count == 0 and viable_spores >= 1.0 and suitability >= 0.35:
             count = 1
             viable_spores -= 1.0
+            _record_ledger_flux(state, "fungal_spore_germination", 1.0)
         var decomposition := minf(detritus, float(count) * 0.002 * suitability * step)
         detritus -= decomposition
         _record_nutrient_addition(state, decomposition * 0.85)
@@ -956,6 +957,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["nutrient_overflow"] = clampf(float(incoming.get("nutrient_overflow", 0.0)), 0.0, 1.0e12)
         normalized["fungal_spore_decay"] = clampf(float(incoming.get("fungal_spore_decay", 0.0)), 0.0, 1.0e12)
         normalized["fungal_spore_overflow"] = clampf(float(incoming.get("fungal_spore_overflow", 0.0)), 0.0, 1.0e12)
+        normalized["fungal_spore_germination"] = clampf(float(incoming.get("fungal_spore_germination", 0.0)), 0.0, 1.0e12)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -1306,6 +1308,7 @@ func get_metrics() -> Dictionary:
     var nutrient_overflow_total := 0.0
     var fungal_spore_decay_total := 0.0
     var fungal_spore_overflow_total := 0.0
+    var fungal_spore_germination_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
@@ -1326,6 +1329,7 @@ func get_metrics() -> Dictionary:
         nutrient_overflow_total += float(state.get("nutrient_overflow", 0.0))
         fungal_spore_decay_total += float(state.get("fungal_spore_decay", 0.0))
         fungal_spore_overflow_total += float(state.get("fungal_spore_overflow", 0.0))
+        fungal_spore_germination_total += float(state.get("fungal_spore_germination", 0.0))
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
@@ -1343,6 +1347,7 @@ func get_metrics() -> Dictionary:
         "nutrient_overflow_total": nutrient_overflow_total,
         "fungal_spore_decay_total": fungal_spore_decay_total,
         "fungal_spore_overflow_total": fungal_spore_overflow_total,
+        "fungal_spore_germination_total": fungal_spore_germination_total,
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
@@ -1385,6 +1390,7 @@ func _new_region_state() -> Dictionary:
         "nutrient_overflow": 0.0,
         "fungal_spore_decay": 0.0,
         "fungal_spore_overflow": 0.0,
+        "fungal_spore_germination": 0.0,
     }
 
 func _record_ledger_flux(state: Dictionary, field: String, amount: float) -> void:
