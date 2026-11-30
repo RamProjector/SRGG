@@ -128,3 +128,6 @@ Live hydrology rejects non-finite/non-positive elapsed time and applies finite f
 
 
 Dormant reactivation rollback can supply a validated original region key when restoring a claimed persistent identity. Normal storage still derives the region from current position; the override exists for claim rollback so a temporary spawn coordinate cannot shift regional ownership. Invalid overrides fail closed.
+
+
+Fauna reactivation registration uses the persisted region key from the dormant record for regional metadata and genome-pool accounting. New actors without restoration records still derive their region from the spawn coordinate. This avoids extra global scans and keeps restoration ownership consistent with the existing region indexes.
