@@ -724,7 +724,23 @@ func _release_voice(index: int) -> void:
 # ---------------------------------------------------------------------------
 
 func _queue_occlusion_check(voice_id: int, player: AudioStreamPlayer3D) -> void:
+	if voice_id <= 0 or not is_instance_valid(player):
+		return
+	# A voice may be queued by more than one update before the ray budget
+	# reaches it. Keep only the newest pending check for that voice.
+	for index in range(_occlusion_queue.size() - 1, -1, -1):
+		if int(_occlusion_queue[index].get("id", -1)) == voice_id:
+			_occlusion_queue[index] = {"id": voice_id, "player": player}
+			return
 	_occlusion_queue.append({"id": voice_id, "player": player})
+
+func _is_voice_active(voice_id: int, player: AudioStreamPlayer3D) -> bool:
+	if voice_id <= 0 or not is_instance_valid(player):
+		return false
+	for voice in _voices:
+		if int(voice.get("id", -1)) == voice_id and voice.get("player") == player:
+			return true
+	return false
 
 ## Keep active spatial events on the nearest periodic image of their source.
 ## The voice pool is bounded, so this update has a strict upper bound per frame.
@@ -754,8 +770,11 @@ func _process_occlusion() -> void:
 	var space := world.direct_space_state
 	var remaining: Array[Dictionary] = []
 	for entry in _occlusion_queue:
-		var player: AudioStreamPlayer3D = entry["player"]
-		if not is_instance_valid(player) or not player.playing:
+		var voice_id := int(entry.get("id", -1))
+		var player := entry.get("player") as AudioStreamPlayer3D
+		# Voice nodes are pooled and can be stolen/reused while a ray waits in
+		# the bounded queue. Never apply an old result to a newer voice.
+		if not _is_voice_active(voice_id, player) or not player.playing:
 			continue
 		if _occlusion_raycasts_this_frame >= MAX_OCCLUSION_RAYS_PER_FRAME:
 			remaining.append(entry)
