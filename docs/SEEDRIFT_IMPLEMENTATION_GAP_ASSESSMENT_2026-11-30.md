@@ -498,3 +498,8 @@ A second region-key validation path in snapshot restore was still checking dorma
 ### Research follow-up 2026-12-01 — CharacterBody3D residency cannot be implemented by generic node disabling
 
 The Godot 4.3 API confirms that CharacterBody3D is a scripted character body: it is not moved by physics forces and relies on calls such as move_and_slide() for collision-aware movement. CollisionObject3D's disable modes also have materially different effects when a node enters PROCESS_MODE_DISABLED: remove the object from physics, make a PhysicsBody3D static, or keep it active. Therefore, a distant-actor residency implementation cannot safely use one generic process-mode toggle. Grounded fauna need continued floor/collision integration or a deliberate handoff to a non-CharacterBody3D proxy with persisted position, velocity, behavior timers, and a collision-safe reactivation procedure. The current distance scheduler remains a cadence controller, not a residency manager. References: https://docs.godotengine.org/en/4.3/classes/class_characterbody3d.html ; https://docs.godotengine.org/en/4.3/classes/class_collisionobject3d.html ; https://docs.godotengine.org/en/4.3/classes/class_physicsbody3d.html . No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — clear all dormant identity index state
+
+`RegionSimulation.clear()` already removed dormant records, per-population ID buckets, counts, and the dormant spatial index, but it left `_dormant_identity_population_keys` populated. That reverse lookup could retain stale identity-to-bucket entries across a reset and undermine later re-registration/cleanup of a reused identity. The reset now clears this reverse map alongside the other derived dormant indexes. No tests or runtime audits were run.
