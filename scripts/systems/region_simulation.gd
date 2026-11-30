@@ -858,7 +858,7 @@ func restore(snapshot_data: Dictionary) -> bool:
             safe_populations[species] = clampi(int(populations[species]), 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
         normalized["populations"] = safe_populations
         normalized["flora_populations"] = _sanitize_count_dictionary(flora)
-        normalized["seed_bank"] = _sanitize_float_dictionary(seeds)
+        normalized["seed_bank"] = _sanitize_reserve_dictionary(seeds)
         normalized["flora_growth_remainder"] = _sanitize_float_dictionary(remainders)
         normalized["fauna_growth_remainder"] = _sanitize_float_dictionary(fauna_growth)
         normalized["fauna_mortality_remainder"] = _sanitize_float_dictionary(fauna_mortality)
@@ -873,9 +873,9 @@ func restore(snapshot_data: Dictionary) -> bool:
         if typeof(fungal_populations) != TYPE_DICTIONARY or typeof(fungal_spores) != TYPE_DICTIONARY or typeof(fungal_remainders) != TYPE_DICTIONARY or typeof(fungal_biomass) != TYPE_DICTIONARY:
             return false
         normalized["fungal_populations"] = _sanitize_count_dictionary(fungal_populations)
-        normalized["fungal_spore_bank"] = _sanitize_float_dictionary(fungal_spores)
+        normalized["fungal_spore_bank"] = _sanitize_reserve_dictionary(fungal_spores)
         normalized["fungal_growth_remainder"] = _sanitize_float_dictionary(fungal_remainders)
-        normalized["fungal_biomass"] = _sanitize_float_dictionary(fungal_biomass)
+        normalized["fungal_biomass"] = _sanitize_reserve_dictionary(fungal_biomass)
         normalized["detritus"] = clampf(float(incoming.get("detritus", 0.0)), 0.0, 1000000.0)
         normalized["nutrient_reserve"] = clampf(float(incoming.get("nutrient_reserve", 0.0)), 0.0, 1000000.0)
         normalized["soil_microbe_biomass"] = clampf(float(incoming.get("soil_microbe_biomass", 0.15)), 0.0, 1.0)
@@ -962,6 +962,13 @@ func _sanitize_count_dictionary(source: Dictionary) -> Dictionary:
     return result
 
 func _sanitize_float_dictionary(source: Dictionary) -> Dictionary:
+    var result := {}
+    for key in source:
+        if typeof(key) == TYPE_STRING:
+            result[key] = maxf(float(source[key]), 0.0)
+    return result
+
+func _sanitize_reserve_dictionary(source: Dictionary) -> Dictionary:
     var result := {}
     for key in source:
         if typeof(key) == TYPE_STRING:
