@@ -1,0 +1,104 @@
+# Seedrift implementation gap assessment — 2026-11-30
+
+**Repository:** `RamProjector/SRGG`  
+**Assessment target:** PR #97 head, `feature/biome-ground-cover-instancing`  
+**Engine:** Godot 4.3  
+**Scope:** planetary generation, terrain, climate, geology, hydrology, ecology, acoustics, persistence, and adaptive presentation.
+
+This assessment describes the feature branch, not the repository's default `main` branch. It distinguishes active integration from the existence of a script or prototype. It is a source-level architecture assessment; no tests or runtime audits were run as part of this update.
+
+## Status definitions
+
+- **Integrated:** an active scene, autoload, or runtime call path consumes the system and produces a gameplay effect.
+- **Partial:** an active path exists, but the model or behavior is materially simplified.
+- **Scaffold:** useful code exists, but the active game does not yet consume it end to end.
+- **Missing:** no demonstrated implementation in the inspected project.
+
+## 1. File-by-file implementation map
+
+### Planetary foundation and generation
+
+| File | Status | What is actually implemented | Remaining gap |
+|---|---|---|---|
+| `project.godot` | Integrated | Main scene and core services are registered. The feature branch autoloads `AudioDirector`, `RegionSimulation`, and `WeatherController`. | Generation configuration is still primarily fixed in scene/script exports; no player-facing planet-generation workflow. |
+| `scenes/main/main.tscn` | Integrated | The playable exploration scene wires the player, local clipmap, environment props, scan targets, creatures, and HUD. | It remains a bounded playable slice, not a planet-scale streamed world. |
+| `scripts/world/planetary_world.gd` | Integrated | Owns cyclic wrapping, shared coordinate conversion, biome refresh, and the authoritative sampler. | The gameplay world uses a compact cyclic X/Z domain mapped to spherical coordinates; it is not continuous spherical surface traversal with global curvature. |
+| `scripts/world/planet_sampler.gd` | Integrated | Seeded noise fields produce elevation, temperature, moisture, erosion, ocean-depth, cave, and biome suitability signals. It now also resolves a shared physical surface ID and consumes tectonic signals. | Climate and terrain remain procedural approximations; there is no atmospheric circulation or calibrated planetary energy balance. |
+| `scripts/world/planetary_geology.gd` | Partial | Seeded spherical plate regions derive boundary proximity, convergence/divergence/transform signals, uplift, trenches, rifts, and volcanism. Generation version 2 feeds a restrained relief and climate contribution into the sampler. | This is a static tectonic field, not geological time simulation. No mantle convection, evolving plate positions, isostasy, seismic cycles, or calibrated plate reconstruction. |
+| `scripts/world/planetary_clipmap.gd` | Integrated | Three concentric local terrain rings are rebuilt around the player. The generated ring meshes also supply collision shapes. | Collision and terrain coverage are local and bounded. No planet-wide terrain streaming, geodetic precision, or independently streamed physics/navigation tiles. |
+| `scripts/world/cube_sphere_terrain.gd` | Partial | Six cube faces and quadtree tiles provide a spherical terrain representation for the globe/map path. | This is separate from the player's local clipmap and is not a complete planet-scale surface/streaming solution. |
+| `scripts/world/environment_prop_field.gd` | Integrated | Deterministic procedural props and biome corridor dressing are generated from the shared world sampler and local terrain height. | Placement is a finite starter field. No global scatter database, ecological succession-driven prop turnover, or persistent per-object world edits. |
+| `shaders/ground_cover_wind.gdshader` | Partial | Provides a wind-deformation presentation path for ground cover. | Wind deformation is not yet coupled to a complete atmosphere, local gust field, plant biomechanics, or all vegetation types. |
+
+### Geology, climate, and hydrology
+
+| File | Status | What is actually implemented | Remaining gap |
+|---|---|---|---|
+| `scripts/systems/weather_controller.gd` | Partial | Clear, rain, storm, and spore-fog states cycle and expose gameplay multipliers; weather is persisted. | Weather is a timed weighted state machine, not a spatially continuous atmospheric simulation. |
+| `scripts/systems/region_simulation.gd` | Partial | Bounded regional ecology now includes soil-water, surface-water, and groundwater stores; precipitation, infiltration, percolation, baseflow, runoff, and evapotranspiration fluxes; a coarse downhill neighbor route; and persistent regional state. | Drainage is coarse and routes toward one lower adjacent region using an erosion/elevation proxy. No full watershed accumulation, river geometry, lakes, floodplains, aquifer connectivity, ocean exchange, or fluid dynamics. |
+| `scripts/world/physical_material_library.gd` | Integrated | Shared material profiles describe relative density, hardness, roughness, porosity, elasticity, damping, friction, water content, grain size, and resonance. | Values are authored relative parameters, not empirically measured material constants. Geometry and collision surfaces do not yet carry a generalized material-ID channel. |
+
+### Ecology and populations
+
+| File | Status | What is actually implemented | Remaining gap |
+|---|---|---|---|
+| `scripts/systems/ecosystem.gd` | Partial | Individual creature spawning, persistence, dormancy, spatial indexing, and promotion from regional aggregate records are connected. | The active fauna roster and behaviors are limited. There is no complete planetary trophic web or globally calibrated population ecology. |
+| `scripts/systems/creature_simulation_manager.gd` | Partial | Distance-tiered creature updates and bounded round-robin processing reduce AI update frequency. | It does not independently manage render, collision, navigation, animation, and audio residency as separate relevance channels. |
+| `scripts/systems/region_simulation.gd` | Partial | Regional flora/fauna counts, seed banks, fungal stores, detritus, nutrients, gene pools, and ecological ledgers advance under bounded time debt. | Aggregate species are limited and simplified. Regional state is not yet a complete multi-trophic food web with spatial dispersal, carrying capacity, and calibrated life histories for every species. |
+| `scripts/systems/organism_genome.gd` | Partial | Compact population-level trait inheritance and deterministic variation are represented. | No complete individual genotype/phenotype lifecycle across all species, mutation mechanisms, selection pressures, and reproductive strategies. |
+| `scripts/systems/fungal_colony.gd` | Partial | Fungal colony behavior and regional fungal resource pathways are represented. | Fungal diversity, network transport, and organism-level interactions remain limited. |
+| `scripts/world/resource_node.gd` | Integrated | Harvestable resources have finite charges, depletion, regrowth, nectar, scanning, and persistence state. | Resource nodes are not yet fully generated and replenished by ecological succession or material/soil formation across the planet. |
+| `scripts/systems/spatial_index.gd` | Integrated | Provides bounded spatial lookup for creature/world interactions. | It is not a planet-wide distributed spatial database or streaming-cell authority. |
+
+### Audio and acoustics
+
+| File | Status | What is actually implemented | Remaining gap |
+|---|---|---|---|
+| `scripts/audio/audio_director.gd` | Integrated | Registered events, bus creation, voice limits, priority stealing, spatial playback, ambience/music orchestration, reverb presets, and occlusion routing are active through the feature-branch autoload. | Reverb and occlusion remain simplified zone/raycast treatments; there is no physical acoustic propagation solver. |
+| `scripts/audio/audio_synth.gd` | Integrated | Runtime PCM synthesis covers procedural effects and music. Footsteps now derive resonant tone, contact noise, decay, and scrape from shared physical material profiles; landing impacts use material-dependent transients and resonance. | It does not yet synthesize generalized rigid-body impacts, granular fracture, continuous friction, fluid-body interaction, or spatially propagated wildlife acoustics from physical simulation inputs. |
+| `scripts/world/physical_material_library.gd` | Integrated | The same material IDs influence player traction, footstep synthesis, and landing-impact synthesis. Regional saturation and standing water can change the live player surface material. | The material contract is not yet consumed by every terrain mesh, collision object, prop, creature, and fluid surface. |
+
+### Persistence and adaptive presentation
+
+| File | Status | What is actually implemented | Remaining gap |
+|---|---|---|---|
+| `scripts/core/save_manager.gd` | Partial | Versioned JSON saves, atomic temp-file replacement, backup recovery, world seed/generation metadata, ecosystem/region/weather snapshots, and sparse resource-node deltas are present. | JSON remains the container. There are no binary chunks, compression, region-file streaming, generalized terrain-edit journals, or stable content-addressed resource IDs. |
+| `scripts/systems/region_simulation.gd` | Partial | Regional snapshots now omit default-valued scalar fields and empty optional stores while preserving required population maps and simulation epochs. | All known regions are still serialized in one save snapshot; no independent region load/unload or delta journal. |
+| `scripts/world/resource_node.gd` | Integrated | Unchanged resource nodes can be reconstructed from scene defaults; only changed charges, depletion timers, nectar reserves, and scanned state are stored. | Scene paths remain the resource keys and can be fragile if scene hierarchy changes. |
+| `scripts/world/lod_manager.gd` | Partial | Bounded round-robin LOD group processing and visibility transitions are present. | It does not coordinate collision, navigation, audio, animation, or simulation residency. |
+| `scripts/ui/hud.gd` | Integrated | HUD, map, expedition progression, and player-facing status are connected to the game state. | UI is not evidence of a corresponding world simulation; map and status views still represent a bounded game slice. |
+| `scripts/player/player_controller.gd` | Integrated | Movement, jump, sprint, wrapping, save/load interaction, sampled surface traction, footsteps, and material-resonant landing sounds are connected. | Locomotion is still CharacterBody-based over the local clipmap; no full planetary gravity/orbit/curvature movement model. |
+
+## 2. Cross-system integration verdict
+
+| Vision area | Current verdict | Reason |
+|---|---|---|
+| Deterministic procedural generation | **Integrated foundation** | Shared seed-driven sampler is used by gameplay terrain and environment placement. |
+| Planetary realism | **Partial** | Static tectonic fields now affect version-2 terrain, temperature, and erosion, but there is no evolving geology or global climate model. |
+| Hydrology | **Partial** | Regional water stores and coarse downhill routing now influence ecological moisture and player material response; no full watershed or rendered fluid system. |
+| Multiscale ecology | **Partial** | Regional aggregates and individual actors coexist, with bounded updates and persistence, but the planetary food web and species roster remain limited. |
+| Material-driven audio | **Integrated first path** | Shared profiles influence player traction, footsteps, and landing impacts. General material contact and acoustic propagation remain unfinished. |
+| Compact persistence | **Partial** | World identity and sparse resource/region state reduce repeated data, but saves remain monolithic JSON snapshots. |
+| Adaptive world presentation | **Partial** | LOD and creature update tiers are bounded, but residency channels are not independently coordinated. |
+
+## 3. Priority order from this assessment
+
+1. **Preserve generation compatibility.** Keep world generation versions explicit whenever terrain formulas change; never silently reinterpret an existing save.
+2. **Finish the physical material contract.** Extend material IDs from the player surface query into terrain/prop collision and impact events without duplicating material tables.
+3. **Close the regional water loop.** Improve drainage routing, runoff accumulation, surface-water persistence, and ecological/visual feedback before attempting full fluid simulation.
+4. **Deepen ecology before adding content.** Connect plant growth, resource regeneration, fauna carrying capacity, predation, and migration to water/nutrients and regional habitat suitability.
+5. **Expand acoustics from events to contact.** Feed collision impulse, contact velocity, surface roughness, and water state into impact/friction/fluid synthesis; retain bounded voices and caches.
+6. **Finish compact persistence.** Replace path-only resource keys with stable IDs, then introduce independently addressable region deltas and versioned compression.
+7. **Unify adaptive residency.** Separate simulation, rendering, collision, navigation, animation, and audio relevance while preserving active/proxy state rather than merely hiding actors.
+
+## 4. What this assessment does not claim
+
+- A deterministic noise field is not a physically simulated planet.
+- A plate-boundary field is not geological time evolution.
+- Regional runoff transfer is not a river or watershed simulation.
+- Aggregate population counts are not a complete living food web.
+- Runtime PCM synthesis is not automatically physical acoustics.
+- A save schema and backup file are not compact world-delta persistence.
+- A script or shader is not considered integrated unless the active runtime path consumes it.
+
+The feature branch has moved beyond the initial exploration-only foundation, but the complete Seedrift vision remains a staged implementation target rather than a finished system.
