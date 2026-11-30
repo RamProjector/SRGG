@@ -117,7 +117,14 @@ func _restore_save(save_data: Dictionary) -> void:
     var player_data: Dictionary = save_data.get("player", {})
     var origin: Dictionary = player_data.get("transform", {}).get("origin", {})
     if not origin.is_empty():
-        global_position = Vector3(float(origin.get("x", global_position.x)), float(origin.get("y", global_position.y)), float(origin.get("z", global_position.z)))
+        var restored_position := Vector3(
+            _finite_or_default(origin.get("x", global_position.x), global_position.x),
+            _finite_or_default(origin.get("y", global_position.y), global_position.y),
+            _finite_or_default(origin.get("z", global_position.z), global_position.z)
+        )
+        global_position = restored_position
+        velocity = Vector3.ZERO
+        _last_traversal_position = restored_position
     inventory.restore(save_data.get("inventory", {}))
     var progression: Dictionary = save_data.get("progression", {})
     splice_manager.restore(progression.get("splices", {}))
@@ -128,6 +135,10 @@ func _restore_save(save_data: Dictionary) -> void:
 func _get_game_state_snapshot() -> Dictionary:
     var game_state := get_node_or_null("/root/GameState")
     return game_state.call("get_map_snapshot") if game_state != null else {}
+
+func _finite_or_default(value: Variant, fallback: float) -> float:
+    var parsed := float(value)
+    return parsed if is_finite(parsed) else fallback
 
 func _notify(message: String) -> void:
     var event_bus := get_node_or_null("/root/EventBus")
