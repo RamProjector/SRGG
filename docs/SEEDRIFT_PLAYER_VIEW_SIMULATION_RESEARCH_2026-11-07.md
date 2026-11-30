@@ -205,3 +205,12 @@ The player-bubble architecture is supported by the general open-world streaming 
 [7]: https://docs.godotengine.org/en/stable/tutorials/scripting/idle_and_physics_processing.html "Godot idle and physics processing"
 [8]: https://docs.godotengine.org/en/stable/classes/class_navigationserver3d.html "Godot NavigationServer3D documentation"
 [9]: https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine "Unreal Engine World Partition documentation"
+
+
+## Implementation addendum — 2026-12-01
+
+The active branch now has bounded round-robin AI/visual scheduling, event-driven creature/resource spatial indexes, dormant-identity and region spatial indexes, and a finite player-following terrain collision clipmap. These are incremental building blocks, not a complete player-view residency system: creature physics/collision still run while distant AI and decorative updates are throttled; LOD remains visual-only; navigation and audio residency are not independently streamed. Do not disable distant CharacterBody3D actors wholesale without a state handoff for velocity, gravity/floor contact, collision participation, and safe reactivation.
+
+Regional hydrology now records routed runoff at both ends of an accepted transfer: source-side `hydrology_routed_mm` and receiver-side `hydrology_routed_in_mm`. The regional metrics expose both totals separately. They are diagnostic transfer ledgers, not independent water inputs: summing source and receiver values together double-counts the same transferred water. The system remains coarse regional routing with bounded surface-water storage, not a continuous river network or hydrodynamic solver.
+
+The next implementation gate remains a deliberate residency manager with separate visual, AI, physics/collision, navigation, and persistence policies, plus boundary-crossing save/reactivation coverage and representative hardware profiling. Existing scheduler budgets must remain bounded; a residency transition must not silently delete an actor when dormant persistence capacity is exhausted.
