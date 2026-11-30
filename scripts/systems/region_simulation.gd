@@ -900,14 +900,18 @@ func allocate_entity_id(species_id: StringName) -> StringName:
     _next_entity_serial += 1
     return StringName(entity_id)
 
-func store_dormant_entity(entity_id: StringName, species_id: StringName, position: Vector3, state_data: Dictionary = {}, preserve_identity: bool = false) -> bool:
+func store_dormant_entity(entity_id: StringName, species_id: StringName, position: Vector3, state_data: Dictionary = {}, preserve_identity: bool = false, region_key_override: String = "") -> bool:
     # Inspector annotations do not constrain runtime writes to exported values.
     max_dormant_entity_records = clampi(max_dormant_entity_records, 1, 100000)
     if entity_id == &"" or species_id == &"" or _dormant_entities.has(String(entity_id)):
         return false
     if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
         return false
-    var region_key := region_key_for_position(position)
+    if not region_key_override.is_empty() and not _is_valid_region_key(region_key_override):
+        return false
+    # Claim rollback may restore an identity to its exact original owner even
+    # when its temporary spawn position lies on the neighboring cell boundary.
+    var region_key := region_key_override if not region_key_override.is_empty() else region_key_for_position(position)
     if preserve_identity and _dormant_entities.size() >= max_dormant_entity_records:
         return false
     if preserve_identity:
