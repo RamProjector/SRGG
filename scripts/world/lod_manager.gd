@@ -49,6 +49,8 @@ func _resolve_world() -> Node:
 	return get_tree().current_scene
 
 func distance_between(from_position: Vector3, to_position: Vector3) -> float:
+	if not _is_finite_position(from_position) or not _is_finite_position(to_position):
+		return INF
 	if _world == null or not is_instance_valid(_world):
 		_world = _resolve_world()
 	if _world != null and _world.has_method("wrapped_distance"):
@@ -113,6 +115,13 @@ func get_group_count() -> int:
 
 func _process(delta: float) -> void:
 	if not enabled or _groups.is_empty():
+		return
+	# Exports can be modified by runtime scripts, so enforce safe work and
+	# cadence bounds at the point where the scheduler consumes them.
+	max_groups_per_update = clampi(max_groups_per_update, 1, 1024)
+	lod_bias = clampf(lod_bias, 0.25, 3.0)
+	update_interval = clampf(update_interval, 0.01, 5.0)
+	if not is_finite(delta) or delta <= 0.0:
 		return
 	_accumulator += delta
 	if _accumulator < update_interval:
@@ -185,6 +194,9 @@ static func batch_indices(total: int, cursor: int, budget: int) -> Array[int]:
 	for offset in range(batch_size):
 		indices.append(posmod(start + offset, count))
 	return indices
+
+func _is_finite_position(position: Vector3) -> bool:
+	return is_finite(position.x) and is_finite(position.y) and is_finite(position.z)
 
 func get_scheduler_metrics() -> Dictionary:
 	return {
