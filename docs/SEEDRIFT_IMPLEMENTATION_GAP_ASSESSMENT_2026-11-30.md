@@ -257,3 +257,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Successful sampling marks the region initialized. If the region accumulated simulation steps before the world became available, its soil, surface, and groundwater stores are retained while terrain-derived climate/material/elevation/drainage fields are initialized. Restored snapshots are treated as already initialized so loading saved climate and hydrology is never overwritten by a later scene-tree lookup.
 - This specifically closes the world-startup ordering gap for newly created regional state; it does not resample regions when terrain-generation settings change, and it does not change saved region data during restore.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Bounded downstream runoff routing
+- Regional runoff now transfers its routed share through up to eight successive drainage regions. A downstream region that has reached its 500 mm surface-water storage cap passes the remaining routed share to its own drainage target rather than blocking the entire chain at the first full cell.
+- Routing tracks visited region keys, validates each key against the configured world grid, and stops on missing targets, cycles, exhausted water, or the hop budget. This prevents loops and unbounded work while preserving the existing 70% routing share and the separate exported-runoff ledger.
+- This improves coarse regional drainage continuity; it is not a river-channel, watershed flow-accumulation, or hydrodynamic solver.
+- No tests, checks, or runtime audits were run for this change.
