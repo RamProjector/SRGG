@@ -531,3 +531,10 @@ Validated code head: `4a5bed49ee4845906ba1aecb59a235a30a59d584`.
 - Art-pipeline shader, VFX-budget, and LOD validation: passed.
 
 Headless measurements remain explicitly unenforced and are not hardware performance results: physics averaged **17.275 ms** (30.931 ms worst) against the 8 ms target; frame time averaged **9.532 ms** (18.643 ms worst) against 16.7 ms. Device profiling is still required. The headless import/test run still logged 506 dummy-renderer null-mesh messages, four outside-tree transform errors, and ObjectDB/resource-leak warnings. They remain unresolved; successful CI/render capture does not imply clean runtime diagnostics. The manual debug-audit workflow was not run.
+
+
+### Update 2026-12-01 — defensive LOD profile handling
+
+The distance LOD manager now filters invalid level references during registration and normalizes each group's distance thresholds to a finite, non-negative, strictly increasing curve with one threshold per retained level. Missing or invalid authored thresholds use the default progression, extended for groups with more than four levels. Applying a level clamps the requested index to the group's actual level count and skips freed level nodes safely. This prevents malformed inspector arrays or stale level references from producing invalid LOD transitions.
+
+This does not complete the player-view simulation bubble. LOD still changes visual visibility only; it does not independently promote aggregate populations into scene actors or manage collision, navigation, physics, and audio residency. Those systems must remain separate from visual LOD so distant gameplay actors are not silently hidden or despawned as a substitute for proxy simulation.
