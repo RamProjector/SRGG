@@ -99,6 +99,7 @@ func _process(delta: float) -> void:
 	if _reproduction_timer <= 0.0:
 		_reproduction_timer = 10.0
 		_try_reproduce_grazers()
+		_try_reproduce_predators()
 
 # ---------------------------------------------------------------------------
 # Biome tier (M6)
@@ -316,10 +317,62 @@ func _try_reproduce_grazers() -> void:
 			if reproduce_grazer(parent, candidate) != null:
 				return
 
-func _spawn_predator(position: Vector3, restore_record: Dictionary = {}) -> Node3D:
+func reproduce_predator(parent_a: Node3D, parent_b: Node3D) -> Node3D:
+	_prune()
+	if parent_a == null or parent_b == null or parent_a == parent_b:
+		return null
+	if not is_instance_valid(parent_a) or not is_instance_valid(parent_b):
+		return null
+	if not (parent_a is SeedriftPredator) or not (parent_b is SeedriftPredator):
+		return null
+	if _world == null or _spawned.size() >= population_cap:
+		return null
+	var first := parent_a as SeedriftPredator
+	var second := parent_b as SeedriftPredator
+	if not first.can_reproduce() or not second.can_reproduce():
+		return null
+	var separation := float(_world.call("wrapped_distance", first.global_position, second.global_position)) if _world.has_method("wrapped_distance") else first.global_position.distance_to(second.global_position)
+	if separation > 8.0:
+		return null
+	var next_birth_serial := _genome_birth_serial + 1
+	var parent_ids: Array[String] = [String(first.get_meta("seedrift_entity_id", first.name)), String(second.get_meta("seedrift_entity_id", second.name))]
+	parent_ids.sort()
+	var seed := hash("predator|%s|%s|%d" % [parent_ids[0], parent_ids[1], next_birth_serial])
+	var placement: Dictionary = _find_offspring_position(first, second, seed)
+	if not bool(placement.get("valid", false)):
+		return null
+	_genome_birth_serial = next_birth_serial
+	var child_genome := SeedriftGenome.inherit(first.get_genome(), second.get_genome(), seed)
+	var child := _spawn_predator(placement.get("position", Vector3.ZERO), {}, child_genome)
+	first.mark_reproduced()
+	second.mark_reproduced()
+	return child
+
+func _try_reproduce_predators() -> void:
+	if _spatial_index == null or _spawned.size() >= population_cap:
+		return
+	for value in _spawned:
+		var parent := value as SeedriftPredator
+		if parent == null or not is_instance_valid(parent) or not parent.can_reproduce():
+			continue
+		var parent_id := StringName(parent.get_meta("seedrift_entity_id", ""))
+		for neighbor_id in _spatial_index.query_radius(parent.global_position, 8.0):
+			if neighbor_id == parent_id:
+				continue
+			var candidate := _indexed_creatures.get(neighbor_id) as Node3D
+			if candidate == null or not is_instance_valid(candidate):
+				continue
+			if StringName(candidate.get_meta("seedrift_species_id", "")) != &"predator":
+				continue
+			if reproduce_predator(parent, candidate) != null:
+				return
+
+func _spawn_predator(position: Vector3, restore_record: Dictionary = {}, inherited_genome: Dictionary = {}) -> Node3D:
 	var creature := SeedriftPredator.new()
 	creature.name = "Predator_%d" % _spawned.size()
 	creature.position = position
+	if not inherited_genome.is_empty():
+		creature.set_genome(inherited_genome)
 	_attach_body(creature, 0.62)
 	_attach_visual(creature, "res://scripts/creatures/predator_visual.gd")
 	_attach_scannable(creature, &"rift_stalker", "Rift stalker", "Relay Scar edge", "Predatory — keeps its distance", &"predator_core", 0.62)
@@ -390,6 +443,8 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 	var has_saved_genome := restored_state.has("genome")
 	if creature is SeedriftGrazer and not has_saved_genome and not bool(creature.get_meta("seedrift_inherited_genome", false)):
 		(creature as SeedriftGrazer).initialize_genome(hash(String(entity_id)))
+	elif creature is SeedriftPredator and not has_saved_genome and creature.get_genome().is_empty():
+		creature.initialize_genome(hash(String(entity_id)))
 	_spawned.append(creature)
 	if not restored_record.is_empty():
 		var saved_position: Variant = restored_record.get("position", creature.global_position)
