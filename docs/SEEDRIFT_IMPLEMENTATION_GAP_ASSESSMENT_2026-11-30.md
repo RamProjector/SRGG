@@ -139,3 +139,5 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - `predator.gd` now consumes the scheduler's separate visual interval and advances nested procedural visual rigs independently of AI/physiology updates.
 - The predator's body physics and collision remain active; visual cadence does not disable or hide the gameplay actor.
 - This is a partial activity-domain separation, not completion of collision, navigation, audio, or render residency.
+
+- Lumen moth wing-phase advancement is now performed inside the independent visual update, using its bounded accumulated visual delta.
