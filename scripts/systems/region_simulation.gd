@@ -416,10 +416,7 @@ func add_detritus(region_key: String, amount: float) -> float:
     if region_key.is_empty() or not is_finite(amount) or amount <= 0.0:
         return get_detritus(region_key)
     var state := ensure_region(region_key)
-    var current := clampf(float(state.get("detritus", 0.0)), 0.0, 1000000.0)
-    var accepted := minf(amount, 1000000.0 - current)
-    state["detritus"] = current + accepted
-    _record_ledger_flux(state, "detritus_overflow", amount - accepted)
+    _record_detritus_addition(state, amount)
     _regions[region_key] = state
     return float(state["detritus"])
 
@@ -1124,7 +1121,7 @@ func _advance_fauna(state: Dictionary) -> void:
         _consume_flora(flora, grazing_units)
         grazing_debt -= float(grazing_units)
         flora_total -= grazing_units
-        state["detritus"] = clampf(float(state.get("detritus", 0.0)) + float(grazing_units) * 0.015, 0.0, 1000000.0)
+        _record_detritus_addition(state, float(grazing_units) * 0.015)
     state["grazing_debt"] = grazing_debt
 
     var predation_debt := float(state.get("predation_debt", 0.0))
@@ -1136,7 +1133,7 @@ func _advance_fauna(state: Dictionary) -> void:
     if prey_lost > 0:
         grazers -= prey_lost
         predation_debt -= float(prey_lost)
-        state["detritus"] = clampf(float(state.get("detritus", 0.0)) + float(prey_lost) * 0.08, 0.0, 1000000.0)
+        _record_detritus_addition(state, float(prey_lost) * 0.08)
         _remove_dormant_records(String(state.get("region_key", "")), &"grazer", prey_lost)
     state["predation_debt"] = predation_debt
 
@@ -1223,7 +1220,7 @@ func _advance_fauna(state: Dictionary) -> void:
         _remove_dormant_records(String(state.get("region_key", "")), &"detritivore", detritivore_deaths)
     var starvation_deaths := grazer_deaths + predator_deaths + moth_deaths + detritivore_deaths
     if starvation_deaths > 0:
-        state["detritus"] = clampf(float(state.get("detritus", 0.0)) + float(starvation_deaths) * FAUNA_CARCASS_DETRITUS_PER_DEATH, 0.0, 1000000.0)
+        _record_detritus_addition(state, float(starvation_deaths) * FAUNA_CARCASS_DETRITUS_PER_DEATH)
     mortality_remainders["grazer"] = grazer_starvation
     mortality_remainders["predator"] = predator_starvation
     mortality_remainders["moth"] = moth_starvation
@@ -1300,7 +1297,7 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
                 if remainder <= -1.0 and count > 0:
                     count -= 1
                     remainder += 1.0
-                    state["detritus"] = clampf(float(state.get("detritus", 0.0)) + 0.02, 0.0, 1000000.0)
+                    _record_detritus_addition(state, 0.02)
         flora[species] = count
         seeds[species] = clampf(seed_count, 0.0, 1000000.0)
         remainders[species] = clampf(remainder, -0.99, 0.99)
@@ -1429,6 +1426,14 @@ func _new_region_state() -> Dictionary:
         "nectar_overflow": 0.0,
         "nectar_decay": 0.0,
     }
+
+func _record_detritus_addition(state: Dictionary, amount: float) -> void:
+    if not is_finite(amount) or amount <= 0.0:
+        return
+    var current := clampf(float(state.get("detritus", 0.0)), 0.0, 1000000.0)
+    var accepted := minf(amount, 1000000.0 - current)
+    state["detritus"] = current + accepted
+    _record_ledger_flux(state, "detritus_overflow", amount - accepted)
 
 func _record_seed_bank_addition(state: Dictionary, seeds: Dictionary, species_key: String, amount: float) -> void:
     if species_key.is_empty() or not is_finite(amount) or amount <= 0.0:
