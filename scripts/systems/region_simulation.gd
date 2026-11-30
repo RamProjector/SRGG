@@ -75,6 +75,11 @@ func ensure_region(region_key: String) -> Dictionary:
         _region_spatial_index.cell_size = maxf(region_size, 1.0)
         _region_spatial_index.wrap_half_extent = world_half_extent
         _region_spatial_index.insert(StringName(region_key), _region_center(region_key))
+    else:
+        var existing: Dictionary = _regions[region_key]
+        if not bool(existing.get("terrain_sampled", true)):
+            _sample_region_climate(existing, region_key)
+            _regions[region_key] = existing
     return _regions[region_key]
 
 func get_region_state(region_key: String) -> Dictionary:
@@ -1093,6 +1098,7 @@ func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     state["groundwater_storage_mm"] = moisture * 80.0
     state["elevation_baseline"] = float(terrain_sample.get("elevation", 0.0))
     state["drainage_target"] = _find_downhill_region(region_key, float(state["elevation_baseline"]))
+    state["terrain_sampled"] = true
 
 ## Regional hydrology uses millimetres of water-equivalent storage. Rainfall
 ## is an input; runoff and evapotranspiration are outputs; infiltration,
@@ -1263,6 +1269,9 @@ func restore(snapshot_data: Dictionary) -> bool:
             return false
         var normalized := _new_region_state()
         normalized["region_key"] = String(key)
+        # Restored region state already contains its saved climate and hydrology.
+        # Do not overwrite it when the world node becomes available later.
+        normalized["terrain_sampled"] = true
         normalized["moisture"] = clampf(_finite_or_default(incoming.get("moisture", 0.5), 0.5), 0.0, 1.0)
         normalized["base_moisture"] = clampf(_finite_or_default(incoming.get("base_moisture", incoming.get("moisture", 0.5)), 0.5), 0.0, 1.0)
         normalized["biome_id"] = StringName(incoming.get("biome_id", "unknown"))
@@ -1855,6 +1864,7 @@ func _new_region_state() -> Dictionary:
         "surface_water_mm": 0.0,
         "elevation_baseline": 0.0,
         "drainage_target": "",
+        "terrain_sampled": false,
         "groundwater_storage_mm": 40.0,
         "hydrology_precipitation_mm": 0.0,
         "hydrology_infiltration_mm": 0.0,
