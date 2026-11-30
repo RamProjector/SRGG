@@ -626,6 +626,8 @@ func set_environment(region_key: String, moisture: float, biomass: float, temper
         return
     state["moisture"] = clampf(moisture, 0.0, 1.0)
     state["base_moisture"] = clampf(moisture, 0.0, 1.0)
+    var soil_capacity := 90.0 + clampf(float(state.get("soil_porosity", 0.48)), 0.0, 1.0) * 180.0
+    state["water_storage_mm"] = clampf(moisture, 0.0, 1.0) * soil_capacity
     state["biomass"] = maxf(biomass, 0.0)
     state["temperature"] = temperature
     state["temperature_baseline"] = temperature
