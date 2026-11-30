@@ -279,3 +279,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - The gradient is normalized and bounded before it influences runoff fraction. Drainage direction continues to use the lowest adjacent region, while the existing fallback remains when the planetary world is not available.
 - This replaces the prior erosion/elevation-band heuristic with a local terrain-neighbour estimate. It remains a coarse regional approximation, not a fine-resolution watershed or channel model.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Bounded far-creature residency checks
+- Far-creature despawn eligibility is now evaluated in a rotating batch capped at 32 actors per frame instead of scanning the complete active ecosystem every rendered frame.
+- The cursor resumes at the next surviving actor after removals; failed dormant storage still leaves the actor active, and actors are only removed after their state has been stored successfully.
+- This changes only the cadence of distance-based dormancy checks. It does not disable physics, collision, navigation, or audio on live actors, and it does not claim to implement full actor residency.
+- No tests, checks, or runtime audits were run for this change.
