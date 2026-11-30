@@ -457,3 +457,23 @@ Validated code head: `1a2243d036dff9c5e4038be254318037640ce111`.
 - Art-pipeline shader, VFX-budget, and LOD validation: passed.
 
 Headless timing is not enforced and is not a hardware verdict: physics averaged **18.663 ms** (36.756 ms worst) against the 8 ms target; frame time averaged **12.695 ms** (24.872 ms worst) against the 16.7 ms target. Representative-device profiling remains required. The run still emitted **506** dummy-renderer null-mesh messages, four outside-tree transform errors, and ObjectDB leak warnings. These diagnostics remain unresolved despite successful test/build/render workflows. The manual debug-audit workflow was not run.
+
+
+### Update 2026-11-30 — bounded LOD scheduling and transition safety
+
+The distance-based LOD manager now recalculates at most 32 registered LOD groups per update by default, retaining the existing 0.15-second cadence and hysteresis. Groups are serviced with a round-robin cursor, so large prop/creature LOD registries do not trigger one unbounded distance pass. Scheduler metrics expose group count, cursor, configured budget, last processed count, and cumulative updates. LOD transitions are clamped to the number of detail nodes actually registered; the prior distance table could otherwise select a level that a short LOD group did not own. Transition logic is isolated as a pure policy and tested for clamping, near upgrades, one-tier downgrade behavior, fairness, and empty inputs.
+
+### Latest combined validation — 2026-11-30
+
+Validated code head: `4a5bed49ee4845906ba1aecb59a235a30a59d584`.
+
+- Full playable-slice regression: passed, including event-driven creature registration/removal, creature-cache swap removal, and bounded LOD scheduler regressions.
+- Organism genome/inheritance: **52 checks, 0 failures**.
+- Organism life-history: **36 checks, 0 failures**.
+- Regional fungal ecology: **95 checks, 0 failures**.
+- Terrain grounding: passed, including **4,718** prop/surface alignment checks.
+- Compatibility rendered review/capture and artifact upload: passed.
+- Godot 4.3 Linux import/export: passed.
+- Art-pipeline shader, VFX-budget, and LOD validation: passed.
+
+Headless measurements remain explicitly unenforced and are not hardware performance results: physics averaged **17.275 ms** (30.931 ms worst) against the 8 ms target; frame time averaged **9.532 ms** (18.643 ms worst) against 16.7 ms. Device profiling is still required. The headless import/test run still logged 506 dummy-renderer null-mesh messages, four outside-tree transform errors, and ObjectDB/resource-leak warnings. They remain unresolved; successful CI/render capture does not imply clean runtime diagnostics. The manual debug-audit workflow was not run.
