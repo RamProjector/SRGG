@@ -114,3 +114,8 @@ python3 tools/validate_lod_chain.py tools/lod_manifest.example.json
 The suite measures Godot’s process-time monitors, not fixed-timestep wall-clock intervals. It is a regression guard for physics and frame budgets; use the editor Profiler for full rendering, memory, draw-call, and worst-case-world analysis. See `tests/README.md` for coverage and report handling.
 
 The current sandbox does not include Godot, so the project still requires local runtime validation after each major optimization pass.
+
+
+## Regional hydrology telemetry
+
+The regional simulation metrics expose current combined soil/surface/groundwater stock as `hydrology_storage_total_mm` and the difference between receiver-side routed inflow and source-side routed outflow as `hydrology_net_routed_mm`. Use these alongside the separate storage and flux fields when profiling hydrology. They are diagnostic totals, not a conservation proof: a valid water-balance test still needs a fixed region domain, a recorded initial stock, explicit precipitation and evapotranspiration totals, exported runoff, and controlled handling of region creation and terrain-generation changes. Do not add `hydrology_routed_mm` and `hydrology_routed_in_mm` together as independent water fluxes.
