@@ -620,6 +620,13 @@ func _store_dormant(creature: Node3D) -> bool:
 
 
 func _find_scannable_for_creature(creature: Node3D) -> Node:
+	if creature == null or not is_instance_valid(creature):
+		return null
+	# Ecosystem-created fauna attach ScanTarget directly. Resolve that common
+	# path in O(1); retain the ancestry lookup for older/authored scene layouts.
+	var direct_target := creature.get_node_or_null("ScanTarget")
+	if direct_target != null and is_instance_valid(direct_target) and direct_target.is_in_group("scannables"):
+		return direct_target
 	for candidate in get_tree().get_nodes_in_group("scannables"):
 		var current: Node = candidate
 		while current != null and current != creature:
