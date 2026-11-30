@@ -1108,6 +1108,36 @@ func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     state["drainage_target"] = _find_downhill_region(region_key, float(state["elevation_baseline"]))
     state["terrain_sampled"] = true
 
+## Moves the routed share through a bounded downhill chain. Full surface
+## stores spill onward instead of silently blocking all downstream flow.
+## A visited set prevents drainage loops from routing the same water twice.
+func _route_runoff_downstream(first_region: String, requested_mm: float) -> float:
+    var remaining := maxf(requested_mm, 0.0)
+    if first_region.is_empty() or remaining <= 0.0:
+        return 0.0
+    var routed := 0.0
+    var current_key := first_region
+    var visited: Dictionary = {}
+    const MAX_DRAINAGE_HOPS := 8
+    for _hop in range(MAX_DRAINAGE_HOPS):
+        if current_key.is_empty() or visited.has(current_key) or not _is_valid_region_key(current_key):
+            break
+        visited[current_key] = true
+        var downstream := ensure_region(current_key)
+        if downstream.is_empty():
+            break
+        var surface := clampf(float(downstream.get("surface_water_mm", 0.0)), 0.0, 500.0)
+        var accepted := minf(remaining, 500.0 - surface)
+        if accepted > 0.0:
+            downstream["surface_water_mm"] = surface + accepted
+            _regions[current_key] = downstream
+            routed += accepted
+            remaining -= accepted
+        if remaining <= 0.000001:
+            break
+        current_key = String(downstream.get("drainage_target", ""))
+    return routed
+
 ## Regional hydrology uses millimetres of water-equivalent storage. Rainfall
 ## is an input; runoff and evapotranspiration are outputs; infiltration,
 ## percolation and baseflow transfer water between local stores.
@@ -1153,12 +1183,7 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
     var routed_runoff := 0.0
     var drainage_target := String(state.get("drainage_target", ""))
     if not drainage_target.is_empty() and generated_runoff > 0.0:
-        var downstream := ensure_region(drainage_target)
-        if not downstream.is_empty():
-            var downstream_surface := clampf(float(downstream.get("surface_water_mm", 0.0)), 0.0, 500.0)
-            routed_runoff = minf(generated_runoff * 0.7, 500.0 - downstream_surface)
-            downstream["surface_water_mm"] = downstream_surface + routed_runoff
-            _regions[drainage_target] = downstream
+        routed_runoff = _route_runoff_downstream(drainage_target, generated_runoff * 0.7)
     var exported_runoff := generated_runoff - routed_runoff
     _record_ledger_flux(state, "hydrology_precipitation_mm", precipitation)
     _record_ledger_flux(state, "hydrology_infiltration_mm", accepted_infiltration)
