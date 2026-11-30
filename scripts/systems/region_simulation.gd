@@ -304,7 +304,7 @@ func get_population(region_key: String, species_id: StringName) -> int:
     return int(state.get("populations", {}).get(String(species_id), 0))
 
 func set_flora_population(region_key: String, species_id: StringName, count: int, seed_count: float = 0.0) -> bool:
-    if region_key.is_empty() or species_id == &"":
+    if region_key.is_empty() or species_id == &"" or not is_finite(seed_count):
         return false
     var state := ensure_region(region_key)
     var flora: Dictionary = state["flora_populations"]
@@ -357,8 +357,8 @@ func get_fungal_biomass(region_key: String, species_id: StringName) -> float:
     return float(state.get("fungal_biomass", {}).get(String(species_id), 0.0)) if not state.is_empty() else 0.0
 
 func set_fungal_biomass(region_key: String, species_id: StringName, value: float) -> float:
-    if region_key.is_empty() or species_id == &"":
-        return 0.0
+    if region_key.is_empty() or species_id == &"" or not is_finite(value):
+        return get_fungal_biomass(region_key, species_id)
     var state := ensure_region(region_key)
     var biomass: Dictionary = state.get("fungal_biomass", {})
     biomass[String(species_id)] = clampf(value, 0.0, 1000000.0)
@@ -608,6 +608,8 @@ func add_seed_bank(region_key: String, species_id: StringName, amount: float) ->
     return next_amount
 
 func set_environment(region_key: String, moisture: float, biomass: float, temperature: float) -> void:
+    if region_key.is_empty() or not is_finite(moisture) or not is_finite(biomass) or not is_finite(temperature):
+        return
     var state := ensure_region(region_key)
     if state.is_empty():
         return
@@ -1050,14 +1052,18 @@ func _sanitize_float_dictionary(source: Dictionary) -> Dictionary:
     var result := {}
     for key in source:
         if typeof(key) == TYPE_STRING:
-            result[key] = maxf(float(source[key]), 0.0)
+            var value := float(source[key])
+            if is_finite(value):
+                result[key] = clampf(value, 0.0, 1000000.0)
     return result
 
 func _sanitize_reserve_dictionary(source: Dictionary) -> Dictionary:
     var result := {}
     for key in source:
         if typeof(key) == TYPE_STRING:
-            result[key] = clampf(float(source[key]), 0.0, 1000000.0)
+            var value := float(source[key])
+            if is_finite(value):
+                result[key] = clampf(value, 0.0, 1000000.0)
     return result
 
 ## Compact population-level inheritance: trait means and diversity, not per-agent genomes.
