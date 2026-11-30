@@ -243,7 +243,7 @@ func _wrap_surface_coordinate(value: float) -> float:
 ## Collision meshes are generated from the same sampled ring geometry.
 func get_visual_surface_height_at(x: float, z: float) -> float:
     if sampler == null:
-        sampler = SeedriftPlanetSampler.new(planet_seed)
+        sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     var sample := _sample_world(x, z)
     return float(sample["elevation"]) * elevation_scale - 0.12
 
