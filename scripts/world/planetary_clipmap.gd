@@ -3,6 +3,7 @@ extends Node3D
 ## Player-following concentric terrain rings for stable local detail and collision.
 
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
+@export_range(1, 2, 1) var generation_version := SeedriftPlanetSampler.CURRENT_GENERATION_VERSION
 @export var playable_extent := 18.0
 @export var cell_size := 1.5
 @export var elevation_scale := 0.18
@@ -41,7 +42,7 @@ var _max_ring_build_ms := 0.0
 var _last_ring_build_ms := 0.0
 
 func _ready() -> void:
-    sampler = SeedriftPlanetSampler.new(planet_seed)
+    sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     _create_collision_proxy()
     # The player adds itself to its group in _ready(). Defer initialization so
     # the first visual rings and collision proxy are centered on the real spawn.
@@ -248,11 +249,13 @@ func get_visual_surface_height_at(x: float, z: float) -> float:
 
 ## Update the deterministic source and rebuild local rings from the new seed.
 ## Deferred rebuilding lets save restoration finish placing the player first.
-func set_planet_seed(value: int) -> void:
-    if planet_seed == value and sampler != null:
+func set_planet_seed(value: int, world_generation_version: int = SeedriftPlanetSampler.CURRENT_GENERATION_VERSION) -> void:
+    var next_version := clampi(world_generation_version, 1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION)
+    if planet_seed == value and generation_version == next_version and sampler != null:
         return
     planet_seed = value
-    sampler = SeedriftPlanetSampler.new(planet_seed)
+    generation_version = next_version
+    sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     var player := get_tree().get_first_node_in_group("player") as Node3D
     if player != null:
         call_deferred("_rebuild", player.global_position)
