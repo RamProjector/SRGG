@@ -14,7 +14,7 @@ const DISTANT_INTERVAL := 0.40
 
 ## Maximum actors whose distance tier is recalculated per rendered frame.
 ## This spreads large population updates across frames instead of creating an O(N) spike.
-@export_range(1, 512, 1) var max_creatures_per_refresh := 32
+@export_range(1, 512, 1) var max_creatures_per_frame := 32
 ## Group membership is rebuilt less often than distance tiers are updated.
 @export_range(0.25, 10.0, 0.25) var creature_cache_refresh_interval := 1.0
 
@@ -23,7 +23,7 @@ var _player: Node3D
 var _world: Node
 var _creature_cache: Array[Node] = []
 var _creature_cursor := 0
-var _last_refresh_processed := 0
+var _last_frame_processed := 0
 var _total_rate_updates := 0
 
 func _ready() -> void:
@@ -105,7 +105,7 @@ func get_scheduler_metrics() -> Dictionary:
 		"cached_creatures": _creature_cache.size(),
 		"cursor": _creature_cursor,
 		"per_frame_budget": maxi(max_creatures_per_refresh, 0),
-		"last_refresh_processed": _last_refresh_processed,
+		"last_frame_processed": _last_refresh_processed,
 		"total_rate_updates": _total_rate_updates,
 	}
 
