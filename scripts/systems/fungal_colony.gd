@@ -51,7 +51,8 @@ func _process(delta: float) -> void:
 			_region_simulation.call("add_detritus", _region_key, lost * 0.25)
 		_store_biomass()
 		return
-	var requested_growth := maxf(growth_rate, 0.0) * suitability * maxf(delta, 0.0)
+	var growth_headroom := maxf(1.0 - colony_biomass, 0.0)
+	var requested_growth := minf(maxf(growth_rate, 0.0) * suitability * maxf(delta, 0.0), growth_headroom)
 	var requested_nutrients := requested_growth * NUTRIENT_COST_PER_BIOMASS
 	var consumed_nutrients := 0.0
 	if requested_nutrients > 0.0 and _region_simulation.has_method("consume_nutrients"):
