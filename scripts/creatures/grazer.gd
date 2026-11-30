@@ -101,7 +101,11 @@ func _ready() -> void:
         set_deterministic_seed(hash(String(name)))
 
 func _physics_process(delta: float) -> void:
-    _simulation_accumulator += delta
+    if not is_finite(delta) or delta <= 0.0:
+        return
+    # Bound catch-up work after a long frame or pause; a hitch must not turn
+    # one creature update into an unbounded physiology/AI step.
+    _simulation_accumulator = minf(_simulation_accumulator + delta, 1.0)
     if _simulation_interval > 0.0 and _simulation_accumulator < _simulation_interval:
         move_and_slide()
         return
