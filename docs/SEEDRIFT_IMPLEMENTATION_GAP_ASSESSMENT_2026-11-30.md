@@ -339,3 +339,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Exported quadtree depth and tile-resolution settings are clamped at initialization to bounded generation limits (depth 0–6, resolution 2–64), preventing accidental pathological mesh allocation from invalid inspector values.
 - This hardens the alternate cube-sphere representation only; it does not add collision tiles, seamless cross-face stitching, or make the cube-sphere the active playable terrain path.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Runtime creature scheduler budget enforcement
+- The creature simulation manager now clamps its exported per-frame actor budget at each scheduler update, not only through the Inspector's export hint.
+- Runtime scripts or debug tooling can no longer set the scheduler budget outside 1–512 and accidentally create an unbounded actor-rate refresh batch (or silently disable scheduling with a negative/zero value).
+- This remains a CPU scheduling bound only. It does not suspend CharacterBody3D physics, collision, navigation, or audio, and is not presented as a complete actor-residency system.
+- No tests, checks, or runtime audits were run for this change.
