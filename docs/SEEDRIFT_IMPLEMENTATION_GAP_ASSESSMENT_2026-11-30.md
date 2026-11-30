@@ -221,3 +221,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - The distant fallback uses the independent 0.40 s AI/physiology and 0.60 s visual intervals, and wrapped distance is sampled once per actor per scheduler update.
 - No physics, collision, navigation, or actor residency behavior is disabled by these scheduler safeguards.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Dormant-population distance lookup lifecycle
+- Region simulation now caches the active planetary-world reference for wrapped dormant-population distance queries and re-resolves it when the node is invalid or detached, rather than performing a scene-group lookup for every candidate/region comparison.
+- Dormant-population distance evaluation rejects non-finite endpoints and treats invalid wrapped-distance results as out of range, preventing malformed positions from entering proximity results.
+- The existing spatial-index candidate caps and deterministic ordering remain unchanged; this is a lookup/lifecycle improvement, not a change to population counts or migration rules.
+- No tests, checks, or runtime audits were run for this change.
