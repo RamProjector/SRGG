@@ -429,6 +429,28 @@ func get_nutrient_reserve(region_key: String) -> float:
     var state: Dictionary = _regions.get(region_key, {})
     return float(state.get("nutrient_reserve", 0.0)) if not state.is_empty() else 0.0
 
+## Soil microbes provide a baseline decomposition pathway even in regions
+## without an established fungal colony. Carbon is partly mineralized into
+## plant-available nutrients; microbial biomass remains a bounded aggregate.
+func _advance_soil_decomposers(state: Dictionary, step: float) -> void:
+    var moisture := clampf(float(state.get("moisture", 0.5)), 0.0, 1.0)
+    var temperature := float(state.get("temperature", 20.0))
+    var thermal_suitability := clampf(1.0 - absf(temperature - 20.0) / 32.0, 0.0, 1.0)
+    var suitability := clampf(moisture * 0.75 + thermal_suitability * 0.25, 0.0, 1.0)
+    var detritus := maxf(float(state.get("detritus", 0.0)), 0.0)
+    var nutrients := maxf(float(state.get("nutrient_reserve", 0.0)), 0.0)
+    var microbial_biomass := clampf(float(state.get("soil_microbe_biomass", 0.15)), 0.0, 1.0)
+    var decomposition := minf(detritus, detritus * microbial_biomass * 0.0015 * suitability * maxf(step, 0.0))
+    detritus -= decomposition
+    nutrients = minf(nutrients + decomposition * 0.55, 1000000.0)
+    var growth := decomposition * 0.12
+    var environmental_decay := (1.0 - suitability) * microbial_biomass * 0.0005 * maxf(step, 0.0)
+    microbial_biomass = clampf(microbial_biomass + growth - environmental_decay, 0.0, 1.0)
+    state["detritus"] = detritus
+    state["nutrient_reserve"] = nutrients
+    state["soil_microbe_biomass"] = microbial_biomass
+
+
 func _advance_fungi(state: Dictionary, step: float) -> void:
     var populations: Dictionary = state.get("fungal_populations", {})
     var spores: Dictionary = state.get("fungal_spore_bank", {})
@@ -577,6 +599,7 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
         _advance_flora(state, moisture, light)
         _advance_genetics(state)
         _advance_fauna(state)
+        _advance_soil_decomposers(state, step)
         _advance_fungi(state, step)
         state["simulated_seconds"] = float(state["simulated_seconds"]) + step
         state["update_count"] = int(state["update_count"]) + 1
@@ -829,6 +852,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["fungal_biomass"] = _sanitize_float_dictionary(fungal_biomass)
         normalized["detritus"] = clampf(float(incoming.get("detritus", 0.0)), 0.0, 1000000.0)
         normalized["nutrient_reserve"] = clampf(float(incoming.get("nutrient_reserve", 0.0)), 0.0, 1000000.0)
+        normalized["soil_microbe_biomass"] = clampf(float(incoming.get("soil_microbe_biomass", 0.15)), 0.0, 1.0)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -1135,6 +1159,7 @@ func get_metrics() -> Dictionary:
     var fungal_biomass_total := 0.0
     var detritus_total := 0.0
     var nutrient_total := 0.0
+    var soil_microbe_biomass_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
@@ -1148,6 +1173,7 @@ func get_metrics() -> Dictionary:
             fungal_biomass_total += float(amount)
         detritus_total += float(state.get("detritus", 0.0))
         nutrient_total += float(state.get("nutrient_reserve", 0.0))
+        soil_microbe_biomass_total += float(state.get("soil_microbe_biomass", 0.0))
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
@@ -1158,6 +1184,7 @@ func get_metrics() -> Dictionary:
         "fungal_biomass": fungal_biomass_total,
         "detritus_reserve": detritus_total,
         "nutrient_reserve": nutrient_total,
+        "soil_microbe_biomass": soil_microbe_biomass_total,
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
@@ -1194,6 +1221,7 @@ func _new_region_state() -> Dictionary:
         "fungal_biomass": {},
         "detritus": 0.0,
         "nutrient_reserve": 0.0,
+        "soil_microbe_biomass": 0.15,
     }
 
 func _population_total(populations: Dictionary) -> int:
