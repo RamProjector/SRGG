@@ -1,5 +1,7 @@
 class_name SeedriftPlayer
 extends CharacterBody3D
+
+const PhysicalMaterials := preload("res://scripts/world/physical_material_library.gd")
 ## First playable player controller for the camera obstacle-course milestone.
 
 @export var walk_speed := 4.5
@@ -19,6 +21,8 @@ var _last_traversal_position := Vector3.ZERO
 var _planetary_world: SeedriftPlanetaryWorld
 var _jump_was_down := false
 var _footstep_timer := 0.0
+var _surface_refresh_timer := 0.0
+var _surface_material_id: StringName = &"dry_soil"
 
 func _ready() -> void:
     add_to_group("player")
@@ -52,6 +56,7 @@ func _unhandled_input(event: InputEvent) -> void:
             _notify("Expedition reloaded")
 
 func _physics_process(delta: float) -> void:
+    _refresh_surface_material(delta)
     var jump_down := Input.is_action_pressed(&"jump")
     var jump_pressed := Input.is_action_just_pressed(&"jump") or (jump_down and not _jump_was_down)
     _jump_was_down = jump_down
@@ -62,9 +67,15 @@ func _physics_process(delta: float) -> void:
 
     var input_vector := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
     var direction := (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
+    var surface_profile := PhysicalMaterials.get_profile(_surface_material_id)
+    var traction := clampf(float(surface_profile.get("friction", 0.75)), 0.15, 1.0)
     var target_speed := sprint_speed if Input.is_action_pressed(&"sprint") else walk_speed
+    if is_on_floor():
+        target_speed *= lerpf(0.72, 1.0, traction)
     var target_velocity := direction * target_speed
     var blend := acceleration if is_on_floor() else air_acceleration
+    if is_on_floor():
+        blend *= lerpf(0.55, 1.0, traction)
     velocity.x = move_toward(velocity.x, target_velocity.x, blend * delta)
     velocity.z = move_toward(velocity.z, target_velocity.z, blend * delta)
     move_and_slide()
@@ -91,6 +102,18 @@ func _physics_process(delta: float) -> void:
         if beacon != null:
             beacon.interact(self)
 
+func _refresh_surface_material(delta: float) -> void:
+    _surface_refresh_timer -= delta
+    if _surface_refresh_timer > 0.0:
+        return
+    _surface_refresh_timer = 0.25
+    if _planetary_world == null:
+        _surface_material_id = &"dry_soil"
+        return
+    var surface_sample: Dictionary = _planetary_world.sample_biome(global_position)
+    var terrain_sample: Dictionary = surface_sample.get("terrain", {})
+    _surface_material_id = StringName(terrain_sample.get("surface_material", &"dry_soil"))
+
 func _update_footsteps(delta: float) -> void:
     if not is_on_floor():
         _footstep_timer = minf(_footstep_timer, 0.12)
@@ -105,15 +128,10 @@ func _update_footsteps(delta: float) -> void:
     if _footstep_timer > 0.0:
         return
     _footstep_timer = step_interval
-    var material_id: StringName = &"dry_soil"
-    if _planetary_world != null:
-        var surface_sample: Dictionary = _planetary_world.sample_biome(global_position)
-        var terrain_sample: Dictionary = surface_sample.get("terrain", {})
-        material_id = StringName(terrain_sample.get("surface_material", &"dry_soil"))
     var audio_director := get_node_or_null("/root/AudioDirector")
     if audio_director != null and audio_director.has_method("play_material_footstep"):
         var intensity := clampf(horizontal_speed / maxf(sprint_speed, 0.01), 0.55, 1.0)
-        audio_director.call("play_material_footstep", material_id, global_position, intensity)
+        audio_director.call("play_material_footstep", _surface_material_id, global_position, intensity)
 
 func set_respawn_beacon(beacon_transform: Transform3D) -> void:
     respawn_transform = beacon_transform
