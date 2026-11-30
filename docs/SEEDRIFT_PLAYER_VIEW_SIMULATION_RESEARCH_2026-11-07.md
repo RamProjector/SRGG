@@ -232,3 +232,8 @@ The regional simulation metrics now expose `hydrology_storage_total_mm`, the sum
 ### Surface-water infiltration ledger correction — 2026-12-01
 
 Regional hydrology now records infiltration from standing surface water separately as `hydrology_surface_infiltration_mm`. The existing `hydrology_infiltration_mm` total now includes both accepted precipitation infiltration and surface-water infiltration, reflecting all water transferred into the soil store through infiltration. The new component is initialized for new regions, restored with finite non-negative ledger sanitization, and aggregated in regional metrics. Older snapshots remain compatible because the new field defaults to zero. This corrects a telemetry omission; it does not by itself establish a complete conservation residual.
+
+
+### Dormant aggregate promotion rollback — 2026-12-01
+
+When promotion of an anonymous regional population proxy fails to spawn an active creature, the rollback now increments the population in the claim's original `region_key`. Previously the generic dormant-store path derived a region again from the fallback spawn position, which can differ from the source region when a nearby proxy is promoted near a region boundary. The reactivation query also prefers the proxy's stored region key and only derives one from position for legacy candidates without that field. Persistent-identity rollback continues to restore the saved individual record. This preserves regional population ownership across a failed promotion attempt.
