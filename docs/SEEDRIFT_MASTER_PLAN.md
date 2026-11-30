@@ -56,6 +56,16 @@ Resource nodes now expose a sparse persistence delta relative to their determini
 This reduces per-save resource-node state and makes procedural world identity explicit, but it is not yet the complete compact-storage target. Saves remain JSON, regional simulation state is still serialized as a full snapshot of known regions, resource keys still use scene paths, and there is no binary compression, independently streamed region file, or generalized sparse terrain-edit journal.
 
 
+
+### Update 2026-11-30 — regional hydrology stores
+
+Regional simulation now tracks soil-water and groundwater stores in millimetres of water-equivalent. Weather contributes bounded precipitation; sampled surface porosity and an erosion/elevation runoff proxy influence infiltration and runoff; soil saturation controls percolation; temperature, sunlight, and biomass influence evapotranspiration; groundwater contributes a small baseflow return. Regional moisture now follows both the climate target and the resulting soil-water fraction, so weather and hydrology affect the ecological moisture variable rather than remaining disconnected metadata.
+
+Cumulative precipitation, infiltration, percolation, baseflow, runoff, evapotranspiration, and groundwater-overflow metrics are persisted and exposed through regional metrics. New fields restore with bounded defaults, preserving older regional snapshots.
+
+This is a bounded regional water-cycle model, not yet a spatial watershed solver: runoff is accounted as an outgoing regional flux but is not routed downhill into neighboring cells, and the slope term is a proxy derived from current erosion/elevation signals rather than a measured terrain gradient. River networks, lakes, floodplains, aquifer connectivity, and ocean exchange remain unfinished.
+
+
 ### Player and creatures
 
 - `scripts/player/player_controller.gd` owns movement, gravity, jump, sprint, wrapping, and fall recovery.
