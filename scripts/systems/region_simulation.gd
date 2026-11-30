@@ -922,16 +922,16 @@ func restore(snapshot_data: Dictionary) -> bool:
             return false
         var normalized := _new_region_state()
         normalized["region_key"] = String(key)
-        normalized["moisture"] = clampf(float(incoming.get("moisture", 0.5)), 0.0, 1.0)
-        normalized["base_moisture"] = clampf(float(incoming.get("base_moisture", incoming.get("moisture", 0.5))), 0.0, 1.0)
+        normalized["moisture"] = clampf(_finite_or_default(incoming.get("moisture", 0.5), 0.5), 0.0, 1.0)
+        normalized["base_moisture"] = clampf(_finite_or_default(incoming.get("base_moisture", incoming.get("moisture", 0.5)), 0.5), 0.0, 1.0)
         normalized["biome_id"] = StringName(incoming.get("biome_id", "unknown"))
-        normalized["biomass"] = maxf(float(incoming.get("biomass", 1.0)), 0.0)
-        normalized["temperature"] = float(incoming.get("temperature", 20.0))
-        normalized["temperature_baseline"] = float(incoming.get("temperature_baseline", incoming.get("temperature", 20.0)))
-        normalized["simulated_seconds"] = maxf(float(incoming.get("simulated_seconds", 0.0)), 0.0)
-        normalized["time_debt"] = maxf(float(incoming.get("time_debt", 0.0)), 0.0)
+        normalized["biomass"] = maxf(_finite_or_default(incoming.get("biomass", 1.0), 1.0), 0.0)
+        normalized["temperature"] = _finite_or_default(incoming.get("temperature", 20.0), 20.0)
+        normalized["temperature_baseline"] = _finite_or_default(incoming.get("temperature_baseline", incoming.get("temperature", 20.0)), 20.0)
+        normalized["simulated_seconds"] = maxf(_finite_or_default(incoming.get("simulated_seconds", 0.0), 0.0), 0.0)
+        normalized["time_debt"] = maxf(_finite_or_default(incoming.get("time_debt", 0.0), 0.0), 0.0)
         normalized["update_count"] = maxi(int(incoming.get("update_count", 0)), 0)
-        normalized["last_simulation_clock"] = maxf(float(incoming.get("last_simulation_clock", 0.0)), 0.0)
+        normalized["last_simulation_clock"] = maxf(_finite_or_default(incoming.get("last_simulation_clock", 0.0), 0.0), 0.0)
         var safe_populations := {}
         for species in populations:
             if typeof(species) != TYPE_STRING:
@@ -944,9 +944,9 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["fauna_growth_remainder"] = _sanitize_float_dictionary(fauna_growth)
         normalized["fauna_mortality_remainder"] = _sanitize_float_dictionary(fauna_mortality)
         normalized["gene_pools"] = _sanitize_gene_pools(gene_pools)
-        normalized["grazing_debt"] = maxf(float(incoming.get("grazing_debt", 0.0)), 0.0)
-        normalized["predation_debt"] = maxf(float(incoming.get("predation_debt", 0.0)), 0.0)
-        normalized["nectar_reserve"] = maxf(float(incoming.get("nectar_reserve", 0.0)), 0.0)
+        normalized["grazing_debt"] = maxf(_finite_or_default(incoming.get("grazing_debt", 0.0), 0.0), 0.0)
+        normalized["predation_debt"] = maxf(_finite_or_default(incoming.get("predation_debt", 0.0), 0.0), 0.0)
+        normalized["nectar_reserve"] = maxf(_finite_or_default(incoming.get("nectar_reserve", 0.0), 0.0), 0.0)
         var fungal_populations: Variant = incoming.get("fungal_populations", {})
         var fungal_spores: Variant = incoming.get("fungal_spore_bank", {})
         var fungal_remainders: Variant = incoming.get("fungal_growth_remainder", {})
@@ -957,9 +957,9 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["fungal_spore_bank"] = _sanitize_reserve_dictionary(fungal_spores)
         normalized["fungal_growth_remainder"] = _sanitize_float_dictionary(fungal_remainders)
         normalized["fungal_biomass"] = _sanitize_reserve_dictionary(fungal_biomass)
-        normalized["detritus"] = clampf(float(incoming.get("detritus", 0.0)), 0.0, 1000000.0)
-        normalized["nutrient_reserve"] = clampf(float(incoming.get("nutrient_reserve", 0.0)), 0.0, 1000000.0)
-        normalized["soil_microbe_biomass"] = clampf(float(incoming.get("soil_microbe_biomass", 0.15)), 0.0, 1.0)
+        normalized["detritus"] = clampf(_finite_or_default(incoming.get("detritus", 0.0), 0.0), 0.0, 1000000.0)
+        normalized["nutrient_reserve"] = clampf(_finite_or_default(incoming.get("nutrient_reserve", 0.0), 0.0), 0.0, 1000000.0)
+        normalized["soil_microbe_biomass"] = clampf(_finite_or_default(incoming.get("soil_microbe_biomass", 0.15), 0.15), 0.0, 1.0)
         normalized["decomposer_respiration"] = clampf(float(incoming.get("decomposer_respiration", 0.0)), 0.0, 1.0e12)
         normalized["detritivore_respiration"] = clampf(float(incoming.get("detritivore_respiration", 0.0)), 0.0, 1.0e12)
         normalized["nutrient_overflow"] = clampf(float(incoming.get("nutrient_overflow", 0.0)), 0.0, 1.0e12)
@@ -1479,6 +1479,10 @@ func _record_detritus_addition(state: Dictionary, amount: float) -> void:
     var accepted := minf(amount, 1000000.0 - current)
     state["detritus"] = current + accepted
     _record_ledger_flux(state, "detritus_overflow", amount - accepted)
+
+func _finite_or_default(value: Variant, fallback: float) -> float:
+    var parsed := float(value)
+    return parsed if is_finite(parsed) else fallback
 
 func _record_seed_bank_addition(state: Dictionary, seeds: Dictionary, species_key: String, amount: float) -> void:
     if species_key.is_empty() or not is_finite(amount) or amount <= 0.0:
