@@ -1940,6 +1940,7 @@ func get_metrics() -> Dictionary:
     var soil_water_total := 0.0
     var surface_water_total := 0.0
     var groundwater_total := 0.0
+    var hydrology_storage_total := 0.0
     var hydrology_precipitation_total := 0.0
     var hydrology_runoff_total := 0.0
     var hydrology_evapotranspiration_total := 0.0
@@ -1985,6 +1986,7 @@ func get_metrics() -> Dictionary:
         soil_water_total += float(state.get("water_storage_mm", 0.0))
         surface_water_total += float(state.get("surface_water_mm", 0.0))
         groundwater_total += float(state.get("groundwater_storage_mm", 0.0))
+        hydrology_storage_total += float(state.get("water_storage_mm", 0.0)) + float(state.get("surface_water_mm", 0.0)) + float(state.get("groundwater_storage_mm", 0.0))
         hydrology_precipitation_total += float(state.get("hydrology_precipitation_mm", 0.0))
         hydrology_runoff_total += float(state.get("hydrology_runoff_mm", 0.0))
         hydrology_evapotranspiration_total += float(state.get("hydrology_evapotranspiration_mm", 0.0))
@@ -2025,6 +2027,8 @@ func get_metrics() -> Dictionary:
         "soil_water_storage_mm": soil_water_total,
         "surface_water_storage_mm": surface_water_total,
         "groundwater_storage_mm": groundwater_total,
+        "hydrology_storage_total_mm": hydrology_storage_total,
+        "hydrology_net_routed_mm": hydrology_routed_in_total - hydrology_routed_total,
         "hydrology_precipitation_mm": hydrology_precipitation_total,
         "hydrology_infiltration_mm": hydrology_infiltration_total,
         "hydrology_percolation_mm": hydrology_percolation_total,
