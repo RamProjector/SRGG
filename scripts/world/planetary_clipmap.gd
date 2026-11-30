@@ -16,7 +16,7 @@ const PhysicalMaterials := preload("res://scripts/world/physical_material_librar
 const RINGS := [
     {"inner": 0.0, "outer": 8.0, "cells": 16, "collision": true},
     {"inner": 8.0, "outer": 16.0, "cells": 14, "collision": true},
-    {"inner": 16.0, "outer": 25.0, "cells": 12, "collision": true},
+    {"inner": 16.0, "outer": 40.0, "cells": 24, "collision": true},
 ]
 const BIOME_COLORS := [
     Color(0.08, 0.22, 0.20), Color(0.06, 0.28, 0.31), Color(0.10, 0.18, 0.34),
@@ -283,4 +283,5 @@ func get_streaming_metrics() -> Dictionary:
         "total_ring_build_ms": _total_ring_build_ms,
         "max_ring_build_ms": _max_ring_build_ms,
         "last_ring_build_ms": _last_ring_build_ms,
+        "collision_coverage_radius": float(RINGS[RINGS.size() - 1]["outer"]),
     }
