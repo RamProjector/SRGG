@@ -995,12 +995,10 @@ func get_dormant_entities_near(position: Vector3, radius: float, max_results: in
 		if _wrapped_population_distance(position, center) > search_radius:
 			continue
 		var populations: Dictionary = _regions[region_key].get("populations", {})
-		var species_keys: Array = populations.keys()
-		species_keys.sort()
-		for species_value in species_keys:
+		var species_keys := _bounded_species_keys(populations)
+		for species_key in species_keys:
 			if result.size() >= result_limit:
 				break
-			var species_key := String(species_value)
 			var population_key := "%s|%s" % [region_key, species_key]
 			var anonymous_count := maxi(int(populations[species_key]) - int(_dormant_population_counts.get(population_key, 0)), 0)
 			if anonymous_count <= 0:
