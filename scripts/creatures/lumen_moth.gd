@@ -9,6 +9,8 @@ func get_persistence_state() -> Dictionary:
         "nectar_energy": nectar_energy,
         "health": health,
         "age_seconds": age_seconds,
+        "genome": get_genome(),
+        "reproduction_cooldown": reproduction_cooldown,
         "pollen_species_id": String(_pollen_species_id),
         "pollination_cooldown": _pollination_cooldown,
     }
@@ -22,6 +24,10 @@ func restore_persistence_state(data: Dictionary) -> void:
     nectar_energy = clampf(float(data.get("nectar_energy", nectar_energy)), 0.0, max_nectar_energy)
     health = clampf(float(data.get("health", health)), 0.0, max_health)
     age_seconds = clampf(float(data.get("age_seconds", age_seconds)), 0.0, 100000000.0)
+    var saved_genome: Variant = data.get("genome", {})
+    if typeof(saved_genome) == TYPE_DICTIONARY and not saved_genome.is_empty():
+        set_genome(saved_genome)
+    reproduction_cooldown = clampf(float(data.get("reproduction_cooldown", 0.0)), 0.0, 7200.0)
     _pollen_species_id = StringName(data.get("pollen_species_id", ""))
     _pollination_cooldown = clampf(float(data.get("pollination_cooldown", 0.0)), 0.0, maxf(pollination_cooldown_seconds, 0.0))
 
@@ -52,6 +58,9 @@ func restore_persistence_state(data: Dictionary) -> void:
 var nectar_energy := 100.0
 var health := 40.0
 var age_seconds := 0.0
+var genome: Dictionary = {}
+var _phenotype: Dictionary = {}
+var reproduction_cooldown := 0.0
 var _carcass_deposited := false
 var _pollen_species_id: StringName = &""
 var _nectar_target: Node3D
@@ -72,6 +81,26 @@ func set_simulation_interval(value: float) -> void:
     _simulation_interval = next_interval
     _simulation_accumulator = 0.0
 
+func initialize_genome(seed: int) -> void:
+    genome = SeedriftGenome.founder(seed)
+    _phenotype = SeedriftGenome.phenotype(genome)
+
+func set_genome(value: Dictionary) -> void:
+    genome = SeedriftGenome.normalize(value)
+    _phenotype = SeedriftGenome.phenotype(genome)
+
+func get_genome() -> Dictionary:
+    return SeedriftGenome.normalize(genome)
+
+func get_phenotype() -> Dictionary:
+    return _phenotype.duplicate(true)
+
+func can_reproduce() -> bool:
+    return get_life_stage() == &"adult" and nectar_energy >= 80.0 and health >= 30.0 and reproduction_cooldown <= 0.0
+
+func mark_reproduced() -> void:
+    reproduction_cooldown = 180.0
+
 func _ready() -> void:
     nectar_energy = clampf(nectar_energy, 0.0, max_nectar_energy)
     health = clampf(health, 0.0, max_health)
@@ -80,6 +109,8 @@ func _ready() -> void:
     if _center == null:
         _center = _find_nearest_beacon()
     add_to_group("creatures")
+    if genome.is_empty():
+        initialize_genome(hash(String(name)))
     _region_simulation = get_node_or_null("/root/RegionSimulation")
     _build_detail_model()
     if _center != null:
@@ -104,6 +135,7 @@ func _process(delta: float) -> void:
     
     _nectar_search_timer = maxf(_nectar_search_timer - step_delta, 0.0)
     _pollination_cooldown = maxf(_pollination_cooldown - step_delta, 0.0)
+    reproduction_cooldown = maxf(reproduction_cooldown - step_delta, 0.0)
     if _nectar_target != null and (not is_instance_valid(_nectar_target) or not _nectar_target.has_method("has_nectar") or not bool(_nectar_target.call("has_nectar"))):
         _nectar_target = null
     if nectar_energy <= feeding_threshold and _nectar_target == null and _nectar_search_timer <= 0.0:
@@ -152,28 +184,44 @@ func get_life_stage() -> StringName:
         return &"adult"
     return &"juvenile"
 
+func get_genetic_climate_fitness(temperature: float, moisture: float) -> float:
+    var thermal_target := clampf((temperature + 10.0) / 50.0, 0.0, 1.0)
+    var moisture_target := clampf(moisture, 0.0, 1.0)
+    var thermal_error := absf(float(_phenotype.get("thermal", 0.5)) - thermal_target)
+    var moisture_error := absf(float(_phenotype.get("moisture", 0.5)) - moisture_target)
+    return clampf(1.0 - (thermal_error * 0.55 + moisture_error * 0.45), 0.0, 1.0)
+
 func get_regional_climate_fitness() -> float:
     if _region_simulation == null or not is_instance_valid(_region_simulation):
         _region_simulation = get_node_or_null("/root/RegionSimulation")
     if _region_simulation == null or not _region_simulation.has_method("region_key_for_position") or not _region_simulation.has_method("get_species_climate_fitness"):
         return 1.0
     var region_key := String(_region_simulation.call("region_key_for_position", global_position))
-    return clampf(float(_region_simulation.call("get_species_climate_fitness", region_key, &"moth")), 0.0, 1.0)
+    var regional_fit := clampf(float(_region_simulation.call("get_species_climate_fitness", region_key, &"moth")), 0.0, 1.0)
+    var region_state: Variant = _region_simulation.call("get_region_state", region_key) if _region_simulation.has_method("get_region_state") else {}
+    if typeof(region_state) != TYPE_DICTIONARY:
+        return regional_fit
+    var genetic_fit := get_genetic_climate_fitness(float(region_state.get("temperature", 20.0)), float(region_state.get("moisture", 0.5)))
+    return regional_fit * lerpf(0.7, 1.0, genetic_fit)
 
 func get_flight_speed_scale() -> float:
     var energy_scale := lerpf(0.55, 1.0, clampf(nectar_energy / maxf(max_nectar_energy, 0.001), 0.0, 1.0))
     var age_scale := 0.8 if get_life_stage() == &"senescent" else 1.0
     var climate_scale := lerpf(0.75, 1.1, get_regional_climate_fitness())
-    return energy_scale * age_scale * climate_scale
+    var mobility := float(_phenotype.get("mobility", 0.5))
+    return energy_scale * age_scale * climate_scale * lerpf(0.85, 1.15, mobility)
 
 func _advance_physiology(delta: float) -> bool:
     var step := maxf(delta, 0.0)
     if step <= 0.0:
         return health > 0.0
     age_seconds += step
+    reproduction_cooldown = maxf(reproduction_cooldown - step, 0.0)
     var climate_fitness := get_regional_climate_fitness()
+    var resilience := float(_phenotype.get("resilience", 0.5))
+    var metabolism_scale := lerpf(1.15, 0.85, resilience)
     var climate_cost_scale := lerpf(1.25, 0.85, climate_fitness)
-    nectar_energy = clampf(nectar_energy - maxf(nectar_energy_decay_per_second, 0.0) * climate_cost_scale * step, 0.0, max_nectar_energy)
+    nectar_energy = clampf(nectar_energy - maxf(nectar_energy_decay_per_second, 0.0) * metabolism_scale * climate_cost_scale * step, 0.0, max_nectar_energy)
     if nectar_energy <= 0.001:
         health = maxf(health - maxf(starvation_damage_per_second, 0.0) * step, 0.0)
     elif nectar_energy >= health_recovery_energy_threshold:
@@ -212,7 +260,8 @@ func _pollinate_from_resource(resource: Node3D) -> void:
         var pollination_fitness := 1.0
         if _region_simulation.has_method("get_species_climate_fitness"):
             pollination_fitness = clampf(float(_region_simulation.call("get_species_climate_fitness", region_key, &"moth")), 0.0, 1.0)
-        var adapted_seed_amount := maxf(pollination_seed_amount, 0.0) * lerpf(0.75, 1.15, pollination_fitness)
+        var resilience := float(_phenotype.get("resilience", 0.5))
+        var adapted_seed_amount := maxf(pollination_seed_amount, 0.0) * lerpf(0.75, 1.15, pollination_fitness) * lerpf(0.9, 1.1, resilience)
         _region_simulation.call("add_seed_bank", region_key, species_id, adapted_seed_amount)
         _pollination_cooldown = maxf(pollination_cooldown_seconds, 0.0)
     _pollen_species_id = species_id
