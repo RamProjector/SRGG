@@ -3,6 +3,7 @@ extends SceneTree
 
 const GenomeModel = preload("res://scripts/systems/organism_genome.gd")
 const GrazerScript = preload("res://scripts/creatures/grazer.gd")
+const PredatorScript = preload("res://scripts/creatures/predator.gd")
 const RegionScript = preload("res://scripts/systems/region_simulation.gd")
 
 var failures := 0
@@ -139,6 +140,10 @@ func _run() -> void:
 	var initial_gene_pool: Dictionary = regional_simulation.call("get_species_traits", String(regional_simulation.call("region_key_for_position", Vector3(1.0, 1.0, 0.0))), &"grazer")
 	var initial_gene_samples := int(initial_gene_pool.get("sample_count", 0))
 	_check(initial_gene_samples == 1, "ecosystem_records_new_grazer_genome", "Newly spawned grazer genome was not added to its regional gene pool")
+	_check(bool(ecosystem.call("spawn_creature", &"predator", Vector3(20.0, 1.0, 20.0))), "ecosystem_spawn_predator", "Rift Stalker could not be spawned for genetic integration")
+	var predator_region := String(regional_simulation.call("region_key_for_position", Vector3(20.0, 1.0, 20.0)))
+	var predator_pool: Dictionary = regional_simulation.call("get_species_traits", predator_region, &"predator")
+	_check(int(predator_pool.get("sample_count", 0)) == 1, "ecosystem_records_predator_genome", "Newly spawned Rift Stalker genome was not added to its regional gene pool")
 	var parent_one: Node3D = GrazerScript.new()
 	var parent_two: Node3D = GrazerScript.new()
 	parent_one.name = "GenomeParentOne"
@@ -174,6 +179,29 @@ func _run() -> void:
 		var offspring_region := String(regional_simulation.call("region_key_for_position", offspring.global_position))
 		var offspring_pool: Dictionary = regional_simulation.call("get_species_traits", offspring_region, &"grazer")
 		_check(int(offspring_pool.get("sample_count", 0)) >= initial_gene_samples + 1, "offspring_updates_regional_gene_pool", "Inherited offspring genome did not contribute to the regional gene pool")
+
+	var predator_parent_one: Node3D = PredatorScript.new()
+	var predator_parent_two: Node3D = PredatorScript.new()
+	predator_parent_one.name = "GenomePredatorParentOne"
+	predator_parent_two.name = "GenomePredatorParentTwo"
+	predator_parent_one.position = Vector3(30.0, 1.0, 30.0)
+	predator_parent_two.position = Vector3(32.0, 1.0, 30.0)
+	world.add_child(predator_parent_one)
+	world.add_child(predator_parent_two)
+	predator_parent_one.call("set_genome", parent_a)
+	predator_parent_two.call("set_genome", parent_b)
+	for predator_parent in [predator_parent_one, predator_parent_two]:
+		predator_parent.set("age_seconds", 200.0)
+		predator_parent.set("energy", 90.0)
+		predator_parent.set("health", 90.0)
+	var predator_offspring := ecosystem.call("reproduce_predator", predator_parent_one, predator_parent_two) as Node3D
+	_check(predator_offspring != null, "ecosystem_creates_predator_offspring", "Eligible nearby Rift Stalkers did not produce an offspring")
+	if predator_offspring != null:
+		_check(predator_offspring.call("get_genome").size() == 4, "predator_offspring_inherits_genome", "Rift Stalker offspring did not receive a diploid genome")
+		_check(float(predator_parent_one.get("reproduction_cooldown")) > 0.0 and float(predator_parent_two.get("reproduction_cooldown")) > 0.0, "predator_offspring_applies_cooldowns", "Successful predator reproduction did not apply parent cooldowns")
+		predator_offspring.queue_free()
+	predator_parent_one.queue_free()
+	predator_parent_two.queue_free()
 
 	low_resilience.queue_free()
 	high_resilience.queue_free()
