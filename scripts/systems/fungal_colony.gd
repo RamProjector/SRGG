@@ -1,4 +1,6 @@
 extends Node
+
+const NUTRIENT_COST_PER_BIOMASS := 0.05
 ## Active colony lifecycle controller. Regional ecology remains authoritative;
 ## this node contributes local sporulation and reports its lifecycle state.
 
@@ -50,7 +52,6 @@ func _process(delta: float) -> void:
 		_store_biomass()
 		return
 	var requested_growth := maxf(growth_rate, 0.0) * suitability * maxf(delta, 0.0)
-	const NUTRIENT_COST_PER_BIOMASS := 0.05
 	var requested_nutrients := requested_growth * NUTRIENT_COST_PER_BIOMASS
 	var consumed_nutrients := 0.0
 	if requested_nutrients > 0.0 and _region_simulation.has_method("consume_nutrients"):
