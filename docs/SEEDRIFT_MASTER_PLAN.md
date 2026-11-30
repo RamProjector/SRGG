@@ -66,6 +66,14 @@ Cumulative precipitation, infiltration, percolation, baseflow, runoff, evapotran
 This is a coarse regional drainage model, not a full watershed solver. It routes toward one lower neighbor using a slope proxy derived from current erosion/elevation signals rather than a measured terrain gradient. River networks with width/depth, lakes, floodplains, aquifer connectivity, watershed-scale accumulation, and ocean exchange remain unfinished.
 
 
+
+### Update 2026-11-30 — seeded spherical tectonic plates
+
+Planet generation version 2 adds `scripts/world/planetary_geology.gd`. A seed-derived set of spherical plates carries tangent drift vectors and continental/oceanic crust descriptors. The sampler finds the nearest plate pair at each direction and derives boundary proximity, convergence, divergence, transform motion, uplift, trench, rift, and volcanism signals. Generation version 2 feeds a restrained tectonic-relief term into elevation, a geothermal contribution into temperature, and boundary stress into the erosion signal. The same sampler is consumed by the authoritative world, playable clipmap, and procedural environment placement.
+
+Planet generation version is now part of the saved world definition. Version 1 remains supported and disables tectonic relief so older saves retain their original elevation field; new worlds use version 2. This is a deterministic tectonic boundary model, not a time-evolving geodynamics solver: plates do not move through geological epochs, and mantle convection, isostatic adjustment, lithosphere thickness, earthquake cycles, and calibrated plate reconstruction are not modeled.
+
+
 ### Player and creatures
 
 - `scripts/player/player_controller.gd` owns movement, gravity, jump, sprint, wrapping, and fall recovery.
