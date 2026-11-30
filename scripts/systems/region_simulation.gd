@@ -1071,7 +1071,7 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["elevation_baseline"] = _finite_or_default(incoming.get("elevation_baseline", 0.0), 0.0)
         normalized["drainage_target"] = String(incoming.get("drainage_target", ""))
         normalized["groundwater_storage_mm"] = clampf(_finite_or_default(incoming.get("groundwater_storage_mm", 40.0), 40.0), 0.0, 1000.0)
-        for ledger_key in ["hydrology_precipitation_mm", "hydrology_infiltration_mm", "hydrology_percolation_mm", "hydrology_baseflow_mm", "hydrology_runoff_mm", "hydrology_evapotranspiration_mm", "hydrology_groundwater_overflow_mm"]:
+        for ledger_key in ["hydrology_precipitation_mm", "hydrology_infiltration_mm", "hydrology_percolation_mm", "hydrology_baseflow_mm", "hydrology_runoff_mm", "hydrology_evapotranspiration_mm", "hydrology_groundwater_overflow_mm", "hydrology_routed_mm", "hydrology_exported_mm"]:
             normalized[ledger_key] = clampf(_finite_or_default(incoming.get(ledger_key, 0.0), 0.0), 0.0, 1.0e12)
         normalized["simulated_seconds"] = maxf(_finite_or_default(incoming.get("simulated_seconds", 0.0), 0.0), 0.0)
         normalized["time_debt"] = clampf(_finite_or_default(incoming.get("time_debt", 0.0), 0.0), 0.0, MAX_TIME_DEBT_SECONDS)
