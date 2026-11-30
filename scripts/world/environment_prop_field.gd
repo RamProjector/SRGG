@@ -1,5 +1,7 @@
 class_name SeedriftEnvironmentPropField
 extends Node3D
+
+const PhysicalMaterials := preload("res://scripts/world/physical_material_library.gd")
 ## Reusable 3D environment dressing: rocks, crystals, reeds, relay obelisks,
 ## giant fungi, root arches, luminous pools, and floating spore motes.
 ## These are real MeshInstance3D assets with materials and collision bodies, not backdrop images.
@@ -92,9 +94,22 @@ func _build_resources() -> void:
     _fungus_material = _make_material(FUNGUS_COLOR, FUNGUS_GLOW, 0.42, 2.0)
     _root_material = _make_material(ROOT_COLOR, ROOT_GLOW, 0.8, 0.55)
     _pool_material = _make_material(POOL_COLOR, POOL_GLOW, 0.18, 1.5)
+    _apply_physical_roughness(_rock_material, &"stone")
+    _apply_physical_roughness(_crystal_material, &"crystal")
+    _apply_physical_roughness(_reed_material, &"organic")
+    _apply_physical_roughness(_relay_material, &"metal")
+    _apply_physical_roughness(_fungus_material, &"organic")
+    _apply_physical_roughness(_root_material, &"organic")
+    _apply_physical_roughness(_pool_material, &"water")
     _pool_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     _ground_cover_mesh = _make_ground_cover_blade_mesh()
     _ground_cover_material = _make_ground_cover_material()
+
+func _apply_physical_roughness(material: StandardMaterial3D, material_id: StringName) -> void:
+    if material == null:
+        return
+    var profile := PhysicalMaterials.get_profile(material_id)
+    material.roughness = clampf(float(profile.get("roughness", 0.8)), 0.04, 1.0)
 
 func _populate_field() -> void:
     for child in _created_props:
