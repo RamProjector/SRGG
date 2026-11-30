@@ -1268,12 +1268,22 @@ func _route_runoff_downstream(first_region: String, requested_mm: float, source_
 ## is an input; runoff and evapotranspiration are outputs; infiltration,
 ## percolation and baseflow transfer water between local stores.
 func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: float, sunlight: float, temperature: float, biomass: float) -> void:
-    var porosity := clampf(float(state.get("soil_porosity", 0.48)), 0.0, 1.0)
-    var slope := clampf(float(state.get("runoff_slope_proxy", 0.2)), 0.0, 1.0)
+    # Keep malformed runtime values from poisoning every downstream store and
+    # cumulative ledger. Snapshot restore sanitizes values too, but this method
+    # is also called during live simulation.
+    if not is_finite(step) or step <= 0.0:
+        return
+    step = minf(step, 3600.0)
+    precipitation_rate = maxf(_finite_or_default(precipitation_rate, 0.0), 0.0)
+    sunlight = clampf(_finite_or_default(sunlight, 0.5), 0.0, 1.0)
+    temperature = _finite_or_default(temperature, 20.0)
+    biomass = maxf(_finite_or_default(biomass, 0.0), 0.0)
+    var porosity := clampf(_finite_or_default(state.get("soil_porosity", 0.48), 0.48), 0.0, 1.0)
+    var slope := clampf(_finite_or_default(state.get("runoff_slope_proxy", 0.2), 0.2), 0.0, 1.0)
     var capacity := 90.0 + porosity * 180.0
-    var soil_water := clampf(float(state.get("water_storage_mm", 0.0)), 0.0, capacity)
-    var surface_water := clampf(float(state.get("surface_water_mm", 0.0)), 0.0, 500.0)
-    var groundwater := clampf(float(state.get("groundwater_storage_mm", 0.0)), 0.0, 1000.0)
+    var soil_water := clampf(_finite_or_default(state.get("water_storage_mm", 0.0), 0.0), 0.0, capacity)
+    var surface_water := clampf(_finite_or_default(state.get("surface_water_mm", 0.0), 0.0), 0.0, 500.0)
+    var groundwater := clampf(_finite_or_default(state.get("groundwater_storage_mm", 0.0), 0.0), 0.0, 1000.0)
     var canopy_cover := clampf(biomass / 40.0, 0.0, 1.0)
     var surface_infiltration := minf(surface_water, capacity - soil_water) * minf(0.01 * step, 1.0)
     surface_water -= surface_infiltration
