@@ -55,10 +55,12 @@ var _ground_cover_material: ShaderMaterial
 
 func _ready() -> void:
     _rng.seed = prop_seed
-    _sampler = SeedriftPlanetSampler.new(prop_seed)
     var world := get_parent() as SeedriftPlanetaryWorld
     if world != null:
+        _sampler = SeedriftPlanetSampler.new(world.planet_seed, world.generation_version)
         _clipmap = world.get_node_or_null("PlayableTerrain") as SeedriftPlanetaryClipmap
+    else:
+        _sampler = SeedriftPlanetSampler.new(prop_seed)
     _build_resources()
     _populate_field()
 
