@@ -848,11 +848,20 @@ func _vector_to_data(value: Vector3) -> Dictionary:
     return {"x": value.x, "y": value.y, "z": value.z}
 
 func _vector_from_data(value: Variant) -> Vector3:
+    var parsed := Vector3.ZERO
     if typeof(value) == TYPE_DICTIONARY:
-        return Vector3(float(value.get("x", 0.0)), float(value.get("y", 0.0)), float(value.get("z", 0.0)))
-    if typeof(value) == TYPE_ARRAY and value.size() >= 3:
-        return Vector3(float(value[0]), float(value[1]), float(value[2]))
-    return Vector3.ZERO
+        parsed = Vector3(
+            _finite_or_default(value.get("x", 0.0), 0.0),
+            _finite_or_default(value.get("y", 0.0), 0.0),
+            _finite_or_default(value.get("z", 0.0), 0.0)
+        )
+    elif typeof(value) == TYPE_ARRAY and value.size() >= 3:
+        parsed = Vector3(
+            _finite_or_default(value[0], 0.0),
+            _finite_or_default(value[1], 0.0),
+            _finite_or_default(value[2], 0.0)
+        )
+    return parsed
 
 func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     var world := get_tree().get_first_node_in_group("planetary_world")
