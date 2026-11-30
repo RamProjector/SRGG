@@ -87,9 +87,9 @@ static func visual_interval_for_distance(distance: float) -> float:
 	return 0.60
 
 func _resolve_references() -> void:
-	if _player == null or not is_instance_valid(_player):
+	if _player == null or not is_instance_valid(_player) or not _player.is_inside_tree() or not _player.is_in_group("player"):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
-	if _world == null or not is_instance_valid(_world):
+	if _world == null or not is_instance_valid(_world) or not _world.is_inside_tree():
 		_world = get_tree().get_first_node_in_group("planetary_world")
 		if _world == null:
 			_world = get_tree().current_scene
