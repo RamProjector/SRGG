@@ -31,6 +31,8 @@ var _spawned: Array[Node3D] = []
 var _region_simulation: Node
 var _spatial_index: SeedriftSpatialIndex
 var _indexed_creatures: Dictionary = {}
+var _resource_spatial_index: SeedriftSpatialIndex
+var _indexed_resources: Dictionary = {}
 var _spatial_creature_cache: Array[Node3D] = []
 var _spatial_creature_indices: Dictionary = {}
 var _spatial_cursor := 0
@@ -47,6 +49,8 @@ func _ready() -> void:
 	_region_simulation = get_node_or_null("/root/RegionSimulation")
 	_spatial_index = SeedriftSpatialIndex.new()
 	_spatial_index.cell_size = 8.0
+	_resource_spatial_index = SeedriftSpatialIndex.new()
+	_resource_spatial_index.cell_size = 8.0
 	_spawn_timer = spawn_interval
 	get_tree().node_added.connect(_on_spatial_node_added)
 	get_tree().node_removed.connect(_on_spatial_node_removed)
@@ -88,8 +92,11 @@ func _bind_world() -> void:
 	_world = get_tree().get_first_node_in_group("planetary_world") as Node3D
 	if _world == null:
 		_world = get_tree().current_scene as Node3D
-	if _spatial_index != null and _world != null and _world.get("world_half_extent") != null:
-		_spatial_index.wrap_half_extent = float(_world.get("world_half_extent"))
+	if _world != null and _world.get("world_half_extent") != null:
+		if _spatial_index != null:
+			_spatial_index.wrap_half_extent = float(_world.get("world_half_extent"))
+		if _resource_spatial_index != null:
+			_resource_spatial_index.wrap_half_extent = float(_world.get("world_half_extent"))
 	if _world != null and not _spawn_rng_initialized:
 		var world_seed_value: Variant = _world.get("planet_seed")
 		var world_seed := int(world_seed_value) if world_seed_value != null else 137
@@ -613,6 +620,39 @@ func _find_scannable_for_creature(creature: Node3D) -> Node:
 	return null
 
 
+## Returns only resource nodes in the requested wrapped XZ radius. Resource
+## membership is event-driven; positions are refreshed by resource owners only
+## when they explicitly move through update_resource_spatial_position().
+func query_nearby_resources(position: Vector3, radius: float) -> Array[Node3D]:
+	var result: Array[Node3D] = []
+	if _resource_spatial_index == null:
+		return result
+	for resource_id in _resource_spatial_index.query_radius(position, radius):
+		var resource := _indexed_resources.get(resource_id) as Node3D
+		if resource == null or not is_instance_valid(resource) or resource.is_queued_for_deletion():
+			continue
+		result.append(resource)
+	return result
+
+func update_resource_spatial_position(resource: Node3D) -> bool:
+	if resource == null or not is_instance_valid(resource) or _resource_spatial_index == null:
+		return false
+	var resource_id := StringName("resource:%d" % resource.get_instance_id())
+	if not _indexed_resources.has(resource_id):
+		_register_spatial_resource(resource)
+		return _indexed_resources.has(resource_id)
+	return _resource_spatial_index.update(resource_id, resource.global_position)
+
+func _register_spatial_resource(node: Node) -> void:
+	if not is_instance_valid(node) or not node.is_inside_tree() or not node.is_in_group("resource_nodes"):
+		return
+	var resource := node as Node3D
+	if resource == null or _resource_spatial_index == null:
+		return
+	var resource_id := StringName("resource:%d" % resource.get_instance_id())
+	_indexed_resources[resource_id] = resource
+	_resource_spatial_index.insert(resource_id, resource.global_position)
+
 func query_nearby_species(position: Vector3, radius: float, species_id: StringName) -> Array[Node3D]:
 	var result: Array[Node3D] = []
 	if _spatial_index == null:
@@ -648,23 +688,29 @@ func _initialize_spatial_cache() -> void:
 		_bind_world()
 	for creature in get_tree().get_nodes_in_group("creatures"):
 		_register_spatial_creature(creature)
+	for resource in get_tree().get_nodes_in_group("resource_nodes"):
+		_register_spatial_resource(resource)
 
 func _on_spatial_node_added(node: Node) -> void:
 	# Group membership is commonly assigned in _ready(), after node_added.
 	_register_spatial_creature.call_deferred(node)
+	_register_spatial_resource.call_deferred(node)
 
 func _on_spatial_node_removed(node: Node) -> void:
 	if node == null:
 		return
 	var instance_id := node.get_instance_id()
-	if not _spatial_creature_indices.has(instance_id):
-		return
-	_spatial_cursor = _remove_spatial_cache_entry(instance_id)
-	var entity_id := StringName(node.get_meta("seedrift_entity_id", ""))
-	if entity_id != &"":
-		if _spatial_index != null:
-			_spatial_index.remove(entity_id)
-		_indexed_creatures.erase(entity_id)
+	if _spatial_creature_indices.has(instance_id):
+		_spatial_cursor = _remove_spatial_cache_entry(instance_id)
+		var entity_id := StringName(node.get_meta("seedrift_entity_id", ""))
+		if entity_id != &"":
+			if _spatial_index != null:
+				_spatial_index.remove(entity_id)
+			_indexed_creatures.erase(entity_id)
+	var resource_id := StringName("resource:%d" % instance_id)
+	if _resource_spatial_index != null:
+		_resource_spatial_index.remove(resource_id)
+	_indexed_resources.erase(resource_id)
 
 func _register_spatial_creature(node: Node) -> void:
 	if _world == null:
