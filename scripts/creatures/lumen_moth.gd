@@ -135,7 +135,6 @@ func _process(delta: float) -> void:
     
     _nectar_search_timer = maxf(_nectar_search_timer - step_delta, 0.0)
     _pollination_cooldown = maxf(_pollination_cooldown - step_delta, 0.0)
-    reproduction_cooldown = maxf(reproduction_cooldown - step_delta, 0.0)
     if _nectar_target != null and (not is_instance_valid(_nectar_target) or not _nectar_target.has_method("has_nectar") or not bool(_nectar_target.call("has_nectar"))):
         _nectar_target = null
     if nectar_energy <= feeding_threshold and _nectar_target == null and _nectar_search_timer <= 0.0:
