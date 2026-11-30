@@ -258,6 +258,7 @@ func _index_dormant_entity(entity_id: StringName, position: Vector3, region_key:
     var population_key := "%s|%s" % [region_key, species_key]
     var population_ids: Array = _dormant_population_ids.get(population_key, [])
     if population_ids.has(entity_id):
+        _dormant_identity_population_keys[entity_id] = population_key
         return
     population_ids.append(entity_id)
     _dormant_population_ids[population_key] = population_ids
@@ -288,6 +289,20 @@ func _unindex_dormant_entity(entity_id: StringName, region_key: String, species_
             _dormant_population_counts.erase(population_key)
         else:
             _dormant_population_counts[population_key] = next_count
+
+func _unindex_dormant_identity(entity_id: StringName) -> void:
+    if entity_id == &"":
+        return
+    var population_key := String(_dormant_identity_population_keys.get(entity_id, ""))
+    var separator := population_key.find("|")
+    if separator < 0:
+        if _dormant_spatial_index != null:
+            _dormant_spatial_index.remove(entity_id)
+        _dormant_identity_population_keys.erase(entity_id)
+        return
+    var region_key := population_key.substr(0, separator)
+    var species_key := population_key.substr(separator + 1)
+    _unindex_dormant_entity(entity_id, region_key, species_key)
 
 func _rebuild_region_spatial_index() -> void:
     _region_spatial_index = SeedriftSpatialIndex.new()
@@ -889,6 +904,7 @@ func claim_dormant_entity(region_key: String, species_id: StringName, fallback_p
         var record_species := StringName(record.get("species_id", String(species_id)))
         if record_region.is_empty() or record_species == &"":
             _dormant_entities.erase(String(entity_id))
+            _unindex_dormant_identity(StringName(entity_id))
             _unindex_dormant_entity(StringName(entity_id), region_key, String(species_id))
             continue
         _dormant_entities.erase(String(entity_id))
