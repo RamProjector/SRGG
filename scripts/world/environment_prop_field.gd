@@ -54,6 +54,7 @@ var _pool_material: StandardMaterial3D
 var _ground_cover_material: ShaderMaterial
 
 func _ready() -> void:
+    add_to_group("planet_generation_consumers")
     _rng.seed = prop_seed
     var world := get_parent() as SeedriftPlanetaryWorld
     if world != null:
@@ -62,6 +63,16 @@ func _ready() -> void:
     else:
         _sampler = SeedriftPlanetSampler.new(prop_seed)
     _build_resources()
+    _populate_field()
+
+## Rebuild deterministic environmental dressing when a save restores a
+## different planet seed or terrain-generation version.
+func set_planet_generation(world_seed: int, generation_version: int) -> void:
+    var next_version := clampi(generation_version, 1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION)
+    if _sampler != null and _sampler.seed == world_seed and _sampler.generation_version == next_version:
+        return
+    _sampler = SeedriftPlanetSampler.new(world_seed, next_version)
+    _rng.seed = prop_seed
     _populate_field()
 
 func _build_resources() -> void:
