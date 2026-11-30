@@ -353,3 +353,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Non-finite or non-positive frame deltas are ignored, and wrapped/non-wrapped distance calculation rejects non-finite endpoint positions with an infinite-distance fallback.
 - This protects the existing visual-only LOD scheduler from malformed runtime values and invalid transforms. It still changes visibility only; collision, navigation, physics, and audio residency remain separate unfinished work.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Multi-probe spatial audio occlusion
+- Spatial voice occlusion now samples a bounded three-ray fan: centre, listener-right offset, and listener-up offset.
+- Zero blocked probes route to the dry SFX bus, a fully blocked fan routes to the heavy low-pass bus, and partial blockage routes to the mid low-pass bus. This avoids classifying every single obstruction hit as equally severe.
+- The complete three-query fan is reserved against the existing four-ray per-frame budget before execution; at most one full sample runs per frame and queued voices remain deferred rather than exceeding the budget.
+- This is still a coarse line-of-sight approximation. It does not model diffraction, material transmission, multi-bounce reflections, propagation delay, or volumetric sound fields.
+- No tests, checks, or runtime audits were run for this change.
