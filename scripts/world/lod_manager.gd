@@ -132,7 +132,15 @@ func _process(delta: float) -> void:
 	if _camera == null:
 		return
 	var camera_position := _camera.global_position
-	var batch := batch_indices(_group_order.size(), _group_cursor, max_groups_per_update)
+	if not _is_finite_position(camera_position):
+		return
+	# Preserve the pre-prune traversal order. unregister_group() compacts the
+	# live order array, so advancing its old cursor by batch size can otherwise
+	# skip or revisit groups when stale registrations are removed.
+	var traversal_order: Array[StringName] = _group_order.duplicate()
+	var original_count := traversal_order.size()
+	var start_cursor := posmod(_group_cursor, original_count)
+	var batch := batch_indices(original_count, start_cursor, max_groups_per_update)
 	var stale_groups: Array[StringName] = []
 	_last_update_processed = 0
 	for order_index in batch:
@@ -164,10 +172,15 @@ func _process(delta: float) -> void:
 	# Remove registrations whose scene levels were freed or detached.
 	for stale_group_id in stale_groups:
 		unregister_group(stale_group_id)
+	_group_cursor = 0
 	if not _group_order.is_empty():
-		_group_cursor = posmod(_group_cursor + batch.size(), _group_order.size())
-	else:
-		_group_cursor = 0
+		for offset in range(original_count):
+			var original_index := posmod(start_cursor + batch.size() + offset, original_count)
+			var next_group_id := traversal_order[original_index]
+			var surviving_index := _group_order.find(next_group_id)
+			if surviving_index >= 0:
+				_group_cursor = surviving_index
+				break
 
 ## Prevents a distance table from selecting a level that the group does not own.
 static func max_supported_level(distance_count: int, level_count: int) -> int:
