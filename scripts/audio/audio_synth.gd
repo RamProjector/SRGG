@@ -11,6 +11,8 @@ extends RefCounted
 ## All generators are pure static functions so they can be unit-tested headless
 ## without an audio device.
 
+const PhysicalMaterials := preload("res://scripts/world/physical_material_library.gd")
+
 const DEFAULT_RATE := 22050
 const AMBIENCE_RATE := 16000
 const MUSIC_RATE := 22050
@@ -87,49 +89,49 @@ static func _soft_clip(x: float) -> float:
 # One-shot SFX
 # ---------------------------------------------------------------------------
 
-static func footstep(surface: StringName, variant: int) -> AudioStreamWAV:
-	var rate := DEFAULT_RATE
-	var dur := 0.24
-	var count := int(dur * rate)
-	var samples := _blank(count)
-	var rng := _rng(7000 + variant * 131 + String(surface).hash())
-	var tone_freq := 120.0
-	var noise_amt := 0.55
-	var decay := 26.0
-	var lp_amount := 0.35
+static func footstep(surface: StringName, variant: int, impact_strength: float = 1.0) -> AudioStreamWAV:
+	var material_id := surface
 	match surface:
 		&"grass":
-			tone_freq = 88.0
-			noise_amt = 0.8
-			decay = 30.0
-			lp_amount = 0.28
+			material_id = &"organic"
 		&"stone":
-			tone_freq = 155.0
-			noise_amt = 0.42
-			decay = 42.0
-			lp_amount = 0.5
+			material_id = &"stone"
 		&"water":
-			tone_freq = 66.0
-			noise_amt = 0.9
-			decay = 17.0
-			lp_amount = 0.22
+			material_id = &"water"
 		&"metal":
-			tone_freq = 235.0
-			noise_amt = 0.3
-			decay = 48.0
-			lp_amount = 0.6
-		_:
-			pass
+			material_id = &"metal"
+	var profile := PhysicalMaterials.get_profile(material_id)
+	var rate := DEFAULT_RATE
+	var dur := 0.28
+	var count := int(dur * rate)
+	var samples := _blank(count)
+	var rng := _rng(7000 + variant * 131 + String(material_id).hash())
+	var hardness := clampf(float(profile.get("hardness", 0.3)), 0.0, 1.0)
+	var roughness := clampf(float(profile.get("roughness", 0.5)), 0.0, 1.0)
+	var porosity := clampf(float(profile.get("porosity", 0.3)), 0.0, 1.0)
+	var elasticity := clampf(float(profile.get("elasticity", 0.2)), 0.0, 1.0)
+	var damping := clampf(float(profile.get("damping", 0.5)), 0.0, 1.0)
+	var grain_size := clampf(float(profile.get("grain_size", 0.3)), 0.0, 1.0)
+	var friction := clampf(float(profile.get("friction", 0.6)), 0.0, 1.0)
+	var water_content := clampf(float(profile.get("water_content", 0.0)), 0.0, 1.0)
+	var resonance := clampf(float(profile.get("resonance_hz", 120.0)), 35.0, 1200.0)
+	var tone_freq := resonance * lerpf(0.72, 1.18, hardness)
+	var noise_amt := clampf(roughness * 0.48 + porosity * 0.28 + grain_size * 0.22 + water_content * 0.12, 0.04, 1.0)
+	var decay := 9.0 + damping * 34.0 + hardness * 7.0
+	var lp_amount := clampf(0.10 + roughness * 0.52 + grain_size * 0.18 - hardness * 0.16, 0.04, 0.9)
+	var impact := clampf(impact_strength, 0.15, 1.5)
 	var lp := 0.0
+	var body_gain := 0.28 + elasticity * 0.38 + hardness * 0.18
 	for i in range(count):
 		var t := float(i) / float(rate)
 		var env: float = exp(-decay * t)
-		var body: float = sin(TAU * tone_freq * t) * 0.5
+		var body: float = sin(TAU * tone_freq * t) * body_gain
+		var overtone: float = sin(TAU * tone_freq * (1.0 + elasticity * 1.7) * t) * elasticity * 0.16
 		var n: float = rng.randf_range(-1.0, 1.0)
 		lp = lerpf(lp, n, lp_amount)
-		samples[i] = _soft_clip((body + lp * noise_amt) * env * 0.75)
+		var scrape: float = (rng.randf_range(-1.0, 1.0) * roughness * friction) * exp(-decay * 2.2 * t)
+		samples[i] = _soft_clip((body + overtone + lp * noise_amt + scrape * 0.16) * env * impact * 0.68)
 	return _to_stream(samples, rate, false)
-
 
 static func jump() -> AudioStreamWAV:
 	var rate := DEFAULT_RATE
