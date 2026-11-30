@@ -154,3 +154,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Dormant storage now rejects persistent-identity demotion at capacity, and ecosystem despawn retains the active actor when its dormant record cannot be stored. Anonymous aggregate demotion remains available for non-persistent actors.
 
 - Predator growl cooldown is now persisted and uses its seeded behavior RNG, avoiding global-random timing drift across saves.
+
+
+### Dec 1, 2026 — Creature scheduler cursor fairness
+- The creature scheduler snapshots the bounded traversal order before processing a batch and, after stale-entry pruning/swap-removal, resumes at the next surviving actor from that original order.
+- This prevents cache mutations inside a batch from shifting the cursor by the wrong amount and causing surviving actors to be skipped or revisited prematurely.
+- The per-frame actor budget remains unchanged. This is scheduler fairness/lifecycle work only; it does not add physics, collision, navigation, or audio residency.
+- No tests, checks, or runtime audits were run for this change.
