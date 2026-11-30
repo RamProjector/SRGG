@@ -246,8 +246,18 @@ func get_scheduler_metrics() -> Dictionary:
 	}
 
 func _distance_to(creature: Node3D) -> float:
-	if creature == null:
+	if creature == null or not is_instance_valid(creature) or _player == null or not is_instance_valid(_player):
 		return INF
-	if _world != null and _world.has_method("wrapped_distance"):
-		return float(_world.call("wrapped_distance", _player.global_position, creature.global_position))
-	return _player.global_position.distance_to(creature.global_position)
+	var player_position := _player.global_position
+	var creature_position := creature.global_position
+	if not _is_finite_position(player_position) or not _is_finite_position(creature_position):
+		return INF
+	var distance := INF
+	if _world != null and is_instance_valid(_world) and _world.has_method("wrapped_distance"):
+		distance = float(_world.call("wrapped_distance", player_position, creature_position))
+	else:
+		distance = player_position.distance_to(creature_position)
+	return distance if is_finite(distance) and distance >= 0.0 else INF
+
+func _is_finite_position(position: Vector3) -> bool:
+	return is_finite(position.x) and is_finite(position.y) and is_finite(position.z)
