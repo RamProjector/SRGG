@@ -124,6 +124,25 @@ func _run() -> void:
 	_check(int(dormant_test.call("get_population", dormant_region, &"grazer")) == 1, "dormant_reactivation_conserves_population", "Claiming three dormant organisms did not decrement regional population exactly three times")
 	dormant_test.queue_free()
 
+	# Detritivores bridge carcass/plant litter into the regional nutrient pool
+	# without creating one scene node per decomposer organism.
+	var detritivore_region := "detritivore_recycling_test"
+	simulation.call("ensure_region", detritivore_region)
+	simulation.call("set_environment", detritivore_region, 0.9, 1.0, 20.0)
+	simulation.call("set_population", detritivore_region, &"detritivore", 20)
+	simulation.call("add_detritus", detritivore_region, 50.0)
+	var detritivore_before := float(simulation.call("get_detritus", detritivore_region))
+	for _detritivore_step in range(10):
+		simulation.call("advance_region", detritivore_region, 8.0, 0.9, 1.0, 20.0)
+	var detritivore_after := float(simulation.call("get_detritus", detritivore_region))
+	var detritivore_nutrients := float(simulation.call("get_nutrient_reserve", detritivore_region))
+	var detritivore_state: Dictionary = simulation.call("get_region_state", detritivore_region)
+	_check(detritivore_after < detritivore_before, "detritivores_consume_detritus", "Detritivore guild did not consume regional dead organic matter")
+	_check(detritivore_nutrients > 0.0, "detritivores_return_mineral_nutrients", "Detritivore processing did not return nutrients to the regional pool")
+	_check(int(detritivore_state.get("populations", {}).get("detritivore", 0)) >= 20, "detritivore_population_food_supported", "A well-fed detritivore guild declined despite abundant detritus")
+	var detritivore_metrics: Dictionary = simulation.call("get_metrics")
+	_check(int(detritivore_metrics.get("detritivore_population_records", 0)) >= 20, "detritivore_population_metrics", "Regional metrics omitted the aggregate detritivore population")
+
 	var dispersal_source := "1:1"
 	simulation.call("ensure_region", dispersal_source)
 	var adjacent: Array = simulation.call("_adjacent_region_keys", dispersal_source)
