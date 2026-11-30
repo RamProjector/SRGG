@@ -310,3 +310,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - A malformed terrain sample can no longer poison the lowest-elevation comparison or silently prevent a valid downhill neighbour from being selected.
 - The existing adjacency constraints and minimum downhill-drop threshold remain unchanged. This is input hardening for coarse drainage direction, not a new hydrology model.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Dormant reactivation input guards
+- Nearby dormant-population queries now reject non-finite positions/radii, negative radii, and non-positive result limits before touching spatial indexes.
+- Ecosystem reactivation now rejects non-finite wrapped-distance results instead of allowing invalid geometry to pass both distance-bound comparisons.
+- These guards prevent malformed spatial inputs from promoting an unrelated dormant individual or aggregate proxy. They do not change the bounded 32-record promotion budget or add actor residency.
+- No tests, checks, or runtime audits were run for this change.
