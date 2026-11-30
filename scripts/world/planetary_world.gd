@@ -9,7 +9,7 @@ signal biome_changed(name: StringName, blend: float)
 @export var biome_cycle_offset := 0.0
 @export var planet_radius := 18.0
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
-@export_range(1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION, 1) var generation_version := SeedriftPlanetSampler.CURRENT_GENERATION_VERSION
+@export_range(1, 2, 1) var generation_version := SeedriftPlanetSampler.CURRENT_GENERATION_VERSION
 
 const BIOME_NAMES: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge", &"crystal_canopy", &"ember_mire", &"saltwind_dunes", &"aurora_tundra", &"tidewater_expanse", &"deepsea_shelf", &"hollowroot_caverns", &"crystal_grotto"]
 const BIOME_COLORS := [
