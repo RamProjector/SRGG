@@ -918,7 +918,7 @@ func claim_anonymous_population(region_key: String, species_id: StringName, fall
 ## promotion scan in one frame.
 func get_dormant_entities_near(position: Vector3, radius: float, max_results: int = 32) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
+	if not _is_finite_vector(position) or not is_finite(radius) or radius < 0.0 or max_results <= 0:
 		return result
 	var search_radius := clampf(radius, 0.0, 100000.0)
 	var result_limit := clampi(max_results, 1, 512)
