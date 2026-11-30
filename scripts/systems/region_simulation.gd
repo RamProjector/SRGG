@@ -1750,22 +1750,25 @@ func _remove_dormant_records(region_key: String, species_id: StringName, amount:
         _unindex_dormant_entity(StringName(entity_id), region_key, String(species_id))
         remaining -= 1
 
-## Limit per-step dictionary traversal even if an imported save or runtime
-## extension contains an unexpectedly large species map. Sorting keeps the
-## selected ecological subset deterministic across platforms.
+## Cap dictionary iteration itself, not just the resulting work list. This
+## protects each fixed simulation step from unexpectedly large imported maps.
+## Sorting the bounded selection gives stable processing order for that selection.
 func _bounded_species_keys(primary: Dictionary, secondary: Dictionary = {}) -> Array[String]:
     var keys: Array[String] = []
-    for species_value in primary.keys():
+    for species_value in primary:
+        if keys.size() >= MAX_SIMULATED_SPECIES_PER_REGION:
+            break
         var species := String(species_value)
         if not keys.has(species):
             keys.append(species)
-    for species_value in secondary.keys():
-        var species := String(species_value)
-        if not keys.has(species):
-            keys.append(species)
+    if keys.size() < MAX_SIMULATED_SPECIES_PER_REGION:
+        for species_value in secondary:
+            if keys.size() >= MAX_SIMULATED_SPECIES_PER_REGION:
+                break
+            var species := String(species_value)
+            if not keys.has(species):
+                keys.append(species)
     keys.sort()
-    if keys.size() > MAX_SIMULATED_SPECIES_PER_REGION:
-        keys.resize(MAX_SIMULATED_SPECIES_PER_REGION)
     return keys
 
 func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void:
