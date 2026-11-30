@@ -131,3 +131,5 @@ Dormant reactivation rollback can supply a validated original region key when re
 
 
 Fauna reactivation registration uses the persisted region key from the dormant record for regional metadata and genome-pool accounting. New actors without restoration records still derive their region from the spawn coordinate. This avoids extra global scans and keeps restoration ownership consistent with the existing region indexes.
+
+Legacy dormant fauna records without an explicit region key derive regional ownership from their validated persisted position before registration. The temporary nearby coordinate used to construct a reactivated scene node is not an ownership source; the restored position and regional metadata now share the same fallback basis.
