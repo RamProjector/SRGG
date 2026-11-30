@@ -346,3 +346,10 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Runtime scripts or debug tooling can no longer set the scheduler budget outside 1–512 and accidentally create an unbounded actor-rate refresh batch (or silently disable scheduling with a negative/zero value).
 - This remains a CPU scheduling bound only. It does not suspend CharacterBody3D physics, collision, navigation, or audio, and is not presented as a complete actor-residency system.
 - No tests, checks, or runtime audits were run for this change.
+
+
+### Dec 1, 2026 — Runtime LOD scheduler safety
+- LOD group processing now clamps its runtime-configurable batch budget (1–1024), update cadence (0.01–5 seconds), and detail bias (0.25–3.0) immediately before use.
+- Non-finite or non-positive frame deltas are ignored, and wrapped/non-wrapped distance calculation rejects non-finite endpoint positions with an infinite-distance fallback.
+- This protects the existing visual-only LOD scheduler from malformed runtime values and invalid transforms. It still changes visibility only; collision, navigation, physics, and audio residency remain separate unfinished work.
+- No tests, checks, or runtime audits were run for this change.
