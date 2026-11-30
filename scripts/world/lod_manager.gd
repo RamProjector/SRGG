@@ -119,7 +119,7 @@ func _process(delta: float) -> void:
 		var target := mini(current, max_level)
 		# Downgrade only past threshold + hysteresis; upgrade immediately.
 		if target < max_level and distance > float(distances[target + 1]) + HYSTERESIS:
-			target = current + 1
+			target += 1
 		elif target > 0 and distance < float(distances[target]) - HYSTERESIS:
 			target -= 1
 		if target != current:
