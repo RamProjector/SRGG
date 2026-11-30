@@ -829,18 +829,31 @@ func _refresh_resource_spatial_index() -> void:
 	if _resource_spatial_index == null or _resource_spatial_cache.is_empty():
 		_resource_spatial_cursor = 0
 		return
-	var count := mini(_resource_spatial_cache.size(), MAX_RESOURCE_SPATIAL_UPDATES_PER_FRAME)
+	var initial_size := _resource_spatial_cache.size()
+	var start_cursor := posmod(_resource_spatial_cursor, initial_size)
+	var count := mini(initial_size, MAX_RESOURCE_SPATIAL_UPDATES_PER_FRAME)
+	var stale_instance_ids: Array[int] = []
 	for offset in range(count):
-		if _resource_spatial_cache.is_empty():
-			break
-		var index := posmod(_resource_spatial_cursor + offset, _resource_spatial_cache.size())
+		var index := posmod(start_cursor + offset, initial_size)
 		var resource := _resource_spatial_cache[index]
-		if resource == null or not is_instance_valid(resource) or resource.is_queued_for_deletion() or not resource.is_inside_tree():
+		if resource == null or not is_instance_valid(resource):
 			continue
-		var resource_id := StringName("resource:%d" % resource.get_instance_id())
+		var instance_id := resource.get_instance_id()
+		if resource.is_queued_for_deletion() or not resource.is_inside_tree() or not resource.is_in_group("resource_nodes"):
+			stale_instance_ids.append(instance_id)
+			continue
+		var resource_id := StringName("resource:%d" % instance_id)
 		if not _indexed_resources.has(resource_id):
+			_register_spatial_resource(resource)
 			continue
-		_resource_spatial_index.update(resource_id, resource.global_position)
+		# A non-finite transform must not overwrite a previously valid cell.
+		# Keep the resource cached so a later finite transform can recover.
+		if _is_finite_vector(resource.global_position):
+			_resource_spatial_index.update(resource_id, resource.global_position)
+	for instance_id in stale_instance_ids:
+		_resource_spatial_index.remove(StringName("resource:%d" % instance_id))
+		_indexed_resources.erase(StringName("resource:%d" % instance_id))
+		_resource_spatial_cursor = _remove_resource_spatial_cache_entry(instance_id)
 	if not _resource_spatial_cache.is_empty():
 		_resource_spatial_cursor = posmod(_resource_spatial_cursor + count, _resource_spatial_cache.size())
 
