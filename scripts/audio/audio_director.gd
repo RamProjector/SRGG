@@ -354,6 +354,8 @@ func play(event_id: StringName, position := Vector3.ZERO, pitch := 1.0, volume_o
 ## Play a footstep synthesized from the sampled physical surface profile.
 ## Streams are cached by material and variant so synthesis cost is paid once.
 func play_material_footstep(material_id: StringName, position: Vector3, intensity := 1.0) -> int:
+	if not _is_finite_audio_position(position):
+		return -1
 	var event_id: StringName = &"SFX/Player/Footstep_Material"
 	var spec: Dictionary = EVENTS[event_id]
 	var variant := randi() % int(spec.get("variants", 1))
@@ -373,7 +375,7 @@ func play_material_footstep(material_id: StringName, position: Vector3, intensit
 	player.bus = String(spec.get("bus", BUS_SFX))
 	player.volume_db = float(spec.get("volume_db", -7.0)) + clampf((intensity - 1.0) * 6.0, -8.0, 3.0)
 	player.pitch_scale = randf_range(0.96, 1.04)
-	player.global_position = position
+	player.global_position = _listener_relative_audio_position(position)
 	player.max_distance = float(spec.get("max_distance", 20.0))
 	player.unit_size = 3.0
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
@@ -387,6 +389,8 @@ func play_material_footstep(material_id: StringName, position: Vector3, intensit
 
 ## Play an impact whose transient and resonant body follow the contacted material.
 func play_material_impact(material_id: StringName, position: Vector3, impulse: float) -> int:
+	if not _is_finite_audio_position(position):
+		return -1
 	var event_id: StringName = &"SFX/World/Material_Impact"
 	var spec: Dictionary = EVENTS[event_id]
 	var variant := randi() % int(spec.get("variants", 1))
@@ -406,7 +410,7 @@ func play_material_impact(material_id: StringName, position: Vector3, impulse: f
 	player.bus = String(spec.get("bus", BUS_SFX))
 	player.volume_db = float(spec.get("volume_db", -6.0)) + clampf((impulse - 5.0) * 1.1, -8.0, 4.0)
 	player.pitch_scale = randf_range(0.96, 1.04)
-	player.global_position = position
+	player.global_position = _listener_relative_audio_position(position)
 	player.max_distance = float(spec.get("max_distance", 24.0))
 	player.unit_size = 3.0
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
@@ -420,6 +424,8 @@ func play_material_impact(material_id: StringName, position: Vector3, impulse: f
 
 ## Play a bounded water-contact splash at the sampled surface position.
 func play_fluid_splash(position: Vector3, intensity := 1.0) -> int:
+	if not _is_finite_audio_position(position):
+		return -1
 	var event_id: StringName = &"SFX/World/Fluid_Splash"
 	var spec: Dictionary = EVENTS[event_id]
 	var variant := randi() % int(spec.get("variants", 1))
@@ -439,7 +445,7 @@ func play_fluid_splash(position: Vector3, intensity := 1.0) -> int:
 	player.bus = String(spec.get("bus", BUS_SFX))
 	player.volume_db = float(spec.get("volume_db", -7.0)) + clampf((intensity - 1.0) * 6.0, -8.0, 3.0)
 	player.pitch_scale = randf_range(0.96, 1.04)
-	player.global_position = position
+	player.global_position = _listener_relative_audio_position(position)
 	player.max_distance = float(spec.get("max_distance", 18.0))
 	player.unit_size = 3.0
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
@@ -454,6 +460,8 @@ func play_fluid_splash(position: Vector3, intensity := 1.0) -> int:
 ## Creature vocal timbre is generated from a coarse, bounded phenotype
 ## signature so genetic variation is audible without unbounded stream caching.
 func play_creature_vocalization(kind: StringName, phenotype: Dictionary, call_state: StringName, position: Vector3) -> int:
+	if not _is_finite_audio_position(position):
+		return -1
 	var event_id: StringName = &"SFX/Creature/Predator_Growl" if kind == &"predator" else &"SFX/Creature/Grazer_Call"
 	if kind != &"predator" and call_state == &"alert":
 		event_id = &"SFX/Creature/Grazer_Alert"
@@ -488,7 +496,7 @@ func play_creature_vocalization(kind: StringName, phenotype: Dictionary, call_st
 	player.bus = String(spec.get("bus", BUS_SFX))
 	player.volume_db = float(spec.get("volume_db", -9.0))
 	player.pitch_scale = randf_range(0.97, 1.03)
-	player.global_position = position
+	player.global_position = _listener_relative_audio_position(position)
 	player.max_distance = float(spec.get("max_distance", 26.0))
 	player.unit_size = 3.0
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
@@ -745,6 +753,9 @@ func _process_occlusion() -> void:
 			var ratio := occluder_distance / maxf(distance, 0.001)
 			player.bus = String(BUS_SFX_OCCLUDED_HEAVY if ratio < 0.5 else BUS_SFX_OCCLUDED_MID)
 	_occlusion_queue = remaining
+
+func _is_finite_audio_position(position: Vector3) -> bool:
+	return is_finite(position.x) and is_finite(position.y) and is_finite(position.z)
 
 func _listener_relative_audio_position(position: Vector3) -> Vector3:
 	var listener := _get_listener()
