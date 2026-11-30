@@ -35,6 +35,7 @@ This assessment describes the feature branch, not the repository's default `main
 | File | Status | What is actually implemented | Remaining gap |
 |---|---|---|---|
 | `scripts/systems/weather_controller.gd` | Partial | Clear, rain, storm, and spore-fog states cycle and expose gameplay multipliers; weather is persisted. | Weather is a timed weighted state machine, not a spatially continuous atmospheric simulation. |
+| `scripts/systems/ecosystem.gd` | Partial | Creature spatial lookup now uses event-driven registration/removal and a 64-actor round-robin position refresh each frame instead of rescanning the entire creature group every 100 ms. The spatial hash remains the shared nearby-species query path. | Large populations can have position-index staleness while waiting for their refresh batch; simulation, rendering, collision, navigation, and audio residency are not yet coordinated. |
 | `scripts/systems/region_simulation.gd` | Partial | Bounded regional ecology now includes soil-water, surface-water, and groundwater stores; precipitation, infiltration, percolation, baseflow, runoff, and evapotranspiration fluxes; a coarse downhill neighbor route; and persistent regional state. | Drainage is coarse and routes toward one lower adjacent region using an erosion/elevation proxy. No full watershed accumulation, river geometry, lakes, floodplains, aquifer connectivity, ocean exchange, or fluid dynamics. |
 | `scripts/world/physical_material_library.gd` | Integrated | Shared material profiles describe relative density, hardness, roughness, porosity, elasticity, damping, friction, water content, grain size, and resonance. | Values are authored relative parameters, not empirically measured material constants. Geometry and collision surfaces do not yet carry a generalized material-ID channel. |
 
@@ -89,7 +90,7 @@ This assessment describes the feature branch, not the repository's default `main
 4. **Deepen ecology before adding content.** Connect plant growth, resource regeneration, fauna carrying capacity, predation, and migration to water/nutrients and regional habitat suitability.
 5. **Expand acoustics from events to contact.** Feed collision impulse, contact velocity, surface roughness, and water state into impact/friction/fluid synthesis; retain bounded voices and caches.
 6. **Finish compact persistence.** Replace path-only resource keys with stable IDs, then introduce independently addressable region deltas and versioned compression.
-7. **Unify adaptive residency.** Separate simulation, rendering, collision, navigation, animation, and audio relevance while preserving active/proxy state rather than merely hiding actors.
+7. **Unify adaptive residency.** Separate simulation, rendering, collision, navigation, animation, and audio relevance while preserving active/proxy state rather than merely hiding actors. The ecosystem spatial index now has bounded event-driven maintenance, but its position refresh is still round-robin and is not a residency manager.
 
 ## 4. What this assessment does not claim
 
