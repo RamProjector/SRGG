@@ -310,7 +310,9 @@ func set_flora_population(region_key: String, species_id: StringName, count: int
     var flora: Dictionary = state["flora_populations"]
     var seeds: Dictionary = state["seed_bank"]
     flora[String(species_id)] = clampi(count, 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
-    seeds[String(species_id)] = clampf(seed_count, 0.0, 1000000.0)
+    var seed_key := String(species_id)
+    seeds[seed_key] = 0.0
+    _record_seed_bank_addition(state, seeds, seed_key, seed_count)
     state["flora_populations"] = flora
     state["seed_bank"] = seeds
     _regions[region_key] = state
@@ -595,15 +597,15 @@ func get_seed_bank(region_key: String, species_id: StringName) -> float:
 
 ## Adds viable propagules after an active pollinator visits a compatible plant.
 func add_seed_bank(region_key: String, species_id: StringName, amount: float) -> float:
-    if region_key.is_empty() or species_id == &"" or amount <= 0.0:
+    if region_key.is_empty() or species_id == &"" or not is_finite(amount) or amount <= 0.0:
         return get_seed_bank(region_key, species_id)
     var state := ensure_region(region_key)
     if state.is_empty():
         return 0.0
     var seeds: Dictionary = state.get("seed_bank", {})
     var key := String(species_id)
-    var next_amount := clampf(float(seeds.get(key, 0.0)) + amount, 0.0, 1000000.0)
-    seeds[key] = next_amount
+    _record_seed_bank_addition(state, seeds, key, amount)
+    var next_amount := float(seeds[key])
     state["seed_bank"] = seeds
     _regions[region_key] = state
     return next_amount
@@ -960,6 +962,8 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["fungal_spore_overflow"] = clampf(float(incoming.get("fungal_spore_overflow", 0.0)), 0.0, 1.0e12)
         normalized["fungal_spore_germination"] = clampf(float(incoming.get("fungal_spore_germination", 0.0)), 0.0, 1.0e12)
         normalized["detritus_overflow"] = clampf(float(incoming.get("detritus_overflow", 0.0)), 0.0, 1.0e12)
+        normalized["seed_bank_overflow"] = clampf(float(incoming.get("seed_bank_overflow", 0.0)), 0.0, 1.0e12)
+        normalized["seed_bank_germination"] = clampf(float(incoming.get("seed_bank_germination", 0.0)), 0.0, 1.0e12)
         restored[key] = normalized
     _regions = restored
     _region_order.clear()
@@ -1224,7 +1228,7 @@ func _advance_fauna(state: Dictionary) -> void:
 
     if moths > 0:
         for species in seeds.keys():
-            seeds[species] = float(seeds[species]) + float(moths) * 0.0005
+            _record_seed_bank_addition(state, seeds, String(species), float(moths) * 0.0005)
     state["populations"] = populations
     state["flora_populations"] = flora
     state["seed_bank"] = seeds
@@ -1268,10 +1272,14 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
         var count := clampi(int(flora[species]), 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
         var seed_count := clampf(float(seeds.get(species, 0.0)), 0.0, 1000000.0)
         var remainder := float(remainders.get(species, 0.0))
-        seed_count += float(count) * 0.0015 * suitability
+        var seed_production := float(count) * 0.0015 * suitability
+        seed_count = minf(seed_count, 1000000.0)
+        _record_seed_bank_addition(state, seeds, String(species), seed_production)
+        seed_count = float(seeds.get(species, seed_count))
         if count == 0 and seed_count >= 1.0 and suitability >= 0.25:
             count = 1
             seed_count -= 1.0
+            _record_ledger_flux(state, "seed_bank_germination", 1.0)
         elif count > 0:
             var growth_rate := 0.025 * suitability * nutrient_growth_scale * (1.0 - float(count) / carrying_capacity)
             remainder += float(count) * growth_rate
@@ -1312,6 +1320,8 @@ func get_metrics() -> Dictionary:
     var fungal_spore_overflow_total := 0.0
     var fungal_spore_germination_total := 0.0
     var detritus_overflow_total := 0.0
+    var seed_bank_overflow_total := 0.0
+    var seed_bank_germination_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
@@ -1334,6 +1344,8 @@ func get_metrics() -> Dictionary:
         fungal_spore_overflow_total += float(state.get("fungal_spore_overflow", 0.0))
         fungal_spore_germination_total += float(state.get("fungal_spore_germination", 0.0))
         detritus_overflow_total += float(state.get("detritus_overflow", 0.0))
+        seed_bank_overflow_total += float(state.get("seed_bank_overflow", 0.0))
+        seed_bank_germination_total += float(state.get("seed_bank_germination", 0.0))
     return {
         "region_count": _regions.size(),
         "population_records": get_total_population(),
@@ -1353,6 +1365,8 @@ func get_metrics() -> Dictionary:
         "fungal_spore_overflow_total": fungal_spore_overflow_total,
         "fungal_spore_germination_total": fungal_spore_germination_total,
         "detritus_overflow_total": detritus_overflow_total,
+        "seed_bank_overflow_total": seed_bank_overflow_total,
+        "seed_bank_germination_total": seed_bank_germination_total,
         "dormant_entity_records": _dormant_entities.size(),
         "dormant_identity_capacity": max_dormant_entity_records,
         "dormant_identity_utilization": float(_dormant_entities.size()) / float(maxi(max_dormant_entity_records, 1)),
@@ -1397,7 +1411,17 @@ func _new_region_state() -> Dictionary:
         "fungal_spore_overflow": 0.0,
         "fungal_spore_germination": 0.0,
         "detritus_overflow": 0.0,
+        "seed_bank_overflow": 0.0,
+        "seed_bank_germination": 0.0,
     }
+
+func _record_seed_bank_addition(state: Dictionary, seeds: Dictionary, species_key: String, amount: float) -> void:
+    if species_key.is_empty() or not is_finite(amount) or amount <= 0.0:
+        return
+    var current := clampf(float(seeds.get(species_key, 0.0)), 0.0, 1000000.0)
+    var accepted := minf(amount, 1000000.0 - current)
+    seeds[species_key] = current + accepted
+    _record_ledger_flux(state, "seed_bank_overflow", amount - accepted)
 
 func _record_ledger_flux(state: Dictionary, field: String, amount: float) -> void:
     if not is_finite(amount) or amount <= 0.0:
