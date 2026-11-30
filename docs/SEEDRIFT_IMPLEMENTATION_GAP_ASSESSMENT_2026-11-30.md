@@ -246,7 +246,7 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 
 ### Dec 1, 2026 — Moving resource spatial-index freshness
 - The ecosystem now refreshes indexed resource-node positions through a separate bounded round-robin pass, capped at 32 resources per frame. This keeps moving resource nodes queryable at their current positions without a full resource-group scan every frame.
-- Resource registration is idempotent, adds each resource to the refresh cache once, and updates an existing index entry if registration is repeated. Scene-tree removal also removes the resource from the refresh cache and normalizes its cursor.
+- Resource registration is idempotent, adds each resource to the refresh cache once, and updates an existing index entry if registration is repeated. A resource instance-ID-to-cache-index map enables swap-removal on scene-tree exit without a linear cache search, while preserving a valid round-robin cursor.
 - The explicit `update_resource_spatial_position` API remains available for systems that need immediate position updates; the periodic pass is a safety net for moving resources that do not call it.
 - Position freshness for large resource populations is bounded by the cache size and 32 updates per frame. This is not a general-purpose world spatial index or a residency system.
 - No tests, checks, or runtime audits were run for this change.
