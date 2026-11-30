@@ -444,3 +444,8 @@ The active planetary clipmap now includes a fourth coarse ring spanning radius 4
 ### Follow-up 2026-12-01 — bounded regional species-map work
 
 Regional flora growth, fungal growth/spore dispersal, genetics updates, and climate migration now share a capped species-key selector. It inspects at most 64 entries from the primary species map (then fills any remaining slots from the secondary map), sorts that bounded selection, and processes only those keys per fixed step. The cap applies to dictionary iteration itself rather than merely truncating a fully copied/sorted key list, preventing pathological imported species maps from creating unbounded per-step traversal. Species beyond the selected cap remain stored but are not advanced by these loops; this is an explicit scalability safeguard, not a substitute for validating and constraining species definitions at ingestion. No tests or runtime audits were run.
+
+
+### Follow-up 2026-12-01 — bounded dormant aggregate queries
+
+The nearby dormant-population query now uses the same capped species selector as regional simulation instead of copying and sorting every population key in each nearby region. This keeps anonymous aggregate enumeration bounded to at most 64 species per visited region, in addition to the existing 512-result maximum and bounded dormant-identity capacity. Species beyond the cap remain in saved state and are not returned by this query until the selected key set changes. No tests or runtime audits were run.
