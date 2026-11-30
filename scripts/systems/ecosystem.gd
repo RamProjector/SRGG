@@ -353,8 +353,10 @@ func _find_offspring_position(first: Node3D, second: Node3D, seed: int) -> Dicti
 	return {"valid": false, "position": midpoint}
 
 func _has_offspring_space(position: Vector3, parent_a: Node3D, parent_b: Node3D) -> bool:
-	for value in get_tree().get_nodes_in_group("creatures"):
-		var other := value as Node3D
+	if _spatial_index == null:
+		return false
+	for entity_id in _spatial_index.query_radius(position, 4.0):
+		var other := _indexed_creatures.get(entity_id) as Node3D
 		if other == null or not is_instance_valid(other) or other == parent_a or other == parent_b or other.is_queued_for_deletion():
 			continue
 		if _world != null and not _world.is_ancestor_of(other):
