@@ -82,10 +82,10 @@ func _refresh_creature_cache() -> void:
 		_creature_cursor = posmod(_creature_cursor, _creature_cache.size())
 
 func _refresh_creature_rates() -> void:
-	_last_refresh_processed = 0
+	_last_frame_processed = 0
 	if _player == null or _creature_cache.is_empty():
 		return
-	var batch := batch_indices(_creature_cache.size(), _creature_cursor, max_creatures_per_refresh)
+	var batch := batch_indices(_creature_cache.size(), _creature_cursor, max_creatures_per_frame)
 	for index in batch:
 		var creature: Node = _creature_cache[index]
 		if not is_instance_valid(creature):
@@ -95,7 +95,7 @@ func _refresh_creature_rates() -> void:
 			continue
 		var distance := _distance_to(creature_3d)
 		creature.call("set_simulation_interval", interval_for_distance(distance))
-		_last_refresh_processed += 1
+		_last_frame_processed += 1
 		_total_rate_updates += 1
 	if not _creature_cache.is_empty():
 		_creature_cursor = posmod(_creature_cursor + batch.size(), _creature_cache.size())
@@ -104,8 +104,8 @@ func get_scheduler_metrics() -> Dictionary:
 	return {
 		"cached_creatures": _creature_cache.size(),
 		"cursor": _creature_cursor,
-		"per_frame_budget": maxi(max_creatures_per_refresh, 0),
-		"last_frame_processed": _last_refresh_processed,
+		"per_frame_budget": maxi(max_creatures_per_frame, 0),
+		"last_frame_processed": _last_frame_processed,
 		"total_rate_updates": _total_rate_updates,
 	}
 
