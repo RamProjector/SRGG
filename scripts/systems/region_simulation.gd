@@ -15,6 +15,7 @@ const MAX_FIXED_STEP_SECONDS := 5.0
 const CLIMATE_MIGRATION_INTERVAL_STEPS := 30
 const CLIMATE_MIGRATION_ADVANTAGE := 0.12
 const MAX_REGIONAL_POPULATION_PER_SPECIES := 1000000
+const MAX_SIMULATED_SPECIES_PER_REGION := 64
 const FUNGAL_BIRTH_NUTRIENT_COST := 0.01
 const FLORA_BIRTH_NUTRIENT_COST := 0.001
 const DETRITIVORE_FOOD_PER_INDIVIDUAL := 0.003
@@ -133,8 +134,7 @@ func advance_climate_migration(source_region: String) -> int:
     if neighbors.is_empty():
         return 0
     var populations: Dictionary = source.get("populations", {})
-    var species_keys: Array = populations.keys()
-    species_keys.sort()
+    var species_keys := _bounded_species_keys(populations)
     var moved_total := 0
     for species_value in species_keys:
         var species := StringName(species_value)
@@ -622,13 +622,7 @@ func _advance_fungi(state: Dictionary, step: float) -> void:
     var suitability := clampf(moisture * 0.7 + thermal_suitability * 0.3, 0.0, 1.0)
     var detritus := maxf(float(state.get("detritus", 0.0)), 0.0)
     var nutrients := maxf(float(state.get("nutrient_reserve", 0.0)), 0.0)
-    var species_keys: Array[String] = []
-    for species in populations.keys():
-        species_keys.append(String(species))
-    for species in spores.keys():
-        if not species_keys.has(String(species)):
-            species_keys.append(String(species))
-    species_keys.sort()
+    var species_keys := _bounded_species_keys(populations, spores)
     for species in species_keys:
         var count := maxi(int(populations.get(species, 0)), 0)
         var stored_spores := clampf(float(spores.get(species, 0.0)), 0.0, 1000000.0)
@@ -679,8 +673,7 @@ func _disperse_fungal_spores(source_region: String, source_state: Dictionary) ->
     if neighbors.is_empty():
         return
     var spores: Dictionary = source_state.get("fungal_spore_bank", {})
-    var species_keys: Array = spores.keys()
-    species_keys.sort()
+    var species_keys := _bounded_species_keys(spores)
     for species_value in species_keys:
         var species := String(species_value)
         var available := maxf(float(spores.get(species, 0.0)), 0.0)
@@ -1560,13 +1553,7 @@ func _advance_genetics(state: Dictionary) -> void:
     var pools: Dictionary = state.get("gene_pools", {})
     var populations: Dictionary = state.get("populations", {})
     var flora: Dictionary = state.get("flora_populations", {})
-    var species_keys: Array[String] = []
-    for species in populations.keys():
-        species_keys.append(String(species))
-    for species in flora.keys():
-        if not species_keys.has(String(species)):
-            species_keys.append(String(species))
-    species_keys.sort()
+    var species_keys := _bounded_species_keys(populations, flora)
     var thermal_target := clampf((float(state.get("temperature", 20.0)) + 10.0) / 50.0, 0.0, 1.0)
     var moisture_target := clampf(float(state.get("moisture", 0.5)), 0.0, 1.0)
     var region_key := String(state.get("region_key", ""))
@@ -1763,6 +1750,24 @@ func _remove_dormant_records(region_key: String, species_id: StringName, amount:
         _unindex_dormant_entity(StringName(entity_id), region_key, String(species_id))
         remaining -= 1
 
+## Limit per-step dictionary traversal even if an imported save or runtime
+## extension contains an unexpectedly large species map. Sorting keeps the
+## selected ecological subset deterministic across platforms.
+func _bounded_species_keys(primary: Dictionary, secondary: Dictionary = {}) -> Array[String]:
+    var keys: Array[String] = []
+    for species_value in primary.keys():
+        var species := String(species_value)
+        if not keys.has(species):
+            keys.append(species)
+    for species_value in secondary.keys():
+        var species := String(species_value)
+        if not keys.has(species):
+            keys.append(species)
+    keys.sort()
+    if keys.size() > MAX_SIMULATED_SPECIES_PER_REGION:
+        keys.resize(MAX_SIMULATED_SPECIES_PER_REGION)
+    return keys
+
 func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void:
     var flora: Dictionary = state.get("flora_populations", {})
     var seeds: Dictionary = state.get("seed_bank", {})
@@ -1772,13 +1777,7 @@ func _advance_flora(state: Dictionary, moisture: float, sunlight: float) -> void
     var nutrient_reserve := maxf(float(state.get("nutrient_reserve", 0.0)), 0.0)
     var nutrient_growth_scale := 1.0 + 0.25 * clampf(nutrient_reserve / 5.0, 0.0, 1.0)
     var carrying_capacity := maxf(5.0, float(state.get("biomass", 0.0)) * 80.0)
-    var species_keys: Array[String] = []
-    for species in flora.keys():
-        species_keys.append(String(species))
-    for species in seeds.keys():
-        if not species_keys.has(String(species)):
-            species_keys.append(String(species))
-    species_keys.sort()
+    var species_keys := _bounded_species_keys(flora, seeds)
     for species in species_keys:
         var count := clampi(int(flora.get(species, 0)), 0, MAX_REGIONAL_POPULATION_PER_SPECIES)
         var seed_count := clampf(float(seeds.get(species, 0.0)), 0.0, 1000000.0)
