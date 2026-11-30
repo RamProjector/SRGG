@@ -590,6 +590,15 @@ func _register(creature: Node3D, species_id: StringName, supplied_record: Dictio
 						_region_simulation.call("ensure_region", region_key)
 		if not restored_record.is_empty():
 			entity_id = StringName(restored_record.get("entity_id", ""))
+			# The record may have been claimed internally above, after the
+			# initial supplied-record position was inspected.
+			var claimed_position: Variant = restored_record.get("position", restored_position)
+			if typeof(claimed_position) == TYPE_ARRAY and claimed_position.size() >= 3:
+				var candidate_position := Vector3(float(claimed_position[0]), float(claimed_position[1]), float(claimed_position[2]))
+				if _is_finite_vector(candidate_position):
+					restored_position = candidate_position
+			elif claimed_position is Vector3 and _is_finite_vector(claimed_position):
+				restored_position = claimed_position
 		if entity_id == &"":
 			entity_id = StringName(_region_simulation.call("allocate_entity_id", species_id))
 	creature.set_meta("seedrift_entity_id", entity_id)
