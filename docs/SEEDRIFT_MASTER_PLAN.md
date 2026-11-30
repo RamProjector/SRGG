@@ -550,3 +550,10 @@ Regional snapshot restore now rejects region entries whose keys are malformed or
 The creature simulation scheduler now prunes stale registrations encountered within its existing round-robin batch: freed cache slots, detached actors, actors removed from the creature group, and actors that no longer expose the simulation-interval contract are removed rather than consuming future scheduling budget indefinitely. Pruning is deferred until the stable batch has been processed; freed slots are removed in descending index order and live entries use swap-remove, preserving bounded per-frame discovery and O(1) live-entry removal.
 
 The visual LOD manager now detects groups with freed or detached level nodes during its existing bounded batch and unregisters those groups, preventing invalid scene references from occupying the LOD rotation forever. Neither change hides or despawns gameplay actors as a residency substitute. They improve scheduler lifecycle correctness but do not implement the missing actor/proxy promotion system or physics, collision, navigation, and audio residency controls.
+
+
+### Update 2026-12-01 — bounded nearby population promotion
+
+Regional simulation now exposes a nearby dormant-population query that returns explicit dormant individuals within the requested wrapped radius and bounded aggregate proxies for nearby regions, with a caller-supplied result cap. Aggregate counts subtract all explicit identities in the relevant regions (including explicit records outside the immediate radius) so a query does not double-count saved individuals as anonymous population. Ecosystem reactivation uses this query with a 32-record promotion window and retains the previous global-query fallback for compatibility.
+
+This reduces global dormant-record materialization and bounds how many candidate records the ecosystem can consider in one spawn attempt. It does not yet provide a persistent spatial index over dormant identities, continuous aggregate migration of individual state, or a complete simulation-bubble residency system. Aggregate proxies remain regional summaries, not fully simulated individual actors.
