@@ -429,3 +429,8 @@ The ecosystem resource query now rejects non-finite positions/radii and negative
 ### Follow-up 2026-12-01 — creature spatial-index input validation
 
 Creature spatial registration and bounded position refresh now skip actors with non-finite world transforms or detached scene-tree state. Species queries reject invalid positions, negative/non-finite radii, and empty species identifiers before querying the spatial hash. Existing actors remain registered at their last valid indexed position until a later valid refresh or normal removal; this guard does not substitute for actor residency or physics lifecycle management. No tests or runtime audits were run for this change.
+
+
+### Follow-up 2026-12-01 — extended active terrain collision band
+
+The active planetary clipmap now includes a fourth coarse ring spanning radius 40–64, with collision enabled and terrain sampled from the same deterministic planetary sampler as the inner visible/collision rings. The inner three rings retain their existing resolutions; the new band extends the current player-following collision footprint without increasing near-player mesh density. The streaming metric `collision_coverage_radius` derives from the final ring definition and therefore reports the expanded radius. This remains a finite player-centered clipmap, not planet-wide collision residency or seamless collision streaming across the cube-sphere representation. No tests or runtime audits were run.
