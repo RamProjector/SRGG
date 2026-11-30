@@ -26,6 +26,47 @@ func _run() -> void:
 	_check(nutrients > 0.0, "fungus_releases_nutrients", "Decomposition did not add a nutrient reserve")
 	_check(float(simulation.call("get_fungal_spores", region, &"low_cyan_fungus")) > 0.0, "fungal_spores_remain_viable", "Fungal spore reserve was lost during regional simulation")
 
+	# Aggregate fauna must stay bounded even when a region is restored or
+	# receives migration pressure at its population ceiling.
+	const regional_population_cap := 1000000
+	var cap_region := "regional_population_cap_test"
+	simulation.call("ensure_region", cap_region)
+	for capped_species in [&"grazer", &"predator", &"moth", &"detritivore"]:
+		simulation.call("set_population", cap_region, capped_species, regional_population_cap + 1)
+		_check(int(simulation.call("get_population", cap_region, capped_species)) == regional_population_cap, "population_setter_cap_" + String(capped_species), "Regional population setter exceeded the per-species ceiling")
+		simulation.call("adjust_population", cap_region, capped_species, 100)
+		_check(int(simulation.call("get_population", cap_region, capped_species)) == regional_population_cap, "population_increment_cap_" + String(capped_species), "Regional population increment exceeded the per-species ceiling")
+
+	var migration_source := "population_cap_migration_source"
+	var migration_target := "population_cap_migration_target"
+	simulation.call("set_population", migration_source, &"predator", 10)
+	simulation.call("set_population", migration_target, &"predator", regional_population_cap - 1)
+	var capped_migration := int(simulation.call("migrate_population", migration_source, migration_target, &"predator", 10))
+	_check(capped_migration == 1, "population_migration_respects_target_capacity", "Migration transferred more population than the destination could store")
+	_check(int(simulation.call("get_population", migration_source, &"predator")) == 9 and int(simulation.call("get_population", migration_target, &"predator")) == regional_population_cap, "population_migration_conserves_at_cap", "Capacity-limited migration did not conserve source and destination counts")
+
+	var birth_cap_region := "population_birth_cap_test"
+	simulation.call("set_flora_population", birth_cap_region, &"cap_grass", regional_population_cap, 0.0)
+	for breeding_species in [&"grazer", &"predator", &"moth"]:
+		simulation.call("set_population", birth_cap_region, breeding_species, regional_population_cap - 100)
+	simulation.call("advance_region", birth_cap_region, 1.0, 1.0, 1.0, 20.0)
+	for bounded_species in [&"grazer", &"predator", &"moth", &"detritivore"]:
+		_check(int(simulation.call("get_population", birth_cap_region, bounded_species)) <= regional_population_cap, "population_birth_cap_" + String(bounded_species), "Regional reproduction exceeded the per-species population ceiling")
+
+	var cap_snapshot: Dictionary = simulation.call("snapshot")
+	var cap_regions: Dictionary = cap_snapshot.get("regions", {})
+	var cap_state: Dictionary = cap_regions.get(cap_region, {})
+	var cap_populations: Dictionary = cap_state.get("populations", {})
+	cap_populations["grazer"] = regional_population_cap + 500
+	cap_state["populations"] = cap_populations
+	cap_regions[cap_region] = cap_state
+	cap_snapshot["regions"] = cap_regions
+	var cap_clone: Node = RegionScript.new()
+	root.add_child(cap_clone)
+	_check(bool(cap_clone.call("restore", cap_snapshot)), "population_cap_snapshot_restore", "Snapshot containing an over-cap legacy population was rejected instead of normalized")
+	_check(int(cap_clone.call("get_population", cap_region, &"grazer")) == regional_population_cap, "population_cap_snapshot_normalization", "Restored regional population was not normalized to its storage ceiling")
+	cap_clone.queue_free()
+
 	var microbial_region := "soil_microbe_decomposition_test"
 	simulation.call("ensure_region", microbial_region)
 	simulation.call("set_environment", microbial_region, 1.0, 1.0, 20.0)
