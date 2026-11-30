@@ -429,6 +429,30 @@ func get_nutrient_reserve(region_key: String) -> float:
     var state: Dictionary = _regions.get(region_key, {})
     return float(state.get("nutrient_reserve", 0.0)) if not state.is_empty() else 0.0
 
+## Adds a bounded mineral nutrient input to a region.
+func add_nutrients(region_key: String, amount: float) -> float:
+    if region_key.is_empty() or not is_finite(amount) or amount <= 0.0:
+        return get_nutrient_reserve(region_key)
+    var state := ensure_region(region_key)
+    state["nutrient_reserve"] = clampf(float(state.get("nutrient_reserve", 0.0)) + amount, 0.0, 1000000.0)
+    _regions[region_key] = state
+    return float(state["nutrient_reserve"])
+
+## Atomically removes only the mineral nutrients actually available.
+func consume_nutrients(region_key: String, requested_amount: float) -> float:
+    if region_key.is_empty() or not is_finite(requested_amount) or requested_amount <= 0.0:
+        return 0.0
+    var state: Dictionary = _regions.get(region_key, {})
+    if state.is_empty():
+        return 0.0
+    var available := maxf(float(state.get("nutrient_reserve", 0.0)), 0.0)
+    var consumed := minf(available, requested_amount)
+    if consumed <= 0.0:
+        return 0.0
+    state["nutrient_reserve"] = maxf(available - consumed, 0.0)
+    _regions[region_key] = state
+    return consumed
+
 ## Soil microbes provide a baseline decomposition pathway even in regions
 ## without an established fungal colony. Carbon is partly mineralized into
 ## plant-available nutrients; microbial biomass remains a bounded aggregate.
