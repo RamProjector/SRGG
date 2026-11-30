@@ -293,3 +293,12 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Added the collision coverage radius to clipmap streaming metrics so runtime diagnostics can report the configured extent.
 - This extends the local player-following surface; it does not create global terrain collision, independent terrain chunks, or collision residency beyond the clipmap.
 - No tests, checks, or runtime audits were run for this change.
+
+
+
+### Dec 1, 2026 — Corrected deferred-region runoff slope initialization
+- Deferred terrain sampling now derives the regional runoff-slope proxy from the elevation returned by the successful terrain sample, rather than a placeholder elevation retained in the not-yet-sampled region state.
+- The same finite-value fallback is used for the stored elevation baseline, keeping slope estimation and drainage-target selection grounded in the same sampled terrain height.
+- Existing simulated water stores remain protected by the deferred-initialization preservation guard; this correction changes the terrain input used for the slope estimate, not accumulated hydrology.
+- This corrects the regional slope input for late-initialized regions. It does not add fine-resolution watershed routing or hydrodynamic flow.
+- No tests, checks, or runtime audits were run for this change.
