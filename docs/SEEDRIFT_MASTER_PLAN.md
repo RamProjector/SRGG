@@ -53,7 +53,7 @@ Save schema 2 now records the planet seed, generation version, radius, wrap exte
 
 Resource nodes now expose a sparse persistence delta relative to their deterministic scene defaults. Unchanged nodes are omitted; harvested charges, depletion/regrowth time, reduced nectar reserves, and scanned state are stored only when changed. Restore resets every current resource node to its scene defaults and then applies any stored delta, so a node omitted from an older snapshot cannot retain stale in-memory mutations.
 
-This reduces per-save resource-node state and makes procedural world identity explicit, but it is not yet the complete compact-storage target. Saves remain JSON, regional simulation state is still serialized as a full snapshot of known regions, resource keys still use scene paths, and there is no binary compression, independently streamed region file, or generalized sparse terrain-edit journal.
+Regional simulation snapshots now omit default-valued scalar fields and empty optional stores while preserving required population maps and each region's simulation epoch. This reduces repeated default state without changing the restore schema. This is still not the complete compact-storage target: saves remain JSON, every known region is still represented, resource keys still use scene paths, and there is no binary compression, independently streamed region file, or generalized sparse terrain-edit journal.
 
 
 
