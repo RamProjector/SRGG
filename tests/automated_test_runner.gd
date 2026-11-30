@@ -321,7 +321,7 @@ func _test_region_simulation() -> void:
     simulation.set_species_traits(food_web_region, &"moth", {
         "thermal_affinity": 0.64,
         "moisture_affinity": 0.9,
-        "mobility": 0.5,
+        "mobility": 0.1,
         "resilience": 0.5,
         "sample_count": 3,
         "diversity": 0.12,
