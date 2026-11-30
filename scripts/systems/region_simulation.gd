@@ -70,6 +70,7 @@ func ensure_region(region_key: String) -> Dictionary:
         _region_order.append(region_key)
         if _region_spatial_index == null:
             _region_spatial_index = SeedriftSpatialIndex.new()
+        _region_spatial_index.cell_size = maxf(region_size, 1.0)
         _region_spatial_index.wrap_half_extent = world_half_extent
         _region_spatial_index.insert(StringName(region_key), _region_center(region_key))
     return _regions[region_key]
