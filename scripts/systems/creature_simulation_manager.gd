@@ -138,6 +138,7 @@ func _refresh_creature_rates() -> void:
 		return
 	var batch := batch_indices(_creature_cache.size(), _creature_cursor, max_creatures_per_frame)
 	var stale_instance_ids: Array[int] = []
+	var stale_slots: Array[int] = []
 	for index in batch:
 		var creature: Node = _creature_cache[index]
 		if not is_instance_valid(creature) or creature.is_queued_for_deletion() or not creature.is_inside_tree() or not creature.is_in_group("creatures") or not creature.has_method("set_simulation_interval"):
@@ -146,7 +147,7 @@ func _refresh_creature_rates() -> void:
 			else:
 				# Freed nodes are removed by node_removed; a missing object here
 				# indicates a missed lifecycle event, so prune by cached slot.
-				stale_instance_ids.append(-index - 1)
+				stale_slots.append(index)
 			continue
 		var creature_3d := creature as Node3D
 		if creature_3d == null:
@@ -172,18 +173,18 @@ func _refresh_creature_rates() -> void:
 		creature.call("set_simulation_interval", interval)
 		_last_frame_processed += 1
 		_total_rate_updates += 1
-	# Remove stale registrations after processing the stable batch snapshot.
-	# Swap-remove preserves O(1) deletion and keeps the rotating cursor valid.
+	# Remove freed slots from highest to lowest so earlier slot indices remain stable.
+	stale_slots.sort()
+	stale_slots.reverse()
+	for stale_index in stale_slots:
+		if stale_index >= 0 and stale_index < _creature_cache.size():
+			var stale_node: Node = _creature_cache[stale_index]
+			if stale_node == null or not is_instance_valid(stale_node):
+				_creature_cache.remove_at(stale_index)
+				_rebuild_creature_indices()
+	# Swap-remove live stale registrations after the slot-based removals.
 	for stale_id in stale_instance_ids:
-		if stale_id >= 0:
-			_creature_cursor = remove_cached_instance(_creature_cache, _creature_indices, stale_id, _creature_cursor)
-		else:
-			var stale_index := -stale_id - 1
-			if stale_index >= 0 and stale_index < _creature_cache.size():
-				var stale_node: Node = _creature_cache[stale_index]
-				if stale_node == null or not is_instance_valid(stale_node):
-					_creature_cache.remove_at(stale_index)
-					_rebuild_creature_indices()
+		_creature_cursor = remove_cached_instance(_creature_cache, _creature_indices, stale_id, _creature_cursor)
 	if not _creature_cache.is_empty():
 		_creature_cursor = posmod(_creature_cursor + batch.size(), _creature_cache.size())
 	else:
