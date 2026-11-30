@@ -1065,6 +1065,23 @@ func _vector_from_data(value: Variant) -> Vector3:
         )
     return parsed
 
+## Estimates local terrain gradient from adjacent region-centre elevations.
+## The normalized proxy is used only to bias runoff partitioning; drainage
+## direction remains the lowest adjacent region selected below.
+func _sample_region_slope(region_key: String, current_elevation: float) -> float:
+    var world := get_tree().get_first_node_in_group("planetary_world")
+    if world == null or not world.has_method("sample_biome"):
+        return 0.2
+    var max_gradient := 0.0
+    var sample_distance := maxf(region_size, 1.0)
+    for neighbor_key in _adjacent_region_keys(region_key):
+        var sample: Dictionary = world.call("sample_biome", _region_center(neighbor_key))
+        var terrain: Dictionary = sample.get("terrain", {})
+        var neighbor_elevation := float(terrain.get("elevation", current_elevation))
+        var gradient := absf(neighbor_elevation - current_elevation) / sample_distance
+        max_gradient = maxf(max_gradient, gradient)
+    return clampf(max_gradient * 4.0, 0.0, 1.0)
+
 func _find_downhill_region(region_key: String, current_elevation: float) -> String:
     var world := get_tree().get_first_node_in_group("planetary_world")
     if world == null or not world.has_method("sample_biome"):
@@ -1100,7 +1117,7 @@ func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     var capacity := 90.0 + porosity * 180.0
     state["surface_material"] = material_id
     state["soil_porosity"] = porosity
-    state["runoff_slope_proxy"] = clampf(float(terrain_sample.get("erosion", 0.2)) * 0.55 + float(terrain_sample.get("elevation_band", 0.5)) * 0.25, 0.0, 1.0)
+    state["runoff_slope_proxy"] = _sample_region_slope(region_key, float(state.get("elevation_baseline", terrain_sample.get("elevation", 0.0))))
     state["water_storage_mm"] = moisture * capacity
     state["surface_water_mm"] = 0.0
     state["groundwater_storage_mm"] = moisture * 80.0
