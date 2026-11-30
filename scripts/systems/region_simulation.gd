@@ -879,9 +879,18 @@ func claim_dormant_entity(region_key: String, species_id: StringName, fallback_p
         if not _dormant_entities.has(String(entity_id)):
             continue
         var record: Dictionary = _dormant_entities[String(entity_id)]
+        # Resolve ownership from the canonical record, not the query bucket.
+        # If a stale bucket ever survives a prior migration/reindex, removing
+        # the identity must still clean its real spatial and population entry.
+        var record_region := String(record.get("region_key", region_key))
+        var record_species := StringName(record.get("species_id", String(species_id)))
+        if record_region.is_empty() or record_species == &"":
+            _dormant_entities.erase(String(entity_id))
+            _unindex_dormant_entity(StringName(entity_id), region_key, String(species_id))
+            continue
         _dormant_entities.erase(String(entity_id))
-        _unindex_dormant_entity(StringName(entity_id), region_key, String(species_id))
-        adjust_population(region_key, species_id, -1)
+        _unindex_dormant_entity(StringName(entity_id), record_region, String(record_species))
+        adjust_population(record_region, record_species, -1)
         var claimed := record.duplicate(true)
         claimed["position"] = _vector_from_data(record.get("position", {}))
         return claimed
