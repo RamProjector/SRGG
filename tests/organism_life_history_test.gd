@@ -58,6 +58,17 @@ func _run() -> void:
 	predator.call("_advance_physiology", 5.0)
 	_check(float(predator.get("health")) < 80.0, "predator_starvation_damage", "Starving predator did not lose health")
 	predator.call("set_deterministic_seed", 77123)
+	var founder_a := SeedriftGenome.founder(77123)
+	var founder_b := SeedriftGenome.founder(77123)
+	predator.call("set_genome", founder_a)
+	_check(predator.call("get_genome") == founder_b, "predator_genome_seed_deterministic", "Predator founder genome changed for an identical seed")
+	var mobility_genome := founder_a.duplicate(true)
+	mobility_genome["mobility"] = [1.0, 1.0]
+	predator.call("set_genome", mobility_genome)
+	var high_mobility_scale := float(predator.call("get_energy_speed_scale"))
+	predator.call("set_genome", founder_a)
+	var baseline_mobility_scale := float(predator.call("get_energy_speed_scale"))
+	_check(high_mobility_scale > baseline_mobility_scale, "predator_mobility_affects_speed", "Predator mobility alleles did not affect movement")
 	var predator_state: Dictionary = predator.call("get_persistence_state")
 	var expected_patrol_roll := (predator.get("_behavior_rng") as RandomNumberGenerator).randf_range(0.0, TAU)
 	if region_simulation != null:
@@ -75,6 +86,7 @@ func _run() -> void:
 	root.add_child(predator_clone)
 	predator_clone.call("restore_persistence_state", predator_state)
 	_check(is_equal_approx(float(predator_clone.get("health")), float(predator.get("health"))) and is_equal_approx(float(predator_clone.get("age_seconds")), float(predator.get("age_seconds"))), "predator_life_history_persists", "Predator health or age changed across persistence restore")
+	_check(predator_clone.call("get_genome") == predator.call("get_genome"), "predator_genome_persists", "Predator genome changed across persistence restore")
 	var replayed_patrol_roll := (predator_clone.get("_behavior_rng") as RandomNumberGenerator).randf_range(0.0, TAU)
 	_check(is_equal_approx(expected_patrol_roll, replayed_patrol_roll), "predator_behavior_rng_persists", "Predator patrol RNG state changed across persistence restore")
 
