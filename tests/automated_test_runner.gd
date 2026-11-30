@@ -314,7 +314,7 @@ func _test_region_simulation() -> void:
     _check(simulation.get_flora_population(flora_region, &"seedling") == 1, "region_seed_germination", "Viable seed bank did not germinate under suitable conditions")
     var food_web_region := "food_web_test"
     simulation.set_environment(food_web_region, 0.9, 4.0, 22.0)
-    simulation.set_flora_population(food_web_region, &"reed_grass", 60, 0.0)
+    simulation.set_flora_population(food_web_region, &"reed_grass", 6000, 0.0)
     simulation.set_population(food_web_region, &"grazer", 10)
     simulation.set_population(food_web_region, &"predator", 2)
     simulation.set_population(food_web_region, &"moth", 3)
