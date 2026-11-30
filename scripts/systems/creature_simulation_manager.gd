@@ -147,7 +147,15 @@ func _refresh_creature_rates() -> void:
 	if _creature_cache.is_empty():
 		_creature_cursor = 0
 		return
-	var batch := batch_indices(_creature_cache.size(), _creature_cursor, max_creatures_per_frame)
+	var original_count := _creature_cache.size()
+	var start_cursor := posmod(_creature_cursor, original_count)
+	var traversal_ids: Array[int] = []
+	for cached_node in _creature_cache:
+		if cached_node != null and is_instance_valid(cached_node):
+			traversal_ids.append(cached_node.get_instance_id())
+		else:
+			traversal_ids.append(0)
+	var batch := batch_indices(original_count, start_cursor, max_creatures_per_frame)
 	var stale_instance_ids: Array[int] = []
 	var stale_slots: Array[int] = []
 	for index in batch:
@@ -203,10 +211,16 @@ func _refresh_creature_rates() -> void:
 	# Swap-remove live stale registrations after the slot-based removals.
 	for stale_id in stale_instance_ids:
 		_creature_cursor = remove_cached_instance(_creature_cache, _creature_indices, stale_id, _creature_cursor)
-	if not _creature_cache.is_empty():
-		_creature_cursor = posmod(_creature_cursor + batch.size(), _creature_cache.size())
-	else:
-		_creature_cursor = 0
+	# Resume at the next surviving actor from the original traversal order.
+	# Swap-removal can reorder the live cache, so adding the old batch size to
+	# the cursor is not sufficient when stale entries were pruned in that batch.
+	_creature_cursor = 0
+	for offset in range(original_count):
+		var original_index := posmod(start_cursor + batch.size() + offset, original_count)
+		var next_instance_id := traversal_ids[original_index]
+		if next_instance_id > 0 and _creature_indices.has(next_instance_id):
+			_creature_cursor = int(_creature_indices[next_instance_id])
+			break
 
 func _rebuild_creature_indices() -> void:
 	_creature_indices.clear()
