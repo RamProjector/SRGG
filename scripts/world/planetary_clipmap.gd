@@ -24,7 +24,7 @@ const BIOME_COLORS := [
 
 var sampler: SeedriftPlanetSampler
 var _ring_nodes: Array[MeshInstance3D] = []
-var _collision_proxy: StaticBody3D
+var _collision_proxy: Node3D
 var _collision_shapes: Array[CollisionShape3D] = []
 var _last_focus_cell := Vector2i(999999, 999999)
 var _last_focus := Vector3.ZERO
@@ -145,10 +145,10 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
 func _create_collision_proxy() -> void:
     if not collision_enabled:
         return
-    _collision_proxy = StaticBody3D.new()
+    _collision_proxy = Node3D.new()
     _collision_proxy.name = "CollisionRing"
     var body := StaticBody3D.new()
-    body.name = "Collision"
+    body.name = "TerrainCollision"
     for ring_index in RINGS.size():
         var collision_shape := CollisionShape3D.new()
         collision_shape.name = "CollisionShape_%d" % ring_index
