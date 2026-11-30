@@ -152,3 +152,5 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Corrected predator growls to use a dedicated spatial event and the predator-specific procedural timbre; they no longer reuse the grazer call event.
 
 - Dormant storage now rejects persistent-identity demotion at capacity, and ecosystem despawn retains the active actor when its dormant record cannot be stored. Anonymous aggregate demotion remains available for non-persistent actors.
+
+- Predator growl cooldown is now persisted and uses its seeded behavior RNG, avoiding global-random timing drift across saves.
