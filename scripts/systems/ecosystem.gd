@@ -1228,7 +1228,7 @@ func get_metrics() -> Dictionary:
 	var active_count := _spawned.size()
 	var indexed_count := _spatial_index.size() if _spatial_index != null else 0
 	var regional_metrics: Dictionary = _region_simulation.call("get_metrics") if _region_simulation != null and _region_simulation.has_method("get_metrics") else {}
-	var flora_population_total := int(_region_simulation.call("get_total_flora_population")) if _region_simulation != null and _region_simulation.has_method("get_total_flora_population") else 0
+	var flora_population_total := int(regional_metrics.get("flora_population_records", 0))
 	return {
 		"active_spawned_creatures": active_count,
 		"population_cap": maxi(population_cap, 1),
