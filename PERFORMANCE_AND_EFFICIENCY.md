@@ -187,3 +187,21 @@ The planetary world now exposes `get_liquid_state_at(position)` as the shared po
 
 
 Regional exposed-water presentation now has a bounded visual path. `RegionSimulation.get_surface_liquid_regions(64)` exposes only existing regions with at least 8 mm of surface liquid or ice, including their wrapped-region centre and cell width. The planetary clipmap refreshes at a bounded interval, samples a small 3×3 terrain neighbourhood to anchor each patch at a local low point, then samples radial shorelines so patch edges stop where the terrain rises above the approximate water level. It builds capped water/ice meshes using the existing water-pool shader and an ice material. Active drainage edges with exposed surface-water storage also produce terrain-following ribbon segments; seam-crossing edges are translated so the cyclic map remains visually joined. These are coarse drainage-flow hints, not measured discharge. Refreshes are interval-bounded and unchanged regional surface signatures reuse the existing meshes. Pool, ice, waterway and refresh counts are exposed through clipmap streaming metrics. This is a regional puddle/pool and drainage-ribbon presentation, not a complete river/lake shoreline solver, precise free-surface reconstruction, collision geometry, buoyancy, or local fluid simulation; the water-equivalent regional store controls approximate patch size and height.
+
+
+Compact persistence keys (save schema 4)
+
+The world save remains JSON for inspectability and backward compatibility, but repeated structural field names are now encoded with short, stable aliases before serialization. The alias table lives in SaveManager code rather than being repeated in every save file. This is dictionary-style key encoding: common schema keys such as region hydrology fields, ecological stores, world metadata, and organism state are written once per occurrence as compact two- or three-character keys. Dynamic identifiers (region coordinates, resource IDs, and species keys) are not intentionally assigned aliases.
+
+The save envelope's top-level keys remain readable so the loader can identify the save version. On load, schema-4 nested keys are expanded before the existing validation and restoration paths run. Save schemas 1–3 continue to load through their existing uncompressed representation. Runtime systems continue to use descriptive dictionary keys; compact aliases are a persistence-boundary optimization and must never leak into gameplay code.
+
+This first pass deliberately does not bit-pack arbitrary values or replace JSON with a custom binary format. JSON punctuation, numeric text, arrays, dynamic identifiers, and values still have their existing costs. The expected benefit is proportional to the frequency and original length of mapped keys, minus the short alias length. Actual file-size and load/save-time savings must be measured on representative world snapshots before expanding the alias table or introducing more complex encodings.
+
+Future candidates, in order of safety:
+- Stable compact IDs for high-reuse material, biome, species, behavior, fluid, and granular-profile definitions, with explicit registry versioning and unknown-ID fallback.
+- Quantization/bit packing for bounded fields only where the gameplay precision budget is explicit (for example normalized traits or bounded visual parameters); keep authoritative simulation quantities at adequate precision.
+- Delta encoding for sorted spatial coordinates and monotonically increasing identifiers where measured distributions justify it.
+- Chunked regional save records so unchanged regions can be reused and loaded independently.
+- Compression of the final serialized byte stream only after measuring CPU cost, memory peak, and actual on-disk reduction.
+
+Do not use transient array indices as persistent IDs. IDs must remain stable across builds and content additions, and removed definitions must retain tombstones or explicit migration mappings. Never quantize values that participate in conservation, deterministic replay, collision, or save validation without a documented error bound and compatibility strategy. Keep runtime hot-path data in its convenient typed representation; decode compact save records once at the persistence boundary rather than repeatedly decoding during simulation.
