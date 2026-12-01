@@ -1140,12 +1140,10 @@ func _advance_dormant_individuals(region_key: String, region_state: Dictionary, 
         return
     var populations: Dictionary = region_state.get("populations", {})
     var detritus := maxf(float(region_state.get("detritus", 0.0)), 0.0)
-    var population_keys: Array = _dormant_population_ids.keys()
-    population_keys.sort()
-    for population_key_value in population_keys:
-        var population_key := String(population_key_value)
-        if not population_key.begins_with(region_key + "|"):
-            continue
+    # The individual-physiology species set is intentionally explicit so
+    # each regional step performs three indexed lookups, not a global key scan.
+    for species_key in ["grazer", "predator", "moth"]:
+        var population_key := "%s|%s" % [region_key, species_key]
         var members: Dictionary = _dormant_population_ids.get(population_key, {})
         var entity_ids: Array = members.keys()
         entity_ids.sort()
