@@ -154,9 +154,6 @@ func _update_oxygen_supply(delta: float) -> void:
 		_oxygen_reserve_seconds = maxf(_oxygen_reserve_seconds - maxf(delta, 0.0), 0.0)
 		if _oxygen_reserve_seconds <= 0.0:
 			_notify("Oxygen supply depleted")
-		else:
-	else:
-		_oxygen_supply_was_active = false
 
 func has_active_oxygen_supply() -> bool:
 	return _last_oxygen_partial_pressure_kpa < oxygen_partial_pressure_threshold_kpa and _oxygen_reserve_seconds > 0.0
