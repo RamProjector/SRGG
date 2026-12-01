@@ -2,10 +2,52 @@ extends Node
 ## Minimal versioned save service for the first playable slice.
 
 const PlanetSampler = preload("res://scripts/world/planet_sampler.gd")
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const WORLD_GENERATION_VERSION := PlanetSampler.CURRENT_GENERATION_VERSION
 const SAVE_PATH := "user://seedrift_save.json"
 const BACKUP_PATH := "user://seedrift_save.backup.json"
+
+# Stable compact aliases for repeated structural save keys. These are part of
+# save schema 4; dynamic user/species/resource identifiers remain unchanged.
+# Runtime dictionaries are expanded on load, so gameplay code never handles
+# compact aliases directly.
+const SAVE_KEY_CODES := {
+    "player": "~a", "transform": "~b", "origin": "~c", "x": "~d", "y": "~e", "z": "~f",
+    "inventory": "~g", "progression": "~h", "world": "~i", "ecosystem": "~j",
+    "region_simulation": "~k", "resource_nodes": "~l", "world_definition": "~m",
+    "generation_version": "~n", "planet_seed": "~o", "planet_radius": "~p",
+    "world_half_extent": "~q", "wrap_margin": "~r", "weather": "~s",
+    "schema": "~t", "region_size": "~u", "simulation_clock": "~v",
+    "round_robin_cursor": "~w", "region_order": "~x", "next_entity_serial": "~y",
+    "max_dormant_entity_records": "~z", "dormant_entities": "~A", "regions": "~B",
+    "region_key": "~C", "moisture": "~D", "base_moisture": "~E", "biome_id": "~F",
+    "biomass": "~G", "temperature": "~H", "temperature_baseline": "~I",
+    "surface_material": "~J", "soil_porosity": "~K", "runoff_slope_proxy": "~L",
+    "water_storage_mm": "~M", "surface_water_mm": "~N", "surface_ice_mm": "~O",
+    "elevation_baseline": "~P", "drainage_target": "~Q", "groundwater_storage_mm": "~R",
+    "populations": "~S", "flora_populations": "~T", "seed_bank": "~U",
+    "flora_growth_remainder": "~V", "fauna_growth_remainder": "~W",
+    "fauna_mortality_remainder": "~X", "gene_pools": "~Y", "grazing_debt": "~Z",
+    "predation_debt": "~0", "nectar_reserve": "~1", "fungal_populations": "~2",
+    "fungal_spore_bank": "~3", "fungal_growth_remainder": "~4", "fungal_biomass": "~5",
+    "detritus": "~6", "nutrient_reserve": "~7", "soil_microbe_biomass": "~8",
+    "decomposer_respiration": "~9", "detritivore_respiration": "~aa",
+    "hydrology_precipitation_mm": "~ab", "hydrology_infiltration_mm": "~ac",
+    "hydrology_surface_infiltration_mm": "~ad", "hydrology_percolation_mm": "~ae",
+    "hydrology_baseflow_mm": "~af", "hydrology_runoff_mm": "~ag",
+    "hydrology_evapotranspiration_mm": "~ah", "hydrology_groundwater_overflow_mm": "~ai",
+    "hydrology_freezing_mm": "~aj", "hydrology_melting_mm": "~ak",
+    "hydrology_ice_sublimation_mm": "~al", "hydrology_surface_water_added_mm": "~am",
+    "hydrology_surface_water_removed_mm": "~an", "hydrology_surface_water_overflow_mm": "~ao",
+    "hydrology_snowfall_mm": "~ap", "hydrology_snow_overflow_mm": "~aq",
+    "hydrology_routed_mm": "~ar", "hydrology_routed_in_mm": "~as",
+    "hydrology_exported_mm": "~at", "simulated_seconds": "~au", "time_debt": "~av",
+    "time_debt_discarded": "~aw", "update_count": "~ax", "last_simulation_clock": "~ay",
+    "genome": "~az", "health": "~b0", "energy": "~b1", "age": "~b2",
+    "position": "~b3", "velocity": "~b4", "entity_id": "~b5", "species": "~b6"
+}
+
+var _save_key_names: Dictionary = {}
 
 var last_load_used_backup := false
 
@@ -21,7 +63,7 @@ func save_game(player: Node, inventory: Node, progression: Dictionary, world: Di
         "progression": progression,
         "world": _world_snapshot(world),
     }
-    var encoded := JSON.stringify(_sanitize(payload))
+    var encoded := JSON.stringify(_compact_save_value(_sanitize(payload), true))
     var temp_absolute := ProjectSettings.globalize_path(SAVE_PATH + ".tmp")
     var save_absolute := ProjectSettings.globalize_path(SAVE_PATH)
     var backup_absolute := ProjectSettings.globalize_path(BACKUP_PATH)
@@ -88,7 +130,48 @@ func _read_save_payload(path: String) -> Dictionary:
     var version := int(parsed.get("save_version", 0))
     if version <= 0 or version > SAVE_VERSION:
         return {}
+    if version >= 4:
+        parsed = _expand_save_value(parsed, true)
     return parsed
+
+func _compact_save_value(value: Variant, root_dictionary: bool = false) -> Variant:
+    if value is Dictionary:
+        var compacted := {}
+        for key in value:
+            var key_text := str(key)
+            var stored_key: Variant = key_text
+            if not root_dictionary and SAVE_KEY_CODES.has(key_text):
+                stored_key = SAVE_KEY_CODES[key_text]
+            compacted[stored_key] = _compact_save_value(value[key], false)
+        return compacted
+    if value is Array:
+        var compacted_array: Array = []
+        compacted_array.resize(value.size())
+        for index in value.size():
+            compacted_array[index] = _compact_save_value(value[index], false)
+        return compacted_array
+    return value
+
+func _expand_save_value(value: Variant, root_dictionary: bool = false) -> Variant:
+    if value is Dictionary:
+        if _save_key_names.is_empty():
+            for original_key in SAVE_KEY_CODES:
+                _save_key_names[String(SAVE_KEY_CODES[original_key])] = original_key
+        var expanded := {}
+        for key in value:
+            var key_text := str(key)
+            var restored_key: Variant = key_text
+            if not root_dictionary and _save_key_names.has(key_text):
+                restored_key = _save_key_names[key_text]
+            expanded[restored_key] = _expand_save_value(value[key], false)
+        return expanded
+    if value is Array:
+        var expanded_array: Array = []
+        expanded_array.resize(value.size())
+        for index in value.size():
+            expanded_array[index] = _expand_save_value(value[index], false)
+        return expanded_array
+    return value
 
 func _emit_save(success: bool) -> void:
     var event_bus := get_node_or_null("/root/EventBus")
