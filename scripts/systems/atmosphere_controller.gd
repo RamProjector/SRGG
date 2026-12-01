@@ -139,7 +139,7 @@ func _create_region(key: String, position: Vector3) -> Dictionary:
 	var temperature := (float(terrain.get("temperature", 0.5)) - 0.5) * 70.0
 	var seed_value := hash("%s:%s" % [str(_world.get("planet_seed")) if _world != null else "seed", key])
 	var angle := float(seed_value & 65535) / 65535.0 * TAU
-	return {"region_key": key, "biome": biome, "gases": gases, "temperature_c": temperature, "pressure_kpa": 101.325, "vent_strength": volcanism, "wind": Vector2(cos(angle), sin(angle)) * (1.0 + float((seed_value >> 16) & 7) * 0.35), "updated_at": _simulation_time}
+	return {"region_key": key, "biome": biome, "gases": gases, "vertical_gases": [_make_vertical_profile(gases, 0.35), _make_vertical_profile(gases, 0.08)], "temperature_c": temperature, "pressure_kpa": 101.325, "vent_strength": volcanism, "wind": Vector2(cos(angle), sin(angle)) * (1.0 + float((seed_value >> 16) & 7) * 0.35), "updated_at": _simulation_time}
 
 func _step() -> void:
 	# Expire leased sources even when no player is present to anchor regional transport.
