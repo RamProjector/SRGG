@@ -27,10 +27,14 @@ func restore_persistence_state(data: Dictionary) -> void:
     _state_time = clampf(_finite_or_default(data.get("state_time", 0.0), 0.0), 0.0, 3600.0)
     var home: Variant = data.get("home_position", [])
     if typeof(home) == TYPE_ARRAY and home.size() >= 3:
-        home_position = Vector3(_finite_or_default(home[0], home_position.x), _finite_or_default(home[1], home_position.y), _finite_or_default(home[2], home_position.z))
+        home_position = Vector3(_finite_or_default(home[0], global_position.x), _finite_or_default(home[1], global_position.y), _finite_or_default(home[2], global_position.z))
+    else:
+        home_position = global_position
     var target: Variant = data.get("target_position", [])
     if typeof(target) == TYPE_ARRAY and target.size() >= 3:
-        target_position = Vector3(_finite_or_default(target[0], target_position.x), _finite_or_default(target[1], target_position.y), _finite_or_default(target[2], target_position.z))
+        target_position = Vector3(_finite_or_default(target[0], global_position.x), _finite_or_default(target[1], global_position.y), _finite_or_default(target[2], global_position.z))
+    else:
+        target_position = global_position
     var saved_velocity: Variant = data.get("velocity", [])
     if typeof(saved_velocity) == TYPE_ARRAY and saved_velocity.size() >= 3:
         velocity = Vector3(
