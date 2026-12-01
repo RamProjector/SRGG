@@ -1120,8 +1120,8 @@ func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) ->
         var temperature_target := float(state.get("temperature_baseline", state.get("temperature", 20.0))) + environment_targets.z
         var regional_precipitation_rate := precipitation_rate
         var atmosphere := get_node_or_null("/root/AtmosphereController")
-        if atmosphere != null and atmosphere.has_method("precipitation_rate_for_region"):
-            regional_precipitation_rate = float(atmosphere.call("precipitation_rate_for_region", region_key, precipitation_rate))
+        if atmosphere != null and atmosphere.has_method("consume_precipitation_for_region"):
+            regional_precipitation_rate = float(atmosphere.call("consume_precipitation_for_region", region_key, elapsed, precipitation_rate))
         advance_region(region_key, elapsed, moisture_target, environment_targets.y, temperature_target, regional_precipitation_rate)
         state = _regions.get(region_key, {})
         state["last_simulation_clock"] = _simulation_clock
