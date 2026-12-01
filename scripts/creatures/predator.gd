@@ -378,11 +378,20 @@ func _try_scavenge_detritus(delta: float) -> bool:
 		_region_simulation = get_node_or_null("/root/RegionSimulation")
 	if _region_simulation == null or not _region_simulation.has_method("region_key_for_position") or not _region_simulation.has_method("consume_detritus"):
 		return false
+	var energy_per_unit := maxf(scavenging_energy_per_unit, 0.0)
+	var energy_capacity := maxf(max_energy - energy, 0.0)
+	var requested_detritus := maxf(scavenging_amount, 0.0)
+	if energy_per_unit <= 0.0 or energy_capacity <= 0.0 or requested_detritus <= 0.0:
+		return false
+	# Do not remove more detritus than the predator can convert into stored
+	# energy. Excess consumption at a full energy reserve silently destroyed
+	# ecological biomass without producing any usable energy.
+	requested_detritus = minf(requested_detritus, energy_capacity / energy_per_unit)
 	var region_key := String(_region_simulation.call("region_key_for_position", global_position))
-	var consumed := float(_region_simulation.call("consume_detritus", region_key, maxf(scavenging_amount, 0.0)))
+	var consumed := float(_region_simulation.call("consume_detritus", region_key, requested_detritus))
 	if consumed <= 0.0:
 		return false
-	energy = minf(energy + consumed * maxf(scavenging_energy_per_unit, 0.0), max_energy)
+	energy = minf(energy + consumed * energy_per_unit, max_energy)
 	_scavenge_timer = maxf(scavenging_cooldown, 0.1)
 	return true
 
