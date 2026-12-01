@@ -138,7 +138,7 @@ func _create_region(key: String, position: Vector3) -> Dictionary:
 	var temperature := (float(terrain.get("temperature", 0.5)) - 0.5) * 70.0
 	var seed_value := hash("%s:%s" % [str(_world.get("planet_seed")) if _world != null else "seed", key])
 	var angle := float(seed_value & 65535) / 65535.0 * TAU
-	return {"region_key": key, "biome": biome, "gases": gases, "temperature_c": temperature, "pressure_kpa": 101.325, "wind": Vector2(cos(angle), sin(angle)) * (1.0 + float((seed_value >> 16) & 7) * 0.35), "updated_at": _simulation_time}
+	return {"region_key": key, "biome": biome, "gases": gases, "temperature_c": temperature, "pressure_kpa": 101.325, "vent_strength": volcanism, "wind": Vector2(cos(angle), sin(angle)) * (1.0 + float((seed_value >> 16) & 7) * 0.35), "updated_at": _simulation_time}
 
 func _step() -> void:
 	# Expire leased sources even when no player is present to anchor regional transport.
@@ -270,6 +270,19 @@ func _advance_cloud_microphysics(state: Dictionary, gases: Dictionary) -> void:
 	state["precipitation_rate_mm_s"] = precipitation_rate
 	state["pending_precipitation_mm"] = clampf(float(state.get("pending_precipitation_mm", 0.0)) + precipitation_rate * STEP_SECONDS, 0.0, 250.0)
 
+func _sync_geologic_vent_source(region_key: String, state: Dictionary) -> void:
+	var source_id := "tectonic_vent:%s" % region_key
+	var strength := clampf(float(state.get("vent_strength", 0.0)), 0.0, 1.0)
+	if strength < 0.25:
+		remove_local_source(source_id)
+		return
+	var emissions := {
+		"sulfur_dioxide": strength * 0.00012,
+		"carbon_dioxide": strength * 0.00006,
+		"water_vapor": strength * 0.00008
+	}
+	set_local_source(source_id, _region_center(region_key), 10.0, emissions)
+
 func _terrain_channelled_wind(position: Vector3, wind: Vector2) -> Vector2:
 	_resolve_world()
 	if _world == null or not _world.has_method("sample_biome") or wind.length_squared() <= 0.0001:
@@ -331,11 +344,12 @@ func _apply_local_source_fluxes() -> void:
 func _ensure_neighborhood(center_key: String, center_position: Vector3) -> void:
 	if not _regions.has(center_key):
 		_regions[center_key] = _create_region(center_key, center_position)
+	_sync_geologic_vent_source(center_key, _regions[center_key])
 	for neighbor_key in _neighbor_keys(center_key):
-		if _regions.has(neighbor_key):
-			continue
-		var position := _region_center(neighbor_key)
-		_regions[neighbor_key] = _create_region(neighbor_key, position)
+		if not _regions.has(neighbor_key):
+			var position := _region_center(neighbor_key)
+			_regions[neighbor_key] = _create_region(neighbor_key, position)
+		_sync_geologic_vent_source(neighbor_key, _regions[neighbor_key])
 
 func _region_ecology(key: String) -> Dictionary:
 	if _region_simulation == null or not _region_simulation.has_method("get_region_state"):
@@ -429,6 +443,7 @@ func _prune_regions(center_key: String) -> void:
 			break
 		if not keep.has(key):
 			_regions.erase(key)
+			remove_local_source("tectonic_vent:%s" % String(key))
 
 func get_snapshot() -> Dictionary:
 	var regions_snapshot := _regions.duplicate(true)
@@ -490,6 +505,7 @@ func validate_snapshot(snapshot: Dictionary) -> bool:
 		var relative_humidity := float(state.get("relative_humidity", 0.5))
 		var precipitation_rate := float(state.get("precipitation_rate_mm_s", 0.0))
 		var pending_precipitation := float(state.get("pending_precipitation_mm", 0.0))
+		var vent_strength := float(state.get("vent_strength", 0.0))
 		if not is_finite(cloud_water) or cloud_water < 0.0 or cloud_water > 250.0:
 			return false
 		if not is_finite(cloud_fraction) or cloud_fraction < 0.0 or cloud_fraction > 1.0:
@@ -499,6 +515,8 @@ func validate_snapshot(snapshot: Dictionary) -> bool:
 		if not is_finite(precipitation_rate) or precipitation_rate < 0.0 or precipitation_rate > 0.12:
 			return false
 		if not is_finite(pending_precipitation) or pending_precipitation < 0.0 or pending_precipitation > 250.0:
+			return false
+		if not is_finite(vent_strength) or vent_strength < 0.0 or vent_strength > 1.0:
 			return false
 	return true
 
