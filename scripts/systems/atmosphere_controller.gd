@@ -227,15 +227,20 @@ func _step() -> void:
 ## Cloud water is advanced on the atmosphere fixed step, then consumed by
 ## regional hydrology as that region receives its next ecological step.
 func consume_precipitation_for_region(region_key: String, elapsed_seconds: float, weather_baseline_mm_s: float) -> float:
+	var baseline := clampf(weather_baseline_mm_s, 0.0, 0.45) if is_finite(weather_baseline_mm_s) else 0.0
 	if not is_finite(elapsed_seconds) or elapsed_seconds <= 0.0:
-		return maxf(weather_baseline_mm_s, 0.0)
+		return baseline
 	var state: Dictionary = _regions.get(region_key, {})
 	if state.is_empty():
-		return maxf(weather_baseline_mm_s, 0.0)
+		return baseline
 	var pending_mm := clampf(float(state.get("pending_precipitation_mm", 0.0)), 0.0, 250.0)
-	state["pending_precipitation_mm"] = 0.0
+	# Preserve any water that exceeds the hydrology step's rate ceiling.
+	# It will be delivered on a later regional update rather than discarded.
+	var available_rate := maxf(0.45 - baseline, 0.0)
+	var consumed_mm := minf(pending_mm, available_rate * elapsed_seconds)
+	state["pending_precipitation_mm"] = maxf(pending_mm - consumed_mm, 0.0)
 	_regions[region_key] = state
-	return clampf(maxf(weather_baseline_mm_s, 0.0) + pending_mm / elapsed_seconds, 0.0, 0.45)
+	return clampf(baseline + consumed_mm / elapsed_seconds, 0.0, 0.45)
 
 func _saturation_mixing_ratio(temperature_c: float, pressure_kpa: float) -> float:
 	# Tetens saturation-vapor-pressure approximation, converted to a
