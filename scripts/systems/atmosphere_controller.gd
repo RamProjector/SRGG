@@ -306,7 +306,13 @@ func _prune_regions(center_key: String) -> void:
 			_regions.erase(key)
 
 func get_snapshot() -> Dictionary:
-	return {"schema": SAVE_SCHEMA, "simulation_time": _simulation_time, "accumulator": _accumulator, "regions": _regions.duplicate(true), "local_sources": _local_sources.duplicate(true)}
+	var regions_snapshot := _regions.duplicate(true)
+	for key in regions_snapshot:
+		var state: Dictionary = regions_snapshot[key]
+		var wind: Vector2 = state.get("wind", Vector2.ZERO)
+		state["wind"] = [wind.x, wind.y]
+		regions_snapshot[key] = state
+	return {"schema": SAVE_SCHEMA, "simulation_time": _simulation_time, "accumulator": _accumulator, "regions": regions_snapshot, "local_sources": _local_sources.duplicate(true)}
 
 func validate_snapshot(snapshot: Dictionary) -> bool:
 	if snapshot.is_empty():
@@ -329,6 +335,14 @@ func validate_snapshot(snapshot: Dictionary) -> bool:
 		for coordinate in source_position:
 			if not is_finite(float(coordinate)):
 				return false
+		var source_emissions: Dictionary = source.get("emissions", {})
+		for species in source_emissions:
+			var rate := float(source_emissions[species])
+			if not SPECIES.has(StringName(str(species))) or not is_finite(rate) or absf(rate) > 0.02:
+				return false
+		var expires_at := float(source.get("expires_at", -1.0))
+		if not is_finite(expires_at):
+			return false
 		if not is_finite(float(source.get("radius", 0.0))) or float(source.get("radius", 0.0)) <= 0.0 or float(source.get("radius", 0.0)) > 256.0:
 			return false
 	if not is_finite(simulation_time) or simulation_time < 0.0 or not is_finite(accumulator) or accumulator < 0.0 or accumulator >= STEP_SECONDS:
@@ -358,6 +372,14 @@ func restore(snapshot: Dictionary) -> bool:
 		_accumulator = 0.0
 		return true
 	_regions = snapshot.get("regions", {}).duplicate(true)
+	for key in _regions:
+		var state: Dictionary = _regions[key]
+		var wind_value: Variant = state.get("wind", [0.0, 0.0])
+		if typeof(wind_value) == TYPE_ARRAY and wind_value.size() == 2:
+			state["wind"] = Vector2(float(wind_value[0]), float(wind_value[1]))
+		else:
+			state["wind"] = Vector2.ZERO
+		_regions[key] = state
 	_local_sources = snapshot.get("local_sources", {}).duplicate(true)
 	_simulation_time = float(snapshot.get("simulation_time", 0.0))
 	_accumulator = float(snapshot.get("accumulator", 0.0))
