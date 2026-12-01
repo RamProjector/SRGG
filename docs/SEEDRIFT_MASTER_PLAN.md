@@ -1102,3 +1102,11 @@ Research document: `docs/SEEDRIFT_PLANETARY_ELECTRICITY_LIGHTNING_ATMOSPHERIC_PL
 
 Comprehensive research covering atmospheric ions and conductivity; global electric circuit; mixed-phase cloud electrification and charge separation; hydrometeor charge transfer; dust, ash, snow and sea-spray triboelectric effects; uncertainty in lightning initiation; streamers, leaders, return strokes and continuing current; energy partition, thunder and wildfire ignition; lightning NOx/HOx chemistry and nitrogen deposition; plasma–liquid electrochemistry and experimental prebiotic chemistry; sprites, halos, blue/gigantic jets, elves and terrestrial gamma-ray flashes; volcanic lightning; non-Earth atmospheric discharge physics; magnetosphere–ionosphere coupling, energetic particle precipitation and auroras; reduced model families; proposed Seedrift domain ownership, deterministic charge/energy/element ledgers, LOD, persistence, calibration and failure modes. Includes further research topics. Explicitly distinguishes existing foundations from unimplemented mechanisms. Research only; no runtime implementation claimed.
 
+
+
+### Planetary spectroscopy, remote sensing, environmental observation and scientific discovery — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_SPECTROSCOPY_REMOTE_SENSING_ENVIRONMENTAL_OBSERVATION_AND_SCIENTIFIC_DISCOVERY_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering radiometry and measurement physics; multispectral/hyperspectral instruments; spectral libraries and open-set material recognition; mixture analysis; atmospheric correction; BRDF and terrain geometry; mineral/geological mapping; vegetation and pigment sensing; ocean color; cryosphere observation; thermal infrared; radar/SAR/InSAR; lidar; atmospheric gas retrieval; in-situ instruments; calibration/noise/uncertainty; Bayesian inversion and retrieval degeneracy; change detection; sensor platforms and mission planning; data products/provenance; proposed Planetary Observation System architecture, deterministic acquisition pipeline, LOD, cross-domain integration and validation. Includes further research topics. Explicitly separates authoritative simulation truth from measured data and inferred scientific products. Research only; no runtime implementation claimed.
+
