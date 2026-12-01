@@ -445,6 +445,18 @@ func validate_snapshot(snapshot: Dictionary) -> bool:
 			var value := float(gases.get(String(species), -1.0))
 			if not is_finite(value) or value < 0.0 or value > 0.95:
 				return false
+		var cloud_water := float(state.get("cloud_water_mm", 0.0))
+		var cloud_fraction := float(state.get("cloud_fraction", 0.0))
+		var relative_humidity := float(state.get("relative_humidity", 0.5))
+		var precipitation_rate := float(state.get("precipitation_rate_mm_s", 0.0))
+		if not is_finite(cloud_water) or cloud_water < 0.0 or cloud_water > 250.0:
+			return false
+		if not is_finite(cloud_fraction) or cloud_fraction < 0.0 or cloud_fraction > 1.0:
+			return false
+		if not is_finite(relative_humidity) or relative_humidity < 0.0 or relative_humidity > 2.0:
+			return false
+		if not is_finite(precipitation_rate) or precipitation_rate < 0.0 or precipitation_rate > 0.12:
+			return false
 	return true
 
 func restore(snapshot: Dictionary) -> bool:
