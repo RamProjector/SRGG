@@ -91,6 +91,9 @@ func _register_creature(node: Node) -> void:
 func emit_sound_event(position: Vector3, radius: float, intensity: float, kind: StringName = &"movement", source_actor: Node = null) -> bool:
 	if not _is_finite_position(position) or not is_finite(radius) or not is_finite(intensity):
 		return false
+	# Dormant actors are represented by regional records, not fresh individual stimuli.
+	if source_actor != null and is_instance_valid(source_actor) and bool(source_actor.get_meta("seedrift_proxy_dormant", false)):
+		return false
 	var bounded_radius := clampf(radius, 0.5, 96.0)
 	var bounded_intensity := clampf(intensity, 0.0, 1.0)
 	if bounded_intensity < 0.08:
@@ -172,6 +175,8 @@ func _process_sound_hearings() -> void:
 		ray_budget -= 1
 		var creature := hearing.get("creature") as Node3D
 		if not is_instance_valid(creature) or not creature.is_inside_tree() or not creature.has_method("receive_sound_event"):
+			continue
+		if bool(creature.get_meta("seedrift_proxy_dormant", false)):
 			continue
 		var source: Vector3 = hearing.get("source", Vector3.ZERO)
 		var intensity := float(hearing.get("intensity", 0.0))
