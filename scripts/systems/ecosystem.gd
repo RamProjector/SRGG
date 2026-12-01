@@ -1227,13 +1227,18 @@ func get_metrics() -> Dictionary:
 	_prune()
 	var active_count := _spawned.size()
 	var indexed_count := _spatial_index.size() if _spatial_index != null else 0
-	var regional_metrics: Dictionary = _region_simulation.call("get_metrics") if _region_simulation != null else {}
+	var regional_metrics: Dictionary = _region_simulation.call("get_metrics") if _region_simulation != null and _region_simulation.has_method("get_metrics") else {}
+	var flora_population_total := int(_region_simulation.call("get_total_flora_population")) if _region_simulation != null and _region_simulation.has_method("get_total_flora_population") else 0
 	return {
 		"active_spawned_creatures": active_count,
 		"population_cap": maxi(population_cap, 1),
 		"population_cap_utilization": float(active_count) / float(maxi(population_cap, 1)),
 		"indexed_creatures": indexed_count,
 		"indexed_creature_records": _indexed_creatures.size(),
+		"indexed_resource_nodes": _resource_spatial_index.size() if _resource_spatial_index != null else 0,
+		"indexed_resource_records": _indexed_resources.size(),
+		"resource_spatial_cache_records": _resource_spatial_cache.size(),
+		"regional_flora_population": maxi(flora_population_total, 0),
 		"dormant_identity_records": int(regional_metrics.get("dormant_entity_records", 0)),
 		"dormant_identity_capacity": int(regional_metrics.get("dormant_identity_capacity", 0)),
 		"regional_record_count": int(regional_metrics.get("region_count", 0)),
