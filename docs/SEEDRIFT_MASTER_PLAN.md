@@ -713,3 +713,8 @@ The creature scheduler now accepts sound stimuli and evaluates them against its 
 ### Acoustic simulation continuation
 
 Added bounded obstruction-aware delivery for creature hearing. Sound candidates are distance-attenuated during the creature-cache pass, then processed through a separate capped physics-query queue. Obstructed paths receive additional attenuation; wrapped-world geometry is respected and dead creature references are dropped. The queue and ray budget prevent sound bursts from creating unbounded per-frame physics work. Remaining acoustic fidelity work includes material absorption, diffraction, frequency-dependent propagation, wind influence, and room/terrain reverberation for fauna stimuli.
+
+
+### Fauna acoustic interaction follow-up
+
+Grazer alert/flee vocalizations now emit ecological sound stimuli through the creature simulation manager. Stimuli carry an emitting-actor exclusion so callers do not respond to themselves, then pass through bounded distance and obstruction attenuation before reaching other fauna. This extends player-noise reactions into basic fauna-to-fauna signaling. Remaining acoustic work includes species-specific call semantics, frequency/material response, diffraction, wind effects, masking, group coordination, and integration with the larger actor-residency system.
