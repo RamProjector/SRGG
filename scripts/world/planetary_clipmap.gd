@@ -3,6 +3,8 @@ extends Node3D
 
 const PhysicalMaterials := preload("res://scripts/world/physical_material_library.gd")
 const WaterPoolShader := preload("res://shaders/water_pool.gdshader")
+const LIQUID_PATCH_SEGMENTS := 16
+const LIQUID_SHORELINE_STEPS := 4
 ## Player-following concentric terrain rings for stable local detail and collision.
 
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
@@ -263,8 +265,6 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
     var vertices := PackedVector3Array()
     var normals := PackedVector3Array()
     var indices := PackedInt32Array()
-    const SEGMENTS := 16
-    const SHORELINE_STEPS := 4
     for region_value in regions:
         if typeof(region_value) != TYPE_DICTIONARY:
             continue
@@ -298,11 +298,11 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
         var valid_boundaries := 0
         patch_vertices.append(Vector3(lowest_position.x, surface_height, lowest_position.y))
         patch_normals.append(Vector3.UP)
-        for segment in range(SEGMENTS):
-            var angle := TAU * float(segment) / float(SEGMENTS)
+        for segment in range(LIQUID_PATCH_SEGMENTS):
+            var angle := TAU * float(segment) / float(LIQUID_PATCH_SEGMENTS)
             var boundary_radius := 0.0
-            for shoreline_step in range(1, SHORELINE_STEPS + 1):
-                var sample_distance := maximum_radius * float(shoreline_step) / float(SHORELINE_STEPS)
+            for shoreline_step in range(1, LIQUID_SHORELINE_STEPS + 1):
+                var sample_distance := maximum_radius * float(shoreline_step) / float(LIQUID_SHORELINE_STEPS)
                 var sample_x := lowest_position.x + cos(angle) * sample_distance
                 var sample_z := lowest_position.y + sin(angle) * sample_distance
                 var terrain_sample := _sample_world(sample_x, sample_z)
@@ -324,7 +324,7 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
         normals.append_array(patch_normals)
         for segment in range(SEGMENTS):
             var current := base_index + 1 + segment
-            var next := base_index + 1 + ((segment + 1) % SEGMENTS)
+            var next := base_index + 1 + ((segment + 1) % LIQUID_PATCH_SEGMENTS)
             indices.append_array(PackedInt32Array([base_index, next, current]))
     if vertices.is_empty():
         return null
