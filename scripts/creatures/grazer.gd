@@ -270,6 +270,13 @@ func _update_vocalization() -> void:
     var audio_director := get_node_or_null("/root/AudioDirector")
     if audio_director != null and audio_director.has_method("play_creature_vocalization"):
         audio_director.call("play_creature_vocalization", &"grazer", _phenotype, state, global_position)
+    # Vocalizations are also ecological stimuli, not just audible decoration.
+    # Excluding this grazer from delivery prevents it reacting to its own call.
+    var acoustic_field := get_tree().get_first_node_in_group("creature_simulation_manager")
+    if acoustic_field != null and acoustic_field.has_method("emit_sound_event"):
+        var call_strength := 0.72 if state == &"flee" else 0.34
+        var call_radius := 48.0 if state == &"flee" else 30.0
+        acoustic_field.call("emit_sound_event", global_position, call_radius, call_strength, &"fauna_call", self)
 
 func set_deterministic_seed(seed: int) -> void:
     _behavior_rng.seed = maxi(absi(seed), 1)
