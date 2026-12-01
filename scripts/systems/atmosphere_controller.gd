@@ -1,0 +1,252 @@
+extends Node
+## Compact regional atmosphere simulation. Concentrations are mixing ratios (0..1).
+## It is a gameplay-scale transport model, not a CFD or planetary climate solver.
+
+signal exposure_warning(message: String)
+
+const SAVE_SCHEMA := 1
+const STEP_SECONDS := 2.0
+const MAX_STEPS_PER_FRAME := 2
+const MAX_REGIONS := 96
+const DIFFUSION_RATE := 0.035
+const ADVECTION_RATE := 0.12
+const SPECIES := [&"nitrogen", &"oxygen", &"carbon_dioxide", &"methane", &"ammonia", &"hydrogen_sulfide", &"sulfur_dioxide", &"water_vapor", &"spores"]
+const BASE_AIR := {
+	"nitrogen": 0.7808, "oxygen": 0.2095, "carbon_dioxide": 0.00042,
+	"methane": 0.000002, "ammonia": 0.000001, "hydrogen_sulfide": 0.000001,
+	"sulfur_dioxide": 0.000001, "water_vapor": 0.008, "spores": 0.00001
+}
+const BIOME_GAS := {
+	"bloomfields": {"oxygen": 0.004, "carbon_dioxide": -0.00015, "water_vapor": 0.012},
+	"fungal_wetland": {"carbon_dioxide": 0.0012, "methane": 0.0008, "spores": 0.012, "water_vapor": 0.025},
+	"relay_scar": {"sulfur_dioxide": 0.0015, "ammonia": 0.0002},
+	"twilight_ridge": {"water_vapor": -0.003},
+	"crystal_canopy": {"oxygen": 0.002, "spores": 0.0002},
+	"ember_mire": {"carbon_dioxide": 0.004, "sulfur_dioxide": 0.003, "methane": 0.001},
+	"saltwind_dunes": {"water_vapor": -0.006},
+	"aurora_tundra": {"water_vapor": -0.004},
+	"tidewater_expanse": {"water_vapor": 0.025},
+	"deepsea_shelf": {"oxygen": -0.035, "carbon_dioxide": 0.018, "water_vapor": 0.04},
+	"hollowroot_caverns": {"oxygen": -0.055, "carbon_dioxide": 0.025, "methane": 0.004, "hydrogen_sulfide": 0.001, "spores": 0.02},
+	"crystal_grotto": {"oxygen": -0.025, "carbon_dioxide": 0.012, "spores": 0.002}
+}
+
+var _regions: Dictionary = {}
+var _accumulator := 0.0
+var _simulation_time := 0.0
+var _world: Node
+var _region_simulation: Node
+var _last_warning := ""
+
+func _ready() -> void:
+	_world = get_tree().get_first_node_in_group("planetary_world")
+	_region_simulation = get_node_or_null("/root/RegionSimulation")
+
+func _process(delta: float) -> void:
+	_accumulator = minf(_accumulator + maxf(delta, 0.0), STEP_SECONDS * MAX_STEPS_PER_FRAME * 2.0)
+	var steps := 0
+	while _accumulator >= STEP_SECONDS and steps < MAX_STEPS_PER_FRAME:
+		_accumulator -= STEP_SECONDS
+		_simulation_time += STEP_SECONDS
+		_step()
+		steps += 1
+
+func sample_at(position: Vector3) -> Dictionary:
+	var key := _region_key(position)
+	if key.is_empty():
+		return _safe_air()
+	var state: Dictionary = _regions.get(key, {})
+	if state.is_empty():
+		state = _create_region(key, position)
+		_regions[key] = state
+	var gases: Dictionary = state.get("gases", {})
+	var oxygen := clampf(float(gases.get("oxygen", BASE_AIR["oxygen"])), 0.0, 1.0)
+	var toxic := 0.0
+	toxic += float(gases.get("carbon_dioxide", 0.0)) * 1.0
+	toxic += float(gases.get("methane", 0.0)) * 0.15
+	toxic += float(gases.get("ammonia", 0.0)) * 12.0
+	toxic += float(gases.get("hydrogen_sulfide", 0.0)) * 30.0
+	toxic += float(gases.get("sulfur_dioxide", 0.0)) * 20.0
+	toxic += float(gases.get("spores", 0.0)) * 2.0
+	var pressure := maxf(float(state.get("pressure_kpa", 101.325)), 1.0)
+	return {
+		"region_key": key, "gases": gases.duplicate(true), "oxygen_fraction": oxygen,
+		"oxygen_partial_pressure_kpa": pressure * oxygen, "pressure_kpa": pressure,
+		"temperature_c": float(state.get("temperature_c", 20.0)),
+		"wind": state.get("wind", Vector2.ZERO), "toxicity_index": toxic,
+		"breathable": oxygen >= 0.16 and pressure * oxygen >= 16.0 and toxic < 0.025,
+		"hazard_level": 2 if toxic >= 0.08 or oxygen < 0.10 else (1 if toxic >= 0.025 or oxygen < 0.16 else 0)
+	}
+
+func _safe_air() -> Dictionary:
+	return {"gases": BASE_AIR.duplicate(true), "oxygen_fraction": 0.2095, "oxygen_partial_pressure_kpa": 21.2, "pressure_kpa": 101.325, "temperature_c": 20.0, "wind": Vector2.ZERO, "toxicity_index": 0.0, "breathable": true, "hazard_level": 0}
+
+func _region_key(position: Vector3) -> String:
+	if _region_simulation != null and _region_simulation.has_method("region_key_for_position"):
+		return String(_region_simulation.call("region_key_for_position", position))
+	return ""
+
+func _create_region(key: String, position: Vector3) -> Dictionary:
+	var sample: Dictionary = _world.call("sample_biome", position) if _world != null and _world.has_method("sample_biome") else {}
+	var biome := String(sample.get("name", "bloomfields"))
+	var gases: Dictionary = BASE_AIR.duplicate(true)
+	for species in BIOME_GAS.get(biome, {}):
+		gases[species] = clampf(float(gases.get(species, 0.0)) + float(BIOME_GAS[biome][species]), 0.0, 0.95)
+	var terrain: Dictionary = sample.get("terrain", {})
+	var tectonics: Dictionary = terrain.get("tectonics", {})
+	var volcanism := clampf(float(tectonics.get("volcanism", 0.0)), 0.0, 1.0)
+	gases["sulfur_dioxide"] = clampf(float(gases["sulfur_dioxide"]) + volcanism * 0.006, 0.0, 0.1)
+	gases["carbon_dioxide"] = clampf(float(gases["carbon_dioxide"]) + volcanism * 0.002, 0.0, 0.1)
+	var temperature := (float(terrain.get("temperature", 0.5)) - 0.5) * 70.0
+	var seed_value := hash("%s:%s" % [str(_world.get("planet_seed")) if _world != null else "seed", key])
+	var angle := float(seed_value & 65535) / 65535.0 * TAU
+	return {"region_key": key, "biome": biome, "gases": gases, "temperature_c": temperature, "pressure_kpa": 101.325, "wind": Vector2(cos(angle), sin(angle)) * (1.0 + float((seed_value >> 16) & 7) * 0.35), "updated_at": _simulation_time}
+
+func _step() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var center_key := _region_key(player.global_position)
+	if center_key.is_empty():
+		return
+	_ensure_neighborhood(center_key, player.global_position)
+	var keys: Array = _regions.keys()
+	keys.sort()
+	var next_states: Dictionary = {}
+	for key_value in keys:
+		var key := String(key_value)
+		var state: Dictionary = _regions[key].duplicate(true)
+		var gases: Dictionary = state.get("gases", {}).duplicate(true)
+		var wind: Vector2 = state.get("wind", Vector2.ZERO)
+		var weather := get_node_or_null("/root/WeatherController")
+		if weather != null and weather.has_method("is_storm") and weather.call("is_storm"):
+			wind *= 1.8
+		var neighbors := _neighbor_keys(key)
+		for species in SPECIES:
+			var concentration := float(gases.get(String(species), 0.0))
+			var neighbor_mean := concentration
+			var neighbor_count := 0
+			for neighbor_key in neighbors:
+				var neighbor_state: Dictionary = _regions.get(neighbor_key, {})
+				if neighbor_state.is_empty():
+					continue
+				neighbor_mean += float(neighbor_state.get("gases", {}).get(String(species), concentration))
+				neighbor_count += 1
+			if neighbor_count > 0:
+				neighbor_mean = (neighbor_mean - concentration) / float(neighbor_count)
+				concentration += (neighbor_mean - concentration) * DIFFUSION_RATE
+			var biome := String(state.get("biome", "bloomfields"))
+			var target_delta := float(BIOME_GAS.get(biome, {}).get(String(species), 0.0))
+			concentration = move_toward(concentration, clampf(float(BASE_AIR.get(String(species), 0.0)) + target_delta, 0.0, 0.95), 0.0015)
+			if species == &"water_vapor":
+				var temperature := float(state.get("temperature_c", 20.0))
+				concentration = clampf(concentration + maxf(temperature, 0.0) * 0.000002, 0.0, 0.25)
+			gases[String(species)] = clampf(concentration, 0.0, 0.95)
+		state["gases"] = gases
+		state["wind"] = wind.rotated(0.035).limit_length(5.0)
+		state["updated_at"] = _simulation_time
+		next_states[key] = state
+	_regions.merge(next_states, true)
+	_prune_regions(center_key)
+
+func _ensure_neighborhood(center_key: String, center_position: Vector3) -> void:
+	if not _regions.has(center_key):
+		_regions[center_key] = _create_region(center_key, center_position)
+	for neighbor_key in _neighbor_keys(center_key):
+		if _regions.has(neighbor_key):
+			continue
+		var position := _region_center(neighbor_key)
+		_regions[neighbor_key] = _create_region(neighbor_key, position)
+
+func _neighbor_keys(key: String) -> Array[String]:
+	var parts := key.split(":")
+	if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+		return []
+	var x := int(parts[0])
+	var z := int(parts[1])
+	var result: Array[String] = []
+	var count := 0
+	if _world != null:
+		count = maxi(ceili(float(_world.get("world_half_extent") * 2.0) / 8.0), 1)
+	for offset in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+		var nx := x + offset.x
+		var nz := z + offset.y
+		if count > 0:
+			nx = posmod(nx, count)
+			nz = posmod(nz, count)
+		var candidate := "%d:%d" % [nx, nz]
+		if candidate != key:
+			result.append(candidate)
+	return result
+
+func _region_center(key: String) -> Vector3:
+	var parts := key.split(":")
+	var half := float(_world.get("world_half_extent")) if _world != null else 18.0
+	var count := maxi(ceili((half * 2.0) / 8.0), 1)
+	var cell_size := (half * 2.0) / float(count)
+	return Vector3(-half + (float(int(parts[0])) + 0.5) * cell_size, 0.0, -half + (float(int(parts[1])) + 0.5) * cell_size)
+
+func _prune_regions(center_key: String) -> void:
+	if _regions.size() <= MAX_REGIONS:
+		return
+	var keep: Dictionary = {center_key: true}
+	for key in _neighbor_keys(center_key):
+		keep[key] = true
+	var candidates: Array = _regions.keys()
+	candidates.sort_custom(func(a: Variant, b: Variant) -> bool:
+		return float(_regions[a].get("updated_at", 0.0)) < float(_regions[b].get("updated_at", 0.0))
+	)
+	for key in candidates:
+		if _regions.size() <= MAX_REGIONS:
+			break
+		if not keep.has(key):
+			_regions.erase(key)
+
+func get_snapshot() -> Dictionary:
+	return {"schema": SAVE_SCHEMA, "simulation_time": _simulation_time, "accumulator": _accumulator, "regions": _regions.duplicate(true)}
+
+func validate_snapshot(snapshot: Dictionary) -> bool:
+	if snapshot.is_empty():
+		return true
+	if int(snapshot.get("schema", 0)) != SAVE_SCHEMA:
+		return false
+	var simulation_time := float(snapshot.get("simulation_time", -1.0))
+	var accumulator := float(snapshot.get("accumulator", -1.0))
+	var regions: Variant = snapshot.get("regions", null)
+	if not is_finite(simulation_time) or simulation_time < 0.0 or not is_finite(accumulator) or accumulator < 0.0 or accumulator >= STEP_SECONDS:
+		return false
+	if typeof(regions) != TYPE_DICTIONARY or regions.size() > MAX_REGIONS:
+		return false
+	for key in regions:
+		var state: Variant = regions[key]
+		if typeof(key) != TYPE_STRING or typeof(state) != TYPE_DICTIONARY or not _valid_region_key(String(key)):
+			return false
+		var gases: Variant = state.get("gases", null)
+		if typeof(gases) != TYPE_DICTIONARY:
+			return false
+		for species in SPECIES:
+			var value := float(gases.get(String(species), -1.0))
+			if not is_finite(value) or value < 0.0 or value > 0.95:
+				return false
+	return true
+
+func restore(snapshot: Dictionary) -> bool:
+	if not validate_snapshot(snapshot):
+		return false
+	if snapshot.is_empty():
+		_regions.clear()
+		_simulation_time = 0.0
+		_accumulator = 0.0
+		return true
+	_regions = snapshot.get("regions", {}).duplicate(true)
+	_simulation_time = float(snapshot.get("simulation_time", 0.0))
+	_accumulator = float(snapshot.get("accumulator", 0.0))
+	return true
+
+func _valid_region_key(key: String) -> bool:
+	var parts := key.split(":")
+	if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+		return false
+	var half := float(_world.get("world_half_extent")) if _world != null else 18.0
+	var count := maxi(ceili((half * 2.0) / 8.0), 1)
+	return int(parts[0]) >= 0 and int(parts[0]) < count and int(parts[1]) >= 0 and int(parts[1]) < count
