@@ -18,6 +18,7 @@ func get_persistence_state() -> Dictionary:
         "forage_search_timer": _forage_search_timer,
         "forage_cooldown": _forage_cooldown,
         "vocalization_cooldown": _vocalization_cooldown,
+        "last_vocal_state": String(_last_vocal_state),
         "carcass_deposited": _carcass_deposited,
     }
 
@@ -53,6 +54,8 @@ func restore_persistence_state(data: Dictionary) -> void:
     _forage_search_timer = clampf(_finite_or_default(data.get("forage_search_timer", 0.0), 0.0), 0.0, 30.0)
     _forage_cooldown = clampf(_finite_or_default(data.get("forage_cooldown", 0.0), 0.0), 0.0, 30.0)
     _vocalization_cooldown = clampf(_finite_or_default(data.get("vocalization_cooldown", 0.0), 0.0), 0.0, 10.0)
+    var saved_vocal_state := StringName(data.get("last_vocal_state", state))
+    _last_vocal_state = saved_vocal_state if saved_vocal_state in [&"forage", &"alert", &"flee"] else state
     _carcass_deposited = bool(data.get("carcass_deposited", false))
     _forage_target = null
     _predator_threat = null
