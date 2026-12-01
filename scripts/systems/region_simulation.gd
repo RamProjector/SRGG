@@ -2252,11 +2252,21 @@ func get_metrics() -> Dictionary:
     var hydrology_routed_total := 0.0
     var hydrology_routed_in_total := 0.0
     var hydrology_exported_total := 0.0
+    var granular_sediment_total := 0.0
+    var granular_regions := 0
+    var granular_transferred_out_total := 0.0
+    var granular_transferred_in_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
         discarded_debt += float(state.get("time_debt_discarded", 0.0))
         updates += int(state.get("update_count", 0))
+        var sediment_mass := maxf(float(state.get("sediment_mass_kg_m2", 0.0)), 0.0)
+        granular_sediment_total += sediment_mass
+        if sediment_mass > 0.0:
+            granular_regions += 1
+        granular_transferred_out_total += float(state.get("sediment_transferred_out_kg_m2", 0.0))
+        granular_transferred_in_total += float(state.get("sediment_transferred_in_kg_m2", 0.0))
         fungal_population_total += _population_total(state.get("fungal_populations", {}))
         detritivore_population_total += int(state.get("populations", {}).get("detritivore", 0))
         for gene_pool in state.get("gene_pools", {}).values():
@@ -2310,6 +2320,10 @@ func get_metrics() -> Dictionary:
         hydrology_exported_total += float(state.get("hydrology_exported_mm", 0.0))
     return {
         "region_count": _regions.size(),
+        "granular_sediment_kg_m2_sum": granular_sediment_total,
+        "granular_sediment_region_count": granular_regions,
+        "granular_sediment_transferred_out_kg_m2": granular_transferred_out_total,
+        "granular_sediment_transferred_in_kg_m2": granular_transferred_in_total,
         "population_records": get_total_population(),
         "flora_population_records": get_total_flora_population(),
         "fungal_population_records": fungal_population_total,
