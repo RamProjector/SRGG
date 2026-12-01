@@ -976,3 +976,7 @@ Research synthesis: `docs/SEEDRIFT_LIFE_HISTORY_REPRODUCTION_DISPERSAL_DORMANCY_
 ## Additional integrated research
 
 - [Movement ecology, migration, navigation, foraging and collective spatial behavior](./SEEDRIFT_MOVEMENT_ECOLOGY_MIGRATION_NAVIGATION_FORAGING_AND_COLLECTIVE_SPATIAL_BEHAVIOR_RESEARCH_2026-12-02.md) — locomotor biomechanics and energetics; patch foraging and risk; multisensory navigation, magnetoreception and spatial memory; migration and functional connectivity; territoriality, collective movement, trails, burrows and ecosystem engineering. Research only; no runtime implementation.
+
+## Additional integrated research
+
+- [Information ecology, communication networks, social learning and cultural evolution](./SEEDRIFT_INFORMATION_ECOLOGY_COMMUNICATION_SOCIAL_LEARNING_AND_CULTURAL_EVOLUTION_RESEARCH_2026-12-02.md) — information theory and signal detection; multimodal animal communication; acoustic, chemical, vibrational and electrical channels; microbial quorum sensing; plant/fungal signaling evidence; social learning, traditions, network dynamics, cultural evolution and bounded simulation architecture. Research only; no runtime implementation.
