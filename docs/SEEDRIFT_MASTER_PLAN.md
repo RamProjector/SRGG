@@ -708,3 +708,8 @@ Added a reusable authored atmospheric emitter owner that leases its source into 
 ### Follow-up 2026-12-01 — bounded acoustic stimuli
 
 The creature scheduler now accepts sound stimuli and evaluates them against its cached fauna in a bounded per-frame batch. The queue is capped, event delivery is deterministic in cache order, and distances use the planet's wrapped-world delta when available. Player footsteps emit movement stimuli independently of AudioDirector playback; grazers transition to alert or flee behavior based on attenuated received intensity. This is an AI stimulus approximation rather than physical acoustics: occlusion, material absorption, diffraction, wind propagation, and full acoustic-field simulation remain outstanding. No parser, runtime, or gameplay validation was run.
+
+
+### Acoustic simulation continuation
+
+Added bounded obstruction-aware delivery for creature hearing. Sound candidates are distance-attenuated during the creature-cache pass, then processed through a separate capped physics-query queue. Obstructed paths receive additional attenuation; wrapped-world geometry is respected and dead creature references are dropped. The queue and ray budget prevent sound bursts from creating unbounded per-frame physics work. Remaining acoustic fidelity work includes material absorption, diffraction, frequency-dependent propagation, wind influence, and room/terrain reverberation for fauna stimuli.
