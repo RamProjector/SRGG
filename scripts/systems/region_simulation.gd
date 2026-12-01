@@ -1327,14 +1327,14 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
     var ice_sublimation := 0.0
     if temperature < 0.0 and surface_water > 0.0:
         var freeze_rate := 0.015 + absf(temperature) * 0.002
-        frozen_water = minf(surface_water, freeze_rate * step)
+        frozen_water = minf(minf(surface_water, freeze_rate * step), maxf(500.0 - surface_ice, 0.0))
         surface_water -= frozen_water
-        surface_ice = minf(surface_ice + frozen_water, 500.0)
+        surface_ice += frozen_water
     elif temperature > 0.0 and surface_ice > 0.0:
         var melt_rate := 0.015 + temperature * 0.002
-        melted_water = minf(surface_ice, melt_rate * step)
+        melted_water = minf(minf(surface_ice, melt_rate * step), maxf(500.0 - surface_water, 0.0))
         surface_ice -= melted_water
-        surface_water = minf(surface_water + melted_water, 500.0)
+        surface_water += melted_water
     if surface_ice > 0.0 and temperature < 0.0:
         ice_sublimation = minf(surface_ice, (0.0005 + sunlight * 0.001) * step)
         surface_ice -= ice_sublimation
