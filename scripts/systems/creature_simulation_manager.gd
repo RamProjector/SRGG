@@ -160,6 +160,7 @@ func _process_sound_hearings() -> void:
 	var ray_budget := max_sound_occlusion_rays_per_frame
 	while ray_budget > 0 and not _pending_sound_hearings.is_empty():
 		var hearing: Dictionary = _pending_sound_hearings.pop_front()
+		ray_budget -= 1
 		var creature := hearing.get("creature") as Node3D
 		if not is_instance_valid(creature) or not creature.is_inside_tree() or not creature.has_method("receive_sound_event"):
 			continue
@@ -180,7 +181,6 @@ func _process_sound_hearings() -> void:
 			query.exclude = [creature.get_rid()]
 			blocked = not space_world.direct_space_state.intersect_ray(query).is_empty()
 			_sound_occlusion_rays_this_frame += 1
-			ray_budget -= 1
 		var received := intensity * (0.38 if blocked else 1.0)
 		if blocked:
 			_sound_occluded_deliveries += 1
