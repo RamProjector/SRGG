@@ -66,7 +66,11 @@ func restore_persistence_state(data: Dictionary) -> void:
 		_last_known_player = global_position
 	var player_last: Variant = data.get("player_last_position", [])
 	if typeof(player_last) == TYPE_ARRAY and player_last.size() >= 3:
-		_player_last_position = Vector3(_finite_or_default(player_last[0], _player_last_position.x), _finite_or_default(player_last[1], _player_last_position.y), _finite_or_default(player_last[2], _player_last_position.z))
+		_player_last_position = Vector3(_finite_or_default(player_last[0], global_position.x), _finite_or_default(player_last[1], global_position.y), _finite_or_default(player_last[2], global_position.z))
+	else:
+		# Legacy snapshots may not include the speed-sampling origin. Reset it
+		# to the restored actor position to avoid a false first-frame speed spike.
+		_player_last_position = global_position
 	_simulation_accumulator = clampf(_finite_or_default(data.get("simulation_accumulator", 0.0), 0.0), 0.0, 1.0)
 	_carcass_deposited = bool(data.get("carcass_deposited", false))
 	if data.has("behavior_rng_state"):
