@@ -203,7 +203,32 @@ func _step() -> void:
 		state["updated_at"] = _simulation_time
 		next_states[key] = state
 	_regions.merge(next_states, true)
+	_apply_local_source_fluxes()
 	_prune_regions(center_key)
+
+func _apply_local_source_fluxes() -> void:
+	# Emitters feed the regional gas field as well as the near-field sample.
+	# This lets wind advection and neighbor diffusion carry their emissions away.
+	for source_id in _local_sources:
+		var source: Dictionary = _local_sources[source_id]
+		var source_position := _decode_position(source.get("position", []))
+		var key := _region_key(source_position)
+		if key.is_empty() or not _regions.has(key):
+			continue
+		var radius := float(source.get("radius", 1.0))
+		var center := _region_center(key)
+		var distance := Vector2(source_position.x, source_position.z).distance_to(Vector2(center.x, center.z))
+		if distance > radius:
+			continue
+		var falloff := 1.0 - distance / radius
+		var state: Dictionary = _regions[key].duplicate(true)
+		var gases: Dictionary = state.get("gases", {}).duplicate(true)
+		var emissions: Dictionary = source.get("emissions", {})
+		for species in emissions:
+			var next_value := float(gases.get(species, BASE_AIR.get(species, 0.0))) + float(emissions[species]) * STEP_SECONDS * falloff
+			gases[species] = clampf(next_value, 0.0, 0.95)
+		state["gases"] = gases
+		_regions[key] = state
 
 func _ensure_neighborhood(center_key: String, center_position: Vector3) -> void:
 	if not _regions.has(center_key):
