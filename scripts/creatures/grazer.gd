@@ -293,6 +293,30 @@ func deter() -> void:
     state = &"flee"
     _state_time = 0.0
 
+## Fauna react to sound without coupling behavior to audio playback.
+## Strong nearby impacts trigger flight; softer movement noise raises alertness.
+func receive_sound_event(source_position: Vector3, intensity: float, kind: StringName = &"movement") -> void:
+    if not is_finite(source_position.x) or not is_finite(source_position.y) or not is_finite(source_position.z) or not is_finite(intensity):
+        return
+    var strength := clampf(intensity, 0.0, 1.0)
+    if strength < 0.12 or health <= 0.0:
+        return
+    var source_delta := _wrapped_delta_to(source_position)
+    var distance := source_delta.length()
+    if distance > 96.0:
+        return
+    # A loud impact is interpreted as an immediate threat. Ordinary footsteps
+    # cause alertness first, allowing existing visual threat logic to take over.
+    if strength >= 0.58 and distance < 24.0:
+        _predator_threat = null
+        target_position = global_position - source_delta.normalized() * 5.0
+        state = &"flee"
+        _state_time = 0.0
+    elif state == &"forage" and strength >= 0.18 and distance < alert_range * 4.0:
+        state = &"alert"
+        _state_time = 0.0
+
+
 ## Predator attacks damage persistent organism health and trigger an escape response.
 func take_predator_damage(amount: float, attacker: Node3D = null) -> bool:
     if not is_finite(amount) or health <= 0.0 or amount <= 0.0:
