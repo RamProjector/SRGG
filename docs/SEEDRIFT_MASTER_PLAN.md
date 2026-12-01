@@ -643,3 +643,8 @@ The atmosphere now estimates a regional saturation mixing ratio from temperature
 ### Follow-up 2026-12-01 — atmospheric cloud-state persistence validation
 
 Regional cloud-water, cloud-fraction, relative-humidity, and precipitation-release values are part of the existing atmosphere region snapshot. Restore validation now rejects non-finite or out-of-range cloud water (0–250 mm), cloud fraction (0–1), relative humidity (0–2), and precipitation rate (0–0.12 mm/s), while older schema-1 region entries that lack these optional fields retain safe defaults. The atmosphere reference document now describes the actual condensation reservoir and its regional hydrology coupling. No parser, save/load regression, or gameplay validation was run.
+
+
+### Follow-up 2026-12-01 — deferred regional precipitation delivery
+
+Cloud-derived precipitation is accumulated as a bounded pending-water amount in each atmospheric region rather than exposed only as a short-lived rate. Regional hydrology consumes that amount exactly once when its round-robin scheduler next advances the matching region, converts the pending millimeters over that region's elapsed simulation interval, and applies the resulting rate through the existing hydrology step. This avoids dropping brief cloud-rain events when regional ecological updates are less frequent than the two-second atmospheric cadence. Pending precipitation is included in the atmosphere snapshot and validated to remain finite and within 0–250 mm. No parser, save/load regression, or gameplay validation was run.
