@@ -906,15 +906,19 @@ func _refresh_resource_spatial_index() -> void:
 		if resource.is_queued_for_deletion() or not resource.is_inside_tree() or not resource.is_in_group("resource_nodes"):
 			stale_instance_ids.append(instance_id)
 			continue
+		# Keep regional flora totals synchronized with the same bounded
+		# movement refresh that maintains the resource spatial index.
+		# Non-finite transforms retain their previous valid index and region.
+		if not _is_finite_vector(resource.global_position):
+			continue
+		if resource.has_method("sync_flora_population_region"):
+			resource.call("sync_flora_population_region")
 		var resource_id := StringName("resource:%d" % instance_id)
 		if not _indexed_resources.has(resource_id):
 			_indexed_resources[resource_id] = resource
 			_resource_spatial_index.insert(resource_id, resource.global_position)
 			continue
-		# A non-finite transform must not overwrite a previously valid cell.
-		# Keep the resource cached so a later finite transform can recover.
-		if _is_finite_vector(resource.global_position):
-			_resource_spatial_index.update(resource_id, resource.global_position)
+		_resource_spatial_index.update(resource_id, resource.global_position)
 	for instance_id in stale_instance_ids:
 		_resource_spatial_index.remove(StringName("resource:%d" % instance_id))
 		_indexed_resources.erase(StringName("resource:%d" % instance_id))
