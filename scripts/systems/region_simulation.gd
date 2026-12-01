@@ -618,7 +618,13 @@ func get_liquid_state(region_key: String) -> Dictionary:
     var liquid := maxf(float(state.get("surface_water_mm", 0.0)), 0.0)
     var ice := maxf(float(state.get("surface_ice_mm", 0.0)), 0.0)
     var groundwater := maxf(float(state.get("groundwater_storage_mm", 0.0)), 0.0)
-    var phase := &"liquid" if liquid > 0.0 else (&"solid" if ice > 0.0 else &"none")
+    var phase: StringName = &"none"
+    if liquid > 0.0 and ice > 0.0:
+        phase = &"mixed"
+    elif liquid > 0.0:
+        phase = &"liquid"
+    elif ice > 0.0:
+        phase = &"solid"
     return {
         "fluid_id": &"water",
         "surface_liquid_mm": liquid,
