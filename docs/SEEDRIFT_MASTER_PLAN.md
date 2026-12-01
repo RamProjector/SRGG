@@ -37,6 +37,13 @@ Audit `42726088828` validated the visibility change: every gameplay and referenc
 - The current surface is a gameplay slice, not a full planet-scale continuous terrain implementation. Preserve that distinction in documentation.
 
 
+### Update 2026-12-01 — dormant individual fauna physiology
+
+Regional fixed-step advancement now applies a bounded offscreen physiology pass to explicit dormant grazer and predator identities. Their energy, health, age, reproduction cooldown, and accumulated offscreen simulation time continue advancing without keeping scene nodes, collision, navigation, sensory scans, or per-frame AI alive. Regional temperature and moisture stress affect individual condition; starvation and senescence can cause death, which removes the identity from the dormant indexes, decrements its species population, and returns a bounded carcass contribution to regional detritus.
+
+This is deliberately a coarse survival model, not a claim that individual dormant animals continue full behavioral simulation. Their position and behavior state remain persisted rather than navigated while unloaded; moths and any species without an authored individual physiology profile retain their saved state while aggregate regional ecology advances. The regional fixed-step cap and per-region explicit-identity index bound the work. Individual offscreen migration, predation encounters, mating/reproduction, and navigation remain future work.
+
+
 ### Update 2026-11-30 — shared physical surface contract
 
 The feature branch now has a shared `scripts/world/physical_material_library.gd` contract. It defines bounded profiles for organic ground, dry/wet soil, stone, crystal, metal, water, and ice. Profiles contain relative density, hardness, roughness, porosity, elasticity, damping, friction, water content, grain size, and resonance descriptors. These are authored simulation parameters, not measured laboratory constants.
