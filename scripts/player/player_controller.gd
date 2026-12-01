@@ -23,6 +23,8 @@ var _jump_was_down := false
 var _footstep_timer := 0.0
 var _surface_refresh_timer := 0.0
 var _surface_material_id: StringName = &"dry_soil"
+var _atmosphere_refresh_timer := 0.0
+var _last_atmosphere_hazard := -1
 
 func _ready() -> void:
     add_to_group("player")
@@ -57,6 +59,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
     _refresh_surface_material(delta)
+    _refresh_atmosphere_exposure(delta)
     var jump_down := Input.is_action_pressed(&"jump")
     var jump_pressed := Input.is_action_just_pressed(&"jump") or (jump_down and not _jump_was_down)
     _jump_was_down = jump_down
@@ -109,6 +112,27 @@ func _physics_process(delta: float) -> void:
         var beacon := _find_nearby_beacon()
         if beacon != null:
             beacon.interact(self)
+
+func _refresh_atmosphere_exposure(delta: float) -> void:
+    _atmosphere_refresh_timer -= delta
+    if _atmosphere_refresh_timer > 0.0:
+        return
+    _atmosphere_refresh_timer = 1.0
+    var atmosphere := get_node_or_null("/root/AtmosphereController")
+    if atmosphere == null or not atmosphere.has_method("sample_at"):
+        return
+    var sample: Dictionary = atmosphere.call("sample_at", global_position)
+    var hazard := int(sample.get("hazard_level", 0))
+    if hazard == _last_atmosphere_hazard:
+        return
+    var previous_hazard := _last_atmosphere_hazard
+    _last_atmosphere_hazard = hazard
+    if hazard > 0:
+        var oxygen := float(sample.get("oxygen_fraction", 0.0)) * 100.0
+        var toxicity := float(sample.get("toxicity_index", 0.0))
+        _notify("Atmosphere warning: O2 %.1f%%  •  toxicity %.3f" % [oxygen, toxicity])
+    elif previous_hazard > 0:
+        _notify("Atmosphere is breathable again")
 
 func _refresh_surface_material(delta: float) -> void:
     _surface_refresh_timer -= delta
