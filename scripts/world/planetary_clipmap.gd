@@ -5,6 +5,7 @@ const PhysicalMaterials := preload("res://scripts/world/physical_material_librar
 const WaterPoolShader := preload("res://shaders/water_pool.gdshader")
 const LIQUID_PATCH_SEGMENTS := 16
 const LIQUID_SHORELINE_STEPS := 4
+const WATERWAY_RIBBON_STEPS := 6
 ## Player-following concentric terrain rings for stable local detail and collision.
 
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
@@ -51,9 +52,12 @@ var _max_ring_build_ms := 0.0
 var _liquid_refresh_timer := 0.0
 var _water_surface_node: MeshInstance3D
 var _ice_surface_node: MeshInstance3D
+var _waterway_surface_node: MeshInstance3D
 var _liquid_surface_refresh_count := 0
 var _water_surface_patch_count := 0
 var _ice_surface_patch_count := 0
+var _waterway_segment_count := 0
+var _last_waterway_signature := ""
 var _last_liquid_surface_signature := ""
 var _last_ring_build_ms := 0.0
 
@@ -223,16 +227,27 @@ func _create_liquid_surface_nodes() -> void:
     _ice_surface_node.material_override = ice_material
     add_child(_ice_surface_node)
 
+    _waterway_surface_node = MeshInstance3D.new()
+    _waterway_surface_node.name = "RegionalWaterwaySurfaces"
+    _waterway_surface_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var waterway_material := ShaderMaterial.new()
+    waterway_material.shader = WaterPoolShader
+    _waterway_surface_node.material_override = waterway_material
+    add_child(_waterway_surface_node)
+
 func _refresh_regional_liquid_surfaces() -> void:
-    if _water_surface_node == null or _ice_surface_node == null:
+    if _water_surface_node == null or _ice_surface_node == null or _waterway_surface_node == null:
         return
     var region_simulation := get_node_or_null("/root/RegionSimulation")
     if region_simulation == null or not region_simulation.has_method("get_surface_liquid_regions"):
         _water_surface_node.mesh = null
         _ice_surface_node.mesh = null
+        _waterway_surface_node.mesh = null
         _water_surface_patch_count = 0
         _ice_surface_patch_count = 0
         _last_liquid_surface_signature = ""
+        _last_waterway_signature = ""
+        _waterway_segment_count = 0
         return
     var regions: Array = region_simulation.call("get_surface_liquid_regions", 64)
     var signature_parts := PackedStringArray(["%d:%d:%.4f:%.2f" % [planet_seed, generation_version, elevation_scale, playable_extent]])
@@ -246,6 +261,17 @@ func _refresh_regional_liquid_surfaces() -> void:
         _water_surface_node.mesh = _build_regional_liquid_mesh(regions, "surface_liquid_mm")
         _ice_surface_node.mesh = _build_regional_liquid_mesh(regions, "surface_ice_mm")
         _last_liquid_surface_signature = signature
+    var waterways: Array = region_simulation.call("get_surface_waterway_edges", 64) if region_simulation.has_method("get_surface_waterway_edges") else []
+    var waterway_signature_parts := PackedStringArray()
+    for edge_value in waterways:
+        if typeof(edge_value) != TYPE_DICTIONARY:
+            continue
+        var edge: Dictionary = edge_value
+        waterway_signature_parts.append("%s>%s:%.1f" % [String(edge.get("source_region", "")), String(edge.get("target_region", "")), float(edge.get("flow_mm", 0.0))])
+    var waterway_signature := "|".join(waterway_signature_parts)
+    if waterway_signature != _last_waterway_signature:
+        _waterway_surface_node.mesh = _build_waterway_mesh(waterways)
+        _last_waterway_signature = waterway_signature
     _liquid_surface_refresh_count += 1
 
 ## Build small, bounded pool/ice patches at the lowest sampled point in each
@@ -322,6 +348,83 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
         _water_surface_patch_count = built_patch_count
     elif amount_key == "surface_ice_mm":
         _ice_surface_patch_count = built_patch_count
+    if vertices.is_empty():
+        return null
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    return mesh
+
+## Render bounded ribbons along active regional drainage edges. Seam-crossing
+## edges receive translated copies so the cyclic world remains visually joined.
+func _build_waterway_mesh(edges: Array) -> ArrayMesh:
+    var vertices := PackedVector3Array()
+    var normals := PackedVector3Array()
+    var indices := PackedInt32Array()
+    var built_edges := 0
+    for edge_value in edges:
+        if typeof(edge_value) != TYPE_DICTIONARY:
+            continue
+        var edge: Dictionary = edge_value
+        var from_value: Variant = edge.get("from", Vector3.ZERO)
+        var to_value: Variant = edge.get("to", Vector3.ZERO)
+        if typeof(from_value) != TYPE_VECTOR3 or typeof(to_value) != TYPE_VECTOR3:
+            continue
+        var from_position: Vector3 = from_value
+        var to_position: Vector3 = to_value
+        var start := Vector2(from_position.x, from_position.z)
+        var delta := Vector2(to_position.x - from_position.x, to_position.z - from_position.z)
+        var half_extent := maxf(float(edge.get("world_half_extent", 0.0)), 0.0)
+        var span := half_extent * 2.0
+        if half_extent > 0.0:
+            if absf(delta.x) > half_extent:
+                delta.x -= signf(delta.x) * span
+            if absf(delta.y) > half_extent:
+                delta.y -= signf(delta.y) * span
+        var finish := start + delta
+        var distance := delta.length()
+        if distance < 0.1:
+            continue
+        var flow := clampf(float(edge.get("flow_mm", 0.0)), 24.0, 500.0)
+        var ribbon_width := clampf(sqrt(flow / 500.0) * 0.36, 0.08, 0.42)
+        var water_depth := clampf(flow / 1000.0, 0.02, 0.16)
+        var direction := delta / distance
+        var perpendicular := Vector2(-direction.y, direction.x)
+        var x_offsets := [0.0]
+        var z_offsets := [0.0]
+        if half_extent > 0.0:
+            if maxf(start.x, finish.x) > half_extent:
+                x_offsets.append(-span)
+            elif minf(start.x, finish.x) < -half_extent:
+                x_offsets.append(span)
+            if maxf(start.y, finish.y) > half_extent:
+                z_offsets.append(-span)
+            elif minf(start.y, finish.y) < -half_extent:
+                z_offsets.append(span)
+        for offset_x in x_offsets:
+            for offset_z in z_offsets:
+                var base_index := vertices.size()
+                for step_index in range(WATERWAY_RIBBON_STEPS + 1):
+                    var progress := float(step_index) / float(WATERWAY_RIBBON_STEPS)
+                    var center := start.lerp(finish, progress) + Vector2(float(offset_x), float(offset_z))
+                    for side in [-1.0, 1.0]:
+                        var edge_position := center + perpendicular * ribbon_width * side
+                        var terrain_sample := _sample_world(edge_position.x, edge_position.y)
+                        var terrain_height := float(terrain_sample.get("elevation", 0.0)) * elevation_scale - 0.12
+                        vertices.append(Vector3(edge_position.x, terrain_height + water_depth + 0.02, edge_position.y))
+                        normals.append(Vector3.UP)
+                for step_index in range(WATERWAY_RIBBON_STEPS):
+                    var left_start := base_index + step_index * 2
+                    var right_start := left_start + 1
+                    var left_end := left_start + 2
+                    var right_end := left_start + 3
+                    indices.append_array(PackedInt32Array([left_start, left_end, right_start, left_end, right_end, right_start]))
+        built_edges += 1
+    _waterway_segment_count = built_edges
     if vertices.is_empty():
         return null
     var arrays := []
@@ -476,5 +579,6 @@ func get_streaming_metrics() -> Dictionary:
         "liquid_surface_refresh_count": _liquid_surface_refresh_count,
         "water_surface_patch_count": _water_surface_patch_count,
         "ice_surface_patch_count": _ice_surface_patch_count,
+        "waterway_segment_count": _waterway_segment_count,
         "collision_coverage_radius": float(RINGS[RINGS.size() - 1]["outer"]),
     }
