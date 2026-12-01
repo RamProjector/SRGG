@@ -161,6 +161,7 @@ func _step() -> void:
 		var weather := get_node_or_null("/root/WeatherController")
 		if weather != null and weather.has_method("is_storm") and weather.call("is_storm"):
 			wind *= 1.8
+		wind = _terrain_channelled_wind(_region_center(key), wind)
 		var neighbors := _neighbor_keys(key)
 		for species in SPECIES:
 			var concentration := float(gases.get(String(species), 0.0))
@@ -268,6 +269,40 @@ func _advance_cloud_microphysics(state: Dictionary, gases: Dictionary) -> void:
 	state["relative_humidity"] = clampf(humidity, 0.0, 2.0)
 	state["precipitation_rate_mm_s"] = precipitation_rate
 	state["pending_precipitation_mm"] = clampf(float(state.get("pending_precipitation_mm", 0.0)) + precipitation_rate * STEP_SECONDS, 0.0, 250.0)
+
+func _terrain_channelled_wind(position: Vector3, wind: Vector2) -> Vector2:
+	_resolve_world()
+	if _world == null or not _world.has_method("sample_biome") or wind.length_squared() <= 0.0001:
+		return wind
+	var sample_distance := 4.0
+	var east := _terrain_elevation_at(position + Vector3(sample_distance, 0.0, 0.0))
+	var west := _terrain_elevation_at(position - Vector3(sample_distance, 0.0, 0.0))
+	var south := _terrain_elevation_at(position + Vector3(0.0, 0.0, sample_distance))
+	var north := _terrain_elevation_at(position - Vector3(0.0, 0.0, sample_distance))
+	var gradient := Vector2(east - west, south - north) / (sample_distance * 2.0)
+	var slope := gradient.length()
+	if slope < 0.015:
+		return wind
+	# Flow preferentially follows contour lines while retaining a reduced
+	# cross-slope component, rather than being unrealistically stopped by ridges.
+	var cross_slope := gradient.normalized()
+	var along_contour := Vector2(-cross_slope.y, cross_slope.x)
+	var channelled := along_contour * wind.dot(along_contour) + cross_slope * wind.dot(cross_slope) * 0.22
+	if channelled.length_squared() <= 0.0001:
+		channelled = along_contour * wind.length()
+	else:
+		channelled = channelled.normalized() * wind.length()
+	var influence := clampf(slope * 4.0, 0.0, 0.55)
+	return wind.lerp(channelled, influence).limit_length(5.0)
+
+func _terrain_elevation_at(position: Vector3) -> float:
+	var sample_position := position
+	if _world != null and _world.has_method("wrap_coordinate"):
+		sample_position.x = float(_world.call("wrap_coordinate", sample_position.x))
+		sample_position.z = float(_world.call("wrap_coordinate", sample_position.z))
+	var sample: Dictionary = _world.call("sample_biome", sample_position)
+	var terrain: Dictionary = sample.get("terrain", {})
+	return float(terrain.get("elevation", 0.0))
 
 func _apply_local_source_fluxes() -> void:
 	# Emitters feed the regional gas field as well as the near-field sample.
