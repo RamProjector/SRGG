@@ -262,12 +262,12 @@ func _refresh_regional_liquid_surfaces() -> void:
         _ice_surface_node.mesh = _build_regional_liquid_mesh(regions, "surface_ice_mm")
         _last_liquid_surface_signature = signature
     var waterways: Array = region_simulation.call("get_surface_waterway_edges", 64) if region_simulation.has_method("get_surface_waterway_edges") else []
-    var waterway_signature_parts := PackedStringArray()
+    var waterway_signature_parts := PackedStringArray(["%d:%d:%.4f:%.2f" % [planet_seed, generation_version, elevation_scale, playable_extent]])
     for edge_value in waterways:
         if typeof(edge_value) != TYPE_DICTIONARY:
             continue
         var edge: Dictionary = edge_value
-        waterway_signature_parts.append("%s>%s:%.1f" % [String(edge.get("source_region", "")), String(edge.get("target_region", "")), float(edge.get("flow_mm", 0.0))])
+        waterway_signature_parts.append("%s>%s:%.1f:%.2f" % [String(edge.get("source_region", "")), String(edge.get("target_region", "")), float(edge.get("flow_mm", 0.0)), float(edge.get("world_half_extent", 0.0))])
     var waterway_signature := "|".join(waterway_signature_parts)
     if waterway_signature != _last_waterway_signature:
         _waterway_surface_node.mesh = _build_waterway_mesh(waterways)
@@ -276,7 +276,7 @@ func _refresh_regional_liquid_surfaces() -> void:
 
 ## Build small, bounded pool/ice patches at the lowest sampled point in each
 ## wet region. This is a presentation approximation over regional stores, not
-## a connected river network or a fluid simulation.
+## a complete river/lake shoreline solver or a local fluid simulation.
 func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMesh:
     var vertices := PackedVector3Array()
     var normals := PackedVector3Array()
