@@ -1207,6 +1207,8 @@ func _advance_dormant_individuals(region_key: String, region_state: Dictionary, 
             individual["age_seconds"] = age
             individual["reproduction_cooldown"] = cooldown
             individual["offscreen_simulated_seconds"] = clampf(float(individual.get("offscreen_simulated_seconds", 0.0)) + step, 0.0, 1.0e12)
+            var current_position := _vector_from_data(record.get("position", {}))
+            var moved_position := _advance_dormant_position(entity_id, species, individual, current_position, step)
             if health <= 0.001:
                 _dormant_entities.erase(entity_id)
                 _unindex_dormant_entity(StringName(entity_id), region_key, species)
@@ -1214,9 +1216,58 @@ func _advance_dormant_individuals(region_key: String, region_state: Dictionary, 
                 detritus = minf(detritus + FAUNA_CARCASS_DETRITUS_PER_DEATH, 1000000.0)
             else:
                 record["state"] = individual
-                _dormant_entities[entity_id] = record
+                var next_region := region_key_for_position(moved_position)
+                if next_region != region_key:
+                    var target_region := ensure_region(next_region)
+                    var target_populations: Dictionary = target_region.get("populations", {})
+                    var target_count := maxi(int(target_populations.get(species, 0)), 0)
+                    if target_count < MAX_REGIONAL_POPULATION_PER_SPECIES:
+                        populations[species] = maxi(int(populations.get(species, 0)) - 1, 0)
+                        target_populations[species] = target_count + 1
+                        target_region["populations"] = target_populations
+                        _regions[next_region] = target_region
+                        _unindex_dormant_entity(StringName(entity_id), region_key, species)
+                        record["region_key"] = next_region
+                        record["position"] = _vector_to_data(moved_position)
+                        _dormant_entities[entity_id] = record
+                        _index_dormant_entity(StringName(entity_id), moved_position, next_region, species)
+                    else:
+                        record["position"] = _vector_to_data(current_position)
+                        _dormant_entities[entity_id] = record
+                else:
+                    record["position"] = _vector_to_data(moved_position)
+                    _dormant_entities[entity_id] = record
+                    if _dormant_spatial_index != null and _dormant_spatial_index.contains(StringName(entity_id)):
+                        _dormant_spatial_index.update(StringName(entity_id), moved_position)
     region_state["populations"] = populations
     region_state["detritus"] = detritus
+
+
+
+## Deterministic low-frequency wandering for unloaded individuals. This is a
+## coarse movement proxy: it does not query obstacles, resources, prey, or paths.
+func _advance_dormant_position(entity_id: String, species: String, individual: Dictionary, position: Vector3, step: float) -> Vector3:
+    if step <= 0.0:
+        return position
+    var turn_timer := maxf(_finite_or_default(individual.get("offscreen_heading_seconds", 0.0), 0.0) - step, 0.0)
+    var turn_index := maxi(int(individual.get("offscreen_heading_index", 0)), 0)
+    var heading := _finite_or_default(individual.get("offscreen_heading", -999.0), -999.0)
+    if heading < 0.0 or heading >= TAU or turn_timer <= 0.0:
+        var seed_value := absi(entity_id.hash())
+        var turn_seed := int(posmod(seed_value + turn_index * 104729, 2147483000))
+        heading = fposmod(float(turn_seed) * 0.000001 + float(turn_index) * 2.399963, TAU)
+        turn_index += 1
+        turn_timer = 18.0 + float(posmod(turn_seed, 23000)) * 0.001
+    individual["offscreen_heading"] = heading
+    individual["offscreen_heading_index"] = turn_index
+    individual["offscreen_heading_seconds"] = turn_timer
+    var speed := 0.18 if species == "grazer" else (0.28 if species == "predator" else 0.22)
+    var next_position := position + Vector3(cos(heading), 0.0, sin(heading)) * speed * step
+    if world_half_extent > 0.0:
+        var span := world_half_extent * 2.0
+        next_position.x = fposmod(next_position.x + world_half_extent, span) - world_half_extent
+        next_position.z = fposmod(next_position.z + world_half_extent, span) - world_half_extent
+    return next_position
 
 
 func allocate_entity_id(species_id: StringName) -> StringName:
