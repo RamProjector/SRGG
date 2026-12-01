@@ -191,16 +191,16 @@ func get_liquid_state_at(position: Vector3) -> Dictionary:
     var soil_capacity := 90.0 + clampf(float(region_state.get("soil_porosity", 0.48)), 0.0, 1.0) * 180.0
     var saturation := clampf(soil_water / maxf(soil_capacity, 1.0), 0.0, 1.0)
     var resolved_material := material_id
-    if surface_ice >= 0.5:
+    if surface_ice >= 8.0:
         resolved_material = &"ice"
     elif surface_water >= 8.0:
         resolved_material = &"water"
-    elif surface_water >= 0.15 or saturation >= 0.78:
+    elif surface_ice >= 0.15 or surface_water >= 0.15 or saturation >= 0.78:
         resolved_material = &"wet_soil"
     liquid_state["region_key"] = region_key
     liquid_state["surface_material"] = resolved_material
     liquid_state["is_surface_wet"] = surface_water >= 8.0
-    liquid_state["is_surface_frozen"] = surface_ice >= 0.5
+    liquid_state["is_surface_frozen"] = surface_ice >= 8.0
     return liquid_state
 
 ## Shared gameplay contact material used by traction, footsteps and impacts.
