@@ -36,6 +36,12 @@ const MAX_PENDING_SOUND_EVENTS := 24
 var _pending_sound_events: Array[Dictionary] = []
 var _sound_checks_this_frame := 0
 var _sound_events_delivered := 0
+## Candidate deliveries wait here until a bounded obstruction-query slot is available.
+const MAX_PENDING_SOUND_HEARINGS := 96
+@export_range(1, 24, 1) var max_sound_occlusion_rays_per_frame := 8
+var _pending_sound_hearings: Array[Dictionary] = []
+var _sound_occlusion_rays_this_frame := 0
+var _sound_occluded_deliveries := 0
 
 func _ready() -> void:
 	add_to_group("creature_simulation_manager")
@@ -50,6 +56,7 @@ func _process(_delta: float) -> void:
 	_resolve_references()
 	_refresh_creature_rates()
 	_process_sound_events()
+	_process_sound_hearings()
 
 func _on_tree_node_added(node: Node) -> void:
 	# Creature scripts commonly join their group in _ready(), after node_added.
@@ -127,12 +134,59 @@ func _process_sound_events() -> void:
 		var received := float(event["intensity"]) * attenuation * attenuation
 		if received < 0.08:
 			continue
-		creature.call("receive_sound_event", event["position"], received, event["kind"])
-		_sound_events_delivered += 1
+		_queue_sound_hearing(creature, event["position"], received, event["kind"])
 		# The current event remains at index zero until every cached actor has
 		# been considered, preserving deterministic delivery order.
 		if int(event["cursor"]) >= _creature_cache.size():
 			_pending_sound_events.pop_front()
+
+## Keep candidate stimuli bounded while deferring obstruction checks to a separate
+## ray budget. This avoids coupling creature-cache scans to unbounded physics queries.
+func _queue_sound_hearing(creature: Node, source_position: Vector3, intensity: float, kind: StringName) -> void:
+	if not is_instance_valid(creature) or not (creature is Node3D):
+		return
+	if _pending_sound_hearings.size() >= MAX_PENDING_SOUND_HEARINGS:
+		_pending_sound_hearings.pop_front()
+	_pending_sound_hearings.append({
+		"creature": creature,
+		"source": source_position,
+		"intensity": clampf(intensity, 0.0, 1.0),
+		"kind": kind,
+	})
+
+func _process_sound_hearings() -> void:
+	_sound_occlusion_rays_this_frame = 0
+	max_sound_occlusion_rays_per_frame = clampi(max_sound_occlusion_rays_per_frame, 1, 24)
+	var ray_budget := max_sound_occlusion_rays_per_frame
+	while ray_budget > 0 and not _pending_sound_hearings.is_empty():
+		var hearing: Dictionary = _pending_sound_hearings.pop_front()
+		var creature := hearing.get("creature") as Node3D
+		if not is_instance_valid(creature) or not creature.is_inside_tree() or not creature.has_method("receive_sound_event"):
+			continue
+		var source: Vector3 = hearing.get("source", Vector3.ZERO)
+		var intensity := float(hearing.get("intensity", 0.0))
+		if not _is_finite_position(source) or intensity < 0.08:
+			continue
+		var creature_position := creature.global_position
+		var source_delta := _wrapped_delta_between(creature_position, source)
+		var ray_start := creature_position + Vector3.UP * 0.55
+		var ray_end := ray_start + source_delta
+		var space_world := creature.get_world_3d()
+		var blocked := false
+		if space_world != null and source_delta.length_squared() > 0.04:
+			var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
+			query.collision_mask = 1
+			query.hit_from_inside = false
+			query.exclude = [creature.get_rid()]
+			blocked = not space_world.direct_space_state.intersect_ray(query).is_empty()
+			_sound_occlusion_rays_this_frame += 1
+			ray_budget -= 1
+		var received := intensity * (0.38 if blocked else 1.0)
+		if blocked:
+			_sound_occluded_deliveries += 1
+		if received >= 0.08:
+			creature.call("receive_sound_event", source, received, hearing.get("kind", &"movement"))
+			_sound_events_delivered += 1
 
 func _wrapped_delta_between(from_position: Vector3, to_position: Vector3) -> Vector3:
 	if _world != null and is_instance_valid(_world) and _world.has_method("wrapped_delta"):
@@ -322,6 +376,9 @@ func get_scheduler_metrics() -> Dictionary:
 		"pending_sound_events": _pending_sound_events.size(),
 		"sound_checks_this_frame": _sound_checks_this_frame,
 		"sound_events_delivered": _sound_events_delivered,
+		"pending_sound_hearings": _pending_sound_hearings.size(),
+		"sound_occlusion_rays_this_frame": _sound_occlusion_rays_this_frame,
+		"sound_occluded_deliveries": _sound_occluded_deliveries,
 	}
 
 func _distance_to(creature: Node3D) -> float:
