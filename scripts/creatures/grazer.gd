@@ -206,6 +206,8 @@ func _physics_process(delta: float) -> void:
             state = &"alert"
         elif state == &"alert" and _sound_alert_seconds <= 0.0 and _state_time > 2.0:
             state = &"forage"
+    elif state == &"alert" and _sound_alert_seconds <= 0.0 and _state_time > 2.0:
+        state = &"forage"
     if state == &"forage":
         _update_forage_target()
         if _forage_target == null:
