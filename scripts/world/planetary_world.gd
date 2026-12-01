@@ -136,31 +136,76 @@ func apply_world_definition(definition: Dictionary) -> bool:
     _refresh_biome(Vector3.ZERO)
     return true
 
-## Resolve the live surface using both the deterministic terrain sample
-## and the regional water stores. This is the shared gameplay material query.
-func get_surface_material_at(position: Vector3) -> StringName:
+## Returns the regional freshwater state at a world position together with
+## the resolved contact material. Water quantities are water-equivalent mm;
+## this is a regional contact approximation, not a local fluid-depth sample.
+func get_liquid_state_at(position: Vector3) -> Dictionary:
     var sample := sample_biome(position)
     var terrain: Dictionary = sample.get("terrain", {})
     var material_id := StringName(terrain.get("surface_material", &"dry_soil"))
     var region_simulation := get_node_or_null("/root/RegionSimulation")
-    if region_simulation == null or not region_simulation.has_method("region_key_for_position") or not region_simulation.has_method("get_region_state"):
-        return material_id
+    if region_simulation == null or not region_simulation.has_method("region_key_for_position"):
+        return {
+            "region_key": "",
+            "fluid_id": &"water",
+            "surface_liquid_mm": 0.0,
+            "surface_ice_mm": 0.0,
+            "groundwater_mm": 0.0,
+            "surface_phase": &"none",
+            "temperature_c": 20.0,
+            "salinity_ppt": 0.0,
+            "surface_material": material_id,
+            "is_surface_wet": false,
+            "is_surface_frozen": false,
+        }
     var region_key := String(region_simulation.call("region_key_for_position", position))
-    var region_state: Dictionary = region_simulation.call("get_region_state", region_key)
-    if region_state.is_empty():
-        return material_id
-    var surface_water := maxf(float(region_state.get("surface_water_mm", 0.0)), 0.0)
-    var surface_ice := maxf(float(region_state.get("surface_ice_mm", 0.0)), 0.0)
+    var liquid_state: Dictionary = {}
+    if region_simulation.has_method("get_liquid_state"):
+        liquid_state = region_simulation.call("get_liquid_state", region_key)
+    elif region_simulation.has_method("get_region_state"):
+        var legacy_state: Dictionary = region_simulation.call("get_region_state", region_key)
+        if not legacy_state.is_empty():
+            liquid_state = {
+                "fluid_id": &"water",
+                "surface_liquid_mm": maxf(float(legacy_state.get("surface_water_mm", 0.0)), 0.0),
+                "surface_ice_mm": maxf(float(legacy_state.get("surface_ice_mm", 0.0)), 0.0),
+                "groundwater_mm": maxf(float(legacy_state.get("groundwater_storage_mm", 0.0)), 0.0),
+                "surface_phase": &"none",
+                "temperature_c": float(legacy_state.get("temperature", 20.0)),
+                "salinity_ppt": 0.0,
+            }
+    if liquid_state.is_empty():
+        liquid_state = {
+            "fluid_id": &"water",
+            "surface_liquid_mm": 0.0,
+            "surface_ice_mm": 0.0,
+            "groundwater_mm": 0.0,
+            "surface_phase": &"none",
+            "temperature_c": 20.0,
+            "salinity_ppt": 0.0,
+        }
+    var surface_water := maxf(float(liquid_state.get("surface_liquid_mm", 0.0)), 0.0)
+    var surface_ice := maxf(float(liquid_state.get("surface_ice_mm", 0.0)), 0.0)
+    var region_state: Dictionary = region_simulation.call("get_region_state", region_key) if region_simulation.has_method("get_region_state") else {}
     var soil_water := maxf(float(region_state.get("water_storage_mm", 0.0)), 0.0)
     var soil_capacity := 90.0 + clampf(float(region_state.get("soil_porosity", 0.48)), 0.0, 1.0) * 180.0
     var saturation := clampf(soil_water / maxf(soil_capacity, 1.0), 0.0, 1.0)
+    var resolved_material := material_id
     if surface_ice >= 0.5:
-        return &"ice"
-    if surface_water >= 8.0:
-        return &"water"
-    if surface_water >= 0.15 or saturation >= 0.78:
-        return &"wet_soil"
-    return material_id
+        resolved_material = &"ice"
+    elif surface_water >= 8.0:
+        resolved_material = &"water"
+    elif surface_water >= 0.15 or saturation >= 0.78:
+        resolved_material = &"wet_soil"
+    liquid_state["region_key"] = region_key
+    liquid_state["surface_material"] = resolved_material
+    liquid_state["is_surface_wet"] = surface_water >= 8.0
+    liquid_state["is_surface_frozen"] = surface_ice >= 0.5
+    return liquid_state
+
+## Shared gameplay contact material used by traction, footsteps and impacts.
+func get_surface_material_at(position: Vector3) -> StringName:
+    return StringName(get_liquid_state_at(position).get("surface_material", &"dry_soil"))
 
 func _refresh_biome(position: Vector3) -> void:
     var sample := sample_biome(position)
