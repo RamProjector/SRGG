@@ -99,6 +99,10 @@ func _physics_process(delta: float) -> void:
     if not was_on_floor and is_on_floor() and landing_impact_speed > 2.2:
         _surface_refresh_timer = 0.0
         _refresh_surface_material(0.0)
+        var acoustic_field := get_tree().get_first_node_in_group("creature_simulation_manager")
+        if acoustic_field != null and acoustic_field.has_method("emit_sound_event"):
+            var impact_strength := clampf(landing_impact_speed / 12.0, 0.0, 1.0)
+            acoustic_field.call("emit_sound_event", global_position, 42.0, impact_strength, &"impact")
         var audio_director := get_node_or_null("/root/AudioDirector")
         if audio_director != null and audio_director.has_method("play_material_impact"):
             audio_director.call("play_material_impact", _surface_material_id, global_position, landing_impact_speed)
