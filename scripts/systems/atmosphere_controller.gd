@@ -213,12 +213,16 @@ func _step() -> void:
 ## Returns the weather baseline plus regional cloud-water precipitation.
 ## Cloud water is advanced on the atmosphere fixed step, then consumed by
 ## regional hydrology as that region receives its next ecological step.
-func precipitation_rate_for_region(region_key: String, weather_baseline_mm_s: float) -> float:
+func consume_precipitation_for_region(region_key: String, elapsed_seconds: float, weather_baseline_mm_s: float) -> float:
+	if not is_finite(elapsed_seconds) or elapsed_seconds <= 0.0:
+		return maxf(weather_baseline_mm_s, 0.0)
 	var state: Dictionary = _regions.get(region_key, {})
 	if state.is_empty():
 		return maxf(weather_baseline_mm_s, 0.0)
-	var cloud_rate := maxf(float(state.get("precipitation_rate_mm_s", 0.0)), 0.0)
-	return clampf(maxf(weather_baseline_mm_s, 0.0) + cloud_rate, 0.0, 0.45)
+	var pending_mm := clampf(float(state.get("pending_precipitation_mm", 0.0)), 0.0, 250.0)
+	state["pending_precipitation_mm"] = 0.0
+	_regions[region_key] = state
+	return clampf(maxf(weather_baseline_mm_s, 0.0) + pending_mm / elapsed_seconds, 0.0, 0.45)
 
 func _saturation_mixing_ratio(temperature_c: float, pressure_kpa: float) -> float:
 	# Tetens saturation-vapor-pressure approximation, converted to a
@@ -263,6 +267,7 @@ func _advance_cloud_microphysics(state: Dictionary, gases: Dictionary) -> void:
 	state["cloud_fraction"] = cloud_fraction
 	state["relative_humidity"] = clampf(humidity, 0.0, 2.0)
 	state["precipitation_rate_mm_s"] = precipitation_rate
+	state["pending_precipitation_mm"] = clampf(float(state.get("pending_precipitation_mm", 0.0)) + precipitation_rate * STEP_SECONDS, 0.0, 250.0)
 
 func _apply_local_source_fluxes() -> void:
 	# Emitters feed the regional gas field as well as the near-field sample.
@@ -449,6 +454,7 @@ func validate_snapshot(snapshot: Dictionary) -> bool:
 		var cloud_fraction := float(state.get("cloud_fraction", 0.0))
 		var relative_humidity := float(state.get("relative_humidity", 0.5))
 		var precipitation_rate := float(state.get("precipitation_rate_mm_s", 0.0))
+		var pending_precipitation := float(state.get("pending_precipitation_mm", 0.0))
 		if not is_finite(cloud_water) or cloud_water < 0.0 or cloud_water > 250.0:
 			return false
 		if not is_finite(cloud_fraction) or cloud_fraction < 0.0 or cloud_fraction > 1.0:
@@ -456,6 +462,8 @@ func validate_snapshot(snapshot: Dictionary) -> bool:
 		if not is_finite(relative_humidity) or relative_humidity < 0.0 or relative_humidity > 2.0:
 			return false
 		if not is_finite(precipitation_rate) or precipitation_rate < 0.0 or precipitation_rate > 0.12:
+			return false
+		if not is_finite(pending_precipitation) or pending_precipitation < 0.0 or pending_precipitation > 250.0:
 			return false
 	return true
 
