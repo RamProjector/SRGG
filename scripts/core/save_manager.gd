@@ -142,6 +142,9 @@ func _compact_save_value(value: Variant, root_dictionary: bool = false) -> Varia
             var stored_key: Variant = key_text
             if not root_dictionary and SAVE_KEY_CODES.has(key_text):
                 stored_key = SAVE_KEY_CODES[key_text]
+            elif not root_dictionary and key_text.begins_with("~"):
+                # Escape user-defined keys that occupy the compact alias namespace.
+                stored_key = "~!" + key_text
             compacted[stored_key] = _compact_save_value(value[key], false)
         return compacted
     if value is Array:
@@ -163,6 +166,8 @@ func _expand_save_value(value: Variant, root_dictionary: bool = false) -> Varian
             var restored_key: Variant = key_text
             if not root_dictionary and _save_key_names.has(key_text):
                 restored_key = _save_key_names[key_text]
+            elif not root_dictionary and key_text.begins_with("~!"):
+                restored_key = key_text.substr(2)
             expanded[restored_key] = _expand_save_value(value[key], false)
         return expanded
     if value is Array:
