@@ -65,11 +65,16 @@ func set_local_source(source_id: String, position: Vector3, radius: float, emiss
 		if not SPECIES.has(StringName(species_key)) or not is_finite(rate) or absf(rate) > 0.02:
 			return false
 		normalized_emissions[species_key] = rate
-	_local_sources[source_id] = {"position": position, "radius": radius, "emissions": normalized_emissions, "expires_at": _simulation_time + lifetime_seconds if lifetime_seconds > 0.0 else -1.0}
+	_local_sources[source_id] = {"position": [position.x, position.y, position.z], "radius": radius, "emissions": normalized_emissions, "expires_at": _simulation_time + lifetime_seconds if lifetime_seconds > 0.0 else -1.0}
 	return true
 
 func remove_local_source(source_id: String) -> void:
 	_local_sources.erase(source_id)
+
+func _decode_position(value: Variant) -> Vector3:
+	if typeof(value) != TYPE_ARRAY or value.size() != 3:
+		return Vector3.ZERO
+	return Vector3(float(value[0]), float(value[1]), float(value[2]))
 
 func _finite_vector(value: Vector3) -> bool:
 	return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
@@ -95,7 +100,8 @@ func sample_at(position: Vector3) -> Dictionary:
 	toxic += float(gases.get("hydrogen_sulfide", 0.0)) * 30.0
 	toxic += float(gases.get("sulfur_dioxide", 0.0)) * 20.0
 	toxic += float(gases.get("spores", 0.0)) * 2.0
-	var pressure := maxf(float(state.get("pressure_kpa", 101.325)), 1.0)
+	var altitude := maxf(position.y, -1000.0)
+	var pressure := maxf(float(state.get("pressure_kpa", 101.325)) * exp(-altitude / 8500.0), 1.0)
 	return {
 		"region_key": key, "gases": gases.duplicate(true), "oxygen_fraction": oxygen,
 		"oxygen_partial_pressure_kpa": pressure * oxygen, "pressure_kpa": pressure,
@@ -215,7 +221,7 @@ func _local_concentration_delta(position: Vector3) -> Dictionary:
 	var result := {}
 	for source_id in _local_sources:
 		var source: Dictionary = _local_sources[source_id]
-		var source_position: Vector3 = source.get("position", Vector3.ZERO)
+		var source_position := _decode_position(source.get("position", []))
 		var distance := position.distance_to(source_position)
 		var radius := float(source.get("radius", 1.0))
 		if distance > radius:
@@ -317,7 +323,13 @@ func validate_snapshot(snapshot: Dictionary) -> bool:
 		var source: Variant = local_sources[source_id]
 		if typeof(source_id) != TYPE_STRING or typeof(source) != TYPE_DICTIONARY or typeof(source.get("emissions", null)) != TYPE_DICTIONARY:
 			return false
-		if not _finite_vector(source.get("position", Vector3.ZERO)) or float(source.get("radius", 0.0)) <= 0.0:
+		var source_position: Variant = source.get("position", null)
+		if typeof(source_position) != TYPE_ARRAY or source_position.size() != 3:
+			return false
+		for coordinate in source_position:
+			if not is_finite(float(coordinate)):
+				return false
+		if not is_finite(float(source.get("radius", 0.0))) or float(source.get("radius", 0.0)) <= 0.0 or float(source.get("radius", 0.0)) > 256.0:
 			return false
 	if not is_finite(simulation_time) or simulation_time < 0.0 or not is_finite(accumulator) or accumulator < 0.0 or accumulator >= STEP_SECONDS:
 		return false
