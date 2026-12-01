@@ -22,7 +22,7 @@ const SPAWN_MAX_DISTANCE := 30.0
 
 var spawn_interval := 6.0
 var population_cap := 14
-var despawn_distance := 55.0
+var despawn_distance := 50.0
 
 var _spawn_timer := 0.0
 var _despawn_cursor := 0
@@ -88,7 +88,7 @@ func _load_balance() -> void:
 			TIER_BANDS.assign(candidate_bands)
 	spawn_interval = clampf(_finite_or_default(parsed.get("spawn_interval", spawn_interval), spawn_interval), 1.0, 120.0)
 	population_cap = clampi(int(parsed.get("population_cap", population_cap)), 1, 512)
-	despawn_distance = clampf(_finite_or_default(parsed.get("despawn_distance", despawn_distance), despawn_distance), SPAWN_MAX_DISTANCE + 5.0, 500.0)
+	despawn_distance = clampf(_finite_or_default(parsed.get("despawn_distance", despawn_distance), despawn_distance), SPAWN_MAX_DISTANCE + 5.0, 50.0)
 
 func _finite_or_default(value: Variant, fallback: float) -> float:
 	var parsed_value := float(value)
