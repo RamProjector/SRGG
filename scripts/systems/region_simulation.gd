@@ -740,6 +740,8 @@ func add_granular_sediment(region_key: String, amount_kg_m2: float, moisture: fl
 	var current := clampf(float(state.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
 	var accepted := minf(amount_kg_m2, 100000.0 - current)
 	state["sediment_mass_kg_m2"] = current + accepted
+	state["sediment_added_kg_m2"] = clampf(float(state.get("sediment_added_kg_m2", 0.0)) + accepted, 0.0, 1.0e12)
+	state["sediment_add_overflow_kg_m2"] = clampf(float(state.get("sediment_add_overflow_kg_m2", 0.0)) + amount_kg_m2 - accepted, 0.0, 1.0e12)
 	if moisture >= 0.0 and is_finite(moisture):
 		state["sediment_moisture"] = clampf(moisture, 0.0, 1.0)
 	_regions[region_key] = state
@@ -755,6 +757,7 @@ func consume_granular_sediment(region_key: String, requested_kg_m2: float) -> fl
 	var available := clampf(float(state.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
 	var removed := minf(available, requested_kg_m2)
 	state["sediment_mass_kg_m2"] = available - removed
+	state["sediment_consumed_kg_m2"] = clampf(float(state.get("sediment_consumed_kg_m2", 0.0)) + removed, 0.0, 1.0e12)
 	_regions[region_key] = state
 	return removed
 
@@ -1733,6 +1736,9 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["sediment_compaction"] = clampf(_finite_or_default(incoming.get("sediment_compaction", 0.0), 0.0), 0.0, 1.0)
         normalized["sediment_transferred_out_kg_m2"] = clampf(_finite_or_default(incoming.get("sediment_transferred_out_kg_m2", 0.0), 0.0), 0.0, 1.0e12)
         normalized["sediment_transferred_in_kg_m2"] = clampf(_finite_or_default(incoming.get("sediment_transferred_in_kg_m2", 0.0), 0.0), 0.0, 1.0e12)
+        normalized["sediment_added_kg_m2"] = clampf(_finite_or_default(incoming.get("sediment_added_kg_m2", 0.0), 0.0), 0.0, 1.0e12)
+        normalized["sediment_consumed_kg_m2"] = clampf(_finite_or_default(incoming.get("sediment_consumed_kg_m2", 0.0), 0.0), 0.0, 1.0e12)
+        normalized["sediment_add_overflow_kg_m2"] = clampf(_finite_or_default(incoming.get("sediment_add_overflow_kg_m2", 0.0), 0.0), 0.0, 1.0e12)
         normalized["soil_porosity"] = clampf(_finite_or_default(incoming.get("soil_porosity", 0.48), 0.48), 0.0, 1.0)
         normalized["runoff_slope_proxy"] = clampf(_finite_or_default(incoming.get("runoff_slope_proxy", 0.2), 0.2), 0.0, 1.0)
         normalized["water_storage_mm"] = clampf(_finite_or_default(incoming.get("water_storage_mm", 88.2), 88.2), 0.0, 270.0)
@@ -2256,6 +2262,9 @@ func get_metrics() -> Dictionary:
     var granular_regions := 0
     var granular_transferred_out_total := 0.0
     var granular_transferred_in_total := 0.0
+    var granular_added_total := 0.0
+    var granular_consumed_total := 0.0
+    var granular_overflow_total := 0.0
     for state_value in _regions.values():
         var state: Dictionary = state_value
         debt += float(state.get("time_debt", 0.0))
@@ -2267,6 +2276,9 @@ func get_metrics() -> Dictionary:
             granular_regions += 1
         granular_transferred_out_total += float(state.get("sediment_transferred_out_kg_m2", 0.0))
         granular_transferred_in_total += float(state.get("sediment_transferred_in_kg_m2", 0.0))
+        granular_added_total += float(state.get("sediment_added_kg_m2", 0.0))
+        granular_consumed_total += float(state.get("sediment_consumed_kg_m2", 0.0))
+        granular_overflow_total += float(state.get("sediment_add_overflow_kg_m2", 0.0))
         fungal_population_total += _population_total(state.get("fungal_populations", {}))
         detritivore_population_total += int(state.get("populations", {}).get("detritivore", 0))
         for gene_pool in state.get("gene_pools", {}).values():
@@ -2324,6 +2336,9 @@ func get_metrics() -> Dictionary:
         "granular_sediment_region_count": granular_regions,
         "granular_sediment_transferred_out_kg_m2": granular_transferred_out_total,
         "granular_sediment_transferred_in_kg_m2": granular_transferred_in_total,
+        "granular_sediment_added_kg_m2": granular_added_total,
+        "granular_sediment_consumed_kg_m2": granular_consumed_total,
+        "granular_sediment_add_overflow_kg_m2": granular_overflow_total,
         "population_records": get_total_population(),
         "flora_population_records": get_total_flora_population(),
         "fungal_population_records": fungal_population_total,
@@ -2402,6 +2417,9 @@ func _new_region_state() -> Dictionary:
         "sediment_compaction": 0.0,
         "sediment_transferred_out_kg_m2": 0.0,
         "sediment_transferred_in_kg_m2": 0.0,
+        "sediment_added_kg_m2": 0.0,
+        "sediment_consumed_kg_m2": 0.0,
+        "sediment_add_overflow_kg_m2": 0.0,
         "soil_porosity": 0.48,
         "runoff_slope_proxy": 0.2,
         "water_storage_mm": 88.2,
