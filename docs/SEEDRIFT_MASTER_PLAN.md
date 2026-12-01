@@ -733,3 +733,8 @@ Lumen moths now respond to sufficiently strong nearby sound events by temporaril
 ### Acoustic propagation environment coupling — 2026-12-01
 
 Fauna sound delivery now applies the active weather noise-masking multiplier and a bounded wind-alignment adjustment sampled from the atmosphere at the sound source. Downwind propagation receives a modest gain and upwind propagation a modest loss; calm air leaves the signal unchanged. Weather masking is bounded to prevent configured multipliers from fully muting ecological stimuli. These effects run after distance and first-obstruction attenuation and before species-specific hearing thresholds. This remains a gameplay approximation: it does not model frequency bands, humidity/temperature refraction, diffraction, multi-surface transmission, or reverberant energy.
+
+
+### Acoustic surface authoring follow-up — 2026-12-01
+
+The expedition test scene now assigns distinct acoustic absorption metadata to its enclosing walls and central pillar. Creature hearing therefore exercises authored material response instead of relying exclusively on the generic obstruction fallback. The collision owners remain compatible with the existing optional `acoustic_absorption` metadata contract; unannotated world geometry continues to use the conservative default.
