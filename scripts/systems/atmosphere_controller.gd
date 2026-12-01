@@ -89,7 +89,7 @@ func sample_at(position: Vector3) -> Dictionary:
 	if state.is_empty():
 		state = _create_region(key, position)
 		_regions[key] = state
-	var gases: Dictionary = state.get("gases", {}).duplicate(true)
+	var gases: Dictionary = _sample_vertical_gases(state, maxf(position.y, 0.0))
 	var local_delta := _local_concentration_delta(position)
 	for species in local_delta:
 		gases[species] = clampf(float(gases.get(species, 0.0)) + float(local_delta[species]), 0.0, 0.95)
@@ -106,7 +106,8 @@ func sample_at(position: Vector3) -> Dictionary:
 	return {
 		"region_key": key, "gases": gases.duplicate(true), "oxygen_fraction": oxygen,
 		"oxygen_partial_pressure_kpa": pressure * oxygen, "pressure_kpa": pressure,
-		"temperature_c": float(state.get("temperature_c", 20.0)),
+		"temperature_c": float(state.get("temperature_c", 20.0)) - maxf(position.y, 0.0) * 0.0065,
+		"atmospheric_layer": _layer_name(position.y),
 		"relative_humidity": float(state.get("relative_humidity", 0.5)),
 		"cloud_fraction": float(state.get("cloud_fraction", 0.0)),
 		"cloud_water_mm": float(state.get("cloud_water_mm", 0.0)),
@@ -158,6 +159,7 @@ func _step() -> void:
 		var state: Dictionary = _regions[key].duplicate(true)
 		var gases: Dictionary = state.get("gases", {}).duplicate(true)
 		var wind: Vector2 = state.get("wind", Vector2.ZERO)
+		_ensure_vertical_profiles(state, gases)
 		var weather := get_node_or_null("/root/WeatherController")
 		if weather != null and weather.has_method("is_storm") and weather.call("is_storm"):
 			wind *= 1.8
@@ -203,6 +205,7 @@ func _step() -> void:
 		gases["hydrogen_sulfide"] = maxf(float(gases.get("hydrogen_sulfide", 0.0)) - 0.00003, 0.0)
 		gases["sulfur_dioxide"] = maxf(float(gases.get("sulfur_dioxide", 0.0)) - 0.00002, 0.0)
 		state["gases"] = gases
+		state["vertical_gases"] = _advance_vertical_profiles(key, state, gases, wind)
 		_advance_cloud_microphysics(state, gases)
 		state["wind"] = wind.rotated(0.035).limit_length(5.0)
 		state["updated_at"] = _simulation_time
@@ -269,6 +272,92 @@ func _advance_cloud_microphysics(state: Dictionary, gases: Dictionary) -> void:
 	state["relative_humidity"] = clampf(humidity, 0.0, 2.0)
 	state["precipitation_rate_mm_s"] = precipitation_rate
 	state["pending_precipitation_mm"] = clampf(float(state.get("pending_precipitation_mm", 0.0)) + precipitation_rate * STEP_SECONDS, 0.0, 250.0)
+
+func _make_vertical_profile(surface_gases: Dictionary, surface_influence: float) -> Dictionary:
+	var profile: Dictionary = BASE_AIR.duplicate(true)
+	for species in SPECIES:
+		var species_key := String(species)
+		profile[species_key] = lerpf(float(BASE_AIR.get(species_key, 0.0)), float(surface_gases.get(species_key, BASE_AIR.get(species_key, 0.0))), surface_influence)
+	return profile
+
+func _ensure_vertical_profiles(state: Dictionary, surface_gases: Dictionary) -> void:
+	var layers: Variant = state.get("vertical_gases", null)
+	if typeof(layers) == TYPE_ARRAY and layers.size() == 2:
+		return
+	state["vertical_gases"] = [_make_vertical_profile(surface_gases, 0.35), _make_vertical_profile(surface_gases, 0.08)]
+
+func _advance_vertical_profiles(region_key: String, state: Dictionary, surface_gases: Dictionary, wind: Vector2) -> Array:
+	_ensure_vertical_profiles(state, surface_gases)
+	var old_layers: Array = state.get("vertical_gases", [])
+	var next_layers: Array = []
+	var previous_layer: Dictionary = surface_gases
+	var neighbors := _neighbor_keys(region_key)
+	var upstream_key := _upwind_key(region_key, wind)
+	for layer_index in range(2):
+		var current: Dictionary = old_layers[layer_index].duplicate(true)
+		var upstream_state: Dictionary = _regions.get(upstream_key, {})
+		var upstream_layers: Array = upstream_state.get("vertical_gases", []) if not upstream_state.is_empty() else []
+		var upstream: Dictionary = upstream_layers[layer_index] if upstream_layers.size() == 2 else current
+		for species in SPECIES:
+			var species_key := String(species)
+			var concentration := float(current.get(species_key, BASE_AIR.get(species_key, 0.0)))
+			var neighbor_mean := concentration
+			var neighbor_count := 0
+			for neighbor_key in neighbors:
+				var neighbor_state: Dictionary = _regions.get(neighbor_key, {})
+				var neighbor_layers: Array = neighbor_state.get("vertical_gases", []) if not neighbor_state.is_empty() else []
+				if neighbor_layers.size() != 2:
+					continue
+				var neighbor_gases: Dictionary = neighbor_layers[layer_index]
+				neighbor_mean += float(neighbor_gases.get(species_key, concentration))
+				neighbor_count += 1
+			if neighbor_count > 0:
+				neighbor_mean = (neighbor_mean - concentration) / float(neighbor_count)
+				concentration += (neighbor_mean - concentration) * DIFFUSION_RATE * 0.7
+			var upstream_value := float(upstream.get(species_key, concentration))
+			concentration += (upstream_value - concentration) * ADVECTION_RATE * 0.55 * clampf(wind.length() / 5.0, 0.0, 1.0)
+		var exchange_rate := 0.035 if layer_index == 0 else 0.012
+		concentration += (float(previous_layer.get(species_key, concentration)) - concentration) * exchange_rate
+		var biome := String(state.get("biome", "bloomfields"))
+		var biome_offset := float(BIOME_GAS.get(biome, {}).get(species_key, 0.0))
+		var attenuation := 0.35 if layer_index == 0 else 0.08
+		var target := clampf(float(BASE_AIR.get(species_key, 0.0)) + biome_offset * attenuation, 0.0, 0.95)
+		concentration = move_toward(concentration, target, 0.00045)
+		if species == &"spores":
+			concentration *= 0.997
+		current[species_key] = clampf(concentration, 0.0, 0.95)
+		next_layers.append(current)
+		previous_layer = current
+	return next_layers
+
+func _sample_vertical_gases(state: Dictionary, altitude: float) -> Dictionary:
+	var surface: Dictionary = state.get("gases", BASE_AIR).duplicate(true)
+	var layers: Variant = state.get("vertical_gases", null)
+	if typeof(layers) != TYPE_ARRAY or layers.size() != 2:
+		return surface
+	var boundary: Dictionary = layers[0]
+	var upper: Dictionary = layers[1]
+	var blend := 0.0
+	var lower: Dictionary = surface
+	var higher: Dictionary = boundary
+	if altitude > 120.0 and altitude <= 900.0:
+		blend = clampf((altitude - 120.0) / 780.0, 0.0, 1.0)
+	elif altitude > 900.0:
+		lower = boundary
+		higher = upper
+		blend = clampf((altitude - 900.0) / 1800.0, 0.0, 1.0)
+	var result := {}
+	for species in SPECIES:
+		var species_key := String(species)
+		result[species_key] = lerpf(float(lower.get(species_key, BASE_AIR.get(species_key, 0.0))), float(higher.get(species_key, BASE_AIR.get(species_key, 0.0))), blend)
+	return result
+
+func _layer_name(altitude: float) -> String:
+	if altitude <= 120.0:
+		return "surface"
+	if altitude <= 900.0:
+		return "boundary"
+	return "upper"
 
 func _sync_geologic_vent_source(region_key: String, state: Dictionary) -> void:
 	var source_id := "tectonic_vent:%s" % region_key
@@ -496,6 +585,17 @@ func validate_snapshot(snapshot: Dictionary) -> bool:
 		var gases: Variant = state.get("gases", null)
 		if typeof(gases) != TYPE_DICTIONARY:
 			return false
+		var vertical_layers: Variant = state.get("vertical_gases", null)
+		if vertical_layers != null:
+			if typeof(vertical_layers) != TYPE_ARRAY or vertical_layers.size() != 2:
+				return false
+			for layer_gases in vertical_layers:
+				if typeof(layer_gases) != TYPE_DICTIONARY:
+					return false
+				for species in SPECIES:
+					var layer_value := float(layer_gases.get(String(species), -1.0))
+					if not is_finite(layer_value) or layer_value < 0.0 or layer_value > 0.95:
+						return false
 		for species in SPECIES:
 			var value := float(gases.get(String(species), -1.0))
 			if not is_finite(value) or value < 0.0 or value > 0.95:
