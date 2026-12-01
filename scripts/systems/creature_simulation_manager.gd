@@ -190,7 +190,7 @@ func _process_sound_hearings() -> void:
 				# their collision owner. Unannotated geometry uses a conservative
 				# generic obstruction value instead of assuming every wall is equal.
 				var absorption := 0.62
-				if blocker is Object and is_instance_valid(blocker) and blocker.has_meta("acoustic_absorption"):
+				if blocker != null and is_instance_valid(blocker) and blocker.has_meta("acoustic_absorption"):
 					var authored_absorption := float(blocker.get_meta("acoustic_absorption"))
 					if is_finite(authored_absorption):
 						absorption = clampf(authored_absorption, 0.0, 1.0)
