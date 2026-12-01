@@ -52,6 +52,7 @@ func _process(delta: float) -> void:
 		steps += 1
 
 func sample_at(position: Vector3) -> Dictionary:
+	_resolve_world()
 	var key := _region_key(position)
 	if key.is_empty():
 		return _safe_air()
@@ -87,6 +88,7 @@ func _region_key(position: Vector3) -> String:
 	return ""
 
 func _create_region(key: String, position: Vector3) -> Dictionary:
+	_resolve_world()
 	var sample: Dictionary = _world.call("sample_biome", position) if _world != null and _world.has_method("sample_biome") else {}
 	var biome := String(sample.get("name", "bloomfields"))
 	var gases: Dictionary = BASE_AIR.duplicate(true)
@@ -135,6 +137,11 @@ func _step() -> void:
 			if neighbor_count > 0:
 				neighbor_mean = (neighbor_mean - concentration) / float(neighbor_count)
 				concentration += (neighbor_mean - concentration) * DIFFUSION_RATE
+			var upstream_key := _upwind_key(key, wind)
+			var upstream: Dictionary = _regions.get(upstream_key, {})
+			if not upstream.is_empty():
+				var upstream_value := float(upstream.get("gases", {}).get(String(species), concentration))
+				concentration += (upstream_value - concentration) * ADVECTION_RATE * clampf(wind.length() / 5.0, 0.0, 1.0)
 			var biome := String(state.get("biome", "bloomfields"))
 			var target_delta := float(BIOME_GAS.get(biome, {}).get(String(species), 0.0))
 			concentration = move_toward(concentration, clampf(float(BASE_AIR.get(String(species), 0.0)) + target_delta, 0.0, 0.95), 0.0015)
@@ -157,6 +164,29 @@ func _ensure_neighborhood(center_key: String, center_position: Vector3) -> void:
 			continue
 		var position := _region_center(neighbor_key)
 		_regions[neighbor_key] = _create_region(neighbor_key, position)
+
+func _resolve_world() -> void:
+	if _world == null or not is_instance_valid(_world):
+		_world = get_tree().get_first_node_in_group("planetary_world")
+	if _region_simulation == null or not is_instance_valid(_region_simulation):
+		_region_simulation = get_node_or_null("/root/RegionSimulation")
+
+func _upwind_key(key: String, wind: Vector2) -> String:
+	var parts := key.split(":")
+	if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+		return ""
+	var offset := Vector2i.ZERO
+	if absf(wind.x) >= absf(wind.y):
+		offset.x = -1 if wind.x >= 0.0 else 1
+	else:
+		offset.y = -1 if wind.y >= 0.0 else 1
+	var nx := int(parts[0]) + offset.x
+	var nz := int(parts[1]) + offset.y
+	var half := float(_world.get("world_half_extent")) if _world != null else 18.0
+	var count := maxi(ceili((half * 2.0) / 8.0), 1)
+	nx = posmod(nx, count)
+	nz = posmod(nz, count)
+	return "%d:%d" % [nx, nz]
 
 func _neighbor_keys(key: String) -> Array[String]:
 	var parts := key.split(":")
