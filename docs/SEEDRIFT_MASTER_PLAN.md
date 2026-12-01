@@ -783,3 +783,8 @@ A further research document develops the coupling between heat, groundwater, por
 ### Fracture propagation, induced seismicity and multiphase physics — 2026-12-01
 
 Research extension covering fracture initiation and propagation, fault slip and fluid-induced seismicity, pressure diffusion through connected fracture networks, liquid-gas capillary flow, cavitation bubble dynamics, cyclic fatigue, and bounded event-driven simulation architecture. This is research guidance, not a claim of runtime implementation. See [Seedrift Fracture, Seismicity and Multiphase Physics Research](SEEDRIFT_FRACTURE_SEISMICITY_MULTIPHASE_PHYSICS_RESEARCH_2026-12-01.md).
+
+
+### Granular-fluid catastrophes, shock waves and fluid-structure interaction — 2026-12-01
+
+Research on evolving granular-fluid mixtures, non-Newtonian rheology, entrainment, segregation, deposition, hydraulic bores versus compressible shocks, and fluid-structure interaction during flood impacts and structural failure. Includes conservation-aware local event simulation recommendations. Research guidance only; no runtime implementation is claimed. See [Seedrift Granular-Fluid Catastrophe Physics Research](SEEDRIFT_GRANULAR_FLUID_CATASTROPHE_PHYSICS_RESEARCH_2026-12-01.md).
