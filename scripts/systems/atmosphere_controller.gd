@@ -106,9 +106,12 @@ func sample_at(position: Vector3) -> Dictionary:
 	toxic += float(gases.get("spores", 0.0)) * 2.0
 	var altitude := maxf(position.y, -1000.0)
 	var pressure := maxf(float(state.get("pressure_kpa", 101.325)) * exp(-altitude / 8500.0), 1.0)
+	var oxygen_partial_pressure := pressure * oxygen
+	var oxygen_hazard_level := 2 if oxygen < 0.10 or oxygen_partial_pressure < 10.0 else (1 if oxygen < 0.16 or oxygen_partial_pressure < 16.0 else 0)
+	var toxicity_hazard_level := 2 if toxic >= 0.08 else (1 if toxic >= 0.025 else 0)
 	return {
 		"region_key": key, "gases": gases.duplicate(true), "oxygen_fraction": oxygen,
-		"oxygen_partial_pressure_kpa": pressure * oxygen, "pressure_kpa": pressure,
+		"oxygen_partial_pressure_kpa": oxygen_partial_pressure, "oxygen_hazard_level": oxygen_hazard_level, "toxicity_hazard_level": toxicity_hazard_level, "pressure_kpa": pressure,
 		"temperature_c": float(state.get("temperature_c", 20.0)) - maxf(position.y, 0.0) * 0.0065,
 		"atmospheric_layer": _layer_name(position.y),
 		"relative_humidity": float(state.get("relative_humidity", 0.5)),
