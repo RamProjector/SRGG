@@ -2,6 +2,7 @@ class_name SeedriftPlanetaryClipmap
 extends Node3D
 
 const PhysicalMaterials := preload("res://scripts/world/physical_material_library.gd")
+const WaterPoolShader := preload("res://shaders/water_pool.gdshader")
 ## Player-following concentric terrain rings for stable local detail and collision.
 
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
@@ -12,6 +13,7 @@ const PhysicalMaterials := preload("res://scripts/world/physical_material_librar
 @export var collision_enabled := true
 @export var rebuild_interval := 0.18
 @export var rebuild_distance := 4.5
+@export_range(0.2, 5.0, 0.1) var liquid_surface_refresh_interval := 0.75
 
 const RINGS := [
     {"inner": 0.0, "outer": 8.0, "cells": 16, "collision": true},
@@ -44,12 +46,16 @@ var _ring_build_count := 0
 var _queued_ring_free_count := 0
 var _total_ring_build_ms := 0.0
 var _max_ring_build_ms := 0.0
+var _liquid_refresh_timer := 0.0
+var _water_surface_node: MeshInstance3D
+var _ice_surface_node: MeshInstance3D
 var _last_ring_build_ms := 0.0
 
 func _ready() -> void:
     _sanitize_configuration()
     sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     _create_collision_proxy()
+    _create_liquid_surface_nodes()
     # The player adds itself to its group in _ready(). Defer initialization so
     # the first visual rings and collision proxy are centered on the real spawn.
     call_deferred("_initialize_follow")
@@ -89,6 +95,10 @@ func _process(_delta: float) -> void:
     if not is_finite(_delta) or _delta < 0.0:
         return
     _rebuild_cooldown = max(_rebuild_cooldown - _delta, 0.0)
+    _liquid_refresh_timer -= _delta
+    if _liquid_refresh_timer <= 0.0:
+        _refresh_regional_liquid_surfaces()
+        _liquid_refresh_timer = clampf(liquid_surface_refresh_interval, 0.2, 5.0)
     if _rebuild_pending:
         _rebuild_next_ring()
         return
@@ -179,6 +189,102 @@ func _create_ring(definition: Dictionary) -> MeshInstance3D:
     _max_ring_build_ms = max(_max_ring_build_ms, build_ms)
     _last_ring_build_ms = build_ms
     return ring
+
+func _create_liquid_surface_nodes() -> void:
+    _water_surface_node = MeshInstance3D.new()
+    _water_surface_node.name = "RegionalWaterSurfaces"
+    _water_surface_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var water_material := ShaderMaterial.new()
+    water_material.shader = WaterPoolShader
+    _water_surface_node.material_override = water_material
+    add_child(_water_surface_node)
+
+    _ice_surface_node = MeshInstance3D.new()
+    _ice_surface_node.name = "RegionalIceSurfaces"
+    _ice_surface_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var ice_material := StandardMaterial3D.new()
+    ice_material.albedo_color = Color(0.56, 0.82, 0.94, 0.86)
+    ice_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    ice_material.roughness = 0.24
+    ice_material.metallic = 0.04
+    ice_material.emission_enabled = true
+    ice_material.emission = Color(0.16, 0.42, 0.58)
+    ice_material.emission_energy_multiplier = 0.22
+    ice_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    _ice_surface_node.material_override = ice_material
+    add_child(_ice_surface_node)
+
+func _refresh_regional_liquid_surfaces() -> void:
+    if _water_surface_node == null or _ice_surface_node == null:
+        return
+    var region_simulation := get_node_or_null("/root/RegionSimulation")
+    if region_simulation == null or not region_simulation.has_method("get_surface_liquid_regions"):
+        _water_surface_node.mesh = null
+        _ice_surface_node.mesh = null
+        return
+    var regions: Array = region_simulation.call("get_surface_liquid_regions", 64)
+    _water_surface_node.mesh = _build_regional_liquid_mesh(regions, "surface_liquid_mm")
+    _ice_surface_node.mesh = _build_regional_liquid_mesh(regions, "surface_ice_mm")
+
+## Build small, bounded pool/ice patches at the lowest sampled point in each
+## wet region. This is a presentation approximation over regional stores, not
+## a connected river network or a fluid simulation.
+func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMesh:
+    var vertices := PackedVector3Array()
+    var normals := PackedVector3Array()
+    var indices := PackedInt32Array()
+    const SEGMENTS := 20
+    for region_value in regions:
+        if typeof(region_value) != TYPE_DICTIONARY:
+            continue
+        var region: Dictionary = region_value
+        var amount := clampf(float(region.get(amount_key, 0.0)), 0.0, 500.0)
+        if amount < 8.0:
+            continue
+        var center_value: Variant = region.get("center", Vector3.ZERO)
+        if typeof(center_value) != TYPE_VECTOR3:
+            continue
+        var region_center: Vector3 = center_value
+        var cell_width := clampf(float(region.get("cell_size", region_size if "region_size" in self else 7.2)), 1.0, 64.0)
+        var lowest_position := Vector2(region_center.x, region_center.z)
+        var lowest_height := INF
+        for sample_z in range(3):
+            for sample_x in range(3):
+                var sample_x_position := region_center.x + (float(sample_x) - 1.0) * cell_width * 0.28
+                var sample_z_position := region_center.z + (float(sample_z) - 1.0) * cell_width * 0.28
+                var terrain_sample := _sample_world(sample_x_position, sample_z_position)
+                var terrain_height := float(terrain_sample.get("elevation", 0.0)) * elevation_scale - 0.12
+                if terrain_height < lowest_height:
+                    lowest_height = terrain_height
+                    lowest_position = Vector2(sample_x_position, sample_z_position)
+        if not is_finite(lowest_height):
+            continue
+        var radius := clampf(sqrt(amount / 500.0) * cell_width * 0.38, 0.45, cell_width * 0.42)
+        var depth := clampf(amount / 1000.0, 0.025, 0.5)
+        var surface_height := lowest_height + depth + (0.012 if amount_key == "surface_ice_mm" else 0.018)
+        var base_index := vertices.size()
+        vertices.append(Vector3(lowest_position.x, surface_height, lowest_position.y))
+        normals.append(Vector3.UP)
+        for segment in range(SEGMENTS):
+            var angle := TAU * float(segment) / float(SEGMENTS)
+            var x := lowest_position.x + cos(angle) * radius
+            var z := lowest_position.y + sin(angle) * radius
+            vertices.append(Vector3(x, surface_height, z))
+            normals.append(Vector3.UP)
+        for segment in range(SEGMENTS):
+            var current := base_index + 1 + segment
+            var next := base_index + 1 + ((segment + 1) % SEGMENTS)
+            indices.append_array(PackedInt32Array([base_index, next, current]))
+    if vertices.is_empty():
+        return null
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    return mesh
 
 func _create_collision_proxy() -> void:
     if not collision_enabled:
