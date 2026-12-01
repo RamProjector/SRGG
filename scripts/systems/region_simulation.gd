@@ -1077,6 +1077,7 @@ func advance_region(region_key: String, elapsed_seconds: float, target_moisture:
         _advance_fauna(state)
         _advance_soil_decomposers(state, step)
         _advance_fungi(state, step)
+        _advance_dormant_individuals(region_key, state, step)
         state["simulated_seconds"] = float(state["simulated_seconds"]) + step
         state["update_count"] = int(state["update_count"]) + 1
         if int(state["update_count"]) % 20 == 0:
@@ -1128,6 +1129,89 @@ func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) ->
         _regions[region_key] = state
         _round_robin_cursor = (_round_robin_cursor + 1) % _region_order.size()
     return processed
+
+
+## Advances saved individual fauna while their scene nodes are unloaded.
+## This is a coarse physiology pass: no navigation, collision, sensory queries,
+## or per-frame behavior runs offscreen. Only explicit identities indexed to
+## this region are visited, and the global identity store is capacity-bounded.
+func _advance_dormant_individuals(region_key: String, region_state: Dictionary, step: float) -> void:
+    if step <= 0.0:
+        return
+    var populations: Dictionary = region_state.get("populations", {})
+    var detritus := maxf(float(region_state.get("detritus", 0.0)), 0.0)
+    var population_keys: Array = _dormant_population_ids.keys()
+    population_keys.sort()
+    for population_key_value in population_keys:
+        var population_key := String(population_key_value)
+        if not population_key.begins_with(region_key + "|"):
+            continue
+        var members: Dictionary = _dormant_population_ids.get(population_key, {})
+        var entity_ids: Array = members.keys()
+        entity_ids.sort()
+        for entity_id_value in entity_ids:
+            var entity_id := String(entity_id_value)
+            if not _dormant_entities.has(entity_id):
+                continue
+            var record: Dictionary = _dormant_entities[entity_id]
+            var species := String(record.get("species_id", ""))
+            var individual_value: Variant = record.get("state", {})
+            var individual: Dictionary = individual_value if typeof(individual_value) == TYPE_DICTIONARY else {}
+            var energy_decay := 0.0
+            var starvation_damage := 0.0
+            var climate_energy_cost := 0.0
+            var climate_health_damage := 0.0
+            match species:
+                "grazer":
+                    energy_decay = 0.6
+                    starvation_damage = 1.5
+                    climate_energy_cost = 0.2
+                    climate_health_damage = 0.25
+                "predator":
+                    energy_decay = 0.18
+                    starvation_damage = 0.4
+                    climate_energy_cost = 0.12
+                    climate_health_damage = 0.12
+                _:
+                    continue
+            var max_energy := 100.0
+            var max_health := 100.0
+            var energy := clampf(_finite_or_default(individual.get("energy", max_energy), max_energy), 0.0, max_energy)
+            var health := clampf(_finite_or_default(individual.get("health", max_health), max_health), 0.0, max_health)
+            var age := clampf(_finite_or_default(individual.get("age_seconds", 0.0), 0.0), 0.0, 100000000.0)
+            var cooldown := maxf(_finite_or_default(individual.get("reproduction_cooldown", 0.0), 0.0) - step, 0.0)
+            var temperature := float(region_state.get("temperature", 20.0))
+            var moisture := clampf(float(region_state.get("moisture", 0.5)), 0.0, 1.0)
+            var thermal_stress := clampf((absf(temperature - 20.0) - 18.0) / 20.0, 0.0, 1.0)
+            var moisture_stress := clampf((absf(moisture - 0.55) - 0.25) / 0.45, 0.0, 1.0)
+            var climate_stress := maxf(thermal_stress, moisture_stress)
+            energy = maxf(energy - (energy_decay + climate_energy_cost * climate_stress) * step, 0.0)
+            if energy <= 0.001:
+                health = maxf(health - starvation_damage * step, 0.0)
+            elif energy > 30.0:
+                health = minf(health + 0.35 * step, max_health)
+            if climate_stress > 0.0:
+                health = maxf(health - climate_health_damage * climate_stress * step, 0.0)
+            age += step
+            var senescence_age := 900.0 if species == "grazer" else 1800.0
+            if age > senescence_age:
+                health = maxf(health - (0.15 if species == "grazer" else 0.08) * step, 0.0)
+            individual["energy"] = energy
+            individual["health"] = health
+            individual["age_seconds"] = age
+            individual["reproduction_cooldown"] = cooldown
+            individual["offscreen_simulated_seconds"] = clampf(float(individual.get("offscreen_simulated_seconds", 0.0)) + step, 0.0, 1.0e12)
+            if health <= 0.001:
+                _dormant_entities.erase(entity_id)
+                _unindex_dormant_entity(StringName(entity_id), region_key, species)
+                populations[species] = maxi(int(populations.get(species, 0)) - 1, 0)
+                detritus = minf(detritus + FAUNA_CARCASS_DETRITUS_PER_DEATH, 1000000.0)
+            else:
+                record["state"] = individual
+                _dormant_entities[entity_id] = record
+    region_state["populations"] = populations
+    region_state["detritus"] = detritus
+
 
 func allocate_entity_id(species_id: StringName) -> StringName:
     var safe_species := String(species_id).replace(" ", "_")
