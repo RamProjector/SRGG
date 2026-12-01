@@ -119,11 +119,11 @@ func sample_at(position: Vector3) -> Dictionary:
 		"cloud_water_mm": float(state.get("cloud_water_mm", 0.0)),
 		"wind": state.get("wind", Vector2.ZERO), "toxicity_index": toxic,
 		"breathable": oxygen >= 0.16 and pressure * oxygen >= 16.0 and toxic < 0.025,
-		"hazard_level": 2 if toxic >= 0.08 or oxygen < 0.10 else (1 if toxic >= 0.025 or oxygen < 0.16 else 0)
+		"hazard_level": maxi(oxygen_hazard_level, toxicity_hazard_level)
 	}
 
 func _safe_air() -> Dictionary:
-	return {"gases": BASE_AIR.duplicate(true), "oxygen_fraction": 0.2095, "oxygen_partial_pressure_kpa": 21.2, "pressure_kpa": 101.325, "temperature_c": 20.0, "wind": Vector2.ZERO, "toxicity_index": 0.0, "breathable": true, "hazard_level": 0}
+	return {"gases": BASE_AIR.duplicate(true), "oxygen_fraction": 0.2095, "oxygen_partial_pressure_kpa": 21.2, "pressure_kpa": 101.325, "temperature_c": 20.0, "wind": Vector2.ZERO, "toxicity_index": 0.0, "oxygen_hazard_level": 0, "toxicity_hazard_level": 0, "breathable": true, "hazard_level": 0}
 
 func _region_key(position: Vector3) -> String:
 	if _region_simulation != null and _region_simulation.has_method("region_key_for_position"):
