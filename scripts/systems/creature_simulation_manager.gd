@@ -408,8 +408,9 @@ func _refresh_creature_rates() -> void:
 
 
 ## Distant fauna enter a lightweight proxy state outside the active
-## interaction bubble. CharacterBody3D actors suspend collision/physics while
-## retaining scheduled AI; non-physics fauna suspend their process and visibility.
+## interaction bubble. CharacterBody3D actors suspend collision participation
+## while retaining scheduled AI/physics callbacks; non-physics fauna suspend
+## their own process and visibility.
 ## Original runtime state is restored when actors return inside the wake radius.
 func _set_actor_resident(creature: Node3D, distance: float) -> void:
 	if creature == null or not is_instance_valid(creature) or not is_finite(distance):
@@ -429,7 +430,6 @@ func _set_actor_resident(creature: Node3D, distance: float) -> void:
 				var shape := entry.get("node") as CollisionShape3D
 				if is_instance_valid(shape):
 					shape.disabled = bool(entry.get("disabled", false))
-			body_restore.set_physics_process(bool(body_restore.get_meta("seedrift_saved_physics_process", true)))
 			var saved_visual := body_restore.get_meta("seedrift_saved_visual", null) as Node3D
 			if is_instance_valid(saved_visual):
 				saved_visual.visible = bool(body_restore.get_meta("seedrift_saved_visual_visible", true))
@@ -464,7 +464,6 @@ func _set_actor_resident(creature: Node3D, distance: float) -> void:
 		body_sleep.set_meta("seedrift_saved_collision_layer", body_sleep.collision_layer)
 		body_sleep.set_meta("seedrift_saved_collision_mask", body_sleep.collision_mask)
 		body_sleep.set_meta("seedrift_saved_collision_shapes", shape_states)
-		body_sleep.set_meta("seedrift_saved_physics_process", body_sleep.is_physics_processing())
 		var visual := body_sleep.get_node_or_null("Visual") as Node3D
 		if visual != null:
 			body_sleep.set_meta("seedrift_saved_visual", visual)
@@ -476,7 +475,6 @@ func _set_actor_resident(creature: Node3D, distance: float) -> void:
 			var shape := entry.get("node") as CollisionShape3D
 			if is_instance_valid(shape):
 				shape.disabled = true
-		body_sleep.set_physics_process(false)
 		body_sleep.set_meta("seedrift_physics_dormant", true)
 	else:
 		var proxy_shapes: Array[Dictionary] = []
