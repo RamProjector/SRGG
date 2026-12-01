@@ -137,9 +137,11 @@ func _create_region(key: String, position: Vector3) -> Dictionary:
 	gases["sulfur_dioxide"] = clampf(float(gases["sulfur_dioxide"]) + volcanism * 0.006, 0.0, 0.1)
 	gases["carbon_dioxide"] = clampf(float(gases["carbon_dioxide"]) + volcanism * 0.002, 0.0, 0.1)
 	var temperature := (float(terrain.get("temperature", 0.5)) - 0.5) * 70.0
+	var terrain_elevation_m := clampf(float(terrain.get("elevation", 0.0)) * 450.0, -1000.0, 6000.0)
+	var surface_pressure := clampf(101.325 * exp(-terrain_elevation_m / 8500.0), 20.0, 120.0)
 	var seed_value := hash("%s:%s" % [str(_world.get("planet_seed")) if _world != null else "seed", key])
 	var angle := float(seed_value & 65535) / 65535.0 * TAU
-	return {"region_key": key, "biome": biome, "gases": gases, "vertical_gases": [_make_vertical_profile(gases, 0.35), _make_vertical_profile(gases, 0.08)], "temperature_c": temperature, "pressure_kpa": 101.325, "vent_strength": volcanism, "wind": Vector2(cos(angle), sin(angle)) * (1.0 + float((seed_value >> 16) & 7) * 0.35), "updated_at": _simulation_time}
+	return {"region_key": key, "biome": biome, "gases": gases, "vertical_gases": [_make_vertical_profile(gases, 0.35), _make_vertical_profile(gases, 0.08)], "temperature_c": temperature, "pressure_kpa": surface_pressure, "terrain_elevation_m": terrain_elevation_m, "vent_strength": volcanism, "wind": Vector2(cos(angle), sin(angle)) * (1.0 + float((seed_value >> 16) & 7) * 0.35), "updated_at": _simulation_time}
 
 func _step() -> void:
 	# Expire leased sources even when no player is present to anchor regional transport.
@@ -163,8 +165,9 @@ func _step() -> void:
 		var weather := get_node_or_null("/root/WeatherController")
 		if weather != null and weather.has_method("is_storm") and weather.call("is_storm"):
 			wind *= 1.8
-		wind = _terrain_channelled_wind(_region_center(key), wind)
 		var neighbors := _neighbor_keys(key)
+		wind = _apply_pressure_gradient_wind(key, state, neighbors, wind)
+		wind = _terrain_channelled_wind(_region_center(key), wind)
 		for species in SPECIES:
 			var concentration := float(gases.get(String(species), 0.0))
 			var neighbor_mean := concentration
@@ -371,6 +374,26 @@ func _sync_geologic_vent_source(region_key: String, state: Dictionary) -> void:
 		"water_vapor": strength * 0.00008
 	}
 	set_local_source(source_id, _region_center(region_key), 10.0, emissions)
+
+func _apply_pressure_gradient_wind(region_key: String, state: Dictionary, neighbors: Array, wind: Vector2) -> Vector2:
+	var center := _region_center(region_key)
+	var pressure := float(state.get("pressure_kpa", 101.325))
+	var pressure_force := Vector2.ZERO
+	var temperature := float(state.get("temperature_c", 20.0))
+	var thermal_force := Vector2.ZERO
+	for neighbor_key in neighbors:
+		var neighbor: Dictionary = _regions.get(neighbor_key, {})
+		if neighbor.is_empty():
+			continue
+		var neighbor_center := _region_center(String(neighbor_key))
+		var direction := Vector2(neighbor_center.x - center.x, neighbor_center.z - center.z).normalized()
+		var neighbor_pressure := float(neighbor.get("pressure_kpa", pressure))
+		var neighbor_temperature := float(neighbor.get("temperature_c", temperature))
+		# Pressure force points from the current region toward lower pressure.
+		pressure_force += direction * (pressure - neighbor_pressure)
+		# A small thermal circulation term biases air toward warmer neighboring columns.
+		thermal_force += direction * (neighbor_temperature - temperature)
+	return (wind + pressure_force * 0.075 + thermal_force * 0.0015).limit_length(5.0)
 
 func _terrain_channelled_wind(position: Vector3, wind: Vector2) -> Vector2:
 	_resolve_world()
