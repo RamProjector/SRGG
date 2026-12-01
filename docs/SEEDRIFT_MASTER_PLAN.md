@@ -768,3 +768,8 @@ Explicit dormant grazer, predator, and lumen-moth records now retain a determini
 ### Physical simulation and collision research — 2026-12-01
 
 A consolidated research document now records the collision/rigid-body findings and the broader physics research from Seedrift discussions: conservation contracts, fluids and CFD tiers, soil/hydrology, sediment, thermodynamics, phase changes, planetary forcing, geomechanics, chemistry and biogeochemical cycles, plant/fungal/faunal energetics, waves, optics, electromagnetism, numerical stability, and multiscale residency. It distinguishes existing source-inspected approximations from proposed systems and includes a dependency-ordered implementation direction. This is research documentation only; it does not mark any proposed physics feature as implemented or validated. See [Seedrift Physical Simulation and Collision Research](SEEDRIFT_PHYSICAL_SIMULATION_AND_COLLISION_RESEARCH_2026-12-01.md).
+
+
+### Advanced physics research continuation — 2026-12-01
+
+A companion research document extends the physical-simulation synthesis into irreversible thermodynamics, seismic wave propagation, reactive water-rock chemistry, radiation transport and shielding, plasma/magnetosphere forcing, tidal deformation, phase-field methods, fatigue/damage accumulation, and numerical positivity/conservation safeguards. It focuses on history-dependent physical effects and reusable architecture services. These are research directions only, not implemented or validated gameplay systems. See [Seedrift Advanced Physics Research](SEEDRIFT_ADVANCED_PHYSICS_RESEARCH_2026-12-01.md).
