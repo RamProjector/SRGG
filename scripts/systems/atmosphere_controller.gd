@@ -107,6 +107,9 @@ func sample_at(position: Vector3) -> Dictionary:
 		"region_key": key, "gases": gases.duplicate(true), "oxygen_fraction": oxygen,
 		"oxygen_partial_pressure_kpa": pressure * oxygen, "pressure_kpa": pressure,
 		"temperature_c": float(state.get("temperature_c", 20.0)),
+		"relative_humidity": float(state.get("relative_humidity", 0.5)),
+		"cloud_fraction": float(state.get("cloud_fraction", 0.0)),
+		"cloud_water_mm": float(state.get("cloud_water_mm", 0.0)),
 		"wind": state.get("wind", Vector2.ZERO), "toxicity_index": toxic,
 		"breathable": oxygen >= 0.16 and pressure * oxygen >= 16.0 and toxic < 0.025,
 		"hazard_level": 2 if toxic >= 0.08 or oxygen < 0.10 else (1 if toxic >= 0.025 or oxygen < 0.16 else 0)
