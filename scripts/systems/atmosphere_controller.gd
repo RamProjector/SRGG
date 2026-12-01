@@ -629,6 +629,8 @@ func validate_snapshot(snapshot: Dictionary) -> bool:
 		var precipitation_rate := float(state.get("precipitation_rate_mm_s", 0.0))
 		var pending_precipitation := float(state.get("pending_precipitation_mm", 0.0))
 		var vent_strength := float(state.get("vent_strength", 0.0))
+		var pressure_kpa := float(state.get("pressure_kpa", 101.325))
+		var terrain_elevation_m := float(state.get("terrain_elevation_m", 0.0))
 		if not is_finite(cloud_water) or cloud_water < 0.0 or cloud_water > 250.0:
 			return false
 		if not is_finite(cloud_fraction) or cloud_fraction < 0.0 or cloud_fraction > 1.0:
@@ -640,6 +642,10 @@ func validate_snapshot(snapshot: Dictionary) -> bool:
 		if not is_finite(pending_precipitation) or pending_precipitation < 0.0 or pending_precipitation > 250.0:
 			return false
 		if not is_finite(vent_strength) or vent_strength < 0.0 or vent_strength > 1.0:
+			return false
+		if not is_finite(pressure_kpa) or pressure_kpa < 20.0 or pressure_kpa > 120.0:
+			return false
+		if not is_finite(terrain_elevation_m) or terrain_elevation_m < -1000.0 or terrain_elevation_m > 6000.0:
 			return false
 	return true
 
