@@ -36,7 +36,7 @@ const MAX_PENDING_SOUND_EVENTS := 24
 var _pending_sound_events: Array[Dictionary] = []
 var _sound_checks_this_frame := 0
 var _sound_events_delivered := 0
-## Candidate deliveries wait here until a bounded obstruction-query slot is available.
+## Candidate deliveries wait here until a bounded obstruction-query slot is available.\n## Collision owners may define acoustic_absorption metadata in the 0..1 range.
 const MAX_PENDING_SOUND_HEARINGS := 96
 @export_range(1, 24, 1) var max_sound_occlusion_rays_per_frame := 8
 var _pending_sound_hearings: Array[Dictionary] = []
@@ -176,17 +176,27 @@ func _process_sound_hearings() -> void:
 		var ray_start := creature_position + Vector3.UP * 0.55
 		var ray_end := ray_start + source_delta
 		var space_world := creature.get_world_3d()
-		var blocked := false
+		var transmission := 1.0
 		if space_world != null and source_delta.length_squared() > 0.04:
 			var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
 			query.collision_mask = 1
 			query.hit_from_inside = false
 			query.exclude = [creature.get_rid()]
-			blocked = not space_world.direct_space_state.intersect_ray(query).is_empty()
+			var hit := space_world.direct_space_state.intersect_ray(query)
 			_sound_occlusion_rays_this_frame += 1
-		var received := intensity * (0.38 if blocked else 1.0)
-		if blocked:
-			_sound_occluded_deliveries += 1
+			if not hit.is_empty():
+				var blocker: Object = hit.get("collider")
+				# Materials can author a normalized absorption coefficient on
+				# their collision owner. Unannotated geometry uses a conservative
+				# generic obstruction value instead of assuming every wall is equal.
+				var absorption := 0.62
+				if blocker is Object and is_instance_valid(blocker) and blocker.has_meta("acoustic_absorption"):
+					var authored_absorption := float(blocker.get_meta("acoustic_absorption"))
+					if is_finite(authored_absorption):
+						absorption = clampf(authored_absorption, 0.0, 1.0)
+				transmission = 1.0 - absorption
+				_sound_occluded_deliveries += 1
+		var received := intensity * transmission
 		if received >= 0.08:
 			creature.call("receive_sound_event", source, received, hearing.get("kind", &"movement"))
 			_sound_events_delivered += 1
