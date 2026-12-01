@@ -237,10 +237,15 @@ func _update_footsteps(delta: float) -> void:
     if _footstep_timer > 0.0:
         return
     _footstep_timer = step_interval
+    var intensity := clampf(horizontal_speed / maxf(sprint_speed, 0.01), 0.55, 1.0)
+    var acoustic_field := get_node_or_null("/root/CreatureSimulationManager")
+    if acoustic_field != null and acoustic_field.has_method("emit_sound_event"):
+        var noise_radius := 34.0 if sprinting else 22.0
+        var noise_strength := intensity * (1.0 if sprinting else 0.68)
+        acoustic_field.call("emit_sound_event", global_position, noise_radius, noise_strength, &"movement")
     var audio_director := get_node_or_null("/root/AudioDirector")
     if audio_director == null:
         return
-    var intensity := clampf(horizontal_speed / maxf(sprint_speed, 0.01), 0.55, 1.0)
     if _surface_material_id == &"water" and audio_director.has_method("play_fluid_splash"):
         audio_director.call("play_fluid_splash", global_position, intensity)
     elif audio_director.has_method("play_material_footstep"):
