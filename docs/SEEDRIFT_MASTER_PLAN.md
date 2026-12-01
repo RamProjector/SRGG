@@ -648,3 +648,8 @@ Regional cloud-water, cloud-fraction, relative-humidity, and precipitation-relea
 ### Follow-up 2026-12-01 — deferred regional precipitation delivery
 
 Cloud-derived precipitation is accumulated as a bounded pending-water amount in each atmospheric region rather than exposed only as a short-lived rate. Regional hydrology consumes that amount exactly once when its round-robin scheduler next advances the matching region, converts the pending millimeters over that region's elapsed simulation interval, and applies the resulting rate through the existing hydrology step. This avoids dropping brief cloud-rain events when regional ecological updates are less frequent than the two-second atmospheric cadence. Pending precipitation is included in the atmosphere snapshot and validated to remain finite and within 0–250 mm. No parser, save/load regression, or gameplay validation was run.
+
+
+### Update 2026-12-01 — terrain-contoured regional wind
+
+Regional atmospheric wind now samples the planetary terrain elevation at four wrapped offsets around each region center. The resulting finite-difference gradient biases flow toward contour-following motion and damps the cross-slope component without fully stopping it; influence is bounded and flat terrain retains the seeded wind. Samples use the planetary world's wrap function to avoid a false gradient at the seamless world boundary. This is a low-cost terrain influence, not a resolved valley/ridge fluid solver or pressure-gradient circulation model. No parser, performance, or gameplay validation was run.
