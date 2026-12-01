@@ -110,9 +110,16 @@ func _regrow() -> void:
 	_set_collision_enabled(true)
 
 func _set_collision_enabled(enabled: bool) -> void:
-	for child in get_children():
-		if child is CollisionShape3D:
-			child.disabled = not enabled
+	# Resource scenes may wrap their collision object in an Area3D or another
+	# helper node. Walk the full owned subtree so depletion never leaves a
+	# nested scan/harvest collider active.
+	var pending: Array[Node] = get_children()
+	while not pending.is_empty():
+		var child := pending.pop_back()
+		if child is CollisionShape3D or child is CollisionPolygon3D:
+			child.set("disabled", not enabled)
+		for descendant in child.get_children():
+			pending.append(descendant)
 
 func is_depleted() -> bool:
 	return _depleted
