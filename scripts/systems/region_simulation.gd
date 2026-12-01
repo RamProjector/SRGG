@@ -607,6 +607,60 @@ func get_detritus(region_key: String) -> float:
     var state: Dictionary = _regions.get(region_key, {})
     return float(state.get("detritus", 0.0)) if not state.is_empty() else 0.0
 
+## Returns the regional freshwater reservoirs used by environmental and gameplay systems.
+## Values are millimetres of water-equivalent storage, not geometric fluid volumes.
+func get_liquid_state(region_key: String) -> Dictionary:
+    if region_key.is_empty():
+        return {}
+    var state := ensure_region(region_key)
+    if state.is_empty():
+        return {}
+    var liquid := maxf(float(state.get("surface_water_mm", 0.0)), 0.0)
+    var ice := maxf(float(state.get("surface_ice_mm", 0.0)), 0.0)
+    var groundwater := maxf(float(state.get("groundwater_storage_mm", 0.0)), 0.0)
+    var phase := &"liquid" if liquid > 0.0 else (&"solid" if ice > 0.0 else &"none")
+    return {
+        "fluid_id": &"water",
+        "surface_liquid_mm": liquid,
+        "surface_ice_mm": ice,
+        "groundwater_mm": groundwater,
+        "surface_phase": phase,
+        "temperature_c": _finite_or_default(state.get("temperature", 20.0), 20.0),
+        "salinity_ppt": 0.0,
+        "total_water_equivalent_mm": liquid + ice + groundwater + maxf(float(state.get("water_storage_mm", 0.0)), 0.0),
+    }
+
+## Adds external freshwater to the bounded regional surface reservoir.
+func add_surface_water(region_key: String, amount_mm: float) -> float:
+    if region_key.is_empty() or not is_finite(amount_mm) or amount_mm <= 0.0:
+        return 0.0
+    var state := ensure_region(region_key)
+    if state.is_empty():
+        return 0.0
+    var current := clampf(float(state.get("surface_water_mm", 0.0)), 0.0, 500.0)
+    var accepted := minf(amount_mm, 500.0 - current)
+    state["surface_water_mm"] = current + accepted
+    _record_ledger_flux(state, "hydrology_surface_water_added_mm", accepted)
+    _record_ledger_flux(state, "hydrology_surface_water_overflow_mm", amount_mm - accepted)
+    _regions[region_key] = state
+    return accepted
+
+## Atomically removes only liquid surface water; frozen water remains unavailable.
+func consume_surface_water(region_key: String, requested_mm: float) -> float:
+    if region_key.is_empty() or not is_finite(requested_mm) or requested_mm <= 0.0:
+        return 0.0
+    var state: Dictionary = _regions.get(region_key, {})
+    if state.is_empty():
+        return 0.0
+    var available := clampf(float(state.get("surface_water_mm", 0.0)), 0.0, 500.0)
+    var consumed := minf(available, requested_mm)
+    if consumed <= 0.0:
+        return 0.0
+    state["surface_water_mm"] = available - consumed
+    _record_ledger_flux(state, "hydrology_surface_water_removed_mm", consumed)
+    _regions[region_key] = state
+    return consumed
+
 ## Atomically remove a bounded amount of detritus for scavengers.
 func consume_detritus(region_key: String, requested_amount: float) -> float:
     if region_key.is_empty() or not is_finite(requested_amount) or requested_amount <= 0.0:
