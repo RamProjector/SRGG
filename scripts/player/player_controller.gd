@@ -29,6 +29,9 @@ var _last_atmosphere_hazard := -1
 @export_range(8.0, 20.0, 0.5) var oxygen_partial_pressure_threshold_kpa := 16.0
 var _oxygen_reserve_seconds := 0.0
 var _last_oxygen_partial_pressure_kpa := 21.2
+var _hypoxia_warning_stage := 0
+var _faint_in_progress := false
+const FAINT_LOSS_ITEMS: Array[StringName] = [&"organic_unit", &"lumen_dust", &"spore_cluster", &"signal_shard"]
 
 func _ready() -> void:
     add_to_group("player")
@@ -78,6 +81,10 @@ func _physics_process(delta: float) -> void:
     var surface_profile := PhysicalMaterials.get_profile(_surface_material_id)
     var traction := clampf(float(surface_profile.get("friction", 0.75)), 0.15, 1.0)
     var target_speed := sprint_speed if Input.is_action_pressed(&"sprint") else walk_speed
+    # Low oxygen partial pressure has an immediate exertion penalty when no
+    # functioning canister supply is active; the hazard field remains the
+    # longer-term collapse mechanism.
+    target_speed *= _get_hypoxia_mobility_factor()
     if is_on_floor():
         target_speed *= lerpf(0.72, 1.0, traction)
     var target_velocity := direction * target_speed
@@ -154,6 +161,37 @@ func _update_oxygen_supply(delta: float) -> void:
 		_oxygen_reserve_seconds = maxf(_oxygen_reserve_seconds - maxf(delta, 0.0), 0.0)
 		if _oxygen_reserve_seconds <= 0.0:
 			_notify("Oxygen supply depleted")
+
+func _get_hypoxia_mobility_factor() -> float:
+    if _last_oxygen_partial_pressure_kpa >= oxygen_partial_pressure_threshold_kpa or has_active_oxygen_supply():
+        return 1.0
+    if _last_oxygen_partial_pressure_kpa < 10.0:
+        return 0.52
+    return 0.78
+
+## Called by the shared hazard field when accumulated exposure reaches collapse.
+## The player returns to the last registered beacon and loses biological/
+## geological samples, but keeps emergency oxygen supplies and progression.
+func faint(reason: String = "environmental exposure") -> void:
+    if _faint_in_progress:
+        return
+    _faint_in_progress = true
+    var lost_items := 0
+    if inventory != null:
+        for item_id in FAINT_LOSS_ITEMS:
+            var amount := inventory.count(item_id)
+            if amount > 0 and inventory.remove_item(item_id, amount):
+                lost_items += amount
+    global_transform = respawn_transform
+    global_position += Vector3.UP * 0.65
+    velocity = Vector3.ZERO
+    _last_traversal_position = global_position
+    _oxygen_reserve_seconds = 0.0
+    _atmosphere_refresh_timer = 0.0
+    _last_atmosphere_hazard = -1
+    _last_oxygen_partial_pressure_kpa = 21.2
+    _notify("Explorer recovered at beacon • %d samples lost • %s" % [lost_items, reason])
+    _faint_in_progress = false
 
 func has_active_oxygen_supply() -> bool:
 	return _last_oxygen_partial_pressure_kpa < oxygen_partial_pressure_threshold_kpa and _oxygen_reserve_seconds > 0.0
