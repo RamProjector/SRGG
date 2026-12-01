@@ -264,6 +264,9 @@ func _world_snapshot(world: Dictionary) -> Dictionary:
     var weather_controller := get_node_or_null("/root/WeatherController")
     if weather_controller != null and weather_controller.has_method("get_snapshot"):
         snapshot["weather"] = weather_controller.call("get_snapshot")
+    var atmosphere_controller := get_node_or_null("/root/AtmosphereController")
+    if atmosphere_controller != null and atmosphere_controller.has_method("get_snapshot"):
+        snapshot["atmosphere"] = atmosphere_controller.call("get_snapshot")
     return snapshot
 
 func _validate_world_snapshot(world: Dictionary) -> bool:
@@ -323,6 +326,16 @@ func _validate_world_snapshot(world: Dictionary) -> bool:
             return false
         if not bool(weather_controller.call("validate_snapshot", weather_snapshot)):
             return false
+
+    var atmosphere_snapshot: Variant = world.get("atmosphere", {})
+    if typeof(atmosphere_snapshot) != TYPE_DICTIONARY:
+        return false
+    if not atmosphere_snapshot.is_empty():
+        var atmosphere_controller := get_node_or_null("/root/AtmosphereController")
+        if atmosphere_controller == null or not atmosphere_controller.has_method("validate_snapshot") or not atmosphere_controller.has_method("restore"):
+            return false
+        if not bool(atmosphere_controller.call("validate_snapshot", atmosphere_snapshot)):
+            return false
     return true
 
 func _restore_world_snapshot(world: Dictionary) -> bool:
@@ -362,4 +375,8 @@ func _restore_world_snapshot(world: Dictionary) -> bool:
     if not weather_snapshot.is_empty():
         var weather_controller := get_node_or_null("/root/WeatherController")
         weather_controller.call("restore", weather_snapshot)
+    var atmosphere_snapshot: Dictionary = world.get("atmosphere", {})
+    if not atmosphere_snapshot.is_empty():
+        var atmosphere_controller := get_node_or_null("/root/AtmosphereController")
+        atmosphere_controller.call("restore", atmosphere_snapshot)
     return true
