@@ -8,6 +8,9 @@ extends Node
 const NEAR_RADIUS := 18.0
 const MID_RADIUS := 35.0
 const FAR_RADIUS := 48.0
+## Physics/collision residency uses hysteresis to avoid rapid enable/disable churn.
+const PHYSICS_SLEEP_RADIUS := 50.0
+const PHYSICS_WAKE_RADIUS := 44.0
 const MID_INTERVAL := 0.08
 const FAR_INTERVAL := 0.20
 const DISTANT_INTERVAL := 0.40
@@ -27,6 +30,7 @@ var _last_mid_count := 0
 var _last_far_count := 0
 var _last_distant_count := 0
 var _last_fallback_count := 0
+var _last_physics_dormant_count := 0
 
 ## Acoustic events are processed against the creature cache in bounded batches.
 ## This gives nearby fauna a response to footsteps/impacts without scanning every
@@ -318,6 +322,7 @@ func _refresh_creature_rates() -> void:
 	_last_far_count = 0
 	_last_distant_count = 0
 	_last_fallback_count = 0
+	_last_physics_dormant_count = 0
 	if _creature_cache.is_empty():
 		_creature_cursor = 0
 		return
@@ -351,12 +356,16 @@ func _refresh_creature_rates() -> void:
 		# near-player rates active indefinitely.
 		var interval := DISTANT_INTERVAL
 		var visual_interval := visual_interval_for_distance(INF)
+		var distance := INF
 		if _player != null and is_instance_valid(_player):
-			# Resolve wrapped distance once; both simulation domains use the
-			# same player-relative sample for this scheduler update.
-			var distance := _distance_to(creature_3d)
+			# Resolve wrapped distance once; all residency and update domains use
+			# the same player-relative sample for this scheduler update.
+			distance = _distance_to(creature_3d)
 			interval = interval_for_distance(distance)
 			visual_interval = visual_interval_for_distance(distance)
+			_set_actor_physics_resident(creature_3d, distance)
+			if creature_3d is CharacterBody3D and bool(creature_3d.get_meta("seedrift_physics_dormant", false)):
+				_last_physics_dormant_count += 1
 			if distance < NEAR_RADIUS:
 				_last_near_count += 1
 			elif distance < MID_RADIUS:
@@ -395,6 +404,57 @@ func _refresh_creature_rates() -> void:
 	elif not _creature_cache.is_empty():
 		_creature_cursor = posmod(start_cursor, _creature_cache.size())
 
+
+## Distant CharacterBody3D actors become lightweight simulation proxies: their
+## AI/visual cadence remains scheduled, but collision and physics integration
+## are suspended outside the active interaction bubble. Original collision
+## configuration is retained on the actor and restored on promotion.
+func _set_actor_physics_resident(creature: Node3D, distance: float) -> void:
+	if not (creature is CharacterBody3D) or not is_finite(distance):
+		return
+	var body := creature as CharacterBody3D
+	var dormant := bool(body.get_meta("seedrift_physics_dormant", false))
+	if dormant:
+		if distance > PHYSICS_WAKE_RADIUS:
+			return
+		body.collision_layer = int(body.get_meta("seedrift_saved_collision_layer", 1))
+		body.collision_mask = int(body.get_meta("seedrift_saved_collision_mask", 1))
+		var saved_shapes: Array = body.get_meta("seedrift_saved_collision_shapes", [])
+		for entry in saved_shapes:
+			if typeof(entry) != TYPE_DICTIONARY:
+				continue
+			var shape := entry.get("node") as CollisionShape3D
+			if is_instance_valid(shape):
+				shape.disabled = bool(entry.get("disabled", false))
+		body.set_physics_process(bool(body.get_meta("seedrift_saved_physics_process", true)))
+		body.set_meta("seedrift_physics_dormant", false)
+		return
+	if distance < PHYSICS_SLEEP_RADIUS:
+		return
+	var shape_states: Array[Dictionary] = []
+	var stack: Array[Node] = []
+	for child in body.get_children():
+		stack.append(child)
+	while not stack.is_empty():
+		var child: Node = stack.pop_back()
+		if child is CollisionShape3D:
+			var shape := child as CollisionShape3D
+			shape_states.append({"node": shape, "disabled": shape.disabled})
+		for nested in child.get_children():
+			stack.append(nested)
+	body.set_meta("seedrift_saved_collision_layer", body.collision_layer)
+	body.set_meta("seedrift_saved_collision_mask", body.collision_mask)
+	body.set_meta("seedrift_saved_collision_shapes", shape_states)
+	body.set_meta("seedrift_saved_physics_process", body.is_physics_processing())
+	body.collision_layer = 0
+	body.collision_mask = 0
+	for entry in shape_states:
+		var shape := entry.get("node") as CollisionShape3D
+		if is_instance_valid(shape):
+			shape.disabled = true
+	body.set_physics_process(false)
+	body.set_meta("seedrift_physics_dormant", true)
+
 func _rebuild_creature_indices() -> void:
 	_creature_indices.clear()
 	for index in _creature_cache.size():
@@ -415,6 +475,9 @@ func get_scheduler_metrics() -> Dictionary:
 		"last_far_count": _last_far_count,
 		"last_distant_count": _last_distant_count,
 		"last_player_fallback_count": _last_fallback_count,
+		"physics_dormant_creatures": _last_physics_dormant_count,
+		"physics_sleep_radius": PHYSICS_SLEEP_RADIUS,
+		"physics_wake_radius": PHYSICS_WAKE_RADIUS,
 		"pending_sound_events": _pending_sound_events.size(),
 		"sound_checks_this_frame": _sound_checks_this_frame,
 		"sound_events_delivered": _sound_events_delivered,
