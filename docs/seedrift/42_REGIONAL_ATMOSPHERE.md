@@ -48,3 +48,8 @@ Do not describe this as a complete planetary climate model. Expand these boundar
 ## Acoustic stimuli and fauna response
 
 The creature simulation manager now accepts normalized world-space sound events from player movement and processes them against its event-driven creature cache with a strict per-frame check budget and a bounded pending-event queue. Sound strength attenuates quadratically with wrapped-world distance; the acoustic path is intentionally separate from AudioDirector playback and does not require a raycast per creature. Grazers react to sufficiently strong nearby movement noise by entering alert or flee behavior. This is a gameplay stimulus approximation, not full wave propagation: material absorption, diffraction, wind-dependent propagation, reverberation-to-AI coupling, and occlusion-aware hearing are not yet modeled. Scheduler diagnostics expose pending events, per-frame checks, and delivered stimuli.
+
+
+### Acoustic obstruction-aware fauna hearing
+
+Fauna sound stimuli now pass through a separate bounded hearing queue after distance attenuation. The scheduler performs a capped number of physics obstruction probes per frame, uses the wrapped-world source image, excludes the hearing creature from its own query, and attenuates blocked stimuli before delivering them. Pending hearing candidates are capped and stale/freed creature references are discarded. Scheduler diagnostics expose pending candidates, per-frame obstruction rays, blocked deliveries, and successful deliveries. This is a coarse line-of-sight obstruction model: material-specific absorption, diffraction, frequency bands, wind refraction, and reverberant propagation remain future work. No runtime validation is implied by this source change.
