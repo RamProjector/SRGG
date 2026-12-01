@@ -778,3 +778,8 @@ A companion research document extends the physical-simulation synthesis into irr
 ### Coupled THMC physics research — 2026-12-01
 
 A further research document develops the coupling between heat, groundwater, pore pressure, deformation, fracture aperture, permeability, and reactive mineral transport. It covers poroelastic effective stress, Darcy flow, advective heat, reactive transport, fracture-network abstractions, freeze-thaw damage, rainfall-driven slope failure, conservative state transfers, and partitioned versus fully coupled numerical strategies. This remains research guidance; no THMC runtime system is claimed implemented. See [Seedrift Coupled THMC Physics Research](SEEDRIFT_COUPLED_THMC_PHYSICS_RESEARCH_2026-12-01.md).
+
+
+### Fracture propagation, induced seismicity and multiphase physics — 2026-12-01
+
+Research extension covering fracture initiation and propagation, fault slip and fluid-induced seismicity, pressure diffusion through connected fracture networks, liquid-gas capillary flow, cavitation bubble dynamics, cyclic fatigue, and bounded event-driven simulation architecture. This is research guidance, not a claim of runtime implementation. See [Seedrift Fracture, Seismicity and Multiphase Physics Research](SEEDRIFT_FRACTURE_SEISMICITY_MULTIPHASE_PHYSICS_RESEARCH_2026-12-01.md).
