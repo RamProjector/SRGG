@@ -84,7 +84,7 @@ func _register_creature(node: Node) -> void:
 
 ## Queue a world-space sound stimulus. Intensity is normalized 0..1;
 ## radius is metres in the wrapped world. Events never alter audio playback.
-func emit_sound_event(position: Vector3, radius: float, intensity: float, kind: StringName = &"movement") -> bool:
+func emit_sound_event(position: Vector3, radius: float, intensity: float, kind: StringName = &"movement", source_actor: Node = null) -> bool:
 	if not _is_finite_position(position) or not is_finite(radius) or not is_finite(intensity):
 		return false
 	var bounded_radius := clampf(radius, 0.5, 96.0)
@@ -98,6 +98,7 @@ func emit_sound_event(position: Vector3, radius: float, intensity: float, kind: 
 		"radius": bounded_radius,
 		"intensity": bounded_intensity,
 		"kind": kind,
+		"source_id": source_actor.get_instance_id() if source_actor != null and is_instance_valid(source_actor) else 0,
 		"cursor": 0,
 	})
 	return true
@@ -122,6 +123,8 @@ func _process_sound_events() -> void:
 		budget -= 1
 		_sound_checks_this_frame += 1
 		if creature == null or not is_instance_valid(creature) or not creature.is_inside_tree():
+			continue
+		if int(event.get("source_id", 0)) == creature.get_instance_id():
 			continue
 		if not creature.has_method("receive_sound_event") or not (creature is Node3D):
 			continue
