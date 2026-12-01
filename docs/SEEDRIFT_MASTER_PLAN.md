@@ -728,3 +728,8 @@ Added a first-surface acoustic absorption model for creature hearing. Collision 
 ### Cross-species acoustic listener behavior
 
 Lumen moths now respond to sufficiently strong nearby sound events by temporarily displacing their beacon-orbit path away from the source. Their avoidance timer and direction are persisted and restored with existing creature state. This connects the acoustic pipeline to another fauna class without coupling it to audio playback. It remains a lightweight stimulus response; species-specific sensory thresholds, flocking, frequency response, and full actor residency remain future work.
+
+
+### Acoustic propagation environment coupling — 2026-12-01
+
+Fauna sound delivery now applies the active weather noise-masking multiplier and a bounded wind-alignment adjustment sampled from the atmosphere at the sound source. Downwind propagation receives a modest gain and upwind propagation a modest loss; calm air leaves the signal unchanged. Weather masking is bounded to prevent configured multipliers from fully muting ecological stimuli. These effects run after distance and first-obstruction attenuation and before species-specific hearing thresholds. This remains a gameplay approximation: it does not model frequency bands, humidity/temperature refraction, diffraction, multi-surface transmission, or reverberant energy.
