@@ -499,6 +499,7 @@ func get_scheduler_metrics() -> Dictionary:
 		"last_distant_count": _last_distant_count,
 		"last_player_fallback_count": _last_fallback_count,
 		"physics_dormant_creatures": _last_physics_dormant_count,
+		"proxy_dormant_creatures_last_batch": _last_physics_dormant_count,
 		"physics_sleep_radius": PHYSICS_SLEEP_RADIUS,
 		"physics_wake_radius": PHYSICS_WAKE_RADIUS,
 		"pending_sound_events": _pending_sound_events.size(),
