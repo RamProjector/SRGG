@@ -89,6 +89,9 @@ func sample_at(position: Vector3) -> Dictionary:
 	if state.is_empty():
 		state = _create_region(key, position)
 		_regions[key] = state
+	_ensure_region_derived_fields(key)
+	state = _regions.get(key, state)
+	_sync_geologic_vent_source(key, state)
 	var gases: Dictionary = _sample_vertical_gases(state, maxf(position.y, 0.0))
 	var local_delta := _local_concentration_delta(position)
 	for species in local_delta:
