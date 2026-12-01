@@ -234,6 +234,7 @@ ground_y = -0.05
 
 [node name="WestWall" type="StaticBody3D" parent="."]
 position = Vector3(-10, 1.5, 0)
+metadata/acoustic_absorption = 0.86
 
 [node name="Mesh" type="MeshInstance3D" parent="WestWall"]
 mesh = SubResource("Mesh_wall")
@@ -244,6 +245,7 @@ shape = SubResource("Shape_wall")
 
 [node name="EastWall" type="StaticBody3D" parent="."]
 position = Vector3(10, 1.5, 0)
+metadata/acoustic_absorption = 0.86
 
 [node name="Mesh" type="MeshInstance3D" parent="EastWall"]
 mesh = SubResource("Mesh_wall")
@@ -254,6 +256,7 @@ shape = SubResource("Shape_wall")
 
 [node name="NorthPillar" type="StaticBody3D" parent="."]
 position = Vector3(0, 1.5, -8)
+metadata/acoustic_absorption = 0.64
 
 [node name="Mesh" type="MeshInstance3D" parent="NorthPillar"]
 mesh = SubResource("Mesh_wall")
