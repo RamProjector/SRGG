@@ -1,4 +1,4 @@
-[gd_scene load_steps=47 format=3]
+[gd_scene load_steps=51 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://scripts/systems/creature_simulation_manager.gd" id="22_creature_simulation"]
 [ext_resource type="Script" path="res://scripts/systems/ecosystem.gd" id="23_ecosystem"]
 [ext_resource type="Script" path="res://scripts/systems/fungal_colony.gd" id="24_fungal_colony"]
+[ext_resource type="Script" path="res://scripts/world/resource_node.gd" id="25_resource_node"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.025, 0.055, 0.12, 1)
@@ -161,6 +162,23 @@ emission_energy_multiplier = 2.4
 [sub_resource type="PrismMesh" id="Mesh_signal_shard"]
 size = Vector3(0.55, 1.2, 0.55)
 left_to_right = 0.7
+
+[sub_resource type="CylinderMesh" id="Mesh_oxygen_canister"]
+top_radius = 0.22
+bottom_radius = 0.22
+height = 0.62
+radial_segments = 12
+
+[sub_resource type="SphereShape3D" id="Shape_oxygen_canister"]
+radius = 0.42
+
+[sub_resource type="StandardMaterial3D" id="Material_oxygen_canister"]
+albedo_color = Color(0.12, 0.72, 0.68, 1)
+metallic = 0.48
+roughness = 0.32
+emission_enabled = true
+emission = Color(0.04, 0.62, 0.56, 1)
+emission_energy_multiplier = 1.8
 
 [sub_resource type="SphereShape3D" id="Shape_signal_shard"]
 radius = 0.48
@@ -423,6 +441,32 @@ light_energy = 1.0
 
 [node name="Collision" type="CollisionShape3D" parent="SignalShard"]
 shape = SubResource("Shape_signal_shard")
+
+[node name="OxygenCache" type="StaticBody3D" parent="."]
+position = Vector3(3.4, 0.42, 3.2)
+collision_layer = 4
+script = ExtResource("25_resource_node")
+discovery_id = &"field_oxygen_cache"
+display_name = "Field oxygen cache"
+habitat = "Abandoned survey marker"
+risk = "Stable emergency supply"
+sample_item_id = &"oxygen_canister"
+sample_quality = 1.0
+charges = 2
+regrow_seconds = 90.0
+
+[node name="Visual" type="MeshInstance3D" parent="OxygenCache"]
+mesh = SubResource("Mesh_oxygen_canister")
+material_override = SubResource("Material_oxygen_canister")
+
+[node name="Glow" type="OmniLight3D" parent="OxygenCache"]
+position = Vector3(0, 0.35, 0)
+omni_range = 2.4
+light_color = Color(0.12, 0.9, 0.78, 1)
+light_energy = 1.1
+
+[node name="Collision" type="CollisionShape3D" parent="OxygenCache"]
+shape = SubResource("Shape_oxygen_canister")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("15_hud")
