@@ -52,6 +52,7 @@ var _ice_surface_node: MeshInstance3D
 var _liquid_surface_refresh_count := 0
 var _water_surface_patch_count := 0
 var _ice_surface_patch_count := 0
+var _last_liquid_surface_signature := ""
 var _last_ring_build_ms := 0.0
 
 func _ready() -> void:
@@ -81,6 +82,9 @@ func _sanitize_configuration() -> void:
     if not is_finite(rebuild_distance):
         rebuild_distance = 4.5
     rebuild_distance = clampf(rebuild_distance, 0.1, 128.0)
+    if not is_finite(liquid_surface_refresh_interval):
+        liquid_surface_refresh_interval = 0.75
+    liquid_surface_refresh_interval = clampf(liquid_surface_refresh_interval, 0.2, 5.0)
     generation_version = clampi(generation_version, 1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION)
 
 
@@ -224,6 +228,9 @@ func _refresh_regional_liquid_surfaces() -> void:
     if region_simulation == null or not region_simulation.has_method("get_surface_liquid_regions"):
         _water_surface_node.mesh = null
         _ice_surface_node.mesh = null
+        _water_surface_patch_count = 0
+        _ice_surface_patch_count = 0
+        _last_liquid_surface_signature = ""
         return
     var regions: Array = region_simulation.call("get_surface_liquid_regions", 64)
     _water_surface_patch_count = 0
@@ -236,8 +243,17 @@ func _refresh_regional_liquid_surfaces() -> void:
             _water_surface_patch_count += 1
         if float(region.get("surface_ice_mm", 0.0)) >= 8.0:
             _ice_surface_patch_count += 1
-    _water_surface_node.mesh = _build_regional_liquid_mesh(regions, "surface_liquid_mm")
-    _ice_surface_node.mesh = _build_regional_liquid_mesh(regions, "surface_ice_mm")
+    var signature_parts := PackedStringArray(["%d:%d" % [planet_seed, generation_version]])
+    for region_value in regions:
+        if typeof(region_value) != TYPE_DICTIONARY:
+            continue
+        var region: Dictionary = region_value
+        signature_parts.append("%s:%.1f:%.1f" % [String(region.get("region_key", "")), float(region.get("surface_liquid_mm", 0.0)), float(region.get("surface_ice_mm", 0.0))])
+    var signature := "|".join(signature_parts)
+    if signature != _last_liquid_surface_signature:
+        _water_surface_node.mesh = _build_regional_liquid_mesh(regions, "surface_liquid_mm")
+        _ice_surface_node.mesh = _build_regional_liquid_mesh(regions, "surface_ice_mm")
+        _last_liquid_surface_signature = signature
     _liquid_surface_refresh_count += 1
 
 ## Build small, bounded pool/ice patches at the lowest sampled point in each
@@ -279,7 +295,6 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
         var surface_height := lowest_height + depth + (0.012 if amount_key == "surface_ice_mm" else 0.018)
         var patch_vertices := PackedVector3Array()
         var patch_normals := PackedVector3Array()
-        var boundary_radii := PackedFloat32Array()
         var valid_boundaries := 0
         patch_vertices.append(Vector3(lowest_position.x, surface_height, lowest_position.y))
         patch_normals.append(Vector3.UP)
@@ -298,7 +313,6 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
                     break
             if boundary_radius >= 0.12:
                 valid_boundaries += 1
-            boundary_radii.append(boundary_radius)
             var x := lowest_position.x + cos(angle) * boundary_radius
             var z := lowest_position.y + sin(angle) * boundary_radius
             patch_vertices.append(Vector3(x, surface_height, z))
