@@ -1324,6 +1324,34 @@ func _advance_dormant_position(entity_id: String, species: String, individual: D
         heading = fposmod(float(turn_seed) * 0.000001 + float(turn_index) * 2.399963, TAU)
         turn_index += 1
         turn_timer = 18.0 + float(posmod(turn_seed, 23000)) * 0.001
+    if species == "predator":
+        var region_key := region_key_for_position(position)
+        var nearby_grazers: Dictionary = _dormant_population_ids.get("%s|grazer" % region_key, {})
+        var nearest_distance := 8.0
+        var nearest_position := Vector3.ZERO
+        var has_target := false
+        var prey_ids: Array = nearby_grazers.keys()
+        prey_ids.sort()
+        for prey_id_value in prey_ids:
+            var prey_id := String(prey_id_value)
+            if not _dormant_entities.has(prey_id):
+                continue
+            var prey_record: Dictionary = _dormant_entities[prey_id]
+            var prey_position := _vector_from_data(prey_record.get("position", {}))
+            var delta := prey_position - position
+            if world_half_extent > 0.0:
+                var span := world_half_extent * 2.0
+                delta.x = fposmod(delta.x + world_half_extent, span) - world_half_extent
+                delta.z = fposmod(delta.z + world_half_extent, span) - world_half_extent
+            var distance := delta.length()
+            if distance < nearest_distance:
+                nearest_distance = distance
+                nearest_position = position + delta
+                has_target = true
+        if has_target:
+            var pursuit_delta := nearest_position - position
+            heading = atan2(pursuit_delta.z, pursuit_delta.x)
+            turn_timer = 1.0
     individual["offscreen_heading"] = heading
     individual["offscreen_heading_index"] = turn_index
     individual["offscreen_heading_seconds"] = turn_timer
