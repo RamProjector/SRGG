@@ -18,6 +18,7 @@ func get_persistence_state() -> Dictionary:
         "forage_search_timer": _forage_search_timer,
         "forage_cooldown": _forage_cooldown,
         "vocalization_cooldown": _vocalization_cooldown,
+        "sound_alert_seconds": _sound_alert_seconds,
         "last_vocal_state": String(_last_vocal_state),
         "carcass_deposited": _carcass_deposited,
     }
@@ -54,6 +55,7 @@ func restore_persistence_state(data: Dictionary) -> void:
     _forage_search_timer = clampf(_finite_or_default(data.get("forage_search_timer", 0.0), 0.0), 0.0, 30.0)
     _forage_cooldown = clampf(_finite_or_default(data.get("forage_cooldown", 0.0), 0.0), 0.0, 30.0)
     _vocalization_cooldown = clampf(_finite_or_default(data.get("vocalization_cooldown", 0.0), 0.0), 0.0, 10.0)
+    _sound_alert_seconds = clampf(_finite_or_default(data.get("sound_alert_seconds", 0.0), 0.0), 0.0, 8.0)
     var saved_vocal_state := StringName(data.get("last_vocal_state", state))
     _last_vocal_state = saved_vocal_state if saved_vocal_state in [&"forage", &"alert", &"flee"] else state
     _carcass_deposited = bool(data.get("carcass_deposited", false))
@@ -98,6 +100,7 @@ var _carcass_deposited := false
 var state: StringName = &"forage"
 var _last_vocal_state: StringName = &""
 var _vocalization_cooldown := 0.0
+var _sound_alert_seconds := 0.0
 var home_position := Vector3.ZERO
 var target_position := Vector3.ZERO
 var _state_time := 0.0
@@ -186,6 +189,7 @@ func _physics_process(delta: float) -> void:
     _simulation_accumulator = 0.0
     _state_time += step_delta
     _vocalization_cooldown = maxf(_vocalization_cooldown - step_delta, 0.0)
+    _sound_alert_seconds = maxf(_sound_alert_seconds - step_delta, 0.0)
     if not _advance_physiology(step_delta):
         return
     _forage_search_timer = maxf(_forage_search_timer - step_delta, 0.0)
@@ -200,7 +204,7 @@ func _physics_process(delta: float) -> void:
             state = &"flee"
         elif distance < alert_range:
             state = &"alert"
-        elif state == &"alert" and _state_time > 2.0:
+        elif state == &"alert" and _sound_alert_seconds <= 0.0 and _state_time > 2.0:
             state = &"forage"
     if state == &"forage":
         _update_forage_target()
@@ -315,6 +319,9 @@ func receive_sound_event(source_position: Vector3, intensity: float, kind: Strin
     elif state == &"forage" and strength >= 0.18 and distance < alert_range * 4.0:
         state = &"alert"
         _state_time = 0.0
+        _sound_alert_seconds = 4.0
+    elif state == &"alert":
+        _sound_alert_seconds = maxf(_sound_alert_seconds, 2.0 + strength * 3.0)
 
 
 ## Predator attacks damage persistent organism health and trigger an escape response.
