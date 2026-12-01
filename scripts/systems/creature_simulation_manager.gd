@@ -197,9 +197,38 @@ func _process_sound_hearings() -> void:
 				transmission = 1.0 - absorption
 				_sound_occluded_deliveries += 1
 		var received := intensity * transmission
+		# Weather masks ecological sound and wind biases propagation along the
+		# source-to-listener path. Both are sampled at the source so one event
+		# uses a stable environmental frame while it traverses the hearing queue.
+		received *= _weather_sound_transmission()
+		received *= _wind_sound_transmission(source, creature_position, source_delta)
 		if received >= 0.08:
 			creature.call("receive_sound_event", source, received, hearing.get("kind", &"movement"))
 			_sound_events_delivered += 1
+
+func _weather_sound_transmission() -> float:
+	var weather := get_node_or_null("/root/WeatherController")
+	if weather == null or not weather.has_method("noise_multiplier"):
+		return 1.0
+	var multiplier := float(weather.call("noise_multiplier"))
+	return clampf(multiplier, 0.35, 1.0) if is_finite(multiplier) else 1.0
+
+func _wind_sound_transmission(source: Vector3, listener: Vector3, source_delta: Vector3) -> float:
+	var atmosphere := get_node_or_null("/root/AtmosphereController")
+	if atmosphere == null or not atmosphere.has_method("sample_at"):
+		return 1.0
+	var sample: Dictionary = atmosphere.call("sample_at", source)
+	var wind_value: Variant = sample.get("wind", Vector2.ZERO)
+	if typeof(wind_value) != TYPE_VECTOR2:
+		return 1.0
+	var wind: Vector2 = wind_value
+	if wind.length_squared() < 0.01 or source_delta.length_squared() < 0.01:
+		return 1.0
+	# source_delta points from listener to source; invert it to obtain the
+	# direction in which the sound wave travels.
+	var propagation := Vector2(-source_delta.x, -source_delta.z).normalized()
+	var alignment := wind.normalized().dot(propagation)
+	return clampf(1.0 + alignment * 0.16, 0.72, 1.16)
 
 func _wrapped_delta_between(from_position: Vector3, to_position: Vector3) -> Vector3:
 	if _world != null and is_instance_valid(_world) and _world.has_method("wrapped_delta"):
