@@ -758,3 +758,8 @@ CharacterBody3D proxies hide their direct `Visual` child while dormant and resto
 ### Acoustic propagation continuation — 2026-12-01
 
 Creature hearing now traces up to three sequential obstruction intersections per stimulus. Each surface applies its authored normalized absorption (or the conservative generic fallback), and transmissions multiply across the path rather than stopping at the first wall. The per-frame ray budget counts actual physics queries, so stacked blockers cannot bypass the existing work cap. This improves layered occlusion but is not frequency-dependent acoustics: diffraction, frequency bands, refraction, and reverberation remain unimplemented.
+
+
+### Dormant fauna movement and predation — 2026-12-01
+
+Explicit dormant grazer, predator, and lumen-moth records now retain a deterministic low-frequency movement heading and advance their saved world position during regional fixed steps. Heading changes are seeded by persistent entity identity and turn index, and wrapped-world coordinates are normalized before regional ownership is updated. Crossing a region boundary transfers one species population count and reindexes the individual record, subject to the destination regional species cap. Dormant predators bias movement toward the nearest persisted grazer within a bounded local detection radius; low-energy predators can damage a nearby dormant grazer and recover energy from the encounter. Prey death removes its identity, decrements the regional grazer population, and contributes carcass detritus. This is a coarse offscreen ecology model, not full navigation or perception: it does not resolve obstacles, forage-resource seeking, group behavior, or live-vs-dormant cross-boundary encounters in a single unified simulation pass.
