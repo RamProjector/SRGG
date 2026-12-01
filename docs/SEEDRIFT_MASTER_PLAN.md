@@ -693,3 +693,8 @@ The hazard field previously referenced `thermal_weave` and `pressure_shell` even
 ### Follow-up 2026-12-01 — precipitation backpressure preservation
 
 Regional precipitation consumption now respects the hydrology rate ceiling without clearing water that could not be delivered during the current regional update. The weather baseline is bounded first, pending cloud water is consumed only up to the remaining rate budget multiplied by that region's elapsed interval, and the unconsumed remainder stays in the region for a later hydrology step. This prevents high accumulated cloud-water pulses from being silently discarded when a region has a short elapsed interval or an already-heavy weather baseline. No parser or hydrology regression was run.
+
+
+### Follow-up 2026-12-01 — field oxygen cache and splice loadout
+
+The main expedition scene now includes a scannable field oxygen cache backed by the finite SeedriftResourceNode lifecycle. It provides two oxygen-canister samples, depletes when its charges are consumed, and regrows after 90 seconds. The expedition controller calls a resource node's on_sampled() only after inventory accepts the sample, so a full inventory cannot consume a world resource charge. The HUD now exposes every splice with its unlock/equip state and capacity cost; players can equip or unequip unlocked splices by clicking the loadout or pressing keys 1–7. Saved splice arrays are sanitized against current definitions, duplicates are removed, and restored equipment is constrained by available capacity. No parser, runtime, or gameplay validation was run.
