@@ -69,7 +69,7 @@ func save_game(player: Node, inventory: Node, progression: Dictionary, world: Di
     var payload := {
         "save_version": SAVE_VERSION,
         "timestamp": Time.get_unix_time_from_system(),
-        "player": {"transform": player.global_transform},
+        "player": {"transform": player.global_transform, "survival": player.call("get_survival_snapshot") if player.has_method("get_survival_snapshot") else {}},
         "inventory": inventory.get_snapshot() if inventory != null and inventory.has_method("get_snapshot") else {},
         "progression": progression,
         "world": _world_snapshot(world),
