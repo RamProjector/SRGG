@@ -24,11 +24,12 @@ var _flora_region_key := ""
 
 func _ready() -> void:
 	super._ready()
+	_sanitize_configuration()
 	_max_charges = charges
-	if nectar_reserve < 0.0:
-		nectar_reserve = maxf(nectar_capacity, 0.0)
+	if not is_finite(nectar_reserve) or nectar_reserve < 0.0:
+		nectar_reserve = nectar_capacity
 	else:
-		nectar_reserve = clampf(nectar_reserve, 0.0, maxf(nectar_capacity, 0.0))
+		nectar_reserve = clampf(nectar_reserve, 0.0, nectar_capacity)
 	add_to_group("resource_nodes")
 	if flora_species_id != &"":
 		_region_simulation = get_node_or_null("/root/RegionSimulation")
@@ -37,12 +38,21 @@ func _ready() -> void:
 			_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, 1)
 
 func _process(delta: float) -> void:
-	if not _depleted:
-		nectar_reserve = minf(nectar_reserve + maxf(nectar_regen_per_second, 0.0) * maxf(delta, 0.0), maxf(nectar_capacity, 0.0))
+	if not is_finite(delta) or delta <= 0.0:
 		return
-	_regrow_timer -= delta
+	if not _depleted:
+		var reserve := nectar_reserve if is_finite(nectar_reserve) else 0.0
+		nectar_reserve = minf(maxf(reserve, 0.0) + nectar_regen_per_second * delta, nectar_capacity)
+		return
+	_regrow_timer = maxf(_regrow_timer - delta, 0.0)
 	if _regrow_timer <= 0.0:
 		_regrow()
+
+func _sanitize_configuration() -> void:
+	charges = clampi(charges, 1, 100)
+	regrow_seconds = clampf(regrow_seconds, 0.0, 86400.0) if is_finite(regrow_seconds) else 45.0
+	nectar_capacity = clampf(nectar_capacity, 0.0, 10000.0) if is_finite(nectar_capacity) else 5.0
+	nectar_regen_per_second = clampf(nectar_regen_per_second, 0.0, 1000.0) if is_finite(nectar_regen_per_second) else 0.12
 
 ## Called by the expedition controller after a successful sample.
 func on_sampled() -> void:
