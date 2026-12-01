@@ -161,3 +161,7 @@ Moving resource nodes now synchronize their regional flora registration during t
 Ecosystem metrics now expose resource spatial-index entries, resource cache records, and the regional flora population total alongside creature and dormant-identity counts. These are count-based diagnostics for detecting resource-index/cache divergence and tracking aggregate flora changes; they do not estimate memory usage or prove that active resource instances and regional ecological populations are one-to-one.
 
 The ecosystem reads the flora total from the regional simulation's existing aggregate metrics snapshot rather than invoking a second full-region flora-count traversal. Resource-index counts remain local O(1) size reads; the regional metric aggregation is shared with the rest of the ecology telemetry.
+
+Active fauna physics safety
+
+Grazers and Rift Stalkers validate their runtime CharacterBody3D velocity at the start of each physics tick. Non-finite components reset to zero, and finite velocity is limited to 40 m/s before movement/collision integration. This mirrors the persisted-velocity restore bound and protects against malformed runtime forces without disabling distant actors, skipping floor contact, or treating visual/AI LOD as a physics residency system. The limit is a defensive envelope, not a movement-speed target; authored locomotion remains far below it.
