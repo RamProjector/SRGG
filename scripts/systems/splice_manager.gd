@@ -70,9 +70,26 @@ func get_snapshot() -> Dictionary:
     return {"unlocked": unlocked, "equipped": equipped, "capacity": capacity}
 
 func restore(snapshot: Dictionary) -> void:
-    unlocked.assign(snapshot.get("unlocked", []))
-    equipped.assign(snapshot.get("equipped", []))
-    capacity = int(snapshot.get("capacity", capacity))
+    # Saves are untrusted input: discard unknown IDs and duplicates, then
+    # rebuild the equipped set under the current capacity rules.
+    capacity = clampi(int(snapshot.get("capacity", capacity)), 1, 12)
+    unlocked.clear()
+    var saved_unlocked: Variant = snapshot.get("unlocked", [])
+    if saved_unlocked is Array:
+        for raw_id in saved_unlocked:
+            var splice_id := StringName(str(raw_id))
+            if definitions.has(splice_id) and not unlocked.has(splice_id):
+                unlocked.append(splice_id)
+    equipped.clear()
+    var saved_equipped: Variant = snapshot.get("equipped", [])
+    if saved_equipped is Array:
+        for raw_id in saved_equipped:
+            var splice_id := StringName(str(raw_id))
+            if not unlocked.has(splice_id) or equipped.has(splice_id):
+                continue
+            var cost := int(definitions.get(splice_id, {}).get("cost", 99))
+            if get_equipped_capacity() + cost <= capacity:
+                equipped.append(splice_id)
     changed.emit(unlocked, equipped)
 
 func _notify(message: String, severity: StringName = &"info") -> void:
