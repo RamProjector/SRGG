@@ -29,7 +29,6 @@ var _last_atmosphere_hazard := -1
 @export_range(8.0, 20.0, 0.5) var oxygen_partial_pressure_threshold_kpa := 16.0
 var _oxygen_reserve_seconds := 0.0
 var _last_oxygen_partial_pressure_kpa := 21.2
-var _oxygen_supply_was_active := false
 
 func _ready() -> void:
     add_to_group("player")
@@ -146,7 +145,6 @@ func _update_oxygen_supply(delta: float) -> void:
 	var hypoxic := _last_oxygen_partial_pressure_kpa < oxygen_partial_pressure_threshold_kpa
 	if not hypoxic:
 		_oxygen_reserve_seconds = minf(_oxygen_reserve_seconds, oxygen_canister_duration_seconds)
-		_oxygen_supply_was_active = false
 		return
 	if _oxygen_reserve_seconds <= 0.0 and inventory != null and inventory.count(&"oxygen_canister") > 0:
 		if inventory.remove_item(&"oxygen_canister", 1):
@@ -155,10 +153,8 @@ func _update_oxygen_supply(delta: float) -> void:
 	if _oxygen_reserve_seconds > 0.0:
 		_oxygen_reserve_seconds = maxf(_oxygen_reserve_seconds - maxf(delta, 0.0), 0.0)
 		if _oxygen_reserve_seconds <= 0.0:
-			_oxygen_supply_was_active = false
 			_notify("Oxygen supply depleted")
 		else:
-			_oxygen_supply_was_active = true
 	else:
 		_oxygen_supply_was_active = false
 
@@ -174,7 +170,6 @@ func get_survival_snapshot() -> Dictionary:
 func restore_survival_snapshot(snapshot: Dictionary) -> void:
 	_oxygen_reserve_seconds = clampf(_finite_or_default(snapshot.get("oxygen_reserve_seconds", 0.0), 0.0), 0.0, oxygen_canister_duration_seconds)
 	_last_oxygen_partial_pressure_kpa = clampf(_finite_or_default(snapshot.get("oxygen_partial_pressure_kpa", 21.2), 21.2), 0.0, 120.0)
-	_oxygen_supply_was_active = _oxygen_reserve_seconds > 0.0 and _last_oxygen_partial_pressure_kpa < oxygen_partial_pressure_threshold_kpa
 
 func _refresh_surface_material(delta: float) -> void:
     _surface_refresh_timer -= delta
