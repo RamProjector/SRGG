@@ -21,6 +21,7 @@ var _regrow_timer := 0.0
 var _max_charges := 2
 var _region_simulation: Node
 var _flora_region_key := ""
+var _flora_population_registered := false
 
 func _ready() -> void:
 	super._ready()
@@ -35,7 +36,15 @@ func _ready() -> void:
 		_region_simulation = get_node_or_null("/root/RegionSimulation")
 		if _region_simulation != null:
 			_flora_region_key = String(_region_simulation.call("region_key_for_position", global_position))
-			_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, 1)
+			_set_flora_population_registered(not _depleted)
+
+func _set_flora_population_registered(registered: bool) -> void:
+	if _region_simulation == null or flora_species_id == &"" or _flora_region_key.is_empty():
+		return
+	if registered == _flora_population_registered:
+		return
+	_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, 1 if registered else -1)
+	_flora_population_registered = registered
 
 func _process(delta: float) -> void:
 	if not is_finite(delta) or delta <= 0.0:
@@ -82,8 +91,7 @@ func _deplete() -> void:
 		return
 	_depleted = true
 	nectar_reserve = 0.0
-	if _region_simulation != null and flora_species_id != &"":
-		_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, -1)
+	_set_flora_population_registered(false)
 	_regrow_timer = regrow_seconds
 	visible = false
 	_set_collision_enabled(false)
@@ -92,8 +100,7 @@ func _regrow() -> void:
 	if not _depleted:
 		return
 	_depleted = false
-	if _region_simulation != null and flora_species_id != &"":
-		_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, 1)
+	_set_flora_population_registered(true)
 	charges = _max_charges
 	nectar_reserve = maxf(nectar_capacity, 0.0)
 	scanned = false
@@ -168,3 +175,6 @@ func restore_persistence_state(data: Dictionary) -> void:
 	scanned = bool(data.get("scanned", false))
 	visible = not _depleted
 	_set_collision_enabled(not _depleted)
+	# Save restoration can change a scene-default active node into a depleted
+	# one; keep regional flora counts synchronized across repeated restores.
+	_set_flora_population_registered(not _depleted)
