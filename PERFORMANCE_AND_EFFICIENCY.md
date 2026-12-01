@@ -150,3 +150,5 @@ Resource-node regeneration now ignores non-finite or non-positive frame deltas, 
 Resource-node restoration also rejects non-finite saved regrowth timers and nectar reserves before clamping them to the sanitized scene limits; malformed numeric values fall back to a safe timer or full nectar reserve rather than contaminating future simulation steps.
 
 Legacy Rift Stalker snapshots without `player_last_position` now initialize the speed-sampling origin from the restored actor position. This avoids interpreting the first post-reactivation displacement from the default world origin as a real player-speed sample; newer snapshots with finite saved coordinates retain their sampling continuity.
+
+Resource-node flora population registration is now idempotent and follows the node's depleted state. Because scene nodes enter the resource group and register their default active flora before save restoration runs, restoring a depleted sparse delta now unregisters that flora from its regional count; repeated restores do not double-decrement, and regrowth registers it exactly once.
