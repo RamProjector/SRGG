@@ -548,6 +548,33 @@ This is a proposed evaluation plan only. No tests, audits, benchmarks or runtime
 14. **Regolith in Motion: Dynamic Surface Evolution After Lunar Impacts.** (2026), *Geophysical Research Letters*. https://doi.org/10.1029/2026GL123977
 15. **Gardening on the Moon: An Advection-Diffusion Model to Guide the Search for Supernova Debris in the Lunar Regolith.** (2026), *Physical Review Letters*. https://doi.org/10.1103/14kh-nkgl
 
+
+
+## 48. 2026 literature update: variable-gravity ejecta, polar volatiles and hydrothermal inference
+
+Research published during 2026 sharpens several of the domain's important boundary conditions:
+
+- **Variable-gravity ejecta emplacement:** Runyon et al. (2026) report reduced-gravity experimental work on ballistic sedimentation and its geomorphological effects. This supports treating ejecta deposition as a coupled process involving gravity, runout, erosion and subsurface regolith shear, rather than assuming that a ballistic landing map alone determines the final deposit. DOI: https://doi.org/10.3847/PSJ/ae9875.
+- **Lunar permanently shadowed regions:** Vijayan et al. (2026) map small craters in south-polar permanently shadowed regions and model how impacts can redistribute shallow ice. The result reinforces a dual effect: ejecta can remove exposed volatile material, but burial and vertical mixing can also help preserve or relocate ice into cold traps. DOI: https://doi.org/10.1038/s44453-026-00032-1.
+- **Hydrothermal alteration and crater provenance:** A 2026 Toro crater study uses iSALE-2D impact simulations to test whether observed alteration minerals could have predated crater formation or been exposed/modified by the impact. It illustrates why the excavation and thermal history must be used to interpret mineral detections; mineral presence alone does not establish post-impact hydrothermal formation. DOI: https://doi.org/10.1016/j.icarus.2026.117267.
+- **Crater degradation and geophysical persistence:** 2026 numerical work links landscape evolution and lithology-dependent crater degradation to gravity anomalies. Morphology can be substantially erased while geophysical signatures persist, so observation operators should not assume that present topography is a direct proxy for original crater structure. DOI: https://doi.org/10.1029/2025EA004634.
+- **Hydrothermal duration and detectability:** Trowbridge et al. (2025) report coupled iSALE–HYDROTHERM models suggesting long-lived thermal/hydrothermal conditions in large Martian craters, while unsaturated near-surface layers may suppress vertical fluid flow and surface alteration signals. This cautions against treating absence of visible surface alteration as proof that no deep hydrothermal system existed. DOI: https://doi.org/10.1029/2024JE008896.
+- **Ejecta as geological provenance:** Stopar (2026) examines large ejecta-fragment transport across the Moon and its implications for sample provenance. A source crater can contribute material to distant sampling sites, but fragments may fragment again, form secondary craters and become mixed into local regolith. DOI: https://doi.org/10.1029/2025JE009198.
+- **Small artificial impacts as experiments:** 2026 analysis of Perseverance descent hardware craters demonstrates that known projectile properties and observed crater dimensions can constrain shallow target strength. It also shows that conventional pi-scaling may fail in unusual shallow-angle, high-density-contrast regimes, reinforcing the need for model-domain warnings. DOI: https://doi.org/10.1029/2026GL122337.
+- **Impact hydrothermal ecology:** A 2026 laboratory microcosm study using impact breccia and hydrothermal conditions reports rapid establishment of diverse microbial communities with multiple metabolic potentials. This supports treating impact breccia as heterogeneous habitat, but laboratory enrichment and metabolic gene annotations are not evidence that a particular extraterrestrial crater hosted life. DOI: https://doi.org/10.1111/gbi.70070.
+
+### Updated implications
+
+1. Ejecta transport needs a gravity-sensitive emplacement phase after ballistic trajectory calculation.
+2. Volatile transport in cold traps must account for both excavation loss and burial preservation.
+3. Impact mineral observations need a pre-impact/post-impact provenance test.
+4. Crater interpretation should combine morphology with gravity, magnetic, seismic and compositional evidence.
+5. Hydrothermal non-detection at the surface is not a reliable universal negative test for deep circulation.
+6. Scaling laws require regime-aware diagnostics for shallow-angle, high-density-contrast and unusual material combinations.
+7. Hydrothermal habitability, laboratory microbial growth and extraterrestrial life detection remain distinct evidential claims.
+
+These 2026 findings strengthen the existing architecture without changing its core recommendation: a causal, staged event with explicit conservation ledgers, material provenance and uncertainty-aware model handoffs.
+
 ## Final recommendation
 
 Seedrift should represent impacts as **causal, multi-stage planetary events**, not isolated crater-generation commands. The initial collision must establish physically consistent mass, momentum and energy budgets; crater and ejecta models must preserve provenance; and post-impact hydrothermal, atmospheric, oceanic and ecological responses must evolve on their own timescales.
