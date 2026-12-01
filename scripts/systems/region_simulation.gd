@@ -1334,6 +1334,9 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
     _record_ledger_flux(state, "hydrology_exported_mm", exported_runoff)
     _record_ledger_flux(state, "hydrology_evapotranspiration_mm", evapotranspiration + surface_evaporation)
     _record_ledger_flux(state, "hydrology_groundwater_overflow_mm", groundwater_overflow)
+    _record_ledger_flux(state, "hydrology_freezing_mm", frozen_water)
+    _record_ledger_flux(state, "hydrology_melting_mm", melted_water)
+    _record_ledger_flux(state, "hydrology_ice_sublimation_mm", ice_sublimation)
 
 func _get_precipitation_rate() -> float:
     var weather := get_node_or_null("/root/WeatherController")
@@ -1461,11 +1464,12 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["runoff_slope_proxy"] = clampf(_finite_or_default(incoming.get("runoff_slope_proxy", 0.2), 0.2), 0.0, 1.0)
         normalized["water_storage_mm"] = clampf(_finite_or_default(incoming.get("water_storage_mm", 88.2), 88.2), 0.0, 270.0)
         normalized["surface_water_mm"] = clampf(_finite_or_default(incoming.get("surface_water_mm", 0.0), 0.0), 0.0, 500.0)
+        normalized["surface_ice_mm"] = clampf(_finite_or_default(incoming.get("surface_ice_mm", 0.0), 0.0), 0.0, 500.0)
         normalized["elevation_baseline"] = _finite_or_default(incoming.get("elevation_baseline", 0.0), 0.0)
         var saved_drainage_target := String(incoming.get("drainage_target", ""))
         normalized["drainage_target"] = saved_drainage_target if _is_valid_region_key_for_dimensions(saved_drainage_target, restored_region_size, restored_world_half_extent) and _adjacent_region_keys_for_dimensions(String(key), restored_region_size, restored_world_half_extent).has(saved_drainage_target) else ""
         normalized["groundwater_storage_mm"] = clampf(_finite_or_default(incoming.get("groundwater_storage_mm", 40.0), 40.0), 0.0, 1000.0)
-        for ledger_key in ["hydrology_precipitation_mm", "hydrology_infiltration_mm", "hydrology_surface_infiltration_mm", "hydrology_percolation_mm", "hydrology_baseflow_mm", "hydrology_runoff_mm", "hydrology_evapotranspiration_mm", "hydrology_groundwater_overflow_mm", "hydrology_routed_mm", "hydrology_routed_in_mm", "hydrology_exported_mm"]:
+        for ledger_key in ["hydrology_precipitation_mm", "hydrology_infiltration_mm", "hydrology_surface_infiltration_mm", "hydrology_percolation_mm", "hydrology_baseflow_mm", "hydrology_runoff_mm", "hydrology_evapotranspiration_mm", "hydrology_groundwater_overflow_mm", "hydrology_freezing_mm", "hydrology_melting_mm", "hydrology_ice_sublimation_mm", "hydrology_routed_mm", "hydrology_routed_in_mm", "hydrology_exported_mm"]:
             normalized[ledger_key] = clampf(_finite_or_default(incoming.get(ledger_key, 0.0), 0.0), 0.0, 1.0e12)
         normalized["simulated_seconds"] = maxf(_finite_or_default(incoming.get("simulated_seconds", 0.0), 0.0), 0.0)
         normalized["time_debt"] = clampf(_finite_or_default(incoming.get("time_debt", 0.0), 0.0), 0.0, MAX_TIME_DEBT_SECONDS)
@@ -1963,6 +1967,10 @@ func get_metrics() -> Dictionary:
     var hydrology_percolation_total := 0.0
     var hydrology_baseflow_total := 0.0
     var hydrology_groundwater_overflow_total := 0.0
+    var surface_ice_total := 0.0
+    var hydrology_freezing_total := 0.0
+    var hydrology_melting_total := 0.0
+    var hydrology_ice_sublimation_total := 0.0
     var hydrology_routed_total := 0.0
     var hydrology_routed_in_total := 0.0
     var hydrology_exported_total := 0.0
@@ -2000,8 +2008,12 @@ func get_metrics() -> Dictionary:
         detritus_consumption_total += float(state.get("detritus_consumption", 0.0))
         soil_water_total += float(state.get("water_storage_mm", 0.0))
         surface_water_total += float(state.get("surface_water_mm", 0.0))
+        surface_ice_total += float(state.get("surface_ice_mm", 0.0))
+        hydrology_freezing_total += float(state.get("hydrology_freezing_mm", 0.0))
+        hydrology_melting_total += float(state.get("hydrology_melting_mm", 0.0))
+        hydrology_ice_sublimation_total += float(state.get("hydrology_ice_sublimation_mm", 0.0))
         groundwater_total += float(state.get("groundwater_storage_mm", 0.0))
-        hydrology_storage_total += float(state.get("water_storage_mm", 0.0)) + float(state.get("surface_water_mm", 0.0)) + float(state.get("groundwater_storage_mm", 0.0))
+        hydrology_storage_total += float(state.get("water_storage_mm", 0.0)) + float(state.get("surface_water_mm", 0.0)) + float(state.get("surface_ice_mm", 0.0)) + float(state.get("groundwater_storage_mm", 0.0))
         hydrology_precipitation_total += float(state.get("hydrology_precipitation_mm", 0.0))
         hydrology_runoff_total += float(state.get("hydrology_runoff_mm", 0.0))
         hydrology_evapotranspiration_total += float(state.get("hydrology_evapotranspiration_mm", 0.0))
@@ -2042,6 +2054,10 @@ func get_metrics() -> Dictionary:
         "detritus_consumption_total": detritus_consumption_total,
         "soil_water_storage_mm": soil_water_total,
         "surface_water_storage_mm": surface_water_total,
+        "surface_ice_storage_mm": surface_ice_total,
+        "hydrology_freezing_mm": hydrology_freezing_total,
+        "hydrology_melting_mm": hydrology_melting_total,
+        "hydrology_ice_sublimation_mm": hydrology_ice_sublimation_total,
         "groundwater_storage_mm": groundwater_total,
         "hydrology_storage_total_mm": hydrology_storage_total,
         "hydrology_net_routed_mm": hydrology_routed_in_total - hydrology_routed_total,
@@ -2082,6 +2098,7 @@ func _new_region_state() -> Dictionary:
         "runoff_slope_proxy": 0.2,
         "water_storage_mm": 88.2,
         "surface_water_mm": 0.0,
+        "surface_ice_mm": 0.0,
         "elevation_baseline": 0.0,
         "drainage_target": "",
         "terrain_generation_version": 0,
@@ -2095,6 +2112,9 @@ func _new_region_state() -> Dictionary:
         "hydrology_runoff_mm": 0.0,
         "hydrology_evapotranspiration_mm": 0.0,
         "hydrology_groundwater_overflow_mm": 0.0,
+        "hydrology_freezing_mm": 0.0,
+        "hydrology_melting_mm": 0.0,
+        "hydrology_ice_sublimation_mm": 0.0,
         "hydrology_routed_mm": 0.0,
         "hydrology_routed_in_mm": 0.0,
         "hydrology_exported_mm": 0.0,
