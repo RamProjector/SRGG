@@ -23,7 +23,7 @@ The transport step applies bounded neighbor diffusion and first-order upwind adv
 
 The player samples the atmosphere at a one-second cadence and receives a warning when crossing between breathable and hazardous atmospheric states. The query API is also available to future equipment, creature, plant, cave, and hazard systems. This first integration does not invent a player health or oxygen-tank subsystem.
 
-Local emitters can be registered through `set_local_source` and removed through `remove_local_source`. Each emitter has a stable caller-provided ID, position, radius, per-species emission rates, and optional lifetime. The bounded registry is suitable for vents, fires, organism colonies, and leaks; source owners must explicitly register and remove their emitters.
+Local emitters can be registered through `set_local_source` and removed through `remove_local_source`. Each emitter has a stable caller-provided ID, position, radius, per-species emission rates, and optional lifetime. The bounded registry supports vents, fires, organism colonies, and leaks. Fungal-colony nodes now publish short-leased local spore and carbon-dioxide emissions from their live biomass and position, refresh the lease while active, and remove the source on tree exit. Volcanic regions still receive seeded background sulfur-dioxide/carbon-dioxide offsets from tectonic sampling; dedicated vent scene owners and fire/leak owners are not yet connected.
 
 ## Persistence
 
@@ -39,6 +39,6 @@ Atmosphere state is included in the existing world save snapshot and validated b
 
 ## Known boundaries — not represented as complete
 
-This implementation is a regional 2D transport approximation. It does not yet resolve multiple vertical atmospheric layers, pressure-gradient-driven circulation, Coriolis forces, terrain-channelled flow, cloud microphysics, rainout/deposition coupling to soil, full photochemistry, combustion chemistry, or a physically calibrated equation of state. The altitude pressure curve is a simple scale-height approximation. Local emitters provide the integration contract, but existing vent/fire/organism scene systems are not yet automatically wired as source owners. The player currently receives warnings rather than simulated hypoxia damage, suit consumption, or medical treatment.
+This implementation is a regional 2D transport approximation. It does not yet resolve multiple vertical atmospheric layers, pressure-gradient-driven circulation, Coriolis forces, terrain-channelled flow, cloud microphysics, rainout/deposition coupling to soil, full photochemistry, combustion chemistry, or a physically calibrated equation of state. The altitude pressure curve is a simple scale-height approximation. Fungal colonies are wired as local emitters. Dedicated vent, fire, and leak scene owners are not yet wired. The player currently receives warnings rather than simulated hypoxia damage, suit consumption, or medical treatment.
 
 Do not describe this as a complete planetary climate model. Expand these boundaries only when the corresponding gameplay systems and validation evidence exist.
