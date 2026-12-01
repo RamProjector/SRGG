@@ -245,7 +245,7 @@ func _refresh_regional_liquid_surfaces() -> void:
             _water_surface_patch_count += 1
         if float(region.get("surface_ice_mm", 0.0)) >= 8.0:
             _ice_surface_patch_count += 1
-    var signature_parts := PackedStringArray(["%d:%d" % [planet_seed, generation_version]])
+    var signature_parts := PackedStringArray(["%d:%d:%.4f:%.2f" % [planet_seed, generation_version, elevation_scale, playable_extent]])
     for region_value in regions:
         if typeof(region_value) != TYPE_DICTIONARY:
             continue
