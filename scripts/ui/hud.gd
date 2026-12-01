@@ -73,6 +73,7 @@ func _ready() -> void:
     _on_progress_changed(0.0, "")
     _refresh_status()
     _refresh_objective()
+    _refresh_splice_loadout()
     _refresh_camera_mode()
 
 func _build_hud() -> void:
