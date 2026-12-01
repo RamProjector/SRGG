@@ -59,3 +59,6 @@ Fauna vocalizations now enter the same ecological sound-stimulus pipeline as pla
 
 
 Acoustic obstruction now supports per-collider material absorption. Collision owners may set `acoustic_absorption` metadata to a finite value from 0 (transparent) to 1 (fully absorbing); the hearing pipeline converts this to sound transmission for the first obstructing surface. Geometry without authored metadata uses a conservative generic absorption default. Predator growls now also enter the ecological hearing queue as high-intensity, long-range stimuli, allowing grazers and other compatible listeners to react to predator presence even without direct line of sight. This remains a single-probe, first-surface approximation rather than frequency-resolved multi-bounce acoustics.
+
+
+Lumen moths now participate in acoustic stimuli as listeners. Sufficiently strong nearby sounds temporarily displace their normal beacon orbit along a wrapped-world avoidance vector, and the remaining avoidance time/direction are included in moth persistence so save/load does not abruptly reset the response. This is a short-lived flight displacement rather than a full sensory/flight-state machine.
