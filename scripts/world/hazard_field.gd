@@ -111,6 +111,8 @@ func _refresh_atmosphere_exposure(delta: float) -> void:
 	if splice_manager != null:
 		if spore_load > 0.0 and spore_load >= non_spore_toxicity:
 			_atmosphere_toxicity_countered = bool(splice_manager.call("has_equipped", &"spore_filter"))
+		elif toxicity_level > 0:
+			_atmosphere_toxicity_countered = bool(splice_manager.call("has_equipped", &"toxin_scrubber"))
 		if oxygen_level > 0:
 			_atmosphere_oxygen_countered = bool(splice_manager.call("has_equipped", &"pressure_shell"))
 	if oxygen_level > 0 and _player.has_method("has_active_oxygen_supply"):
