@@ -67,6 +67,10 @@ func sync_flora_population_region() -> bool:
 	_flora_region_key = next_region_key
 	if _flora_population_registered:
 		_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, 1)
+	elif not _depleted:
+		# The region service may become available after this node's _ready().
+		# Complete the initial registration once its region can be resolved.
+		_set_flora_population_registered(true)
 	return true
 
 func _process(delta: float) -> void:
