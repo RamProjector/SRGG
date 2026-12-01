@@ -47,6 +47,17 @@ const SAVE_KEY_CODES := {
     "position": "~b3", "velocity": "~b4", "entity_id": "~b5", "species": "~b6"
 }
 
+const BIOME_VALUE_CODES := {
+    "bloomfields": "@b0", "fungal_wetland": "@b1", "relay_scar": "@b2",
+    "twilight_ridge": "@b3", "crystal_canopy": "@b4", "ember_mire": "@b5",
+    "saltwind_dunes": "@b6", "aurora_tundra": "@b7", "tidewater_expanse": "@b8",
+    "deepsea_shelf": "@b9", "hollowroot_caverns": "@ba", "crystal_grotto": "@bb"
+}
+const SURFACE_MATERIAL_VALUE_CODES := {
+    "organic": "@m0", "dry_soil": "@m1", "wet_soil": "@m2", "stone": "@m3",
+    "crystal": "@m4", "metal": "@m5", "water": "@m6", "ice": "@m7"
+}
+
 var _save_key_names: Dictionary = {}
 
 var last_load_used_backup := false
@@ -145,7 +156,12 @@ func _compact_save_value(value: Variant, root_dictionary: bool = false) -> Varia
             elif not root_dictionary and key_text.begins_with("~"):
                 # Escape user-defined keys that occupy the compact alias namespace.
                 stored_key = "~!" + key_text
-            compacted[stored_key] = _compact_save_value(value[key], false)
+            var child_value: Variant = value[key]
+            if not root_dictionary and key_text == "biome_id":
+                child_value = _compact_registry_value(child_value, BIOME_VALUE_CODES)
+            elif not root_dictionary and key_text == "surface_material":
+                child_value = _compact_registry_value(child_value, SURFACE_MATERIAL_VALUE_CODES)
+            compacted[stored_key] = _compact_save_value(child_value, false)
         return compacted
     if value is Array:
         var compacted_array: Array = []
@@ -168,7 +184,12 @@ func _expand_save_value(value: Variant, root_dictionary: bool = false) -> Varian
                 restored_key = _save_key_names[key_text]
             elif not root_dictionary and key_text.begins_with("~!"):
                 restored_key = key_text.substr(2)
-            expanded[restored_key] = _expand_save_value(value[key], false)
+            var child_value: Variant = value[key]
+            if not root_dictionary and restored_key == "biome_id":
+                child_value = _expand_registry_value(child_value, BIOME_VALUE_CODES)
+            elif not root_dictionary and restored_key == "surface_material":
+                child_value = _expand_registry_value(child_value, SURFACE_MATERIAL_VALUE_CODES)
+            expanded[restored_key] = _expand_save_value(child_value, false)
         return expanded
     if value is Array:
         var expanded_array: Array = []
@@ -176,6 +197,16 @@ func _expand_save_value(value: Variant, root_dictionary: bool = false) -> Varian
         for index in value.size():
             expanded_array[index] = _expand_save_value(value[index], false)
         return expanded_array
+    return value
+
+func _compact_registry_value(value: Variant, codes: Dictionary) -> Variant:
+    var value_key := str(value)
+    return codes[value_key] if codes.has(value_key) else value
+
+func _expand_registry_value(value: Variant, codes: Dictionary) -> Variant:
+    for original_value in codes:
+        if codes[original_value] == value:
+            return original_value
     return value
 
 func _emit_save(success: bool) -> void:
