@@ -699,6 +699,109 @@ func get_surface_waterway_edges(max_records: int = 64) -> Array[Dictionary]:
         })
     return result
 
+
+
+## Returns aggregate sediment state for a region. No individual grains are spawned.
+func get_granular_state(region_key: String) -> Dictionary:
+	var state: Dictionary = _regions.get(region_key, {})
+	if state.is_empty():
+		return {}
+	var profile_id := StringName(state.get("granular_profile_id", &"fine_sand"))
+	var profile := PhysicalMaterials.get_granular_profile(profile_id)
+	var mass := clampf(_finite_or_default(state.get("sediment_mass_kg_m2", 0.0), 0.0), 0.0, 100000.0)
+	return {
+		"region_key": region_key,
+		"profile_id": profile_id,
+		"mass_kg_m2": mass,
+		"depth_mm": mass / maxf(float(profile.get("density", 1600.0)), 1.0) * 1000.0,
+		"moisture": clampf(float(state.get("sediment_moisture", 0.0)), 0.0, 1.0),
+		"compaction": clampf(float(state.get("sediment_compaction", 0.0)), 0.0, 1.0),
+		"profile": profile,
+	}
+
+## Sets the shared profile used by the region's aggregate sediment store.
+func set_granular_profile(region_key: String, profile_id: StringName) -> bool:
+	if region_key.is_empty() or not PhysicalMaterials.has_granular_profile(profile_id):
+		return false
+	var state := ensure_region(region_key)
+	if state.is_empty():
+		return false
+	state["granular_profile_id"] = profile_id
+	_regions[region_key] = state
+	return true
+
+## Adds sediment mass per square metre, returning the accepted amount.
+func add_granular_sediment(region_key: String, amount_kg_m2: float, moisture: float = -1.0) -> float:
+	if region_key.is_empty() or not is_finite(amount_kg_m2) or amount_kg_m2 <= 0.0:
+		return 0.0
+	var state := ensure_region(region_key)
+	if state.is_empty():
+		return 0.0
+	var current := clampf(float(state.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
+	var accepted := minf(amount_kg_m2, 100000.0 - current)
+	state["sediment_mass_kg_m2"] = current + accepted
+	if moisture >= 0.0 and is_finite(moisture):
+		state["sediment_moisture"] = clampf(moisture, 0.0, 1.0)
+	_regions[region_key] = state
+	return accepted
+
+## Removes sediment from a regional store; callers own the physical destination.
+func consume_granular_sediment(region_key: String, requested_kg_m2: float) -> float:
+	if region_key.is_empty() or not is_finite(requested_kg_m2) or requested_kg_m2 <= 0.0:
+		return 0.0
+	var state: Dictionary = _regions.get(region_key, {})
+	if state.is_empty():
+		return 0.0
+	var available := clampf(float(state.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
+	var removed := minf(available, requested_kg_m2)
+	state["sediment_mass_kg_m2"] = available - removed
+	_regions[region_key] = state
+	return removed
+
+## Conservatively transfers sediment between equal-area regions. Capacity overflow
+## is retained at the source rather than silently discarded.
+func transport_granular_sediment(source_region: String, target_region: String, requested_kg_m2: float) -> float:
+	if source_region.is_empty() or target_region.is_empty() or source_region == target_region or not is_finite(requested_kg_m2) or requested_kg_m2 <= 0.0:
+		return 0.0
+	var source: Dictionary = _regions.get(source_region, {})
+	if source.is_empty():
+		return 0.0
+	var target := ensure_region(target_region)
+	if target.is_empty():
+		return 0.0
+	var source_mass := clampf(float(source.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
+	var target_mass := clampf(float(target.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
+	var moved := minf(minf(source_mass, requested_kg_m2), 100000.0 - target_mass)
+	if moved <= 0.0:
+		return 0.0
+	var source_profile := StringName(source.get("granular_profile_id", &"fine_sand"))
+	var target_profile := StringName(target.get("granular_profile_id", source_profile))
+	if target_mass <= 0.0:
+		target["granular_profile_id"] = source_profile
+	elif target_profile != source_profile:
+		# Mixed deposits retain the dominant profile; no unstable per-grain mixture is stored.
+		var source_share := source_mass - moved
+		if moved > source_share:
+			target["granular_profile_id"] = source_profile
+	source["sediment_mass_kg_m2"] = source_mass - moved
+	target["sediment_mass_kg_m2"] = target_mass + moved
+	target["sediment_moisture"] = clampf((float(target.get("sediment_moisture", 0.0)) * target_mass + float(source.get("sediment_moisture", 0.0)) * moved) / maxf(target_mass + moved, 0.001), 0.0, 1.0)
+	source["sediment_exported_kg_m2"] = clampf(float(source.get("sediment_exported_kg_m2", 0.0)) + moved, 0.0, 1.0e12)
+	_regions[source_region] = source
+	_regions[target_region] = target
+	return moved
+
+func set_granular_compaction(region_key: String, compaction: float) -> bool:
+	if region_key.is_empty() or not is_finite(compaction):
+		return false
+	var state := ensure_region(region_key)
+	if state.is_empty():
+		return false
+	state["sediment_compaction"] = clampf(compaction, 0.0, 1.0)
+	_regions[region_key] = state
+	return true
+
+
 ## Adds external freshwater to the bounded regional surface reservoir.
 func add_surface_water(region_key: String, amount_mm: float) -> float:
     if region_key.is_empty() or not is_finite(amount_mm) or amount_mm <= 0.0:
@@ -1618,6 +1721,12 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["temperature"] = _finite_or_default(incoming.get("temperature", 20.0), 20.0)
         normalized["temperature_baseline"] = _finite_or_default(incoming.get("temperature_baseline", incoming.get("temperature", 20.0)), 20.0)
         normalized["surface_material"] = StringName(incoming.get("surface_material", &"dry_soil"))
+        var saved_granular_profile := StringName(incoming.get("granular_profile_id", &"fine_sand"))
+        normalized["granular_profile_id"] = saved_granular_profile if PhysicalMaterials.has_granular_profile(saved_granular_profile) else &"fine_sand"
+        normalized["sediment_mass_kg_m2"] = clampf(_finite_or_default(incoming.get("sediment_mass_kg_m2", 0.0), 0.0), 0.0, 100000.0)
+        normalized["sediment_moisture"] = clampf(_finite_or_default(incoming.get("sediment_moisture", normalized["moisture"]), normalized["moisture"]), 0.0, 1.0)
+        normalized["sediment_compaction"] = clampf(_finite_or_default(incoming.get("sediment_compaction", 0.0), 0.0), 0.0, 1.0)
+        normalized["sediment_exported_kg_m2"] = clampf(_finite_or_default(incoming.get("sediment_exported_kg_m2", 0.0), 0.0), 0.0, 1.0e12)
         normalized["soil_porosity"] = clampf(_finite_or_default(incoming.get("soil_porosity", 0.48), 0.48), 0.0, 1.0)
         normalized["runoff_slope_proxy"] = clampf(_finite_or_default(incoming.get("runoff_slope_proxy", 0.2), 0.2), 0.0, 1.0)
         normalized["water_storage_mm"] = clampf(_finite_or_default(incoming.get("water_storage_mm", 88.2), 88.2), 0.0, 270.0)
@@ -2267,6 +2376,11 @@ func _new_region_state() -> Dictionary:
         "temperature": 20.0,
         "temperature_baseline": 20.0,
         "surface_material": &"dry_soil",
+        "granular_profile_id": &"fine_sand",
+        "sediment_mass_kg_m2": 0.0,
+        "sediment_moisture": 0.0,
+        "sediment_compaction": 0.0,
+        "sediment_exported_kg_m2": 0.0,
         "soil_porosity": 0.48,
         "runoff_slope_proxy": 0.2,
         "water_storage_mm": 88.2,
