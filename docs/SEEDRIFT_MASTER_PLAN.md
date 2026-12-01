@@ -723,3 +723,8 @@ Grazer alert/flee vocalizations now emit ecological sound stimuli through the cr
 ### Acoustic material response and predator stimuli
 
 Added a first-surface acoustic absorption model for creature hearing. Collision owners can author normalized `acoustic_absorption` metadata, with a generic fallback for unannotated blockers; the resulting transmission attenuates stimuli rather than applying one fixed obstruction multiplier. Predator growls now emit long-range ecological sound events, so fauna can react to predators through the same bounded, obstruction-aware queue as player movement and grazer calls. The model is deliberately limited to one obstruction probe and one surface response; frequency bands, layered transmission, diffraction, wind, and reverberation remain open work.
+
+
+### Cross-species acoustic listener behavior
+
+Lumen moths now respond to sufficiently strong nearby sound events by temporarily displacing their beacon-orbit path away from the source. Their avoidance timer and direction are persisted and restored with existing creature state. This connects the acoustic pipeline to another fauna class without coupling it to audio playback. It remains a lightweight stimulus response; species-specific sensory thresholds, flocking, frequency response, and full actor residency remain future work.
