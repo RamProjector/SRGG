@@ -678,3 +678,8 @@ When a retained region loaded from an earlier schema-1 save lacks the newer terr
 ### Update 2026-12-01 — finite player oxygen reserve and inventory safety
 
 The player now consumes one `oxygen_canister` from inventory when sampled oxygen partial pressure falls below 16 kPa, receives 120 seconds of oxygen reserve, and drains that reserve while remaining hypoxic. The reserve pauses in breathable air and is included in player save payloads; older saves default to zero reserve. Atmospheric samples now report independent oxygen and toxicity hazard levels, and the hazard field suppresses only the oxygen component while a reserve is active, leaving toxic exposure unaffected. The inventory now enforces `max_weight` for additions and performs quantity removals atomically, preventing partial item loss when a requested amount is unavailable. A world pickup/production path for canisters and an oxygen HUD gauge remain to be integrated. No parser, save/load regression, or gameplay validation was run.
+
+
+### Follow-up 2026-12-01 — oxygen canister crafting and HUD feedback
+
+Field beacons now craft one oxygen canister for one signal shard plus one organic unit. Crafting checks that the inventory can accept the canister before consuming materials, so a full inventory does not destroy the recipe inputs. The expedition HUD now displays remaining oxygen reserve time, canister count, and a critical no-reserve warning when the player is hypoxic. This closes the immediate acquisition and player-feedback gaps for the finite oxygen reserve. Dedicated world loot spawns, refill stations beyond field beacons, and broader suit-pressure equipment behavior remain separate work. No parser or gameplay validation was run.
