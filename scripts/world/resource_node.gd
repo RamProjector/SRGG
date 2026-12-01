@@ -77,9 +77,11 @@ func graze(amount: int = 1) -> bool:
 	return true
 
 func collect_nectar(amount: float = 1.0) -> float:
-	if _depleted or amount <= 0.0:
+	if _depleted or not is_finite(amount) or amount <= 0.0:
 		return 0.0
-	var collected := minf(nectar_reserve, amount)
+	if not is_finite(nectar_reserve):
+		nectar_reserve = 0.0
+	var collected := minf(clampf(nectar_reserve, 0.0, nectar_capacity), amount)
 	nectar_reserve = maxf(nectar_reserve - collected, 0.0)
 	return collected
 
