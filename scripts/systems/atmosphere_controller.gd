@@ -32,6 +32,7 @@ const BIOME_GAS := {
 }
 
 var _regions: Dictionary = {}
+var _local_sources: Dictionary = {}
 var _accumulator := 0.0
 var _simulation_time := 0.0
 var _world: Node
