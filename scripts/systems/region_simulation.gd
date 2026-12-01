@@ -1239,9 +1239,75 @@ func _advance_dormant_individuals(region_key: String, region_state: Dictionary, 
                     _dormant_entities[entity_id] = record
                     if _dormant_spatial_index != null and _dormant_spatial_index.contains(StringName(entity_id)):
                         _dormant_spatial_index.update(StringName(entity_id), moved_position)
+    detritus = _resolve_dormant_predation(region_key, populations, detritus)
     region_state["populations"] = populations
     region_state["detritus"] = detritus
 
+
+## Resolves close-range predator/prey encounters among explicitly stored fauna.
+## One attack per predator per regional tick keeps this pass deterministic.
+func _resolve_dormant_predation(region_key: String, populations: Dictionary, detritus: float) -> float:
+    var predators: Dictionary = _dormant_population_ids.get("%s|predator" % region_key, {})
+    var grazers: Dictionary = _dormant_population_ids.get("%s|grazer" % region_key, {})
+    if predators.is_empty() or grazers.is_empty():
+        return detritus
+    var predator_ids: Array = predators.keys()
+    predator_ids.sort()
+    for predator_id_value in predator_ids:
+        var predator_id := String(predator_id_value)
+        if not _dormant_entities.has(predator_id):
+            continue
+        var predator_record: Dictionary = _dormant_entities[predator_id]
+        var predator_state_value: Variant = predator_record.get("state", {})
+        if typeof(predator_state_value) != TYPE_DICTIONARY:
+            continue
+        var predator_state: Dictionary = predator_state_value
+        var predator_energy := clampf(_finite_or_default(predator_state.get("energy", 100.0), 100.0), 0.0, 100.0)
+        if predator_energy > 72.0:
+            continue
+        var predator_position := _vector_from_data(predator_record.get("position", {}))
+        var nearest_id := ""
+        var nearest_distance := 2.4
+        var grazer_ids: Array = grazers.keys()
+        grazer_ids.sort()
+        for grazer_id_value in grazer_ids:
+            var grazer_id := String(grazer_id_value)
+            if not _dormant_entities.has(grazer_id):
+                continue
+            var grazer_record: Dictionary = _dormant_entities[grazer_id]
+            var grazer_position := _vector_from_data(grazer_record.get("position", {}))
+            var delta := grazer_position - predator_position
+            if world_half_extent > 0.0:
+                var span := world_half_extent * 2.0
+                delta.x = fposmod(delta.x + world_half_extent, span) - world_half_extent
+                delta.z = fposmod(delta.z + world_half_extent, span) - world_half_extent
+            var distance := delta.length()
+            if distance < nearest_distance:
+                nearest_distance = distance
+                nearest_id = grazer_id
+        if nearest_id.is_empty():
+            continue
+        var prey_record: Dictionary = _dormant_entities[nearest_id]
+        var prey_state_value: Variant = prey_record.get("state", {})
+        if typeof(prey_state_value) != TYPE_DICTIONARY:
+            continue
+        var prey_state: Dictionary = prey_state_value
+        var prey_health := clampf(_finite_or_default(prey_state.get("health", 100.0), 100.0), 0.0, 100.0)
+        var dealt := minf(prey_health, 5.0)
+        prey_health = maxf(prey_health - dealt, 0.0)
+        prey_state["health"] = prey_health
+        if prey_health <= 0.001:
+            _dormant_entities.erase(nearest_id)
+            _unindex_dormant_entity(StringName(nearest_id), region_key, "grazer")
+            populations["grazer"] = maxi(int(populations.get("grazer", 0)) - 1, 0)
+            detritus = minf(detritus + FAUNA_CARCASS_DETRITUS_PER_DEATH, 1000000.0)
+        else:
+            prey_record["state"] = prey_state
+            _dormant_entities[nearest_id] = prey_record
+        predator_state["energy"] = minf(predator_energy + dealt * 0.7, 100.0)
+        predator_record["state"] = predator_state
+        _dormant_entities[predator_id] = predator_record
+    return detritus
 
 
 ## Deterministic low-frequency wandering for unloaded individuals. This is a
