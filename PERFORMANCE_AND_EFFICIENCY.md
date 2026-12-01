@@ -165,3 +165,6 @@ The ecosystem reads the flora total from the regional simulation's existing aggr
 Active fauna physics safety
 
 Grazers and Rift Stalkers validate their runtime CharacterBody3D velocity at the start of each physics tick. Non-finite components reset to zero, and finite velocity is limited to 40 m/s before movement/collision integration. This mirrors the persisted-velocity restore bound and protects against malformed runtime forces without disabling distant actors, skipping floor contact, or treating visual/AI LOD as a physics residency system. The limit is a defensive envelope, not a movement-speed target; authored locomotion remains far below it.
+
+
+Distant creature AI throttling does not suspend vertical body physics. Grazers and Rift Stalkers apply the body gravity vector on every physics tick, even when their AI accumulator has not reached its next decision step; downward velocity is cleared when grounded. Collision integration therefore continues without leaving airborne actors frozen between scheduled AI updates.
