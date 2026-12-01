@@ -153,3 +153,5 @@ Legacy Rift Stalker snapshots without `player_last_position` now initialize the 
 
 Resource-node flora population registration is now idempotent and follows the node's depleted state. Because scene nodes enter the resource group and register their default active flora before save restoration runs, restoring a depleted sparse delta now unregisters that flora from its regional count; repeated restores do not double-decrement, and regrowth registers it exactly once.
 Nectar collection rejects non-finite and non-positive requested amounts and clamps the stored reserve to its configured capacity before subtraction, preventing malformed callers from injecting NaN into the resource simulation.
+
+Resource depletion and restoration now toggle collision shapes and collision polygons throughout the resource node's descendant subtree, not only direct children. This covers authored resource scenes that place harvest/scan collision beneath an intermediate `Area3D` or helper node, avoiding invisible but still-active nested colliders while depleted.
