@@ -780,13 +780,13 @@ func transport_granular_sediment(source_region: String, target_region: String, r
 		target["granular_profile_id"] = source_profile
 	elif target_profile != source_profile:
 		# Mixed deposits retain the dominant profile; no unstable per-grain mixture is stored.
-		var source_share := source_mass - moved
-		if moved > source_share:
+		if moved > target_mass:
 			target["granular_profile_id"] = source_profile
 	source["sediment_mass_kg_m2"] = source_mass - moved
 	target["sediment_mass_kg_m2"] = target_mass + moved
 	target["sediment_moisture"] = clampf((float(target.get("sediment_moisture", 0.0)) * target_mass + float(source.get("sediment_moisture", 0.0)) * moved) / maxf(target_mass + moved, 0.001), 0.0, 1.0)
-	source["sediment_exported_kg_m2"] = clampf(float(source.get("sediment_exported_kg_m2", 0.0)) + moved, 0.0, 1.0e12)
+	source["sediment_transferred_out_kg_m2"] = clampf(float(source.get("sediment_transferred_out_kg_m2", 0.0)) + moved, 0.0, 1.0e12)
+	target["sediment_transferred_in_kg_m2"] = clampf(float(target.get("sediment_transferred_in_kg_m2", 0.0)) + moved, 0.0, 1.0e12)
 	_regions[source_region] = source
 	_regions[target_region] = target
 	return moved
@@ -1726,7 +1726,8 @@ func restore(snapshot_data: Dictionary) -> bool:
         normalized["sediment_mass_kg_m2"] = clampf(_finite_or_default(incoming.get("sediment_mass_kg_m2", 0.0), 0.0), 0.0, 100000.0)
         normalized["sediment_moisture"] = clampf(_finite_or_default(incoming.get("sediment_moisture", normalized["moisture"]), normalized["moisture"]), 0.0, 1.0)
         normalized["sediment_compaction"] = clampf(_finite_or_default(incoming.get("sediment_compaction", 0.0), 0.0), 0.0, 1.0)
-        normalized["sediment_exported_kg_m2"] = clampf(_finite_or_default(incoming.get("sediment_exported_kg_m2", 0.0), 0.0), 0.0, 1.0e12)
+        normalized["sediment_transferred_out_kg_m2"] = clampf(_finite_or_default(incoming.get("sediment_transferred_out_kg_m2", 0.0), 0.0), 0.0, 1.0e12)
+        normalized["sediment_transferred_in_kg_m2"] = clampf(_finite_or_default(incoming.get("sediment_transferred_in_kg_m2", 0.0), 0.0), 0.0, 1.0e12)
         normalized["soil_porosity"] = clampf(_finite_or_default(incoming.get("soil_porosity", 0.48), 0.48), 0.0, 1.0)
         normalized["runoff_slope_proxy"] = clampf(_finite_or_default(incoming.get("runoff_slope_proxy", 0.2), 0.2), 0.0, 1.0)
         normalized["water_storage_mm"] = clampf(_finite_or_default(incoming.get("water_storage_mm", 88.2), 88.2), 0.0, 270.0)
@@ -2380,7 +2381,8 @@ func _new_region_state() -> Dictionary:
         "sediment_mass_kg_m2": 0.0,
         "sediment_moisture": 0.0,
         "sediment_compaction": 0.0,
-        "sediment_exported_kg_m2": 0.0,
+        "sediment_transferred_out_kg_m2": 0.0,
+        "sediment_transferred_in_kg_m2": 0.0,
         "soil_porosity": 0.48,
         "runoff_slope_proxy": 0.2,
         "water_storage_mm": 88.2,
