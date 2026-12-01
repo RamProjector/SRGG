@@ -177,3 +177,5 @@ Predation-caused grazer deaths now use the same one-shot carcass-to-detritus pat
 
 
 Rift Stalker scavenging now limits requested detritus to the predator's remaining energy capacity before consuming the regional store. A zero conversion rate, full energy reserve, or invalid/nonpositive request consumes no detritus. This prevents biomass from disappearing when the predator cannot store the resulting energy; it does not claim a complete ecosystem mass/energy conservation model.
+
+Regional surface-water phase changes are now represented as bounded transfers between liquid surface storage and a persistent surface-ice store. Sub-zero regional temperatures freeze available surface water; above-zero temperatures melt stored ice back into liquid water; a small cold-condition sublimation flux is recorded separately. Freeze/melt transfers are limited by both source stock and destination capacity, and the ice store participates in regional hydrology storage metrics and snapshot restoration. This is a coarse regional environmental model, not a local fluid solver, ocean-current simulation, or claim of full planetary water-cycle conservation.
