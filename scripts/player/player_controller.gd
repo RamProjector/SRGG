@@ -238,7 +238,7 @@ func _update_footsteps(delta: float) -> void:
         return
     _footstep_timer = step_interval
     var intensity := clampf(horizontal_speed / maxf(sprint_speed, 0.01), 0.55, 1.0)
-    var acoustic_field := get_node_or_null("/root/CreatureSimulationManager")
+    var acoustic_field := get_tree().get_first_node_in_group("creature_simulation_manager")
     if acoustic_field != null and acoustic_field.has_method("emit_sound_event"):
         var noise_radius := 34.0 if sprinting else 22.0
         var noise_strength := intensity * (1.0 if sprinting else 0.68)
