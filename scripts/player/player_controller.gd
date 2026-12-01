@@ -25,6 +25,11 @@ var _surface_refresh_timer := 0.0
 var _surface_material_id: StringName = &"dry_soil"
 var _atmosphere_refresh_timer := 0.0
 var _last_atmosphere_hazard := -1
+@export_range(30.0, 600.0, 5.0) var oxygen_canister_duration_seconds := 120.0
+@export_range(8.0, 20.0, 0.5) var oxygen_partial_pressure_threshold_kpa := 16.0
+var _oxygen_reserve_seconds := 0.0
+var _last_oxygen_partial_pressure_kpa := 21.2
+var _oxygen_supply_was_active := false
 
 func _ready() -> void:
     add_to_group("player")
@@ -60,6 +65,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
     _refresh_surface_material(delta)
     _refresh_atmosphere_exposure(delta)
+    _update_oxygen_supply(delta)
     var jump_down := Input.is_action_pressed(&"jump")
     var jump_pressed := Input.is_action_just_pressed(&"jump") or (jump_down and not _jump_was_down)
     _jump_was_down = jump_down
@@ -123,6 +129,7 @@ func _refresh_atmosphere_exposure(delta: float) -> void:
         return
     var sample: Dictionary = atmosphere.call("sample_at", global_position)
     var hazard := int(sample.get("hazard_level", 0))
+    _last_oxygen_partial_pressure_kpa = float(sample.get("oxygen_partial_pressure_kpa", 21.2))
     if hazard == _last_atmosphere_hazard:
         return
     var previous_hazard := _last_atmosphere_hazard
@@ -133,6 +140,41 @@ func _refresh_atmosphere_exposure(delta: float) -> void:
         _notify("Atmosphere warning: O2 %.1f%%  •  toxicity %.3f" % [oxygen, toxicity])
     elif previous_hazard > 0:
         _notify("Atmosphere is breathable again")
+
+
+func _update_oxygen_supply(delta: float) -> void:
+	var hypoxic := _last_oxygen_partial_pressure_kpa < oxygen_partial_pressure_threshold_kpa
+	if not hypoxic:
+		_oxygen_reserve_seconds = minf(_oxygen_reserve_seconds, oxygen_canister_duration_seconds)
+		_oxygen_supply_was_active = false
+		return
+	if _oxygen_reserve_seconds <= 0.0 and inventory != null and inventory.count(&"oxygen_canister") > 0:
+		if inventory.remove_item(&"oxygen_canister", 1):
+			_oxygen_reserve_seconds = oxygen_canister_duration_seconds
+			_notify("Oxygen canister engaged")
+	if _oxygen_reserve_seconds > 0.0:
+		_oxygen_reserve_seconds = maxf(_oxygen_reserve_seconds - maxf(delta, 0.0), 0.0)
+		if _oxygen_reserve_seconds <= 0.0:
+			_oxygen_supply_was_active = false
+			_notify("Oxygen supply depleted")
+		else:
+			_oxygen_supply_was_active = true
+	else:
+		_oxygen_supply_was_active = false
+
+func has_active_oxygen_supply() -> bool:
+	return _last_oxygen_partial_pressure_kpa < oxygen_partial_pressure_threshold_kpa and _oxygen_reserve_seconds > 0.0
+
+func get_survival_snapshot() -> Dictionary:
+	return {
+		"oxygen_reserve_seconds": _oxygen_reserve_seconds,
+		"oxygen_partial_pressure_kpa": _last_oxygen_partial_pressure_kpa
+	}
+
+func restore_survival_snapshot(snapshot: Dictionary) -> void:
+	_oxygen_reserve_seconds = clampf(_finite_or_default(snapshot.get("oxygen_reserve_seconds", 0.0), 0.0), 0.0, oxygen_canister_duration_seconds)
+	_last_oxygen_partial_pressure_kpa = clampf(_finite_or_default(snapshot.get("oxygen_partial_pressure_kpa", 21.2), 21.2), 0.0, 120.0)
+	_oxygen_supply_was_active = _oxygen_reserve_seconds > 0.0 and _last_oxygen_partial_pressure_kpa < oxygen_partial_pressure_threshold_kpa
 
 func _refresh_surface_material(delta: float) -> void:
     _surface_refresh_timer -= delta
@@ -209,6 +251,7 @@ func _restore_save(save_data: Dictionary) -> void:
         velocity = Vector3.ZERO
         _last_traversal_position = restored_position
     inventory.restore(save_data.get("inventory", {}))
+    restore_survival_snapshot(player_data.get("survival", {}))
     var progression: Dictionary = save_data.get("progression", {})
     splice_manager.restore(progression.get("splices", {}))
     var game_state := get_node_or_null("/root/GameState")
