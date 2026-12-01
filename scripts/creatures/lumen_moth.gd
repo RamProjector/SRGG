@@ -16,6 +16,8 @@ func get_persistence_state() -> Dictionary:
         "nectar_search_timer": _nectar_search_timer,
         "simulation_accumulator": _simulation_accumulator,
         "carcass_deposited": _carcass_deposited,
+        "sound_avoid_seconds": _sound_avoid_seconds,
+        "sound_avoid_direction": [_sound_avoid_direction.x, _sound_avoid_direction.y, _sound_avoid_direction.z],
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
@@ -40,6 +42,10 @@ func restore_persistence_state(data: Dictionary) -> void:
     _nectar_search_timer = clampf(_finite_or_default(data.get("nectar_search_timer", 0.0), 0.0), 0.0, 30.0)
     _simulation_accumulator = clampf(_finite_or_default(data.get("simulation_accumulator", 0.0), 0.0), 0.0, 1.0)
     _carcass_deposited = bool(data.get("carcass_deposited", false))
+    _sound_avoid_seconds = clampf(_finite_or_default(data.get("sound_avoid_seconds", 0.0), 0.0), 0.0, 8.0)
+    var saved_avoid: Variant = data.get("sound_avoid_direction", [])
+    if typeof(saved_avoid) == TYPE_ARRAY and saved_avoid.size() >= 3:
+        _sound_avoid_direction = Vector3(_finite_or_default(saved_avoid[0], 0.0), 0.0, _finite_or_default(saved_avoid[2], 0.0)).normalized()
 
 func _finite_or_default(value: Variant, fallback: float) -> float:
     var parsed := float(value)
@@ -89,6 +95,8 @@ var _simulation_interval := 0.0
 var _simulation_accumulator := 0.0
 var _visual_simulation_interval := 0.0
 var _visual_simulation_accumulator := 0.0
+var _sound_avoid_seconds := 0.0
+var _sound_avoid_direction := Vector3.ZERO
 
 func set_simulation_interval(value: float) -> void:
     if not is_finite(value):
@@ -161,6 +169,7 @@ func _process(delta: float) -> void:
             _center = _find_nearest_beacon()
     if not _advance_physiology(step_delta):
         return
+    _sound_avoid_seconds = maxf(_sound_avoid_seconds - step_delta, 0.0)
     var flight_scale := get_flight_speed_scale()
     _orbit_angle = fmod(_orbit_angle + orbit_speed * flight_scale * step_delta, TAU)
     
@@ -187,6 +196,10 @@ func _process(delta: float) -> void:
     var anchor := _center.global_position if _center != null else _orbit_origin
     var center := anchor + Vector3.UP * 0.15
     var next_position := center + Vector3(cos(_orbit_angle) * orbit_radius, orbit_height + sin(_orbit_angle * 2.0) * 0.18, sin(_orbit_angle) * orbit_radius)
+    if _sound_avoid_seconds > 0.0 and _sound_avoid_direction.length_squared() > 0.01:
+        var avoidance_weight := clampf(_sound_avoid_seconds / 5.0, 0.0, 1.0)
+        next_position += _sound_avoid_direction * (3.5 * avoidance_weight)
+        next_position.y += 0.65 * avoidance_weight
     var world := get_tree().get_first_node_in_group("planetary_world")
     if world != null and world.has_method("wrap_coordinate"):
         next_position.x = float(world.call("wrap_coordinate", next_position.x))
@@ -194,6 +207,20 @@ func _process(delta: float) -> void:
     global_position = next_position
     look_at(center, Vector3.UP)
  
+## Moths break their normal beacon orbit when a nearby loud stimulus is heard.
+## The avoidance vector is persisted so loading does not snap them back mid-flight.
+func receive_sound_event(source_position: Vector3, intensity: float, kind: StringName = &"movement") -> void:
+	if not is_finite(source_position.x) or not is_finite(source_position.y) or not is_finite(source_position.z) or not is_finite(intensity):
+		return
+	var strength := clampf(intensity, 0.0, 1.0)
+	if strength < 0.22 or health <= 0.0:
+		return
+	var toward_source := _wrapped_delta_to(source_position)
+	if toward_source.length() < 0.1:
+		return
+	_sound_avoid_direction = Vector3(-toward_source.x, 0.0, -toward_source.z).normalized()
+	_sound_avoid_seconds = maxf(_sound_avoid_seconds, 2.5 + strength * 3.5)
+
 func _deposit_carcass_detritus(amount: float) -> void:
     if _carcass_deposited:
         return
