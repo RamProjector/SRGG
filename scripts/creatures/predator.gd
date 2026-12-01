@@ -224,6 +224,12 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_finite(delta) or delta <= 0.0:
 		return
+	# Keep runtime movement inside the same finite/speed envelope as restored
+	# snapshots while leaving CharacterBody3D collision integration active.
+	if not is_finite(velocity.x) or not is_finite(velocity.y) or not is_finite(velocity.z):
+		velocity = Vector3.ZERO
+	else:
+		velocity = velocity.limit_length(40.0)
 	# Bound catch-up work after a long frame or pause; a hitch must not turn
 	# one creature update into an unbounded physiology/AI step.
 	_simulation_accumulator = minf(_simulation_accumulator + delta, 1.0)
