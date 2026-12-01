@@ -12,11 +12,11 @@ Each lazily initialized region stores:
 - Gas mixing ratios for nitrogen, oxygen, carbon dioxide, methane, ammonia, hydrogen sulfide, sulfur dioxide, water vapor, and spores.
 - A deterministic horizontal wind vector.
 - Temperature, reference pressure, biome identity, and last update time.
-- Relative humidity, cloud fraction, and a bounded cloud-water reservoir with a regional precipitation release rate.
+- Relative humidity, cloud fraction, cloud-water storage, and pending precipitation awaiting regional hydrology consumption.
 
 Initial gas composition is seeded by the planetary world definition and region key. The sampler contributes biome, temperature, and tectonic-volcanism signals. Biome profiles provide bounded compositional offsets. The existing weather controller strengthens regional wind during storms.
 
-The transport step applies bounded neighbor diffusion and first-order upwind advection along the dominant wind axis. A temperature/pressure saturation estimate condenses excess water vapor into regional cloud water and evaporates it when humidity falls; rain, storm, and spore-fog states release a bounded share as precipitation. RegionSimulation adds this regional precipitation rate to its weather baseline before advancing the existing soil, snow, surface-water, groundwater, and runoff ledger. The regional ecology aggregate contributes small biomass-linked oxygen/carbon fluxes and fungal-spore fluxes. Simplified oxidation and deposition terms prevent methane and sulfur compounds from accumulating without limit. These are authored gameplay rates, not measured atmospheric reaction constants.
+The transport step applies bounded neighbor diffusion and first-order upwind advection along the dominant wind axis. A temperature/pressure saturation estimate condenses excess water vapor into regional cloud water and evaporates it when humidity falls; rain, storm, and spore-fog states release a bounded share as precipitation. Precipitation is accumulated per region until the round-robin hydrology scheduler next advances that region, then converted over the region's elapsed simulation interval and applied through the existing soil, snow, surface-water, groundwater, and runoff ledger. This prevents short cloud-rain events from being lost between atmospheric and ecological update cadences. The regional ecology aggregate contributes small biomass-linked oxygen/carbon fluxes and fungal-spore fluxes. Simplified oxidation and deposition terms prevent methane and sulfur compounds from accumulating without limit. These are authored gameplay rates, not measured atmospheric reaction constants.
 
 ## Sampling and gameplay
 
