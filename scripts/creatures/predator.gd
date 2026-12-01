@@ -562,6 +562,11 @@ func _update_audio(delta: float, distance: float) -> void:
 		_growl_timer = _behavior_rng.randf_range(3.0, 7.0)
 		if distance < 26.0 and audio != null:
 			audio.play_creature_vocalization(&"predator", _phenotype, &"call", global_position)
+		# Predator calls are stimuli in the same ecological hearing network.
+		# The source actor is excluded so it cannot investigate its own growl.
+		var acoustic_field := get_tree().get_first_node_in_group("creature_simulation_manager")
+		if acoustic_field != null and acoustic_field.has_method("emit_sound_event"):
+			acoustic_field.call("emit_sound_event", global_position, 64.0, 0.82, &"predator_call", self)
 	var proximity := clampf(1.0 - distance / 20.0, 0.0, 1.0)
 	var weight := 0.2
 	match state:
