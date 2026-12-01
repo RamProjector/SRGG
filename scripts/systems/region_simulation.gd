@@ -1172,11 +1172,17 @@ func _advance_dormant_individuals(region_key: String, region_state: Dictionary, 
                     starvation_damage = 0.4
                     climate_energy_cost = 0.12
                     climate_health_damage = 0.12
+                "moth":
+                    energy_decay = 0.35
+                    starvation_damage = 0.8
+                    climate_energy_cost = 0.08
+                    climate_health_damage = 0.08
                 _:
                     continue
+            var energy_key := "nectar_energy" if species == "moth" else "energy"
             var max_energy := 100.0
-            var max_health := 100.0
-            var energy := clampf(_finite_or_default(individual.get("energy", max_energy), max_energy), 0.0, max_energy)
+            var max_health := 40.0 if species == "moth" else 100.0
+            var energy := clampf(_finite_or_default(individual.get(energy_key, max_energy), max_energy), 0.0, max_energy)
             var health := clampf(_finite_or_default(individual.get("health", max_health), max_health), 0.0, max_health)
             var age := clampf(_finite_or_default(individual.get("age_seconds", 0.0), 0.0), 0.0, 100000000.0)
             var cooldown := maxf(_finite_or_default(individual.get("reproduction_cooldown", 0.0), 0.0) - step, 0.0)
@@ -1188,15 +1194,17 @@ func _advance_dormant_individuals(region_key: String, region_state: Dictionary, 
             energy = maxf(energy - (energy_decay + climate_energy_cost * climate_stress) * step, 0.0)
             if energy <= 0.001:
                 health = maxf(health - starvation_damage * step, 0.0)
-            elif energy > 30.0:
-                health = minf(health + 0.35 * step, max_health)
+            elif energy > (35.0 if species == "moth" else 30.0):
+                var recovery_rate := 0.2 if species == "moth" else 0.35
+                health = minf(health + recovery_rate * step, max_health)
             if climate_stress > 0.0:
                 health = maxf(health - climate_health_damage * climate_stress * step, 0.0)
             age += step
-            var senescence_age := 900.0 if species == "grazer" else 1800.0
+            var senescence_age := 900.0 if species == "grazer" else (240.0 if species == "moth" else 1800.0)
             if age > senescence_age:
-                health = maxf(health - (0.15 if species == "grazer" else 0.08) * step, 0.0)
-            individual["energy"] = energy
+                var senescence_rate := 0.12 if species == "moth" else (0.15 if species == "grazer" else 0.08)
+                health = maxf(health - senescence_rate * step, 0.0)
+            individual[energy_key] = energy
             individual["health"] = health
             individual["age_seconds"] = age
             individual["reproduction_cooldown"] = cooldown
