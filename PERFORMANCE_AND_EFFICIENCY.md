@@ -145,3 +145,5 @@ Legacy Lumen Moth snapshots without an explicit `orbit_origin` now use the resto
 Legacy grazer and Rift Stalker snapshots that omit patrol/home/target coordinates now anchor those fields to the restored creature position. A missing predator last-known-player coordinate uses that same safe anchor. This prevents old dormant records from steering reactivated fauna toward the temporary construction coordinate or the world origin; explicit finite coordinates in newer snapshots remain authoritative.
 
 Grazer dormancy snapshots also retain the last vocalized behavior state. Older records default that marker to the restored behavior state, preventing a reactivated grazer from emitting a duplicate alert/flee call solely because its transition marker was absent.
+
+Resource-node regeneration now ignores non-finite or non-positive frame deltas, clamps regrowth countdowns at zero, and sanitizes exported charge, regrowth-duration, nectar-capacity, and nectar-regeneration settings at initialization. Nectar reserve is checked for finiteness before accumulation. This bounds malformed scene configuration and elapsed-time inputs without changing the sparse persistence format.
