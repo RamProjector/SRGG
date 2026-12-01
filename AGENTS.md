@@ -4,34 +4,36 @@ Read this file first, then read [`docs/SEEDRIFT_MASTER_PLAN.md`](docs/SEEDRIFT_M
 
 ## Mission
 
-Continue the Seedrift Godot 4.3 game as a stable spherical-planet exploration slice. Prioritize a trustworthy playable loop over new content. Work through one focused defect or feature at a time.
+Continue the Seedrift Godot 4.3 game as a stable spherical-planet exploration experience. Prioritize complete, integrated gameplay systems and a trustworthy playable loop over disconnected prototypes, placeholder features, or cosmetic progress.
 
-## Required starting checklist
+Work through related unfinished work in coherent feature slices. A feature is not complete merely because its files, data structures, or public methods exist: its behavior must be integrated with the systems that own and consume it.
 
-1. Confirm the active workspace is `/home/ubuntu/SRGG-remote`.
-2. Read `docs/SEEDRIFT_MASTER_PLAN.md`.
-3. Inspect the latest manual audit run with GitHub CLI before choosing work:
+## Repository and workspace
 
-   ```bash
-   gh run list --repo RamProjector/SRGG --workflow debug-audit.yml --limit 3 --json databaseId,status,conclusion,headSha
-   ```
+1. Work on the explicitly selected existing feature branch or user-designated branch. Do not assume `main` is the working branch.
+2. Read `docs/SEEDRIFT_MASTER_PLAN.md` and inspect the relevant implementation before changing code.
+3. Use the available authorized repository workspace and editing tools. A particular machine path, sandbox directory, GitHub CLI installation, or external publishing script is not a prerequisite.
+4. If the local workspace is unavailable, an authorized GitHub repository editing interface may be used to update files directly on the selected existing branch. Fetch the current file and its blob SHA immediately before replacing it.
+5. Do not create a new branch, pull request, or merge unless the user explicitly asks. Keep related changes on the existing designated branch.
 
-4. Download the newest completed artifact and identify the **first real failure**. Do not work from an old summary if a newer artifact exists.
-5. Inspect the relevant script, scene node path, and test assertion before editing.
-6. Make the smallest coherent change that addresses that failure.
+## Feature completion
 
-## One-change rule
+- Prefer complete end-to-end implementations over partial scaffolds.
+- Do not add empty stubs, fake success states, hard-coded demo data, or documentation that describes unimplemented behavior as complete.
+- Trace the full lifecycle: generation/initialization, runtime updates, consumers/gameplay effects, save/restore where applicable, cleanup, and failure handling.
+- Reuse existing deterministic sampling, regional scheduling, spatial indexes, persistence, and resource-management systems instead of creating competing systems.
+- Keep performance and storage costs bounded. Prefer packed data, sparse exceptions, deterministic regeneration, active-region scheduling, and explicit capacity limits where appropriate.
+- Preserve existing behavior and architecture contracts unless a change is necessary; document any intentional contract change.
+- Update the master plan only after the corresponding implementation is actually present. Mark work as complete only when all required integration points exist.
 
-Do not combine unrelated fixes. A valid iteration is:
+## Implementation workflow
 
-1. diagnose one failure;
-2. edit the minimum necessary files;
-3. run static checks;
-4. publish one commit through `/home/ubuntu/publish_pipeline.py`;
-5. run the manual `debug-audit.yml` workflow;
-6. record the commit, run ID, result, and next priority.
-
-The audit workflow is intentionally manual-only. Do not reintroduce push, pull-request, or scheduled test triggers unless the user explicitly requests that policy change.
+1. Identify the connected unfinished feature and its dependencies.
+2. Inspect the relevant scripts, scenes, resources, configuration, and existing tests.
+3. Design the complete implementation before editing; split work internally into ordered steps, but do not present scaffolding as a finished feature.
+4. Implement the feature and its integrations on the selected branch. Keep commits focused and avoid unrelated churn.
+5. Perform targeted validation appropriate to the changed behavior when the feature slice is complete or when the user requests it. Do not let broad audits or unrelated test cleanup displace unfinished feature implementation.
+6. Record actual implementation and validation results in the master plan. Never invent test results, audit IDs, performance measurements, or successful runtime behavior.
 
 ## Architecture contracts
 
@@ -43,59 +45,23 @@ The audit workflow is intentionally manual-only. Do not reintroduce push, pull-r
 - Scannable targets use physics layer 4. Expedition raycasts must use the dedicated scan mask so body collision cannot hide a target.
 - Save/load data must be normalized before assignment to typed GDScript fields.
 - Keep the protected player spawn area and fall-recovery safeguard.
+- New planetary/environmental simulation systems must integrate with existing regional scheduling and deterministic world generation; avoid dense planet-wide simulation grids or per-particle simulation for scalar fields.
 
-## Publishing safely
+## Safe repository updates
 
-The local workspace may not contain `.git` after a sandbox reset. That is not a game error. The repository’s scripted publisher is the accepted update path:
+- Make changes only on the user-designated existing branch.
+- For repository API edits, fetch the latest target file and its current blob SHA immediately before updating it; use the exact branch name and a clear commit message.
+- Never overwrite unrelated changes or use stale file content/SHA.
+- Never expose credentials, tokens, secrets, or private environment values in code, logs, commits, or responses.
+- Do not force-push, rewrite history, bypass branch protections, or merge without explicit user authorization.
+- If the required editing capability is unavailable or a safe update cannot be made, explain the exact blocker instead of claiming that files were changed.
 
-```bash
-cd /home/ubuntu/SRGG-remote
-python3 -m py_compile /home/ubuntu/publish_pipeline.py
-find scripts tests -name '*.gd' -print0 | while IFS= read -r -d '' f; do
-  expand -t 4 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
-done
-mkdir -p /home/ubuntu/upload
-gh auth token > /home/ubuntu/upload/keys.txt
-chmod 600 /home/ubuntu/upload/keys.txt
-python3 /home/ubuntu/publish_pipeline.py
-rm -f /home/ubuntu/upload/keys.txt
-```
+## Validation and reporting
 
-Never print, store permanently, or commit the token. Do not use an old token file if it exists; create it only for the publish command and remove it afterward.
-
-## Audit triage
-
-Download artifacts with:
-
-```bash
-rm -rf /tmp/seedrift-audit-RUN_ID
-mkdir -p /tmp/seedrift-audit-RUN_ID
-gh run download RUN_ID --repo RamProjector/SRGG --dir /tmp/seedrift-audit-RUN_ID
-rg -n -i 'SCRIPT ERROR|Parse Error|ERROR: FAIL|FAIL:|Invalid|not enough arguments|Trying to assign' /tmp/seedrift-audit-RUN_ID
-```
-
-Fix in this order:
-
-1. parser/import/resource errors;
-2. scene-load and null-node errors;
-3. player spawn/floor/collision;
-4. movement, jump, sprint, camera, and seam behavior;
-5. scan and sample flow;
-6. save/load and progression;
-7. HUD/map presentation;
-8. performance and polish.
-
-Do not weaken an assertion just because it fails. Change the implementation unless the test expectation is demonstrably stale; if it is stale, document the reason.
-
-## Response/reporting contract
-
-At the end of each iteration, report:
-
-- what was changed;
-- published commit SHA;
-- validation performed;
-- manual audit run ID and status;
-- remaining failures;
-- exactly one recommended next action.
+- Validation claims must match commands actually run and their results.
+- Do not claim a feature is complete based solely on static inspection or documentation.
+- Do not run destructive operations against user data or production resources.
+- Report what was implemented, which integrations are complete, what validation was actually performed, and any remaining known limitations.
+- Recommend the next unfinished feature based on dependencies and user priorities; do not imply that one small iteration completes the entire project.
 
 Do not claim that procedural meshes are authored or animated character assets. Describe them accurately as assembled procedural 3D visuals unless real rigs and animation resources are present.
