@@ -668,3 +668,8 @@ Each regional atmosphere now stores a surface gas profile plus two coarser bound
 ### Update 2026-12-01 — regional pressure-gradient and thermal wind forcing
 
 Atmospheric region surface pressure is now initialized from sampled terrain elevation with a bounded scale-height approximation. During each fixed step, neighboring pressure differences add a bounded acceleration toward lower-pressure regions, while a smaller thermal-gradient term biases flow toward warmer neighboring columns. This pressure/thermal forcing is applied before terrain-contour channeling and wind transport. Pressure and terrain elevation are validated when restoring snapshots; older region snapshots retain safe sea-level defaults. This remains a local gameplay circulation approximation without global pressure systems, Coriolis forces, or resolved fluid dynamics. No parser, performance, or gameplay validation was run.
+
+
+### Follow-up 2026-12-01 — legacy atmospheric region migration
+
+When a retained region loaded from an earlier schema-1 save lacks the newer terrain-elevation or tectonic-vent fields, neighborhood activation now resamples those derived values from the authoritative planetary sampler, reconstructs bounded surface pressure, and synchronizes its geology-driven vent source. Vent synchronization now runs for existing neighbors as well as newly created regions, avoiding a migration gap for regions that were already resident. Existing saved vertical profiles remain optional and are initialized on the next atmosphere step when absent. This migration preserves the existing schema and does not require a destructive save reset. No parser or save/load regression was run.
