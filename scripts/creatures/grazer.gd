@@ -302,6 +302,7 @@ func take_predator_damage(amount: float, attacker: Node3D = null) -> bool:
     state = &"flee"
     _state_time = 0.0
     if health <= 0.0:
+        _deposit_carcass_detritus(0.12)
         queue_free()
     return true
 
