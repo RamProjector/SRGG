@@ -201,7 +201,7 @@ func _process_sound_hearings() -> void:
 		# source-to-listener path. Both are sampled at the source so one event
 		# uses a stable environmental frame while it traverses the hearing queue.
 		received *= _weather_sound_transmission()
-		received *= _wind_sound_transmission(source, creature_position, source_delta)
+		received *= _wind_sound_transmission(source, source_delta)
 		if received >= 0.08:
 			creature.call("receive_sound_event", source, received, hearing.get("kind", &"movement"))
 			_sound_events_delivered += 1
@@ -213,7 +213,7 @@ func _weather_sound_transmission() -> float:
 	var multiplier := float(weather.call("noise_multiplier"))
 	return clampf(multiplier, 0.35, 1.0) if is_finite(multiplier) else 1.0
 
-func _wind_sound_transmission(source: Vector3, listener: Vector3, source_delta: Vector3) -> float:
+func _wind_sound_transmission(source: Vector3, source_delta: Vector3) -> float:
 	var atmosphere := get_node_or_null("/root/AtmosphereController")
 	if atmosphere == null or not atmosphere.has_method("sample_at"):
 		return 1.0
