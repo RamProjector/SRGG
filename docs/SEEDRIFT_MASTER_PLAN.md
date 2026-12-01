@@ -683,3 +683,8 @@ The player now consumes one `oxygen_canister` from inventory when sampled oxygen
 ### Follow-up 2026-12-01 — oxygen canister crafting and HUD feedback
 
 Field beacons now craft one oxygen canister for one signal shard plus one organic unit. Crafting checks that the inventory can accept the canister before consuming materials, so a full inventory does not destroy the recipe inputs. The expedition HUD now displays remaining oxygen reserve time, canister count, and a critical no-reserve warning when the player is hypoxic. This closes the immediate acquisition and player-feedback gaps for the finite oxygen reserve. Dedicated world loot spawns, refill stations beyond field beacons, and broader suit-pressure equipment behavior remain separate work. No parser or gameplay validation was run.
+
+
+### Update 2026-12-01 — complete atmospheric counter-splice definitions
+
+The hazard field previously referenced `thermal_weave` and `pressure_shell` even though neither had a definition or unlock path in SpliceManager. Both are now defined and unlocked through existing sample resources: lumen dust unlocks Lumen Sense and Thermal Weave; signal shards unlock Resonance Map, Pressure Shell, and Toxin Scrubber. Atmospheric toxicity now selects the spore filter for spore-dominant exposure and the toxin scrubber for non-spore toxic gases; pressure shell independently counters hypoxia, while oxygen canisters provide a finite full hypoxia bypass. This keeps the hazard channels distinct and makes all referenced counters obtainable and equippable through the existing splice API. No parser or gameplay validation was run.
