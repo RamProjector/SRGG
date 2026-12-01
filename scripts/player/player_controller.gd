@@ -189,7 +189,9 @@ func faint(reason: String = "environmental exposure") -> void:
     _oxygen_reserve_seconds = 0.0
     _atmosphere_refresh_timer = 0.0
     _last_atmosphere_hazard = -1
-    _last_oxygen_partial_pressure_kpa = 21.2
+    # Re-sample the actual recovery location instead of assuming the beacon
+    # atmosphere is safe; an exposed beacon must not grant a false air reset.
+    _refresh_atmosphere_exposure(0.0)
     _notify("Explorer recovered at beacon • %d samples lost • %s" % [lost_items, reason])
     _faint_in_progress = false
 
