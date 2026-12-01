@@ -1038,3 +1038,11 @@ Research document: `docs/SEEDRIFT_ATMOSPHERIC_CHEMISTRY_AEROSOLS_CLOUD_MICROPHYS
 
 Comprehensive research covering atmospheric species and phase-aware chemistry; oxidation and photochemistry; aerosol sources, size modes, transport, aging, deposition and cloud activation; cloud thermodynamics; warm-rain and mixed-phase microphysics; precipitation phase and routing; cloud/aerosol radiation; storm electrification and lightning; atmospheric nutrient deposition; extreme events; quantitative model families; proposed Seedrift architecture, ownership contracts, conservation ledgers, deterministic scheduling, persistence, fidelity tiers, calibration targets and failure modes. Explicitly separates the existing regional gas/wind/cloud-water/hydrology foundation from proposed aerosol, chemistry, microphysics, radiation and electricity mechanisms. Research only; no runtime implementation claimed.
 
+
+
+### Planetary atmospheric circulation, monsoons, jet streams, storm tracks and extreme weather — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_ATMOSPHERIC_CIRCULATION_MONSOONS_JET_STREAMS_STORM_TRACKS_AND_EXTREME_WEATHER_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering planetary energy forcing and rotating-fluid dynamics; Hadley/Ferrel/Polar circulation and pressure belts; jets, Rossby waves and wave breaking; storm tracks, fronts and extratropical cyclones; monsoon onset/withdrawal and intraseasonal variability; ENSO/MJO-like modes and teleconnections; tropical cyclone genesis, intensification, steering, landfall and ocean coupling; atmospheric rivers; blocking; severe convection; compound extremes; quantitative model families; proposed Seedrift architecture and ownership contracts; moisture, energy and momentum accounting; deterministic multirate scheduling, spatial LOD, persistence, calibration targets and failure modes. Explicitly distinguishes the existing regional atmosphere/weather approximations from proposed planetary circulation mechanisms. Research only; no runtime implementation claimed.
+
