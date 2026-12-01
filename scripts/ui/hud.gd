@@ -417,7 +417,6 @@ func _toggle_splice(splice_id: StringName) -> void:
         splice_manager.unequip(splice_id)
     else:
         splice_manager.equip(splice_id)
-    _refresh_splice_loadout()
 
 func _refresh_oxygen_status() -> void:
     if oxygen_label == null or player == null or not is_instance_valid(player):
