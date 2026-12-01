@@ -688,3 +688,8 @@ Field beacons now craft one oxygen canister for one signal shard plus one organi
 ### Update 2026-12-01 — complete atmospheric counter-splice definitions
 
 The hazard field previously referenced `thermal_weave` and `pressure_shell` even though neither had a definition or unlock path in SpliceManager. Both are now defined and unlocked through existing sample resources: lumen dust unlocks Lumen Sense and Thermal Weave; signal shards unlock Resonance Map, Pressure Shell, and Toxin Scrubber. Atmospheric toxicity now selects the spore filter for spore-dominant exposure and the toxin scrubber for non-spore toxic gases; pressure shell independently counters hypoxia, while oxygen canisters provide a finite full hypoxia bypass. This keeps the hazard channels distinct and makes all referenced counters obtainable and equippable through the existing splice API. No parser or gameplay validation was run.
+
+
+### Follow-up 2026-12-01 — precipitation backpressure preservation
+
+Regional precipitation consumption now respects the hydrology rate ceiling without clearing water that could not be delivered during the current regional update. The weather baseline is bounded first, pending cloud water is consumed only up to the remaining rate budget multiplied by that region's elapsed interval, and the unconsumed remainder stays in the region for a later hydrology step. This prevents high accumulated cloud-water pulses from being silently discarded when a region has a short elapsed interval or an already-heavy weather baseline. No parser or hydrology regression was run.
