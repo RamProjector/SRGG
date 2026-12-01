@@ -729,7 +729,7 @@ Grazer alert/flee vocalizations now emit ecological sound stimuli through the cr
 
 ### Acoustic material response and predator stimuli
 
-Added a first-surface acoustic absorption model for creature hearing. Collision owners can author normalized `acoustic_absorption` metadata, with a generic fallback for unannotated blockers; the resulting transmission attenuates stimuli rather than applying one fixed obstruction multiplier. Predator growls now emit long-range ecological sound events, so fauna can react to predators through the same bounded, obstruction-aware queue as player movement and grazer calls. The model is deliberately limited to one obstruction probe and one surface response; frequency bands, layered transmission, diffraction, wind, and reverberation remain open work.
+Added an authored acoustic absorption model for creature hearing. Collision owners can author normalized `acoustic_absorption` metadata, with a generic fallback for unannotated blockers; the resulting transmission attenuates stimuli rather than applying one fixed obstruction multiplier. Predator growls now emit long-range ecological sound events, so fauna can react to predators through the same bounded, obstruction-aware queue as player movement and grazer calls. The initial implementation evaluated one obstruction; the later multi-surface continuation is documented below.
 
 
 ### Cross-species acoustic listener behavior
@@ -753,3 +753,8 @@ The creature simulation manager now separates actor AI/visual cadence from activ
 
 
 CharacterBody3D proxies hide their direct `Visual` child while dormant and restore its original visibility on promotion. Non-physics fauna hide the actor root and suspend its `_process()` work until promoted. Both paths retain the live actor only until the 50 m ecosystem handoff, where the existing persistence path stores the individual record and removes the live actor. The acoustic queue now rejects new events from dormant sources, excludes dormant listeners during candidate scans, and drops already-queued hearings if the listener becomes dormant before raycast delivery. This bounds sound work to active fauna without changing world audio playback.
+
+
+### Acoustic propagation continuation — 2026-12-01
+
+Creature hearing now traces up to three sequential obstruction intersections per stimulus. Each surface applies its authored normalized absorption (or the conservative generic fallback), and transmissions multiply across the path rather than stopping at the first wall. The per-frame ray budget counts actual physics queries, so stacked blockers cannot bypass the existing work cap. This improves layered occlusion but is not frequency-dependent acoustics: diffraction, frequency bands, refraction, and reverberation remain unimplemented.
