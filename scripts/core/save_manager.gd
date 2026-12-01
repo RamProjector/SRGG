@@ -44,6 +44,7 @@ const SAVE_KEY_CODES := {
     "hydrology_exported_mm": "~at", "simulated_seconds": "~au", "time_debt": "~av",
     "time_debt_discarded": "~aw", "update_count": "~ax", "last_simulation_clock": "~ay",
     "genome": "~az", "health": "~b0", "energy": "~b1", "age": "~b2",
+    "survival": "~ba", "oxygen_reserve_seconds": "~bb", "oxygen_partial_pressure_kpa": "~bc",
     "position": "~b3", "velocity": "~b4", "entity_id": "~b5", "species": "~b6"
 }
 
