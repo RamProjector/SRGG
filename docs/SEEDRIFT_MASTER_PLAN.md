@@ -1046,3 +1046,11 @@ Research document: `docs/SEEDRIFT_PLANETARY_ATMOSPHERIC_CIRCULATION_MONSOONS_JET
 
 Comprehensive research covering planetary energy forcing and rotating-fluid dynamics; Hadley/Ferrel/Polar circulation and pressure belts; jets, Rossby waves and wave breaking; storm tracks, fronts and extratropical cyclones; monsoon onset/withdrawal and intraseasonal variability; ENSO/MJO-like modes and teleconnections; tropical cyclone genesis, intensification, steering, landfall and ocean coupling; atmospheric rivers; blocking; severe convection; compound extremes; quantitative model families; proposed Seedrift architecture and ownership contracts; moisture, energy and momentum accounting; deterministic multirate scheduling, spatial LOD, persistence, calibration targets and failure modes. Explicitly distinguishes the existing regional atmosphere/weather approximations from proposed planetary circulation mechanisms. Research only; no runtime implementation claimed.
 
+
+
+### Integrated planetary water cycle, moisture recycling, precipitation extremes and hydrological memory — 2026-12-02
+
+Research document: `docs/SEEDRIFT_INTEGRATED_PLANETARY_WATER_CYCLE_MOISTURE_RECYCLING_PRECIPITATION_EXTREMES_AND_HYDROLOGICAL_MEMORY_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering global water inventory and control volumes; atmospheric vapor/cloud/precipitation reservoirs; evaporation, transpiration, sublimation and canopy interception; moisture transport, source attribution and precipitation recycling; cloud/precipitation formation and phase; rain-on-snow; infiltration, soil water, groundwater and aquifer exchange; catchment, river, lake, wetland, floodplain and coastal routing; multi-stage drought propagation and hydrological memory; pluvial, fluvial, flash and compound coastal flooding; sediment, nutrient and water-quality transfers; water-energy-carbon coupling; quantitative model families; proposed Seedrift ownership contracts, paired transfers, conservation ledgers, deterministic scheduling, LOD, persistence, calibration and failure modes. Explicitly distinguishes existing regional systems/research foundations from unverified unified water-cycle mechanisms. Research only; no runtime implementation claimed.
+
