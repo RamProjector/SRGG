@@ -419,18 +419,18 @@ func _set_actor_resident(creature: Node3D, distance: float) -> void:
 		if distance > PHYSICS_WAKE_RADIUS:
 			return
 		if creature is CharacterBody3D:
-			var body := creature as CharacterBody3D
-			body.collision_layer = int(body.get_meta("seedrift_saved_collision_layer", 1))
-			body.collision_mask = int(body.get_meta("seedrift_saved_collision_mask", 1))
-			var saved_shapes: Array = body.get_meta("seedrift_saved_collision_shapes", [])
+			var body_restore := creature as CharacterBody3D
+			body_restore.collision_layer = int(body.get_meta("seedrift_saved_collision_layer", 1))
+			body_restore.collision_mask = int(body_restore.get_meta("seedrift_saved_collision_mask", 1))
+			var saved_shapes: Array = body_restore.get_meta("seedrift_saved_collision_shapes", [])
 			for entry in saved_shapes:
 				if typeof(entry) != TYPE_DICTIONARY:
 					continue
 				var shape := entry.get("node") as CollisionShape3D
 				if is_instance_valid(shape):
 					shape.disabled = bool(entry.get("disabled", false))
-			body.set_physics_process(bool(body.get_meta("seedrift_saved_physics_process", true)))
-			var saved_visual := body.get_meta("seedrift_saved_visual", null) as Node3D
+			body_restore.set_physics_process(bool(body_restore.get_meta("seedrift_saved_physics_process", true)))
+			var saved_visual := body_restore.get_meta("seedrift_saved_visual", null) as Node3D
 			if is_instance_valid(saved_visual):
 				saved_visual.visible = bool(body.get_meta("seedrift_saved_visual_visible", true))
 		else:
@@ -442,10 +442,10 @@ func _set_actor_resident(creature: Node3D, distance: float) -> void:
 	if distance < PHYSICS_SLEEP_RADIUS:
 		return
 	if creature is CharacterBody3D:
-		var body := creature as CharacterBody3D
+		var body_sleep := creature as CharacterBody3D
 		var shape_states: Array[Dictionary] = []
 		var stack: Array[Node] = []
-		for child in body.get_children():
+		for child in body_sleep.get_children():
 			stack.append(child)
 		while not stack.is_empty():
 			var child: Node = stack.pop_back()
@@ -454,23 +454,23 @@ func _set_actor_resident(creature: Node3D, distance: float) -> void:
 				shape_states.append({"node": shape, "disabled": shape.disabled})
 			for nested in child.get_children():
 				stack.append(nested)
-		body.set_meta("seedrift_saved_collision_layer", body.collision_layer)
-		body.set_meta("seedrift_saved_collision_mask", body.collision_mask)
-		body.set_meta("seedrift_saved_collision_shapes", shape_states)
-		body.set_meta("seedrift_saved_physics_process", body.is_physics_processing())
-		var visual := body.get_node_or_null("Visual") as Node3D
+		body_sleep.set_meta("seedrift_saved_collision_layer", body_sleep.collision_layer)
+		body_sleep.set_meta("seedrift_saved_collision_mask", body_sleep.collision_mask)
+		body_sleep.set_meta("seedrift_saved_collision_shapes", shape_states)
+		body_sleep.set_meta("seedrift_saved_physics_process", body_sleep.is_physics_processing())
+		var visual := body_sleep.get_node_or_null("Visual") as Node3D
 		if visual != null:
-			body.set_meta("seedrift_saved_visual", visual)
-			body.set_meta("seedrift_saved_visual_visible", visual.visible)
+			body_sleep.set_meta("seedrift_saved_visual", visual)
+			body_sleep.set_meta("seedrift_saved_visual_visible", visual.visible)
 			visual.visible = false
-		body.collision_layer = 0
-		body.collision_mask = 0
+		body_sleep.collision_layer = 0
+		body_sleep.collision_mask = 0
 		for entry in shape_states:
 			var shape := entry.get("node") as CollisionShape3D
 			if is_instance_valid(shape):
 				shape.disabled = true
-		body.set_physics_process(false)
-		body.set_meta("seedrift_physics_dormant", true)
+		body_sleep.set_physics_process(false)
+		body_sleep.set_meta("seedrift_physics_dormant", true)
 	else:
 		creature.set_meta("seedrift_saved_process", creature.is_processing())
 		creature.set_meta("seedrift_saved_visible", creature.visible)
