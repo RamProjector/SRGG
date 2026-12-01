@@ -28,12 +28,16 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _registered and is_instance_valid(_region_simulation):
 		_region_simulation.call("unregister_fungal_colony", _region_key, species_id)
+	var atmosphere := get_node_or_null("/root/AtmosphereController")
+	if atmosphere != null and atmosphere.has_method("remove_local_source"):
+		atmosphere.call("remove_local_source", _atmosphere_source_id())
 	_registered = false
 
 func _process(delta: float) -> void:
 	if _region_simulation == null or not is_instance_valid(_region_simulation):
 		_bind_region()
 	_register_with_region()
+	_sync_atmosphere_source()
 	if _region_simulation == null or _region_key == "":
 		return
 	var region: Dictionary = _region_simulation.call("get_region_state", _region_key)
@@ -107,3 +111,20 @@ func _bind_region() -> void:
 	_region_key = String(_region_simulation.call("region_key_for_position", colony.global_position))
 	if _region_simulation.has_method("ensure_region"):
 		_region_simulation.call("ensure_region", _region_key)
+
+func _atmosphere_source_id() -> String:
+	return "fungal_colony:%s" % str(get_path())
+
+func _sync_atmosphere_source() -> void:
+	var atmosphere := get_node_or_null("/root/AtmosphereController")
+	var colony := get_parent() as Node3D
+	if atmosphere == null or colony == null or not atmosphere.has_method("set_local_source"):
+		return
+	var biomass_factor := clampf(colony_biomass, 0.0, 1.0)
+	var emissions := {
+		"spores": biomass_factor * 0.00012,
+		"carbon_dioxide": biomass_factor * 0.000003
+	}
+	# A short lease makes stale save records self-clean if a colony is removed
+	# without a normal tree-exit callback; the live colony refreshes every frame.
+	atmosphere.call("set_local_source", _atmosphere_source_id(), colony.global_position, 12.0, emissions, 3.0)
