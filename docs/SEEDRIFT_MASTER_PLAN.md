@@ -794,3 +794,9 @@ Research on evolving granular-fluid mixtures, non-Newtonian rheology, entrainmen
 ### Extreme-energy physics research — 2026-12-01
 
 A further research document covers detonation versus deflagration and blast waves, Chapman–Jouguet/ZND wave structure, electrical breakdown and streamer plasma, plasma chemistry, thermal radiation and ablation, hypervelocity impact shock stages, crater scaling across water/ice/regolith/rock, and coupled impact-to-geology/atmosphere/THMC event chains. It proposes a shared bounded event descriptor with explicit energy, momentum, and mass ledgers while keeping shock, seismic, hydraulic, acoustic, discharge, and detonation models physically distinct. This is research guidance only; none of these extreme-event systems is claimed implemented or validated. See [Seedrift Extreme-Energy Physics Research](SEEDRIFT_EXTREME_ENERGY_PHYSICS_RESEARCH_2026-12-01.md).
+
+
+
+### Planetary interior, mantle convection and volcanic-system physics research — 2026-12-01
+
+A further research document extends Seedrift's planetary physics beyond static seeded tectonic boundaries into internal heat budgets, mantle convection, temperature-dependent lithosphere rheology, isostasy/flexure, magma generation and transport, reservoir mechanics, eruption columns, ash transport, pyroclastic density currents, caldera collapse, and core geodynamo evolution. It defines separate geological/event clocks and explicit heat, melt, gas, ash, mass, and momentum transfers. This is research guidance only; no runtime geodynamics, magma plumbing, volcanic eruption, or geodynamo system is claimed implemented or validated. See [Seedrift Planetary Interior, Mantle Convection and Volcanic-System Physics Research](SEEDRIFT_PLANETARY_INTERIOR_MANTLE_VOLCANIC_PHYSICS_RESEARCH_2026-12-01.md).
