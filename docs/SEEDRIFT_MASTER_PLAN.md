@@ -773,3 +773,8 @@ A consolidated research document now records the collision/rigid-body findings a
 ### Advanced physics research continuation — 2026-12-01
 
 A companion research document extends the physical-simulation synthesis into irreversible thermodynamics, seismic wave propagation, reactive water-rock chemistry, radiation transport and shielding, plasma/magnetosphere forcing, tidal deformation, phase-field methods, fatigue/damage accumulation, and numerical positivity/conservation safeguards. It focuses on history-dependent physical effects and reusable architecture services. These are research directions only, not implemented or validated gameplay systems. See [Seedrift Advanced Physics Research](SEEDRIFT_ADVANCED_PHYSICS_RESEARCH_2026-12-01.md).
+
+
+### Coupled THMC physics research — 2026-12-01
+
+A further research document develops the coupling between heat, groundwater, pore pressure, deformation, fracture aperture, permeability, and reactive mineral transport. It covers poroelastic effective stress, Darcy flow, advective heat, reactive transport, fracture-network abstractions, freeze-thaw damage, rainfall-driven slope failure, conservative state transfers, and partitioned versus fully coupled numerical strategies. This remains research guidance; no THMC runtime system is claimed implemented. See [Seedrift Coupled THMC Physics Research](SEEDRIFT_COUPLED_THMC_PHYSICS_RESEARCH_2026-12-01.md).
