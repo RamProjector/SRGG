@@ -319,7 +319,12 @@ func _update_prey_behavior(delta: float) -> bool:
 	if _prey_target == null:
 		if state in [&"hunt_prey", &"attack_prey"]:
 			_enter(&"patrol")
-		return _try_scavenge_detritus(delta)
+		var scavenged := _try_scavenge_detritus(delta)
+		if scavenged:
+			# Scavenging is a stationary AI action, not a physics pause. Keep
+			# gravity, floor contact, and collision resolution running this tick.
+			move_and_slide()
+		return scavenged
 	var prey_delta := _wrapped_delta_between(global_position, _prey_target.global_position)
 	var prey_distance := prey_delta.length()
 	if prey_distance > maxf(prey_detection_range, 0.0) * 1.6:
