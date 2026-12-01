@@ -724,7 +724,7 @@ func set_granular_profile(region_key: String, profile_id: StringName) -> bool:
 	if region_key.is_empty() or not PhysicalMaterials.has_granular_profile(profile_id):
 		return false
 	var state := ensure_region(region_key)
-	if state.is_empty():
+	if state.is_empty() or float(state.get("sediment_mass_kg_m2", 0.0)) > 0.0:
 		return false
 	state["granular_profile_id"] = profile_id
 	_regions[region_key] = state
@@ -1453,6 +1453,11 @@ func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     var capacity := 90.0 + porosity * 180.0
     var sampled_elevation := _finite_or_default(terrain_sample.get("elevation", state.get("elevation_baseline", 0.0)), 0.0)
     state["surface_material"] = material_id
+    if float(state.get("sediment_mass_kg_m2", 0.0)) <= 0.0:
+        var granular_sample := terrain_sample.duplicate()
+        granular_sample["surface_material"] = material_id
+        state["granular_profile_id"] = PhysicalMaterials.resolve_granular_profile(granular_sample)
+        state["sediment_moisture"] = moisture
     state["soil_porosity"] = porosity
     state["runoff_slope_proxy"] = _sample_region_slope(region_key, sampled_elevation)
     state["water_storage_mm"] = moisture * capacity
