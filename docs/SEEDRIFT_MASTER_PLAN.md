@@ -1054,3 +1054,11 @@ Research document: `docs/SEEDRIFT_INTEGRATED_PLANETARY_WATER_CYCLE_MOISTURE_RECY
 
 Comprehensive research covering global water inventory and control volumes; atmospheric vapor/cloud/precipitation reservoirs; evaporation, transpiration, sublimation and canopy interception; moisture transport, source attribution and precipitation recycling; cloud/precipitation formation and phase; rain-on-snow; infiltration, soil water, groundwater and aquifer exchange; catchment, river, lake, wetland, floodplain and coastal routing; multi-stage drought propagation and hydrological memory; pluvial, fluvial, flash and compound coastal flooding; sediment, nutrient and water-quality transfers; water-energy-carbon coupling; quantitative model families; proposed Seedrift ownership contracts, paired transfers, conservation ledgers, deterministic scheduling, LOD, persistence, calibration and failure modes. Explicitly distinguishes existing regional systems/research foundations from unverified unified water-cycle mechanisms. Research only; no runtime implementation claimed.
 
+
+
+### Planetary biogeochemical cycles, elemental transport and ecosystem stoichiometry — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_BIOGEOCHEMICAL_CYCLES_ELEMENTAL_TRANSPORT_AND_ECOSYSTEM_STOICHIOMETRY_RESEARCH_2026-12-02.md`
+
+Comprehensive integration of carbon, nitrogen, phosphorus, sulfur, oxygen, iron and silicon cycles; mineral weathering and geological supply; atmospheric dust/deposition; soil and rhizosphere transformations; microbial guilds and redox pathways; plant nutrient uptake and mycorrhizal exchange; river, wetland, estuary and ocean transport; marine biological pumps; sediment diagenesis and burial; ecological stoichiometry and co-limitation; eutrophication, hypoxia and acidification; fire/volcanic/disturbance pulses; quantitative reaction networks; proposed Seedrift pool ownership, stoichiometric transfer contracts, deterministic scheduling, LOD and calibration. Includes a broader cross-domain research gap map covering geomorphology, natural hazards, cryosphere, radiation/photochemistry, sensory ecology, animal movement, reproduction, evolutionary genetics, succession, habitability, world generation and simulation engineering. Explicitly separates known project foundations from proposed mechanisms. Research only; no runtime implementation claimed.
+
