@@ -322,7 +322,7 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
         var base_index := vertices.size()
         vertices.append_array(patch_vertices)
         normals.append_array(patch_normals)
-        for segment in range(SEGMENTS):
+        for segment in range(LIQUID_PATCH_SEGMENTS):
             var current := base_index + 1 + segment
             var next := base_index + 1 + ((segment + 1) % LIQUID_PATCH_SEGMENTS)
             indices.append_array(PackedInt32Array([base_index, next, current]))
