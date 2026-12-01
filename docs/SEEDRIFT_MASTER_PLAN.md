@@ -718,3 +718,8 @@ Added bounded obstruction-aware delivery for creature hearing. Sound candidates 
 ### Fauna acoustic interaction follow-up
 
 Grazer alert/flee vocalizations now emit ecological sound stimuli through the creature simulation manager. Stimuli carry an emitting-actor exclusion so callers do not respond to themselves, then pass through bounded distance and obstruction attenuation before reaching other fauna. This extends player-noise reactions into basic fauna-to-fauna signaling. Remaining acoustic work includes species-specific call semantics, frequency/material response, diffraction, wind effects, masking, group coordination, and integration with the larger actor-residency system.
+
+
+### Acoustic material response and predator stimuli
+
+Added a first-surface acoustic absorption model for creature hearing. Collision owners can author normalized `acoustic_absorption` metadata, with a generic fallback for unannotated blockers; the resulting transmission attenuates stimuli rather than applying one fixed obstruction multiplier. Predator growls now emit long-range ecological sound events, so fauna can react to predators through the same bounded, obstruction-aware queue as player movement and grazer calls. The model is deliberately limited to one obstruction probe and one surface response; frequency bands, layered transmission, diffraction, wind, and reverberation remain open work.
