@@ -174,3 +174,6 @@ Rift Stalker detritus scavenging remains a stationary AI action while still comp
 
 
 Predation-caused grazer deaths now use the same one-shot carcass-to-detritus pathway as starvation and senescence deaths. The carcass guard prevents duplicate biomass deposits if multiple damage or cleanup paths converge on the same actor.
+
+
+Rift Stalker scavenging now limits requested detritus to the predator's remaining energy capacity before consuming the regional store. A zero conversion rate, full energy reserve, or invalid/nonpositive request consumes no detritus. This prevents biomass from disappearing when the predator cannot store the resulting energy; it does not claim a complete ecosystem mass/energy conservation model.
