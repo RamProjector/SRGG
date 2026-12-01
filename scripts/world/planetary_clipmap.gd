@@ -49,6 +49,9 @@ var _max_ring_build_ms := 0.0
 var _liquid_refresh_timer := 0.0
 var _water_surface_node: MeshInstance3D
 var _ice_surface_node: MeshInstance3D
+var _liquid_surface_refresh_count := 0
+var _water_surface_patch_count := 0
+var _ice_surface_patch_count := 0
 var _last_ring_build_ms := 0.0
 
 func _ready() -> void:
@@ -223,8 +226,19 @@ func _refresh_regional_liquid_surfaces() -> void:
         _ice_surface_node.mesh = null
         return
     var regions: Array = region_simulation.call("get_surface_liquid_regions", 64)
+    _water_surface_patch_count = 0
+    _ice_surface_patch_count = 0
+    for region_value in regions:
+        if typeof(region_value) != TYPE_DICTIONARY:
+            continue
+        var region: Dictionary = region_value
+        if float(region.get("surface_liquid_mm", 0.0)) >= 8.0:
+            _water_surface_patch_count += 1
+        if float(region.get("surface_ice_mm", 0.0)) >= 8.0:
+            _ice_surface_patch_count += 1
     _water_surface_node.mesh = _build_regional_liquid_mesh(regions, "surface_liquid_mm")
     _ice_surface_node.mesh = _build_regional_liquid_mesh(regions, "surface_ice_mm")
+    _liquid_surface_refresh_count += 1
 
 ## Build small, bounded pool/ice patches at the lowest sampled point in each
 ## wet region. This is a presentation approximation over regional stores, not
@@ -426,5 +440,8 @@ func get_streaming_metrics() -> Dictionary:
         "total_ring_build_ms": _total_ring_build_ms,
         "max_ring_build_ms": _max_ring_build_ms,
         "last_ring_build_ms": _last_ring_build_ms,
+        "liquid_surface_refresh_count": _liquid_surface_refresh_count,
+        "water_surface_patch_count": _water_surface_patch_count,
+        "ice_surface_patch_count": _ice_surface_patch_count,
         "collision_coverage_radius": float(RINGS[RINGS.size() - 1]["outer"]),
     }
