@@ -56,3 +56,6 @@ Fauna sound stimuli now pass through a separate bounded hearing queue after dist
 
 
 Fauna vocalizations now enter the same ecological sound-stimulus pipeline as player movement and impacts. Grazer alert calls create a moderate-radius stimulus; flee calls create a stronger, longer-range stimulus. The emitting grazer is excluded from its own event, while nearby listeners receive distance- and obstruction-attenuated stimuli through the bounded hearing queue. This establishes basic call-and-response propagation between fauna, but does not yet model species-specific vocabularies, frequency bands, call masking, or group coordination.
+
+
+Acoustic obstruction now supports per-collider material absorption. Collision owners may set `acoustic_absorption` metadata to a finite value from 0 (transparent) to 1 (fully absorbing); the hearing pipeline converts this to sound transmission for the first obstructing surface. Geometry without authored metadata uses a conservative generic absorption default. Predator growls now also enter the ecological hearing queue as high-intensity, long-range stimuli, allowing grazers and other compatible listeners to react to predator presence even without direct line of sight. This remains a single-probe, first-surface approximation rather than frequency-resolved multi-bounce acoustics.
