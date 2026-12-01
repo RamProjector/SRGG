@@ -420,7 +420,7 @@ func _set_actor_resident(creature: Node3D, distance: float) -> void:
 			return
 		if creature is CharacterBody3D:
 			var body_restore := creature as CharacterBody3D
-			body_restore.collision_layer = int(body.get_meta("seedrift_saved_collision_layer", 1))
+			body_restore.collision_layer = int(body_restore.get_meta("seedrift_saved_collision_layer", 1))
 			body_restore.collision_mask = int(body_restore.get_meta("seedrift_saved_collision_mask", 1))
 			var saved_shapes: Array = body_restore.get_meta("seedrift_saved_collision_shapes", [])
 			for entry in saved_shapes:
@@ -432,7 +432,7 @@ func _set_actor_resident(creature: Node3D, distance: float) -> void:
 			body_restore.set_physics_process(bool(body_restore.get_meta("seedrift_saved_physics_process", true)))
 			var saved_visual := body_restore.get_meta("seedrift_saved_visual", null) as Node3D
 			if is_instance_valid(saved_visual):
-				saved_visual.visible = bool(body.get_meta("seedrift_saved_visual_visible", true))
+				saved_visual.visible = bool(body_restore.get_meta("seedrift_saved_visual_visible", true))
 		else:
 			creature.visible = bool(creature.get_meta("seedrift_saved_visible", true))
 			creature.set_process(bool(creature.get_meta("seedrift_saved_process", true)))
