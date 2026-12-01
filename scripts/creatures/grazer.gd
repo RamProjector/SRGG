@@ -169,6 +169,13 @@ func _physics_process(delta: float) -> void:
         velocity = Vector3.ZERO
     else:
         velocity = velocity.limit_length(40.0)
+    # CharacterBody3D still receives gravity on every physics tick, including
+    # distant AI-throttled ticks. Otherwise a scheduler interval can suspend
+    # vertical integration while move_and_slide() continues to run.
+    if not is_on_floor():
+        velocity += get_gravity() * delta
+    elif velocity.y < 0.0:
+        velocity.y = 0.0
     # Bound catch-up work after a long frame or pause; a hitch must not turn
     # one creature update into an unbounded physiology/AI step.
     _simulation_accumulator = minf(_simulation_accumulator + delta, 1.0)
