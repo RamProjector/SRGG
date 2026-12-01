@@ -362,6 +362,25 @@ func _layer_name(altitude: float) -> String:
 		return "boundary"
 	return "upper"
 
+func _ensure_region_derived_fields(region_key: String) -> void:
+	if not _regions.has(region_key):
+		return
+	var state: Dictionary = _regions[region_key].duplicate(true)
+	if state.has("vent_strength") and state.has("terrain_elevation_m"):
+		return
+	_resolve_world()
+	if _world == null or not _world.has_method("sample_biome"):
+		return
+	var sample: Dictionary = _world.call("sample_biome", _region_center(region_key))
+	var terrain: Dictionary = sample.get("terrain", {})
+	var tectonics: Dictionary = terrain.get("tectonics", {})
+	var volcanism := clampf(float(tectonics.get("volcanism", 0.0)), 0.0, 1.0)
+	var elevation_m := clampf(float(terrain.get("elevation", 0.0)) * 450.0, -1000.0, 6000.0)
+	state["vent_strength"] = volcanism
+	state["terrain_elevation_m"] = elevation_m
+	state["pressure_kpa"] = clampf(101.325 * exp(-elevation_m / 8500.0), 20.0, 120.0)
+	_regions[region_key] = state
+
 func _sync_geologic_vent_source(region_key: String, state: Dictionary) -> void:
 	var source_id := "tectonic_vent:%s" % region_key
 	var strength := clampf(float(state.get("vent_strength", 0.0)), 0.0, 1.0)
@@ -456,11 +475,13 @@ func _apply_local_source_fluxes() -> void:
 func _ensure_neighborhood(center_key: String, center_position: Vector3) -> void:
 	if not _regions.has(center_key):
 		_regions[center_key] = _create_region(center_key, center_position)
+	_ensure_region_derived_fields(center_key)
 	_sync_geologic_vent_source(center_key, _regions[center_key])
 	for neighbor_key in _neighbor_keys(center_key):
 		if not _regions.has(neighbor_key):
 			var position := _region_center(neighbor_key)
 			_regions[neighbor_key] = _create_region(neighbor_key, position)
+		_ensure_region_derived_fields(neighbor_key)
 		_sync_geologic_vent_source(neighbor_key, _regions[neighbor_key])
 
 func _region_ecology(key: String) -> Dictionary:
