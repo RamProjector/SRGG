@@ -138,6 +138,8 @@ func _create_region(key: String, position: Vector3) -> Dictionary:
 	return {"region_key": key, "biome": biome, "gases": gases, "temperature_c": temperature, "pressure_kpa": 101.325, "wind": Vector2(cos(angle), sin(angle)) * (1.0 + float((seed_value >> 16) & 7) * 0.35), "updated_at": _simulation_time}
 
 func _step() -> void:
+	# Expire leased sources even when no player is present to anchor regional transport.
+	_expire_local_sources()
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
 		return
@@ -201,7 +203,6 @@ func _step() -> void:
 		state["updated_at"] = _simulation_time
 		next_states[key] = state
 	_regions.merge(next_states, true)
-	_expire_local_sources()
 	_prune_regions(center_key)
 
 func _ensure_neighborhood(center_key: String, center_position: Vector3) -> void:
