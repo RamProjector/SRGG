@@ -51,6 +51,29 @@ func _process(delta: float) -> void:
 		_step()
 		steps += 1
 
+## Registers a bounded local emitter (vent, fire, organism colony, or leak).
+## Emissions are mixing-ratio units per simulated second; lifetime <= 0 is persistent.
+func set_local_source(source_id: String, position: Vector3, radius: float, emissions: Dictionary, lifetime_seconds := 0.0) -> bool:
+	if source_id.is_empty() or source_id.length() > 128 or not _finite_vector(position) or not is_finite(radius) or radius <= 0.0 or radius > 256.0:
+		return false
+	if _local_sources.size() >= 128 and not _local_sources.has(source_id):
+		return false
+	var normalized_emissions := {}
+	for species in emissions:
+		var species_key := String(species)
+		var rate := float(emissions[species])
+		if not SPECIES.has(StringName(species_key)) or not is_finite(rate) or absf(rate) > 0.02:
+			return false
+		normalized_emissions[species_key] = rate
+	_local_sources[source_id] = {"position": position, "radius": radius, "emissions": normalized_emissions, "expires_at": _simulation_time + lifetime_seconds if lifetime_seconds > 0.0 else -1.0}
+	return true
+
+func remove_local_source(source_id: String) -> void:
+	_local_sources.erase(source_id)
+
+func _finite_vector(value: Vector3) -> bool:
+	return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
+
 func sample_at(position: Vector3) -> Dictionary:
 	_resolve_world()
 	var key := _region_key(position)
@@ -60,7 +83,10 @@ func sample_at(position: Vector3) -> Dictionary:
 	if state.is_empty():
 		state = _create_region(key, position)
 		_regions[key] = state
-	var gases: Dictionary = state.get("gases", {})
+	var gases: Dictionary = state.get("gases", {}).duplicate(true)
+	var local_delta := _local_concentration_delta(position)
+	for species in local_delta:
+		gases[species] = clampf(float(gases.get(species, 0.0)) + float(local_delta[species]), 0.0, 0.95)
 	var oxygen := clampf(float(gases.get("oxygen", BASE_AIR["oxygen"])), 0.0, 1.0)
 	var toxic := 0.0
 	toxic += float(gases.get("carbon_dioxide", 0.0)) * 1.0
@@ -144,16 +170,31 @@ func _step() -> void:
 				concentration += (upstream_value - concentration) * ADVECTION_RATE * clampf(wind.length() / 5.0, 0.0, 1.0)
 			var biome := String(state.get("biome", "bloomfields"))
 			var target_delta := float(BIOME_GAS.get(biome, {}).get(String(species), 0.0))
+			var ecology := _region_ecology(key)
+			if species == &"carbon_dioxide":
+				target_delta += float(ecology.get("biomass", 0.0)) * 0.0000005
+			elif species == &"oxygen":
+				target_delta += float(ecology.get("biomass", 0.0)) * 0.00000025
+			elif species == &"spores":
+				target_delta += float(ecology.get("fungal_biomass", 0.0)) * 0.000002
 			concentration = move_toward(concentration, clampf(float(BASE_AIR.get(String(species), 0.0)) + target_delta, 0.0, 0.95), 0.0015)
 			if species == &"water_vapor":
 				var temperature := float(state.get("temperature_c", 20.0))
 				concentration = clampf(concentration + maxf(temperature, 0.0) * 0.000002, 0.0, 0.25)
 			gases[String(species)] = clampf(concentration, 0.0, 0.95)
+		# Slow oxidation and deposition reactions prevent indefinite gas accumulation.
+		var methane_oxidation := minf(float(gases.get("methane", 0.0)) * 0.0008, float(gases.get("oxygen", 0.0)) * 0.0002)
+		gases["methane"] = maxf(float(gases.get("methane", 0.0)) - methane_oxidation, 0.0)
+		gases["oxygen"] = maxf(float(gases.get("oxygen", 0.0)) - methane_oxidation * 2.0, 0.0)
+		gases["carbon_dioxide"] = clampf(float(gases.get("carbon_dioxide", 0.0)) + methane_oxidation, 0.0, 0.95)
+		gases["hydrogen_sulfide"] = maxf(float(gases.get("hydrogen_sulfide", 0.0)) - 0.00003, 0.0)
+		gases["sulfur_dioxide"] = maxf(float(gases.get("sulfur_dioxide", 0.0)) - 0.00002, 0.0)
 		state["gases"] = gases
 		state["wind"] = wind.rotated(0.035).limit_length(5.0)
 		state["updated_at"] = _simulation_time
 		next_states[key] = state
 	_regions.merge(next_states, true)
+	_expire_local_sources()
 	_prune_regions(center_key)
 
 func _ensure_neighborhood(center_key: String, center_position: Vector3) -> void:
@@ -164,6 +205,32 @@ func _ensure_neighborhood(center_key: String, center_position: Vector3) -> void:
 			continue
 		var position := _region_center(neighbor_key)
 		_regions[neighbor_key] = _create_region(neighbor_key, position)
+
+func _region_ecology(key: String) -> Dictionary:
+	if _region_simulation == null or not _region_simulation.has_method("get_region_state"):
+		return {}
+	return _region_simulation.call("get_region_state", key)
+
+func _local_concentration_delta(position: Vector3) -> Dictionary:
+	var result := {}
+	for source_id in _local_sources:
+		var source: Dictionary = _local_sources[source_id]
+		var source_position: Vector3 = source.get("position", Vector3.ZERO)
+		var distance := position.distance_to(source_position)
+		var radius := float(source.get("radius", 1.0))
+		if distance > radius:
+			continue
+		var falloff := 1.0 - distance / radius
+		for species in source.get("emissions", {}):
+			result[species] = float(result.get(species, 0.0)) + float(source["emissions"][species]) * falloff * 10.0
+	return result
+
+func _expire_local_sources() -> void:
+	for source_id in _local_sources.keys():
+		var source: Dictionary = _local_sources[source_id]
+		var expires_at := float(source.get("expires_at", -1.0))
+		if expires_at >= 0.0 and expires_at <= _simulation_time:
+			_local_sources.erase(source_id)
 
 func _resolve_world() -> void:
 	if _world == null or not is_instance_valid(_world):
@@ -233,7 +300,7 @@ func _prune_regions(center_key: String) -> void:
 			_regions.erase(key)
 
 func get_snapshot() -> Dictionary:
-	return {"schema": SAVE_SCHEMA, "simulation_time": _simulation_time, "accumulator": _accumulator, "regions": _regions.duplicate(true)}
+	return {"schema": SAVE_SCHEMA, "simulation_time": _simulation_time, "accumulator": _accumulator, "regions": _regions.duplicate(true), "local_sources": _local_sources.duplicate(true)}
 
 func validate_snapshot(snapshot: Dictionary) -> bool:
 	if snapshot.is_empty():
@@ -243,6 +310,15 @@ func validate_snapshot(snapshot: Dictionary) -> bool:
 	var simulation_time := float(snapshot.get("simulation_time", -1.0))
 	var accumulator := float(snapshot.get("accumulator", -1.0))
 	var regions: Variant = snapshot.get("regions", null)
+	var local_sources: Variant = snapshot.get("local_sources", {})
+	if typeof(local_sources) != TYPE_DICTIONARY or local_sources.size() > 128:
+		return false
+	for source_id in local_sources:
+		var source: Variant = local_sources[source_id]
+		if typeof(source_id) != TYPE_STRING or typeof(source) != TYPE_DICTIONARY or typeof(source.get("emissions", null)) != TYPE_DICTIONARY:
+			return false
+		if not _finite_vector(source.get("position", Vector3.ZERO)) or float(source.get("radius", 0.0)) <= 0.0:
+			return false
 	if not is_finite(simulation_time) or simulation_time < 0.0 or not is_finite(accumulator) or accumulator < 0.0 or accumulator >= STEP_SECONDS:
 		return false
 	if typeof(regions) != TYPE_DICTIONARY or regions.size() > MAX_REGIONS:
@@ -265,10 +341,12 @@ func restore(snapshot: Dictionary) -> bool:
 		return false
 	if snapshot.is_empty():
 		_regions.clear()
+		_local_sources.clear()
 		_simulation_time = 0.0
 		_accumulator = 0.0
 		return true
 	_regions = snapshot.get("regions", {}).duplicate(true)
+	_local_sources = snapshot.get("local_sources", {}).duplicate(true)
 	_simulation_time = float(snapshot.get("simulation_time", 0.0))
 	_accumulator = float(snapshot.get("accumulator", 0.0))
 	return true
