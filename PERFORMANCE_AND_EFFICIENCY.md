@@ -171,3 +171,6 @@ Distant creature AI throttling does not suspend vertical body physics. Grazers a
 
 
 Rift Stalker detritus scavenging remains a stationary AI action while still completing `move_and_slide()` on that physics tick. This preserves gravity, floor contact, and collision resolution during the no-prey scavenging branch; AI/physiology throttling must not accidentally become a body-physics pause.
+
+
+Predation-caused grazer deaths now use the same one-shot carcass-to-detritus pathway as starvation and senescence deaths. The carcass guard prevents duplicate biomass deposits if multiple damage or cleanup paths converge on the same actor.
