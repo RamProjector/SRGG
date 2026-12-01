@@ -636,6 +636,38 @@ func get_liquid_state(region_key: String) -> Dictionary:
         "total_water_equivalent_mm": liquid + ice + groundwater + maxf(float(state.get("water_storage_mm", 0.0)), 0.0),
     }
 
+## Returns bounded visual samples for regions with exposed liquid or ice.
+## The renderer receives region centres and cell dimensions; it does not own
+## or mutate hydrology state. Values remain water-equivalent millimetres.
+func get_surface_liquid_regions(max_records: int = 64) -> Array[Dictionary]:
+    var result: Array[Dictionary] = []
+    var limit := clampi(max_records, 0, 128)
+    if limit <= 0:
+        return result
+    var span := world_half_extent * 2.0
+    var cell_count := maxi(ceili(span / maxf(region_size, 1.0)), 1) if world_half_extent > 0.0 else 0
+    var cell_width := span / float(cell_count) if cell_count > 0 else maxf(region_size, 1.0)
+    for region_key_value in _region_order:
+        if result.size() >= limit:
+            break
+        var region_key := String(region_key_value)
+        var state: Dictionary = _regions.get(region_key, {})
+        if state.is_empty():
+            continue
+        var liquid := clampf(_finite_or_default(state.get("surface_water_mm", 0.0), 0.0), 0.0, 500.0)
+        var ice := clampf(_finite_or_default(state.get("surface_ice_mm", 0.0), 0.0), 0.0, 500.0)
+        if liquid < 8.0 and ice < 8.0:
+            continue
+        result.append({
+            "region_key": region_key,
+            "center": _region_center(region_key),
+            "cell_size": cell_width,
+            "surface_liquid_mm": liquid,
+            "surface_ice_mm": ice,
+            "temperature_c": _finite_or_default(state.get("temperature", 20.0), 20.0),
+        })
+    return result
+
 ## Adds external freshwater to the bounded regional surface reservoir.
 func add_surface_water(region_key: String, amount_mm: float) -> float:
     if region_key.is_empty() or not is_finite(amount_mm) or amount_mm <= 0.0:
