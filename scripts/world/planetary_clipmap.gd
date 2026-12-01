@@ -247,7 +247,8 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
     var vertices := PackedVector3Array()
     var normals := PackedVector3Array()
     var indices := PackedInt32Array()
-    const SEGMENTS := 20
+    const SEGMENTS := 16
+    const SHORELINE_STEPS := 4
     for region_value in regions:
         if typeof(region_value) != TYPE_DICTIONARY:
             continue
@@ -273,18 +274,40 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
                     lowest_position = Vector2(sample_x_position, sample_z_position)
         if not is_finite(lowest_height):
             continue
-        var radius := clampf(sqrt(amount / 500.0) * cell_width * 0.38, 0.45, cell_width * 0.42)
+        var maximum_radius := clampf(sqrt(amount / 500.0) * cell_width * 0.38, 0.45, cell_width * 0.42)
         var depth := clampf(amount / 1000.0, 0.025, 0.5)
         var surface_height := lowest_height + depth + (0.012 if amount_key == "surface_ice_mm" else 0.018)
-        var base_index := vertices.size()
-        vertices.append(Vector3(lowest_position.x, surface_height, lowest_position.y))
-        normals.append(Vector3.UP)
+        var patch_vertices := PackedVector3Array()
+        var patch_normals := PackedVector3Array()
+        var boundary_radii := PackedFloat32Array()
+        var valid_boundaries := 0
+        patch_vertices.append(Vector3(lowest_position.x, surface_height, lowest_position.y))
+        patch_normals.append(Vector3.UP)
         for segment in range(SEGMENTS):
             var angle := TAU * float(segment) / float(SEGMENTS)
-            var x := lowest_position.x + cos(angle) * radius
-            var z := lowest_position.y + sin(angle) * radius
-            vertices.append(Vector3(x, surface_height, z))
-            normals.append(Vector3.UP)
+            var boundary_radius := 0.0
+            for shoreline_step in range(1, SHORELINE_STEPS + 1):
+                var sample_distance := maximum_radius * float(shoreline_step) / float(SHORELINE_STEPS)
+                var sample_x := lowest_position.x + cos(angle) * sample_distance
+                var sample_z := lowest_position.y + sin(angle) * sample_distance
+                var terrain_sample := _sample_world(sample_x, sample_z)
+                var terrain_height := float(terrain_sample.get("elevation", 0.0)) * elevation_scale - 0.12
+                if terrain_height <= surface_height + 0.004:
+                    boundary_radius = sample_distance
+                else:
+                    break
+            if boundary_radius >= 0.12:
+                valid_boundaries += 1
+            boundary_radii.append(boundary_radius)
+            var x := lowest_position.x + cos(angle) * boundary_radius
+            var z := lowest_position.y + sin(angle) * boundary_radius
+            patch_vertices.append(Vector3(x, surface_height, z))
+            patch_normals.append(Vector3.UP)
+        if valid_boundaries < 4:
+            continue
+        var base_index := vertices.size()
+        vertices.append_array(patch_vertices)
+        normals.append_array(patch_normals)
         for segment in range(SEGMENTS):
             var current := base_index + 1 + segment
             var next := base_index + 1 + ((segment + 1) % SEGMENTS)
