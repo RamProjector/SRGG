@@ -427,6 +427,9 @@ func _set_actor_physics_resident(creature: Node3D, distance: float) -> void:
 			if is_instance_valid(shape):
 				shape.disabled = bool(entry.get("disabled", false))
 		body.set_physics_process(bool(body.get_meta("seedrift_saved_physics_process", true)))
+		var saved_visual := body.get_meta("seedrift_saved_visual", null) as Node3D
+		if is_instance_valid(saved_visual):
+			saved_visual.visible = bool(body.get_meta("seedrift_saved_visual_visible", true))
 		body.set_meta("seedrift_physics_dormant", false)
 		return
 	if distance < PHYSICS_SLEEP_RADIUS:
@@ -446,6 +449,11 @@ func _set_actor_physics_resident(creature: Node3D, distance: float) -> void:
 	body.set_meta("seedrift_saved_collision_mask", body.collision_mask)
 	body.set_meta("seedrift_saved_collision_shapes", shape_states)
 	body.set_meta("seedrift_saved_physics_process", body.is_physics_processing())
+	var visual := body.get_node_or_null("Visual") as Node3D
+	if visual != null:
+		body.set_meta("seedrift_saved_visual", visual)
+		body.set_meta("seedrift_saved_visual_visible", visual.visible)
+		visual.visible = false
 	body.collision_layer = 0
 	body.collision_mask = 0
 	for entry in shape_states:
