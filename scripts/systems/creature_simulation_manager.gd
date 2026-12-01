@@ -434,6 +434,13 @@ func _set_actor_resident(creature: Node3D, distance: float) -> void:
 			if is_instance_valid(saved_visual):
 				saved_visual.visible = bool(body_restore.get_meta("seedrift_saved_visual_visible", true))
 		else:
+			var proxy_shapes: Array = creature.get_meta("seedrift_saved_proxy_shapes", [])
+			for entry in proxy_shapes:
+				if typeof(entry) != TYPE_DICTIONARY:
+					continue
+				var proxy_shape := entry.get("node") as CollisionShape3D
+				if is_instance_valid(proxy_shape):
+					proxy_shape.disabled = bool(entry.get("disabled", false))
 			creature.visible = bool(creature.get_meta("seedrift_saved_visible", true))
 			creature.set_process(bool(creature.get_meta("seedrift_saved_process", true)))
 		creature.set_meta("seedrift_proxy_dormant", false)
@@ -472,6 +479,19 @@ func _set_actor_resident(creature: Node3D, distance: float) -> void:
 		body_sleep.set_physics_process(false)
 		body_sleep.set_meta("seedrift_physics_dormant", true)
 	else:
+		var proxy_shapes: Array[Dictionary] = []
+		var proxy_stack: Array[Node] = []
+		for child in creature.get_children():
+			proxy_stack.append(child)
+		while not proxy_stack.is_empty():
+			var child: Node = proxy_stack.pop_back()
+			if child is CollisionShape3D:
+				var proxy_shape := child as CollisionShape3D
+				proxy_shapes.append({"node": proxy_shape, "disabled": proxy_shape.disabled})
+				proxy_shape.disabled = true
+			for nested in child.get_children():
+				proxy_stack.append(nested)
+		creature.set_meta("seedrift_saved_proxy_shapes", proxy_shapes)
 		creature.set_meta("seedrift_saved_process", creature.is_processing())
 		creature.set_meta("seedrift_saved_visible", creature.visible)
 		creature.visible = false
