@@ -168,3 +168,6 @@ Grazers and Rift Stalkers validate their runtime CharacterBody3D velocity at the
 
 
 Distant creature AI throttling does not suspend vertical body physics. Grazers and Rift Stalkers apply the body gravity vector on every physics tick, even when their AI accumulator has not reached its next decision step; downward velocity is cleared when grounded. Collision integration therefore continues without leaving airborne actors frozen between scheduled AI updates.
+
+
+Rift Stalker detritus scavenging remains a stationary AI action while still completing `move_and_slide()` on that physics tick. This preserves gravity, floor contact, and collision resolution during the no-prey scavenging branch; AI/physiology throttling must not accidentally become a body-physics pause.
