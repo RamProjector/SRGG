@@ -235,16 +235,6 @@ func _refresh_regional_liquid_surfaces() -> void:
         _last_liquid_surface_signature = ""
         return
     var regions: Array = region_simulation.call("get_surface_liquid_regions", 64)
-    _water_surface_patch_count = 0
-    _ice_surface_patch_count = 0
-    for region_value in regions:
-        if typeof(region_value) != TYPE_DICTIONARY:
-            continue
-        var region: Dictionary = region_value
-        if float(region.get("surface_liquid_mm", 0.0)) >= 8.0:
-            _water_surface_patch_count += 1
-        if float(region.get("surface_ice_mm", 0.0)) >= 8.0:
-            _ice_surface_patch_count += 1
     var signature_parts := PackedStringArray(["%d:%d:%.4f:%.2f" % [planet_seed, generation_version, elevation_scale, playable_extent]])
     for region_value in regions:
         if typeof(region_value) != TYPE_DICTIONARY:
@@ -265,6 +255,7 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
     var vertices := PackedVector3Array()
     var normals := PackedVector3Array()
     var indices := PackedInt32Array()
+    var built_patch_count := 0
     for region_value in regions:
         if typeof(region_value) != TYPE_DICTIONARY:
             continue
@@ -319,6 +310,7 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
             patch_normals.append(Vector3.UP)
         if valid_boundaries < 4:
             continue
+        built_patch_count += 1
         var base_index := vertices.size()
         vertices.append_array(patch_vertices)
         normals.append_array(patch_normals)
@@ -326,6 +318,10 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
             var current := base_index + 1 + segment
             var next := base_index + 1 + ((segment + 1) % LIQUID_PATCH_SEGMENTS)
             indices.append_array(PackedInt32Array([base_index, next, current]))
+    if amount_key == "surface_liquid_mm":
+        _water_surface_patch_count = built_patch_count
+    elif amount_key == "surface_ice_mm":
+        _ice_surface_patch_count = built_patch_count
     if vertices.is_empty():
         return null
     var arrays := []
