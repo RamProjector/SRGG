@@ -653,3 +653,8 @@ Cloud-derived precipitation is accumulated as a bounded pending-water amount in 
 ### Update 2026-12-01 — terrain-contoured regional wind
 
 Regional atmospheric wind now samples the planetary terrain elevation at four wrapped offsets around each region center. The resulting finite-difference gradient biases flow toward contour-following motion and damps the cross-slope component without fully stopping it; influence is bounded and flat terrain retains the seeded wind. Samples use the planetary world's wrap function to avoid a false gradient at the seamless world boundary. This is a low-cost terrain influence, not a resolved valley/ridge fluid solver or pressure-gradient circulation model. No parser, performance, or gameplay validation was run.
+
+
+### Update 2026-12-01 — sampler-driven tectonic vent emitters
+
+Atmospheric regions now retain the planetary sampler's volcanism strength. Regions above the configured threshold register a persistent, region-keyed local vent source that emits bounded sulfur dioxide, carbon dioxide, and water vapor. These emissions affect near-field samples and enter the regional gas field for subsequent wind advection and diffusion. Vent registrations are refreshed as retained regions enter the active neighborhood and are removed when their backing region is pruned. The emitter uses deterministic region identity and the existing bounded/persisted local-source registry; authored vent scene owners and fire/leak owners remain outstanding. No parser, save/load, or gameplay validation was run.
