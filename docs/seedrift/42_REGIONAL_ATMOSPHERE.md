@@ -9,7 +9,7 @@ The autoload `AtmosphereController` owns atmospheric state. It uses the existing
 ## State model
 
 Each lazily initialized region stores:
-- Gas mixing ratios for nitrogen, oxygen, carbon dioxide, methane, ammonia, hydrogen sulfide, sulfur dioxide, water vapor, and spores.
+- Gas mixing ratios for nitrogen, oxygen, carbon dioxide, methane, ammonia, hydrogen sulfide, sulfur dioxide, water vapor, and spores in a surface layer plus two coarser boundary/upper layers.
 - A deterministic horizontal wind vector.
 - Temperature, reference pressure, biome identity, and last update time.
 - Relative humidity, cloud fraction, cloud-water storage, and pending precipitation awaiting regional hydrology consumption.
@@ -20,7 +20,7 @@ The transport step applies bounded neighbor diffusion and first-order upwind adv
 
 ## Sampling and gameplay
 
-`sample_at(position)` returns local gas ratios, oxygen fraction, oxygen partial pressure, pressure adjusted by a simple altitude scale height, temperature, wind, relative humidity, cloud fraction, cloud-water storage, toxicity index, breathability, and a hazard level.
+`sample_at(position)` selects/interpolates the surface, boundary, and upper gas profiles by altitude, then returns gas ratios, oxygen fraction, oxygen partial pressure, pressure adjusted by a simple altitude scale height, lapse-rate-adjusted temperature, layer identity, wind, relative humidity, cloud fraction, cloud-water storage, toxicity index, breathability, and a hazard level.
 
 The player samples the atmosphere at a one-second cadence and receives a warning when crossing between breathable and hazardous atmospheric states. The environmental hazard field also samples atmospheric exposure at up to 2 Hz (or after the player moves 2 m) and adds a bounded rate to the existing non-lethal hazard meter. A beacon suppresses both biome and atmospheric accumulation. Equipment counters are hazard-specific: the spore filter reduces a spore-dominant exposure, and the pressure shell reduces low-partial-pressure exposure; neither is allowed to counter unrelated toxic gases. General toxic-gas filtration, oxygen consumption, hypoxia damage, and medical treatment are not implemented. The query API remains available to creature, plant, cave, and other environment systems.
 
