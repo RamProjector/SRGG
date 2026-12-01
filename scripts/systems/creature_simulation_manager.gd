@@ -28,6 +28,15 @@ var _last_far_count := 0
 var _last_distant_count := 0
 var _last_fallback_count := 0
 
+## Acoustic events are processed against the creature cache in bounded batches.
+## This gives nearby fauna a response to footsteps/impacts without scanning every
+## actor or running a raycast for every sound.
+const MAX_PENDING_SOUND_EVENTS := 24
+@export_range(8, 256, 8) var max_sound_checks_per_frame := 64
+var _pending_sound_events: Array[Dictionary] = []
+var _sound_checks_this_frame := 0
+var _sound_events_delivered := 0
+
 func _ready() -> void:
 	add_to_group("creature_simulation_manager")
 	var scene_tree := get_tree()
@@ -40,6 +49,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_resolve_references()
 	_refresh_creature_rates()
+	_process_sound_events()
 
 func _on_tree_node_added(node: Node) -> void:
 	# Creature scripts commonly join their group in _ready(), after node_added.
@@ -64,6 +74,71 @@ func _register_creature(node: Node) -> void:
 		return
 	_creature_indices[instance_id] = _creature_cache.size()
 	_creature_cache.append(node)
+
+## Queue a world-space sound stimulus. Intensity is normalized 0..1;
+## radius is metres in the wrapped world. Events never alter audio playback.
+func emit_sound_event(position: Vector3, radius: float, intensity: float, kind: StringName = &"movement") -> bool:
+	if not _is_finite_position(position) or not is_finite(radius) or not is_finite(intensity):
+		return false
+	var bounded_radius := clampf(radius, 0.5, 96.0)
+	var bounded_intensity := clampf(intensity, 0.0, 1.0)
+	if bounded_intensity < 0.08:
+		return false
+	if _pending_sound_events.size() >= MAX_PENDING_SOUND_EVENTS:
+		_pending_sound_events.pop_front()
+	_pending_sound_events.append({
+		"position": position,
+		"radius": bounded_radius,
+		"intensity": bounded_intensity,
+		"kind": kind,
+		"cursor": 0,
+	})
+	return true
+
+func _process_sound_events() -> void:
+	_sound_checks_this_frame = 0
+	max_sound_checks_per_frame = clampi(max_sound_checks_per_frame, 8, 256)
+	if _pending_sound_events.is_empty() or _creature_cache.is_empty():
+		if _creature_cache.is_empty():
+			_pending_sound_events.clear()
+		return
+	var budget := max_sound_checks_per_frame
+	while budget > 0 and not _pending_sound_events.is_empty() and not _creature_cache.is_empty():
+		var event: Dictionary = _pending_sound_events[0]
+		var cursor := int(event.get("cursor", 0))
+		if cursor >= _creature_cache.size():
+			_pending_sound_events.pop_front()
+			continue
+		var creature: Node = _creature_cache[cursor]
+		event["cursor"] = cursor + 1
+		_pending_sound_events[0] = event
+		budget -= 1
+		_sound_checks_this_frame += 1
+		if creature == null or not is_instance_valid(creature) or not creature.is_inside_tree():
+			continue
+		if not creature.has_method("receive_sound_event") or not (creature is Node3D):
+			continue
+		var delta := _wrapped_delta_between((creature as Node3D).global_position, event["position"])
+		var distance := delta.length()
+		var radius := float(event["radius"])
+		if distance > radius:
+			continue
+		var attenuation := 1.0 - clampf(distance / radius, 0.0, 1.0)
+		var received := float(event["intensity"]) * attenuation * attenuation
+		if received < 0.08:
+			continue
+		creature.call("receive_sound_event", event["position"], received, event["kind"])
+		_sound_events_delivered += 1
+		# The current event remains at index zero until every cached actor has
+		# been considered, preserving deterministic delivery order.
+		if int(event["cursor"]) >= _creature_cache.size():
+			_pending_sound_events.pop_front()
+
+func _wrapped_delta_between(from_position: Vector3, to_position: Vector3) -> Vector3:
+	if _world != null and is_instance_valid(_world) and _world.has_method("wrapped_delta"):
+		var result: Vector3 = _world.call("wrapped_delta", from_position, to_position)
+		return result if _is_finite_position(result) else to_position - from_position
+	return to_position - from_position
 
 ## Pure distance policy; exposed for regression tests and tuning tools.
 static func interval_for_distance(distance: float) -> float:
@@ -244,6 +319,9 @@ func get_scheduler_metrics() -> Dictionary:
 		"last_far_count": _last_far_count,
 		"last_distant_count": _last_distant_count,
 		"last_player_fallback_count": _last_fallback_count,
+		"pending_sound_events": _pending_sound_events.size(),
+		"sound_checks_this_frame": _sound_checks_this_frame,
+		"sound_events_delivered": _sound_events_delivered,
 	}
 
 func _distance_to(creature: Node3D) -> float:
