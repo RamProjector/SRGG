@@ -738,3 +738,8 @@ Fauna sound delivery now applies the active weather noise-masking multiplier and
 ### Acoustic surface authoring follow-up — 2026-12-01
 
 The expedition test scene now assigns distinct acoustic absorption metadata to its enclosing walls and central pillar. Creature hearing therefore exercises authored material response instead of relying exclusively on the generic obstruction fallback. The collision owners remain compatible with the existing optional `acoustic_absorption` metadata contract; unannotated world geometry continues to use the conservative default.
+
+
+### Distant fauna physics residency — 2026-12-01
+
+The creature simulation manager now separates actor AI/visual cadence from physics residency. CharacterBody3D fauna beyond 50 m enter a lightweight proxy state: their physics processing is suspended, collision layers/masks are cleared, and descendant CollisionShape3D nodes are disabled. They are promoted back to full physics/collision below 44 m, providing 6 m of hysteresis against boundary thrashing. The actor node, identity, genome, AI state, and persistence state remain resident; the existing ecosystem despawn threshold can still serialize the actor into the regional dormant-entity store farther away. Original body collision settings, shape enabled states, and physics-processing state are retained on the live actor and restored on promotion. Scheduler metrics expose the current dormant-physics actor count and thresholds. This first pass intentionally leaves moths (non-CharacterBody3D actors) on their existing lightweight path and does not yet implement renderer/audio/navigation residency or off-screen regional movement while an actor remains as a proxy.
