@@ -157,8 +157,14 @@ func restore_persistence_state(data: Dictionary) -> void:
 	_max_charges = clampi(int(data.get("max_charges", _max_charges)), 1, 100)
 	charges = clampi(int(data.get("charges", _max_charges)), 0, _max_charges)
 	_depleted = bool(data.get("depleted", false)) or charges <= 0
-	_regrow_timer = clampf(float(data.get("regrow_timer", 0.0)), 0.0, maxf(regrow_seconds, 0.0))
-	nectar_reserve = clampf(float(data.get("nectar_reserve", nectar_capacity)), 0.0, maxf(nectar_capacity, 0.0))
+	var saved_regrow_timer := float(data.get("regrow_timer", 0.0))
+	if not is_finite(saved_regrow_timer):
+		saved_regrow_timer = 0.0
+	_regrow_timer = clampf(saved_regrow_timer, 0.0, regrow_seconds)
+	var saved_nectar_reserve := float(data.get("nectar_reserve", nectar_capacity))
+	if not is_finite(saved_nectar_reserve):
+		saved_nectar_reserve = nectar_capacity
+	nectar_reserve = clampf(saved_nectar_reserve, 0.0, nectar_capacity)
 	scanned = bool(data.get("scanned", false))
 	visible = not _depleted
 	_set_collision_enabled(not _depleted)
