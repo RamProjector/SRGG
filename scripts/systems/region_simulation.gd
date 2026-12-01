@@ -668,6 +668,37 @@ func get_surface_liquid_regions(max_records: int = 64) -> Array[Dictionary]:
         })
     return result
 
+## Returns directed regional drainage edges that currently carry exposed water.
+## These are visual flow hints from the coarse regional model, not a measured
+## discharge rate or a complete river-network hydrodynamics solution.
+func get_surface_waterway_edges(max_records: int = 64) -> Array[Dictionary]:
+    var result: Array[Dictionary] = []
+    var limit := clampi(max_records, 0, 128)
+    if limit <= 0:
+        return result
+    for region_key_value in _region_order:
+        if result.size() >= limit:
+            break
+        var region_key := String(region_key_value)
+        var state: Dictionary = _regions.get(region_key, {})
+        if state.is_empty():
+            continue
+        var surface_water := clampf(_finite_or_default(state.get("surface_water_mm", 0.0), 0.0), 0.0, 500.0)
+        var target_key := String(state.get("drainage_target", ""))
+        if surface_water < 24.0 or target_key.is_empty() or not _is_valid_region_key(target_key):
+            continue
+        var source_center := _region_center(region_key)
+        var target_center := _region_center(target_key)
+        result.append({
+            "source_region": region_key,
+            "target_region": target_key,
+            "from": source_center,
+            "to": target_center,
+            "flow_mm": surface_water,
+            "world_half_extent": world_half_extent,
+        })
+    return result
+
 ## Adds external freshwater to the bounded regional surface reservoir.
 func add_surface_water(region_key: String, amount_mm: float) -> float:
     if region_key.is_empty() or not is_finite(amount_mm) or amount_mm <= 0.0:
