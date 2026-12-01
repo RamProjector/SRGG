@@ -199,12 +199,67 @@ func _step() -> void:
 		gases["hydrogen_sulfide"] = maxf(float(gases.get("hydrogen_sulfide", 0.0)) - 0.00003, 0.0)
 		gases["sulfur_dioxide"] = maxf(float(gases.get("sulfur_dioxide", 0.0)) - 0.00002, 0.0)
 		state["gases"] = gases
+		_advance_cloud_microphysics(state, gases)
 		state["wind"] = wind.rotated(0.035).limit_length(5.0)
 		state["updated_at"] = _simulation_time
 		next_states[key] = state
 	_regions.merge(next_states, true)
 	_apply_local_source_fluxes()
 	_prune_regions(center_key)
+
+## Returns the weather baseline plus regional cloud-water precipitation.
+## Cloud water is advanced on the atmosphere fixed step, then consumed by
+## regional hydrology as that region receives its next ecological step.
+func precipitation_rate_for_region(region_key: String, weather_baseline_mm_s: float) -> float:
+	var state: Dictionary = _regions.get(region_key, {})
+	if state.is_empty():
+		return maxf(weather_baseline_mm_s, 0.0)
+	var cloud_rate := maxf(float(state.get("precipitation_rate_mm_s", 0.0)), 0.0)
+	return clampf(maxf(weather_baseline_mm_s, 0.0) + cloud_rate, 0.0, 0.45)
+
+func _saturation_mixing_ratio(temperature_c: float, pressure_kpa: float) -> float:
+	# Tetens saturation-vapor-pressure approximation, converted to a
+	# water-vapor mixing ratio. This is intentionally a compact game model.
+	var temperature := clampf(temperature_c, -60.0, 60.0)
+	var saturation_hpa := 6.112 * exp((17.67 * temperature) / (temperature + 243.5))
+	var pressure_hpa := maxf(pressure_kpa * 10.0, saturation_hpa + 1.0)
+	var vapor_hpa := minf(saturation_hpa, pressure_hpa * 0.95)
+	return clampf(0.622 * vapor_hpa / maxf(pressure_hpa - vapor_hpa, 1.0), 0.0001, 0.35)
+
+func _advance_cloud_microphysics(state: Dictionary, gases: Dictionary) -> void:
+	var temperature := float(state.get("temperature_c", 20.0))
+	var pressure := maxf(float(state.get("pressure_kpa", 101.325)), 1.0)
+	var saturation := _saturation_mixing_ratio(temperature, pressure)
+	var vapor := clampf(float(gases.get("water_vapor", BASE_AIR["water_vapor"])), 0.0, 0.35)
+	var cloud_water := clampf(float(state.get("cloud_water_mm", 0.0)), 0.0, 250.0)
+	var condensation_target := saturation * 0.88
+	if vapor > condensation_target:
+		var condensed_ratio := minf(vapor - condensation_target, 0.0025)
+		vapor -= condensed_ratio
+		cloud_water = minf(cloud_water + condensed_ratio * 1000.0, 250.0)
+	elif cloud_water > 0.0:
+		var evaporation_ratio := minf(minf(cloud_water / 1000.0, condensation_target - vapor) * 0.04, 0.00035)
+		vapor += evaporation_ratio
+		cloud_water = maxf(cloud_water - evaporation_ratio * 1000.0, 0.0)
+	gases["water_vapor"] = clampf(vapor, 0.0, 0.35)
+	var humidity := vapor / maxf(saturation, 0.0001)
+	var cloud_fraction := clampf((humidity - 0.58) / 0.42, 0.0, 1.0)
+	var weather := get_node_or_null("/root/WeatherController")
+	var weather_state := String(weather.get("current_weather")) if weather != null else "clear"
+	var rain_eligible := weather_state == "rain" or weather_state == "storm" or weather_state == "spore_fog"
+	var precipitation_rate := 0.0
+	if rain_eligible and cloud_water > 0.1:
+		var release_fraction := 0.12 if weather_state == "spore_fog" else (0.28 if weather_state == "storm" else 0.20)
+		precipitation_rate = minf(cloud_water / STEP_SECONDS * release_fraction, 0.12)
+		cloud_water = maxf(cloud_water - precipitation_rate * STEP_SECONDS, 0.0)
+	elif cloud_water > 12.0:
+		# Convective overflow can precipitate even after the weather state changes.
+		precipitation_rate = minf((cloud_water - 12.0) / STEP_SECONDS * 0.08, 0.035)
+		cloud_water = maxf(cloud_water - precipitation_rate * STEP_SECONDS, 0.0)
+	state["cloud_water_mm"] = cloud_water
+	state["cloud_fraction"] = cloud_fraction
+	state["relative_humidity"] = clampf(humidity, 0.0, 2.0)
+	state["precipitation_rate_mm_s"] = precipitation_rate
 
 func _apply_local_source_fluxes() -> void:
 	# Emitters feed the regional gas field as well as the near-field sample.
