@@ -245,7 +245,7 @@ func _build_regional_liquid_mesh(regions: Array, amount_key: String) -> ArrayMes
         if typeof(center_value) != TYPE_VECTOR3:
             continue
         var region_center: Vector3 = center_value
-        var cell_width := clampf(float(region.get("cell_size", region_size if "region_size" in self else 7.2)), 1.0, 64.0)
+        var cell_width := clampf(float(region.get("cell_size", 7.2)), 1.0, 64.0)
         var lowest_position := Vector2(region_center.x, region_center.z)
         var lowest_height := INF
         for sample_z in range(3):
