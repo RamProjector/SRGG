@@ -46,6 +46,29 @@ func _set_flora_population_registered(registered: bool) -> void:
 	_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, 1 if registered else -1)
 	_flora_population_registered = registered
 
+## Keep regional flora accounting aligned when an authored or dynamic resource
+## is moved across a region boundary. The ecosystem calls this from its bounded
+## resource-index refresh, not from every resource's frame callback.
+func sync_flora_population_region() -> bool:
+	if flora_species_id == &"" or not is_inside_tree():
+		return false
+	if _region_simulation == null or not is_instance_valid(_region_simulation):
+		_region_simulation = get_node_or_null("/root/RegionSimulation")
+	if _region_simulation == null or not _region_simulation.has_method("region_key_for_position"):
+		return false
+	var position := global_position
+	if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
+		return false
+	var next_region_key := String(_region_simulation.call("region_key_for_position", position))
+	if next_region_key.is_empty() or next_region_key == _flora_region_key:
+		return false
+	if _flora_population_registered and not _flora_region_key.is_empty():
+		_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, -1)
+	_flora_region_key = next_region_key
+	if _flora_population_registered:
+		_region_simulation.call("adjust_flora_population", _flora_region_key, flora_species_id, 1)
+	return true
+
 func _process(delta: float) -> void:
 	if not is_finite(delta) or delta <= 0.0:
 		return
