@@ -4,6 +4,7 @@ extends CanvasLayer
 var prompt_label: Label
 var progress_label: Label
 var status_label: Label
+var oxygen_label: Label
 var notification_label: Label
 var objective_label: Label
 var mode_label: Label
@@ -32,6 +33,7 @@ var _notification_icon: TextureRect
 var _animated_icons: Array[TextureRect] = []
 var _notification_visible := false
 var _pulse_time := 0.0
+var _oxygen_refresh_timer := 0.0
 var _map_panel: Control
 var _map_viewport: SubViewport
 var _map_player_marker: MeshInstance3D
@@ -104,7 +106,8 @@ func _build_hud() -> void:
     _make_icon(ICON_FUNGUS, Vector2(188, 112), Vector2(22, 22))
     _make_icon(ICON_SHARD, Vector2(264, 112), Vector2(22, 22))
     _make_icon(ICON_WEAVE, Vector2(340, 112), Vector2(22, 22))
-    status_label = _make_label(Vector2(36, 142), Vector2(390, 28), 14)
+    status_label = _make_label(Vector2(36, 142), Vector2(390, 24), 13)
+    oxygen_label = _make_label(Vector2(36, 166), Vector2(390, 22), 13)
     mode_label = _make_label(Vector2(1030, 22), Vector2(220, 86), 15)
     mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     _make_icon(ICON_SCAN, Vector2(624, 336), Vector2(32, 32))
@@ -256,6 +259,10 @@ func _process(delta: float) -> void:
             _map_label.text = "CHARTED  " + str(int(_state_value("map_coverage", 0.0))).pad_zeros(3) + "%"
     _refresh_camera_mode()
     _refresh_objective()
+    _oxygen_refresh_timer -= delta
+    if _oxygen_refresh_timer <= 0.0:
+        _oxygen_refresh_timer = 0.25
+        _refresh_oxygen_status()
 
 func _on_target_changed(target: Node) -> void:
     var next_prompt: String = "E  " + target.get_interaction_prompt() if target != null else ""
@@ -310,6 +317,26 @@ func _refresh_objective() -> void:
         return
     _last_objective = objective
     objective_label.text = objective
+
+
+func _refresh_oxygen_status() -> void:
+    if oxygen_label == null or player == null or not is_instance_valid(player):
+        return
+    var survival: Dictionary = player.call("get_survival_snapshot") if player.has_method("get_survival_snapshot") else {}
+    var reserve := maxf(float(survival.get("oxygen_reserve_seconds", 0.0)), 0.0)
+    var canisters := inventory.count(&"oxygen_canister") if inventory != null else 0
+    var partial_pressure := float(survival.get("oxygen_partial_pressure_kpa", 21.2))
+    if partial_pressure < 16.0 and reserve <= 0.0:
+        oxygen_label.text = "OXYGEN CRITICAL  •  NO RESERVE  •  CANISTERS " + str(canisters).pad_zeros(2)
+        oxygen_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.28, 1.0))
+    elif reserve > 0.0:
+        var seconds := int(ceil(reserve))
+        var time_text := "%02d:%02d" % [int(seconds / 60), seconds % 60]
+        oxygen_label.text = "O2 RESERVE  " + time_text + "   •   CANISTERS " + str(canisters).pad_zeros(2)
+        oxygen_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.86, 1.0))
+    else:
+        oxygen_label.text = "O2 STABLE  •  CANISTERS " + str(canisters).pad_zeros(2)
+        oxygen_label.add_theme_color_override("font_color", Color(0.72, 0.98, 0.94, 1.0))
 
 func _refresh_camera_mode() -> void:
     if mode_label != null:
