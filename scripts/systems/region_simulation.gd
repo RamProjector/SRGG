@@ -87,11 +87,13 @@ func ensure_region(region_key: String) -> Dictionary:
             var saved_soil_water := float(existing.get("water_storage_mm", 0.0))
             var saved_surface_water := float(existing.get("surface_water_mm", 0.0))
             var saved_groundwater := float(existing.get("groundwater_storage_mm", 0.0))
+            var saved_surface_ice := float(existing.get("surface_ice_mm", 0.0))
             _sample_region_climate(existing, region_key)
             if preserve_hydrology and bool(existing.get("terrain_sampled", false)):
                 existing["water_storage_mm"] = clampf(saved_soil_water, 0.0, 1000.0)
                 existing["surface_water_mm"] = clampf(saved_surface_water, 0.0, 500.0)
                 existing["groundwater_storage_mm"] = clampf(saved_groundwater, 0.0, 1000.0)
+                existing["surface_ice_mm"] = clampf(saved_surface_ice, 0.0, 500.0)
             _regions[region_key] = existing
     return _regions[region_key]
 
@@ -1229,6 +1231,7 @@ func _sample_region_climate(state: Dictionary, region_key: String) -> void:
     state["runoff_slope_proxy"] = _sample_region_slope(region_key, sampled_elevation)
     state["water_storage_mm"] = moisture * capacity
     state["surface_water_mm"] = 0.0
+    state["surface_ice_mm"] = 0.0
     state["groundwater_storage_mm"] = moisture * 80.0
     state["elevation_baseline"] = sampled_elevation
     state["drainage_target"] = _find_downhill_region(region_key, float(state["elevation_baseline"]))
@@ -1286,6 +1289,7 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
     var capacity := 90.0 + porosity * 180.0
     var soil_water := clampf(_finite_or_default(state.get("water_storage_mm", 0.0), 0.0), 0.0, capacity)
     var surface_water := clampf(_finite_or_default(state.get("surface_water_mm", 0.0), 0.0), 0.0, 500.0)
+    var surface_ice := clampf(_finite_or_default(state.get("surface_ice_mm", 0.0), 0.0), 0.0, 500.0)
     var groundwater := clampf(_finite_or_default(state.get("groundwater_storage_mm", 0.0), 0.0), 0.0, 1000.0)
     var canopy_cover := clampf(biomass / 40.0, 0.0, 1.0)
     var surface_infiltration := minf(surface_water, capacity - soil_water) * minf(0.01 * step, 1.0)
@@ -1315,8 +1319,29 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
     var baseflow_to_soil := minf(baseflow, capacity - soil_water)
     soil_water += baseflow_to_soil
     var baseflow_runoff := baseflow - baseflow_to_soil
+
+    # Regional phase change transfers water between liquid and solid stores.
+    # The rates are deliberately bounded approximations, not molecular fluid dynamics.
+    var frozen_water := 0.0
+    var melted_water := 0.0
+    var ice_sublimation := 0.0
+    if temperature < 0.0 and surface_water > 0.0:
+        var freeze_rate := 0.015 + absf(temperature) * 0.002
+        frozen_water = minf(surface_water, freeze_rate * step)
+        surface_water -= frozen_water
+        surface_ice = minf(surface_ice + frozen_water, 500.0)
+    elif temperature > 0.0 and surface_ice > 0.0:
+        var melt_rate := 0.015 + temperature * 0.002
+        melted_water = minf(surface_ice, melt_rate * step)
+        surface_ice -= melted_water
+        surface_water = minf(surface_water + melted_water, 500.0)
+    if surface_ice > 0.0 and temperature < 0.0:
+        ice_sublimation = minf(surface_ice, (0.0005 + sunlight * 0.001) * step)
+        surface_ice -= ice_sublimation
+
     state["water_storage_mm"] = clampf(soil_water, 0.0, capacity)
     state["surface_water_mm"] = clampf(surface_water, 0.0, 500.0)
+    state["surface_ice_mm"] = clampf(surface_ice, 0.0, 500.0)
     state["groundwater_storage_mm"] = clampf(groundwater, 0.0, 1000.0)
     var generated_runoff := direct_runoff + infiltration_overflow + baseflow_runoff + groundwater_overflow
     var routed_runoff := 0.0
