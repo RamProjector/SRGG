@@ -205,3 +205,12 @@ Future candidates, in order of safety:
 - Compression of the final serialized byte stream only after measuring CPU cost, memory peak, and actual on-disk reduction.
 
 Do not use transient array indices as persistent IDs. IDs must remain stable across builds and content additions, and removed definitions must retain tombstones or explicit migration mappings. Never quantize values that participate in conservation, deterministic replay, collision, or save validation without a documented error bound and compatibility strategy. Keep runtime hot-path data in its convenient typed representation; decode compact save records once at the persistence boundary rather than repeatedly decoding during simulation.
+
+
+## Regional granular sediment model
+
+Granular matter is represented as a shared profile definition plus a bounded regional aggregate, not as one persistent object per grain. The physical material library now defines fine/coarse sand, silt, gravel, volcanic ash, salt grains, and snow granules with density, grain-size bounds, cohesion, friction/repose angles, porosity, wind susceptibility, water sensitivity, and erosion resistance. A coarse environmental resolver can choose a profile from biome, surface material, moisture, and temperature.
+
+Regional state stores only the profile ID, sediment mass per square metre, moisture, compaction, and cumulative exported mass. The public interface exposes derived approximate layer thickness, bounded addition/consumption, compaction updates, and conservative region-to-region transfer. Transfer is limited by source stock and destination capacity; mass not accepted by the destination remains at the source. Mixed deposits use a dominant profile rather than allocating per-grain mixtures. Older regional saves default these fields safely; the existing region snapshot schema remains unchanged because the fields are additive and default-elided.
+
+This is the persistence and transport foundation, not yet a wind/water sediment solver, dune-shape generator, particle renderer, or collision surface. Wind and runoff must later apply measured/controlled transport budgets using these profile properties, while local grain motion should be transient and distance-bounded. Do not instantiate or persist individual grains at planetary scale.
