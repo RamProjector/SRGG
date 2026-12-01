@@ -673,3 +673,8 @@ Atmospheric region surface pressure is now initialized from sampled terrain elev
 ### Follow-up 2026-12-01 — legacy atmospheric region migration
 
 When a retained region loaded from an earlier schema-1 save lacks the newer terrain-elevation or tectonic-vent fields, neighborhood activation now resamples those derived values from the authoritative planetary sampler, reconstructs bounded surface pressure, and synchronizes its geology-driven vent source. Vent synchronization now runs for existing neighbors as well as newly created regions, avoiding a migration gap for regions that were already resident. Existing saved vertical profiles remain optional and are initialized on the next atmosphere step when absent. This migration preserves the existing schema and does not require a destructive save reset. No parser or save/load regression was run.
+
+
+### Update 2026-12-01 — finite player oxygen reserve and inventory safety
+
+The player now consumes one `oxygen_canister` from inventory when sampled oxygen partial pressure falls below 16 kPa, receives 120 seconds of oxygen reserve, and drains that reserve while remaining hypoxic. The reserve pauses in breathable air and is included in player save payloads; older saves default to zero reserve. Atmospheric samples now report independent oxygen and toxicity hazard levels, and the hazard field suppresses only the oxygen component while a reserve is active, leaving toxic exposure unaffected. The inventory now enforces `max_weight` for additions and performs quantity removals atomically, preventing partial item loss when a requested amount is unavailable. A world pickup/production path for canisters and an oxygen HUD gauge remain to be integrated. No parser, save/load regression, or gameplay validation was run.
