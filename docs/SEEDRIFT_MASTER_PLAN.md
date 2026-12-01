@@ -615,3 +615,11 @@ The query is now spatially bounded for both explicit dormant individuals and agg
 - Predator growl intervals now draw from the predator's seeded behavior RNG instead of the global random stream.
 - The remaining growl cooldown is included in predator persistence and restored with a bounded finite value, so save/load does not arbitrarily restart the vocal schedule.
 - This makes the timing reproducible for a given predator RNG state and save state; it does not yet provide a general persisted audio-event queue or spatial propagation model.
+
+### Update 2026-12-01 — regional atmosphere foundation
+
+Added `scripts/systems/atmosphere_controller.gd` as the `AtmosphereController` autoload. The controller derives seeded regional composition from the authoritative planetary sampler, includes tectonic-volcanism and biome composition offsets, advances bounded horizontal wind with first-order upwind gas advection and neighbor diffusion, and applies simplified gas reaction/deposition terms. Regional biomass and fungal-biomass aggregates contribute small carbon/oxygen and spore fluxes. A bounded local-emitter API supports vents, fires, colonies, and leaks without particle-per-molecule simulation.
+
+The player samples oxygen partial pressure and a multi-species toxicity index at a one-second cadence and receives a transition warning when the local atmosphere becomes hazardous. Atmosphere region state and explicit local emitters are validated and persisted through the existing SaveManager; vector data is normalized to JSON-safe arrays. The model is deliberately regional and compact, with fixed-step scheduling and hard region/source caps.
+
+This is a gameplay atmosphere foundation, not a complete planetary climate or CFD model. Vertically resolved layers, pressure-gradient circulation, Coriolis effects, terrain-channelled wind, cloud microphysics, full photochemistry, calibrated gas thermodynamics, automatic source registration by every world emitter, and health/suit-consumption gameplay remain outstanding. See `docs/seedrift/42_REGIONAL_ATMOSPHERE.md` for the precise model and boundaries. No performance or parser validation is claimed in this change.
