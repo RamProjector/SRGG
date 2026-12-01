@@ -1,4 +1,4 @@
-[gd_scene load_steps=51 format=3]
+[gd_scene load_steps=52 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://scripts/systems/ecosystem.gd" id="23_ecosystem"]
 [ext_resource type="Script" path="res://scripts/systems/fungal_colony.gd" id="24_fungal_colony"]
 [ext_resource type="Script" path="res://scripts/world/resource_node.gd" id="25_resource_node"]
+[ext_resource type="Script" path="res://scripts/world/atmospheric_emitter.gd" id="26_atmosphere_emitter"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.025, 0.055, 0.12, 1)
@@ -467,6 +468,45 @@ light_energy = 1.1
 
 [node name="Collision" type="CollisionShape3D" parent="OxygenCache"]
 shape = SubResource("Shape_oxygen_canister")
+
+[node name="SulfurVent" type="Node3D" parent="."]
+position = Vector3(8, 0, 8)
+script = ExtResource("26_atmosphere_emitter")
+emitter_id = &"demo_sulfur_vent"
+influence_radius = 9.0
+emissions = {"hydrogen_sulfide": 0.001, "sulfur_dioxide": 0.001}
+
+[node name="Glow" type="OmniLight3D" parent="SulfurVent"]
+position = Vector3(0, 0.65, 0)
+omni_range = 3.5
+light_color = Color(0.92, 0.38, 0.08, 1)
+light_energy = 1.6
+
+[node name="MethaneLeak" type="Node3D" parent="."]
+position = Vector3(-8, 0, 7)
+script = ExtResource("26_atmosphere_emitter")
+emitter_id = &"demo_methane_leak"
+influence_radius = 7.0
+emissions = {"methane": 0.004, "ammonia": 0.0004}
+
+[node name="Glow" type="OmniLight3D" parent="MethaneLeak"]
+position = Vector3(0, 0.4, 0)
+omni_range = 2.8
+light_color = Color(0.82, 0.72, 0.22, 1)
+light_energy = 1.0
+
+[node name="CombustionFlare" type="Node3D" parent="."]
+position = Vector3(0, 0, -9)
+script = ExtResource("26_atmosphere_emitter")
+emitter_id = &"demo_combustion_flare"
+influence_radius = 10.0
+emissions = {"carbon_dioxide": 0.0025, "oxygen": -0.0005, "water_vapor": 0.003}
+
+[node name="Glow" type="OmniLight3D" parent="CombustionFlare"]
+position = Vector3(0, 0.8, 0)
+omni_range = 4.0
+light_color = Color(1, 0.22, 0.035, 1)
+light_energy = 2.0
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("15_hud")
