@@ -25,7 +25,15 @@ The clipmap now exposes low-overhead diagnostic counters for rebuild requests, r
 
 Audit `42725621751` established the first measurable lifecycle correlation: one forced wrap produced six ring builds, three queued frees, a maximum ring-build time of 10.221 ms, total ring-build time of 35.454 ms, and a 9.255 ms physics worst sample. Three early `mesh_get_surface_count` warnings appeared during the streaming window. The first isolated hypothesis is that outgoing visible rings remain renderer-queryable while their mesh resources are entering deferred deletion. Outgoing rings are now hidden before `queue_free()`; geometry, cadence, collision, and replacement ordering remain unchanged. Keep this change only if the next audit reduces warnings or worst physics without breaking gameplay.
 
-Audit `42726088828` validated the visibility change: every gameplay and reference check passed, worst physics fell to 7.457 ms, maximum ring-build time fell to 8.875 ms, and total ring-build time fell to 27.749 ms. The strict 8 ms physics gate is green again. The dummy renderer still emitted 104 `mesh_get_surface_count` log occurrences, so warning cleanup is not yet solved and must be treated as a separate experiment. The current retained baseline is therefore performance-green but diagnostically noisy; do not combine warning cleanup with ViewRelevanceManager or new content.
+Audit `42726088828` validated the visibility change: every gameplay and reference check passed, worst physics fell to 7.457 ms, maximum ring-build time fell to 8.875 ms, and total ring-build time fell to 27.749 ms. The strict 8 ms physics gate was green in that run. The dummy renderer still emitted 104 `mesh_get_surface_count` log occurrences. The 2026-11-12 investigation in [document 39](seedrift/39_GODOT_43_DUMMY_RENDERER_MESH_LIFETIME_DIAGNOSTIC.md) finds the same symptom in upstream Godot issue #86806 and the Dummy RenderingServer dependency-tracking fix in PR #102261. Exact attribution is not proven: both clipmap ring replacement and HUD cube-sphere tile retirement queue MeshInstances, while the dummy-renderer log has no game-script stack trace; the upstream minimal reproduction used a PackedScene-instanced MeshInstance, unlike Seedrift's direct `MeshInstance3D.new()` paths. Treat this as a likely engine-side diagnostic, not a confirmed clipmap regression. Do not make speculative game-code lifetime changes or weaken the audit.
+
+### Update 2026-11-12 — dummy-renderer warning attribution and visual priority
+
+The newest debug-audit artifact located during the review was run `42726088828`, on commit `eb87c4b7215d123fab87858e08b2186fe51e1d4f`. Its JSON report has `failure_count: 0`; average/worst physics were 1.760/7.457 ms against the strict 8 ms gate, and average/worst process time were 0.389/0.512 ms against the 16.7 ms gate. The console contains 104 dummy-renderer `mesh_get_surface_count` errors. The run predates the current main head, but the intervening main commits inspected here change the master-plan record and add/fix the visual-review harness; no gameplay script or scene changes were found after the audited runtime commit. The configured workspace and GitHub CLI were unavailable, so the prescribed `gh run list` command could not verify whether a later successful manual audit exists.
+
+Godot issue [#86806](https://github.com/godotengine/godot/issues/86806) confirms the same message in Godot 4.3 stable. Upstream PR [#102261](https://github.com/godotengine/godot/pull/102261) identifies the cause as a mesh being freed before a MeshInstance flushes pending updates, and merges Dummy RenderingServer dependency tracking on 2025-02-03. That PR targeted the 4.4 milestone and only carried a 4.3 cherry-pick consideration label; Seedrift's workflow pins 4.3.0, so do not assume the fix is present. The upstream minimal reproduction used a PackedScene-instanced MeshInstance, while Seedrift's clipmap and cube-sphere tile paths use direct `MeshInstance3D.new()` creation; the exact emitter therefore remains unproven. The rendered Compatibility review `42814877444` completed all three 1280×720 captures under Xvfb/OpenGL and logged no `mesh_get_surface_count` errors. This does not replace a physical-GPU test, but it separates the dummy-renderer log noise from the current visual defects.
+
+**Disposition:** keep the current clipmap lifecycle unchanged. The reviewed audit's worst physics sample was 7.457 ms, below the 8 ms gate, and the rendered Compatibility review logged no `mesh_get_surface_count` errors. Its screenshots still show a separate sparse-ground/camera-continuity issue. The next active task is camera/terrain continuity after movement, based on the rendered review: determine why the movement view becomes sparse and props appear detached, then fix that cause before adding assets or simulation systems. HUD clipping/crowding is a separate subsequent visual task.
 
 ### World and planet
 
@@ -70,32 +78,24 @@ Every future change must preserve these invariants:
 
 ## 4. Current known state
 
-Latest published commit at the time this document was created:
+Latest inspected `main` commit:
 
 ```text
-5785a3805fd0e96ac294c33a41c973dd37141198
-Fix scan collision layer and clipmap shape lookup
+8d3fb424d5b28c8122416d3204ab67ea0bc457fc
+Record visual review findings and baseline
 ```
 
-Latest manual debug audit:
+Newest debug-audit artifact located during the 2026-11-12 review:
 
 ```text
-Run: 39370507849
-Commit: 5785a3805fd0e96ac294c33a41c973dd37141198
-Result: failure
+Run: 42726088828
+Tested commit: eb87c4b7215d123fab87858e08b2186fe51e1d4f
+Result: success (failure_count: 0)
+Physics worst: 7.457 ms / 8.000 ms
+Dummy-renderer mesh_get_surface_count errors: 104
 ```
 
-The audit reached the gameplay suite. The last reported failures included:
-
-- `player_stands_on_floor`
-- `clipmap_collision_mesh` in the previous run; the latest correction explicitly names the generated shape and adds a local collision fallback, which must be confirmed by the next run
-- `jump_impulse`
-- `scan_target_resolves` in the previous run; the latest correction limits the scan mask to layer 4, which must be confirmed
-- `load_restores_inventory`
-- `frame_worst_budget`
-- an early `not enough arguments for format string` runtime diagnostic that still needs exact call-site tracing if it persists
-
-Do not assume a fix worked until a new audit artifact confirms it. The first next action is to download the latest audit artifact and compare the failure list with the list above.
+The audit's runtime code remains the current inspected gameplay baseline: the intervening main commits add or update documentation and the visual-review harness, not gameplay scripts or scenes. The 104 dummy-renderer messages are classified in [document 39](seedrift/39_GODOT_43_DUMMY_RENDERER_MESH_LIFETIME_DIAGNOSTIC.md) as consistent with the known Godot 4.3 Dummy RenderingServer issue #86806. The GitHub CLI and configured local workspace were unavailable during this review, so a later successful manual run cannot be ruled out. The old run `39370507849` and its failure list below are historical and superseded by the dated audit updates; do not treat those failures as current.
 
 ### Update 2026-10-20 — scan target alignment
 

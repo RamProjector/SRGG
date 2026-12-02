@@ -2,6 +2,10 @@
 
 This folder is the first implementation milestone for the Seedrift project plan. It currently contains a minimal Godot 4 project scaffold for the camera obstacle-course gate.
 
+## Design encyclopedia and research
+
+The research-backed Seedrift world, biology, ecology, biome, gameplay, and simulation specifications are indexed in the [Seedrift Design Encyclopedia](docs/seedrift/README.md). Start with its [master index](docs/seedrift/00_MASTER_INDEX.md). These documents distinguish approved Kharon canon, scientific evidence, speculative design proposals, and verified implementation status; they do not replace the operational implementation plan below.
+
 ## Current task plan and continuation guide
 
 Read [AGENTS.md](AGENTS.md) first when continuing this repository. It is the concise operating contract for future agents. Then read the [Seedrift Master Implementation Plan](docs/SEEDRIFT_MASTER_PLAN.md), which records the current architecture, non-negotiable invariants, audit state, implementation order, publishing workflow, and definition of done.
