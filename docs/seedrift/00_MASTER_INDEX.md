@@ -67,11 +67,11 @@ These are existing identities, not proof that each has a complete simulated ecos
 | Ecology | Food webs, population, disturbance, recovery, eco-evolution, species interactions and natural populations | 09, 18, 43–45, 47 |
 | Material cycles | Carbon, nitrogen, water, sulfur, phosphorus, iron, microbial primary production, and patch-level energy/material ledgers | 10, 18, 45, 49 |
 | Player | Observe, scan, sample, intervene, restore | 11 |
-| Runtime | Multiscale causal simulation, individual/proxy/aggregate/persistent state, clipmap lifecycle, creature controller limits, engine diagnostics, and chemotrophic patch reference model | 12–13, 23–27, 30, 38–39, 43–49 |
+| Runtime | Multiscale causal simulation, individual/proxy/aggregate/persistent state, clipmap lifecycle, creature controller limits, engine diagnostics, chemotrophic patch model, and sensor/reconstruction budgets | 12–13, 23–27, 30, 38–39, 43–50 |
 | Lighting | Celestial illumination, material response, indirect light, particle/media scattering, atmospheric and underwater rendering, peer-reviewed research | 31–35 |
 | Patent landscape | Procedural terrain, population rules, multiscale LOD, GPU particle-grid simulation, ecosystem graphs and lighting prior art | 36 |
 | Modder engineering | Community renderer optimization, paging, asynchronous builds, region ownership, event-driven simulation and practical prototypes | 37 |
-| Evidence | Research, canon, validation, traceability | 14, 23–30, 36, 38–47, policy and validation docs |
+| Evidence | Research, canon, validation, traceability, instrument physics, and cross-sensor provenance | 14, 23–30, 36, 38–50, policy and validation docs |
 
 ## Change control
 Narrative canon belongs to the narrative world bible, lore architecture, dialogue, and beats. Scientific corrections may update research interpretation but must not silently rewrite canon. Implementation status changes only after source inspection and validation.
@@ -88,3 +88,5 @@ Narrative canon belongs to the narrative world bible, lore architecture, dialogu
 - [Organism development, physiology, and morphogenesis](46_ORGANISM_DEVELOPMENT_PHYSIOLOGY_AND_MORPHOGENESIS.md)
 - [Fauna functional morphology and sensory ecology audit](47_FAUNA_FUNCTIONAL_MORPHOLOGY_AND_BIOLOGY_AUDIT.md)
 - [Multiscale reality simulation architecture](48_MULTISCALE_REALITY_SIMULATION_ARCHITECTURE.md)\n- [Chemotrophic habitat reference model: thermodynamics, resource limits, and ledgers](49_CHEMOTROPHIC_HABITAT_REFERENCE_MODEL.md)
+
+- [Planetary observation, geology, and multisensor reconstruction](50_PLANETARY_OBSERVATION_GEOLOGY_AND_MULTISENSOR_RECONSTRUCTION.md)
