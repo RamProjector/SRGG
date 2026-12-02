@@ -1,5 +1,7 @@
 class_name SeedriftEnvironmentPropField
 extends Node3D
+
+const PhysicalMaterials := preload("res://scripts/world/physical_material_library.gd")
 ## Reusable 3D environment dressing: rocks, crystals, reeds, relay obelisks,
 ## giant fungi, root arches, luminous pools, and floating spore motes.
 ## These are real MeshInstance3D assets with materials and collision bodies, not backdrop images.
@@ -43,6 +45,7 @@ var _fungus_cap_mesh: ArrayMesh
 var _root_mesh: ArrayMesh
 var _pool_mesh: ArrayMesh
 var _spore_mesh: ArrayMesh
+var _ground_cover_mesh: ArrayMesh
 var _rock_material: StandardMaterial3D
 var _crystal_material: StandardMaterial3D
 var _reed_material: StandardMaterial3D
@@ -50,14 +53,28 @@ var _relay_material: StandardMaterial3D
 var _fungus_material: StandardMaterial3D
 var _root_material: StandardMaterial3D
 var _pool_material: StandardMaterial3D
+var _ground_cover_material: ShaderMaterial
 
 func _ready() -> void:
+    add_to_group("planet_generation_consumers")
     _rng.seed = prop_seed
-    _sampler = SeedriftPlanetSampler.new(prop_seed)
     var world := get_parent() as SeedriftPlanetaryWorld
     if world != null:
+        _sampler = SeedriftPlanetSampler.new(world.planet_seed, world.generation_version)
         _clipmap = world.get_node_or_null("PlayableTerrain") as SeedriftPlanetaryClipmap
+    else:
+        _sampler = SeedriftPlanetSampler.new(prop_seed)
     _build_resources()
+    _populate_field()
+
+## Rebuild deterministic environmental dressing when a save restores a
+## different planet seed or terrain-generation version.
+func set_planet_generation(world_seed: int, generation_version: int) -> void:
+    var next_version := clampi(generation_version, 1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION)
+    if _sampler != null and _sampler.seed == world_seed and _sampler.generation_version == next_version:
+        return
+    _sampler = SeedriftPlanetSampler.new(world_seed, next_version)
+    _rng.seed = prop_seed
     _populate_field()
 
 func _build_resources() -> void:
@@ -77,12 +94,27 @@ func _build_resources() -> void:
     _fungus_material = _make_material(FUNGUS_COLOR, FUNGUS_GLOW, 0.42, 2.0)
     _root_material = _make_material(ROOT_COLOR, ROOT_GLOW, 0.8, 0.55)
     _pool_material = _make_material(POOL_COLOR, POOL_GLOW, 0.18, 1.5)
+    _apply_physical_roughness(_rock_material, &"stone")
+    _apply_physical_roughness(_crystal_material, &"crystal")
+    _apply_physical_roughness(_reed_material, &"organic")
+    _apply_physical_roughness(_relay_material, &"metal")
+    _apply_physical_roughness(_fungus_material, &"organic")
+    _apply_physical_roughness(_root_material, &"organic")
+    _apply_physical_roughness(_pool_material, &"water")
     _pool_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    _ground_cover_mesh = _make_ground_cover_blade_mesh()
+    _ground_cover_material = _make_ground_cover_material()
+
+func _apply_physical_roughness(material: StandardMaterial3D, material_id: StringName) -> void:
+    if material == null:
+        return
+    var profile := PhysicalMaterials.get_profile(material_id)
+    material.roughness = clampf(float(profile.get("roughness", 0.8)), 0.04, 1.0)
 
 func _populate_field() -> void:
     for child in _created_props:
         if is_instance_valid(child):
-            child.free()
+            child.queue_free()
     _created_props.clear()
     for index in range(prop_count):
         var position := _next_clear_position()
@@ -173,6 +205,7 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
     patch.material_override = patch_material
     patch.position.y = 0.015
     zone.add_child(patch)
+    zone.add_child(_create_biome_ground_cover(center, biome, ground_color, glow_color))
     _add_zone_edge(zone, Vector3(0.0, 0.04, -2.98), Vector3(5.45, 0.08, 0.06), glow_color)
     _add_zone_edge(zone, Vector3(0.0, 0.04, 2.98), Vector3(5.45, 0.08, 0.06), glow_color)
     var title := Label3D.new()
@@ -211,6 +244,70 @@ func _create_corridor_zone(biome: StringName, center: Vector3, ground_color: Col
         zone.add_child(prop)
     add_child(zone)
     _corridor_nodes.append(zone)
+
+const GROUND_COVER_INSTANCE_COUNT := 144
+const GROUND_COVER_HALF_EXTENT := Vector2(2.55, 2.75)
+
+func _create_biome_ground_cover(center: Vector3, biome: StringName, ground_color: Color, glow_color: Color) -> MultiMeshInstance3D:
+    var cover := MultiMeshInstance3D.new()
+    cover.name = "GroundCover"
+
+    var multimesh := MultiMesh.new()
+    multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    multimesh.use_colors = true
+    multimesh.mesh = _ground_cover_mesh
+    multimesh.instance_count = GROUND_COVER_INSTANCE_COUNT
+
+    var cover_rng := RandomNumberGenerator.new()
+    cover_rng.seed = int(hash(String(biome))) ^ prop_seed
+    for instance_index in range(GROUND_COVER_INSTANCE_COUNT):
+        var local_x := cover_rng.randf_range(-GROUND_COVER_HALF_EXTENT.x, GROUND_COVER_HALF_EXTENT.x)
+        var local_z := cover_rng.randf_range(-GROUND_COVER_HALF_EXTENT.y, GROUND_COVER_HALF_EXTENT.y)
+        var surface_y := _surface_height_at(center.x + local_x, center.z + local_z) - center.y
+        var width := cover_rng.randf_range(0.05, 0.095)
+        var height := cover_rng.randf_range(0.28, 0.58)
+        var rotation := cover_rng.randf_range(0.0, TAU)
+        var basis := Basis(Vector3.UP, rotation).scaled(Vector3(width, height, width))
+        multimesh.set_instance_transform(instance_index, Transform3D(basis, Vector3(local_x, surface_y, local_z)))
+        multimesh.set_instance_color(
+            instance_index,
+            ground_color.lerp(glow_color, cover_rng.randf_range(0.08, 0.24))
+        )
+
+    cover.multimesh = multimesh
+    cover.material_override = _ground_cover_material
+    return cover
+
+
+func _make_ground_cover_material() -> ShaderMaterial:
+    var material := ShaderMaterial.new()
+    material.shader = load("res://shaders/ground_cover_wind.gdshader") as Shader
+    return material
+
+
+func _make_ground_cover_blade_mesh() -> ArrayMesh:
+    var vertices := PackedVector3Array([
+        Vector3(-0.5, 0.0, 0.0),
+        Vector3(0.0, 1.0, 0.0),
+        Vector3(0.5, 0.0, 0.0),
+        Vector3(0.0, 0.0, -0.5),
+        Vector3(0.0, 1.0, 0.0),
+        Vector3(0.0, 0.0, 0.5),
+    ])
+    var normals := PackedVector3Array([
+        Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD,
+        Vector3.RIGHT, Vector3.RIGHT, Vector3.RIGHT,
+    ])
+    var indices := PackedInt32Array([0, 1, 2, 3, 4, 5])
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    return mesh
+
 
 const CLIMATE_PATCH_SUBDIVISIONS := 8
 

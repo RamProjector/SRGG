@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=57 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
@@ -17,9 +17,30 @@
 [ext_resource type="Script" path="res://scripts/world/environment_prop_field.gd" id="19_environment_props"]
 [ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="20_player_visual"]
 [ext_resource type="Script" path="res://scripts/creatures/grazer_visual.gd" id="21_grazer_visual"]
+[ext_resource type="Script" path="res://scripts/systems/creature_simulation_manager.gd" id="22_creature_simulation"]
+[ext_resource type="Script" path="res://scripts/systems/ecosystem.gd" id="23_ecosystem"]
+[ext_resource type="Script" path="res://scripts/systems/fungal_colony.gd" id="24_fungal_colony"]
+[ext_resource type="Script" path="res://scripts/world/resource_node.gd" id="25_resource_node"]
+[ext_resource type="Script" path="res://scripts/world/atmospheric_emitter.gd" id="26_atmosphere_emitter"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
+sky_top_color = Color(0.025, 0.055, 0.12, 1)
+sky_horizon_color = Color(0.22, 0.39, 0.48, 1)
+sky_curve = 0.22
+sky_energy_multiplier = 0.82
+ground_bottom_color = Color(0.025, 0.045, 0.065, 1)
+ground_horizon_color = Color(0.12, 0.22, 0.25, 1)
+ground_curve = 0.18
+sun_angle_max = 18.0
+use_debanding = true
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("SkyMaterial_main")
 
 [sub_resource type="Environment" id="Environment_main"]
-background_mode = 1
+background_mode = 2
+sky = SubResource("Sky_main")
+background_energy_multiplier = 0.9
 background_color = Color(0.06, 0.11, 0.18, 1)
 ambient_light_source = 3
 ambient_light_color = Color(0.38, 0.58, 0.72, 1)
@@ -143,6 +164,23 @@ emission_energy_multiplier = 2.4
 size = Vector3(0.55, 1.2, 0.55)
 left_to_right = 0.7
 
+[sub_resource type="CylinderMesh" id="Mesh_oxygen_canister"]
+top_radius = 0.22
+bottom_radius = 0.22
+height = 0.62
+radial_segments = 12
+
+[sub_resource type="SphereShape3D" id="Shape_oxygen_canister"]
+radius = 0.42
+
+[sub_resource type="StandardMaterial3D" id="Material_oxygen_canister"]
+albedo_color = Color(0.12, 0.72, 0.68, 1)
+metallic = 0.48
+roughness = 0.32
+emission_enabled = true
+emission = Color(0.04, 0.62, 0.56, 1)
+emission_energy_multiplier = 1.8
+
 [sub_resource type="SphereShape3D" id="Shape_signal_shard"]
 radius = 0.48
 
@@ -196,6 +234,7 @@ ground_y = -0.05
 
 [node name="WestWall" type="StaticBody3D" parent="."]
 position = Vector3(-10, 1.5, 0)
+metadata/acoustic_absorption = 0.86
 
 [node name="Mesh" type="MeshInstance3D" parent="WestWall"]
 mesh = SubResource("Mesh_wall")
@@ -206,6 +245,7 @@ shape = SubResource("Shape_wall")
 
 [node name="EastWall" type="StaticBody3D" parent="."]
 position = Vector3(10, 1.5, 0)
+metadata/acoustic_absorption = 0.86
 
 [node name="Mesh" type="MeshInstance3D" parent="EastWall"]
 mesh = SubResource("Mesh_wall")
@@ -216,6 +256,7 @@ shape = SubResource("Shape_wall")
 
 [node name="NorthPillar" type="StaticBody3D" parent="."]
 position = Vector3(0, 1.5, -8)
+metadata/acoustic_absorption = 0.64
 
 [node name="Mesh" type="MeshInstance3D" parent="NorthPillar"]
 mesh = SubResource("Mesh_wall")
@@ -379,6 +420,9 @@ light_energy = 0.7
 [node name="Collision" type="CollisionShape3D" parent="LowCyanFungus"]
 shape = SubResource("Shape_fungus")
 
+[node name="ColonySimulation" type="Node" parent="LowCyanFungus"]
+script = ExtResource("24_fungal_colony")
+
 [node name="SignalShard" type="StaticBody3D" parent="."]
 position = Vector3(4.2, 0.6, -1.5)
 rotation_degrees = Vector3(0, 22, 0)
@@ -402,6 +446,71 @@ light_energy = 1.0
 [node name="Collision" type="CollisionShape3D" parent="SignalShard"]
 shape = SubResource("Shape_signal_shard")
 
+[node name="OxygenCache" type="StaticBody3D" parent="."]
+position = Vector3(3.4, 0.42, 3.2)
+collision_layer = 4
+script = ExtResource("25_resource_node")
+discovery_id = &"field_oxygen_cache"
+display_name = "Field oxygen cache"
+habitat = "Abandoned survey marker"
+risk = "Stable emergency supply"
+sample_item_id = &"oxygen_canister"
+sample_quality = 1.0
+charges = 2
+regrow_seconds = 90.0
+
+[node name="Visual" type="MeshInstance3D" parent="OxygenCache"]
+mesh = SubResource("Mesh_oxygen_canister")
+material_override = SubResource("Material_oxygen_canister")
+
+[node name="Glow" type="OmniLight3D" parent="OxygenCache"]
+position = Vector3(0, 0.35, 0)
+omni_range = 2.4
+light_color = Color(0.12, 0.9, 0.78, 1)
+light_energy = 1.1
+
+[node name="Collision" type="CollisionShape3D" parent="OxygenCache"]
+shape = SubResource("Shape_oxygen_canister")
+
+[node name="SulfurVent" type="Node3D" parent="."]
+position = Vector3(8, 0, 8)
+script = ExtResource("26_atmosphere_emitter")
+emitter_id = &"demo_sulfur_vent"
+influence_radius = 9.0
+emissions = {"hydrogen_sulfide": 0.001, "sulfur_dioxide": 0.001}
+
+[node name="Glow" type="OmniLight3D" parent="SulfurVent"]
+position = Vector3(0, 0.65, 0)
+omni_range = 3.5
+light_color = Color(0.92, 0.38, 0.08, 1)
+light_energy = 1.6
+
+[node name="MethaneLeak" type="Node3D" parent="."]
+position = Vector3(-8, 0, 7)
+script = ExtResource("26_atmosphere_emitter")
+emitter_id = &"demo_methane_leak"
+influence_radius = 7.0
+emissions = {"methane": 0.004, "ammonia": 0.0004}
+
+[node name="Glow" type="OmniLight3D" parent="MethaneLeak"]
+position = Vector3(0, 0.4, 0)
+omni_range = 2.8
+light_color = Color(0.82, 0.72, 0.22, 1)
+light_energy = 1.0
+
+[node name="CombustionFlare" type="Node3D" parent="."]
+position = Vector3(0, 0, -9)
+script = ExtResource("26_atmosphere_emitter")
+emitter_id = &"demo_combustion_flare"
+influence_radius = 10.0
+emissions = {"carbon_dioxide": 0.0025, "oxygen": -0.0005, "water_vapor": 0.003}
+
+[node name="Glow" type="OmniLight3D" parent="CombustionFlare"]
+position = Vector3(0, 0.8, 0)
+omni_range = 4.0
+light_color = Color(1, 0.22, 0.035, 1)
+light_energy = 2.0
+
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("15_hud")
 
@@ -413,3 +522,9 @@ offset_bottom = 100.0
 theme_override_colors/font_color = Color(0.7, 0.95, 0.93, 1)
 theme_override_font_sizes/font_size = 18
 text = "SEEDRIFT BLOOMFIELDS SLICE\nWASD move   Mouse look   Space jump   Shift sprint   V camera   E scan/sample   F9 save   F10 load"
+
+[node name="CreatureSimulation" type="Node" parent="."]
+script = ExtResource("22_creature_simulation")
+
+[node name="Ecosystem" type="Node" parent="."]
+script = ExtResource("23_ecosystem")

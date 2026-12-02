@@ -75,6 +75,9 @@ const EVENTS := {
 	&"SFX/Player/Footstep_Stone": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -7.0, "max_distance": 20.0, "variants": 4},
 	&"SFX/Player/Footstep_Water": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -6.0, "max_distance": 20.0, "variants": 4},
 	&"SFX/Player/Footstep_Metal": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -8.0, "max_distance": 20.0, "variants": 4},
+	&"SFX/Player/Footstep_Material": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -7.0, "max_distance": 20.0, "variants": 4},
+	&"SFX/World/Material_Impact": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 6, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -6.0, "max_distance": 24.0, "variants": 3},
+	&"SFX/World/Fluid_Splash": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 4, "steal": STEAL_QUIETEST, "spatial": true, "volume_db": -7.0, "max_distance": 18.0, "variants": 3},
 	&"SFX/Player/Jump": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 2, "steal": STEAL_OLDEST, "spatial": true, "volume_db": -6.0, "max_distance": 18.0, "variants": 1},
 	&"SFX/Player/Land": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 2, "steal": STEAL_OLDEST, "spatial": true, "volume_db": -4.0, "max_distance": 22.0, "variants": 1},
 	&"SFX/Player/Glide_Loop": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 1, "steal": STEAL_NEVER, "spatial": true, "volume_db": -12.0, "max_distance": 14.0, "variants": 1, "loop": true},
@@ -90,6 +93,7 @@ const EVENTS := {
 	&"SFX/Expedition/Inventory_Full": {"bus": BUS_SFX, "priority": PRIORITY_PLAYER, "max_voices": 1, "steal": STEAL_OLDEST, "spatial": false, "volume_db": -7.0, "variants": 1},
 	# --- Creatures --------------------------------------------------------
 	&"SFX/Creature/Grazer_Call": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 3, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -9.0, "max_distance": 26.0, "variants": 3},
+	&"SFX/Creature/Predator_Growl": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -8.0, "max_distance": 32.0, "variants": 3},
 	&"SFX/Creature/Grazer_Alert": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -7.0, "max_distance": 28.0, "variants": 1},
 	&"SFX/Creature/Grazer_Flee": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -6.0, "max_distance": 30.0, "variants": 1},
 	&"SFX/Creature/Moth_Flutter": {"bus": BUS_SFX, "priority": PRIORITY_CREATURE, "max_voices": 2, "steal": STEAL_FARTHEST, "spatial": true, "volume_db": -14.0, "max_distance": 12.0, "variants": 1},
@@ -178,12 +182,15 @@ var _parameter_targets: Dictionary = {}
 var _occlusion_queue: Array[Dictionary] = []
 var _occlusion_raycasts_this_frame := 0
 var _listener: Node3D
+var _planetary_world: Node
 var _diagnostics_enabled := false
 var _last_play_error := ""
 var _total_plays := 0
 var _total_steals := 0
 
 const MAX_OCCLUSION_RAYS_PER_FRAME := 4
+const OCCLUSION_PROBE_COUNT := 3
+const OCCLUSION_REFRESH_INTERVAL := 0.65
 const OCCLUSION_MID_CUTOFF := 2200.0
 const OCCLUSION_HEAVY_CUTOFF := 800.0
 
@@ -207,17 +214,26 @@ func _connect_event_bus() -> void:
 	var event_bus := get_node_or_null("/root/EventBus")
 	if event_bus == null:
 		return
-	event_bus.connect("target_scan_started", Callable(self, "_on_scan_started"))
-	event_bus.connect("target_scan_completed", Callable(self, "_on_scan_completed"))
-	event_bus.connect("sample_started", Callable(self, "_on_sample_started"))
-	event_bus.connect("sample_completed", Callable(self, "_on_sample_completed"))
-	event_bus.connect("sample_cancelled", Callable(self, "_on_sample_cancelled"))
-	event_bus.connect("inventory_changed", Callable(self, "_on_inventory_changed"))
-	event_bus.connect("structure_placed", Callable(self, "_on_structure_placed"))
-	event_bus.connect("notification_requested", Callable(self, "_on_notification"))
-	event_bus.connect("save_completed", Callable(self, "_on_save_completed"))
-	event_bus.connect("load_completed", Callable(self, "_on_load_completed"))
-	event_bus.connect("ui_sound_requested", Callable(self, "_on_ui_sound_requested"))
+	_connect_signal_if_available(event_bus, &"target_scan_started", Callable(self, "_on_scan_started"))
+	_connect_signal_if_available(event_bus, &"target_scan_completed", Callable(self, "_on_scan_completed"))
+	_connect_signal_if_available(event_bus, &"sample_started", Callable(self, "_on_sample_started"))
+	_connect_signal_if_available(event_bus, &"sample_completed", Callable(self, "_on_sample_completed"))
+	_connect_signal_if_available(event_bus, &"sample_cancelled", Callable(self, "_on_sample_cancelled"))
+	_connect_signal_if_available(event_bus, &"inventory_changed", Callable(self, "_on_inventory_changed"))
+	_connect_signal_if_available(event_bus, &"structure_placed", Callable(self, "_on_structure_placed"))
+	_connect_signal_if_available(event_bus, &"notification_requested", Callable(self, "_on_notification"))
+	_connect_signal_if_available(event_bus, &"save_completed", Callable(self, "_on_save_completed"))
+	_connect_signal_if_available(event_bus, &"load_completed", Callable(self, "_on_load_completed"))
+	_connect_signal_if_available(event_bus, &"ui_sound_requested", Callable(self, "_on_ui_sound_requested"))
+
+## Connect only signals actually exposed by the current project service.
+## This keeps optional integrations safe in reduced test scenes and prevents
+## Godot's runtime from emitting connection errors for absent contracts.
+func _connect_signal_if_available(source: Object, signal_name: StringName, callback: Callable) -> void:
+	if source == null or not source.has_signal(signal_name):
+		return
+	if not source.is_connected(signal_name, callback):
+		source.connect(signal_name, callback)
 
 ## Subscribe to the authoritative world state: combat/threat, time of day and
 ## the habitat profile. Gameplay systems push state; the middleware decides how
@@ -225,11 +241,11 @@ func _connect_event_bus() -> void:
 func _connect_world_state() -> void:
 	var game_state := get_node_or_null("/root/GameState")
 	if game_state != null:
-		game_state.connect("threat_changed", Callable(self, "_on_threat_changed"))
-		game_state.connect("time_of_day_changed", Callable(self, "_on_time_of_day_changed"))
+		_connect_signal_if_available(game_state, &"threat_changed", Callable(self, "_on_threat_changed"))
+		_connect_signal_if_available(game_state, &"time_of_day_changed", Callable(self, "_on_time_of_day_changed"))
 	var habitat := get_node_or_null("/root/Habitat")
 	if habitat != null:
-		habitat.connect("habitat_changed", Callable(self, "_on_habitat_changed"))
+		_connect_signal_if_available(habitat, &"habitat_changed", Callable(self, "_on_habitat_changed"))
 
 # ---------------------------------------------------------------------------
 # Mixer construction
@@ -313,9 +329,14 @@ func play(event_id: StringName, position := Vector3.ZERO, pitch := 1.0, volume_o
 		_last_play_error = "No stream for event: %s" % String(event_id)
 		return -1
 	var is_spatial := bool(spec.get("spatial", false))
+	if is_spatial and (not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z)):
+		_last_play_error = "Invalid spatial position for event: %s" % String(event_id)
+		return -1
 	var voice := _acquire_voice(event_id, spec, is_spatial)
 	if voice.is_empty():
 		return -1
+	if is_spatial:
+		voice["source_position"] = position
 	var player: Node = voice["player"]
 	player.stream = stream
 	player.bus = String(spec.get("bus", BUS_SFX))
@@ -323,7 +344,7 @@ func play(event_id: StringName, position := Vector3.ZERO, pitch := 1.0, volume_o
 	player.pitch_scale = clampf(pitch, 0.25, 4.0)
 	if is_spatial:
 		var player_3d := player as AudioStreamPlayer3D
-		player_3d.global_position = position
+		player_3d.global_position = _listener_relative_audio_position(position)
 		player_3d.max_distance = float(spec.get("max_distance", 24.0))
 		player_3d.unit_size = 3.0
 		player_3d.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
@@ -331,6 +352,167 @@ func play(event_id: StringName, position := Vector3.ZERO, pitch := 1.0, volume_o
 		player_3d.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
 		player_3d.max_polyphony = 1
 		_queue_occlusion_check(voice["id"], player_3d)
+	player.play()
+	_total_plays += 1
+	return int(voice["id"])
+
+## Play a footstep synthesized from the sampled physical surface profile.
+## Streams are cached by material and variant so synthesis cost is paid once.
+func play_material_footstep(material_id: StringName, position: Vector3, intensity := 1.0) -> int:
+	if not _is_finite_audio_position(position):
+		return -1
+	var event_id: StringName = &"SFX/Player/Footstep_Material"
+	var spec: Dictionary = EVENTS[event_id]
+	var variant := randi() % int(spec.get("variants", 1))
+	var cache_key := "material_footstep|%s|%d" % [String(material_id), variant]
+	var stream: AudioStreamWAV = _stream_cache.get(cache_key)
+	if stream == null:
+		stream = Synth.footstep(material_id, variant)
+		if stream != null:
+			_stream_cache[cache_key] = stream
+	if stream == null:
+		return -1
+	var voice := _acquire_voice(event_id, spec, true)
+	if voice.is_empty():
+		return -1
+	voice["source_position"] = position
+	var player := voice["player"] as AudioStreamPlayer3D
+	player.stream = stream
+	player.bus = String(spec.get("bus", BUS_SFX))
+	player.volume_db = float(spec.get("volume_db", -7.0)) + clampf((intensity - 1.0) * 6.0, -8.0, 3.0)
+	player.pitch_scale = randf_range(0.96, 1.04)
+	player.global_position = _listener_relative_audio_position(position)
+	player.max_distance = float(spec.get("max_distance", 20.0))
+	player.unit_size = 3.0
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	player.panning_strength = 1.0
+	player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	player.max_polyphony = 1
+	_queue_occlusion_check(voice["id"], player)
+	player.play()
+	_total_plays += 1
+	return int(voice["id"])
+
+## Play an impact whose transient and resonant body follow the contacted material.
+func play_material_impact(material_id: StringName, position: Vector3, impulse: float) -> int:
+	if not _is_finite_audio_position(position):
+		return -1
+	var event_id: StringName = &"SFX/World/Material_Impact"
+	var spec: Dictionary = EVENTS[event_id]
+	var variant := randi() % int(spec.get("variants", 1))
+	var cache_key := "material_impact|%s|%d" % [String(material_id), variant]
+	var stream: AudioStreamWAV = _stream_cache.get(cache_key)
+	if stream == null:
+		stream = Synth.impact(material_id, 8.0, variant)
+		if stream != null:
+			_stream_cache[cache_key] = stream
+	if stream == null:
+		return -1
+	var voice := _acquire_voice(event_id, spec, true)
+	if voice.is_empty():
+		return -1
+	voice["source_position"] = position
+	var player := voice["player"] as AudioStreamPlayer3D
+	player.stream = stream
+	player.bus = String(spec.get("bus", BUS_SFX))
+	player.volume_db = float(spec.get("volume_db", -6.0)) + clampf((impulse - 5.0) * 1.1, -8.0, 4.0)
+	player.pitch_scale = randf_range(0.96, 1.04)
+	player.global_position = _listener_relative_audio_position(position)
+	player.max_distance = float(spec.get("max_distance", 24.0))
+	player.unit_size = 3.0
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	player.panning_strength = 1.0
+	player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	player.max_polyphony = 1
+	_queue_occlusion_check(voice["id"], player)
+	player.play()
+	_total_plays += 1
+	return int(voice["id"])
+
+## Play a bounded water-contact splash at the sampled surface position.
+func play_fluid_splash(position: Vector3, intensity := 1.0) -> int:
+	if not _is_finite_audio_position(position):
+		return -1
+	var event_id: StringName = &"SFX/World/Fluid_Splash"
+	var spec: Dictionary = EVENTS[event_id]
+	var variant := randi() % int(spec.get("variants", 1))
+	var cache_key := "fluid_splash|%d" % variant
+	var stream: AudioStreamWAV = _stream_cache.get(cache_key)
+	if stream == null:
+		stream = Synth.fluid_splash(1.0, variant)
+		if stream != null:
+			_stream_cache[cache_key] = stream
+	if stream == null:
+		return -1
+	var voice := _acquire_voice(event_id, spec, true)
+	if voice.is_empty():
+		return -1
+	voice["source_position"] = position
+	var player := voice["player"] as AudioStreamPlayer3D
+	player.stream = stream
+	player.bus = String(spec.get("bus", BUS_SFX))
+	player.volume_db = float(spec.get("volume_db", -7.0)) + clampf((intensity - 1.0) * 6.0, -8.0, 3.0)
+	player.pitch_scale = randf_range(0.96, 1.04)
+	player.global_position = _listener_relative_audio_position(position)
+	player.max_distance = float(spec.get("max_distance", 18.0))
+	player.unit_size = 3.0
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	player.panning_strength = 1.0
+	player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	player.max_polyphony = 1
+	_queue_occlusion_check(voice["id"], player)
+	player.play()
+	_total_plays += 1
+	return int(voice["id"])
+
+## Creature vocal timbre is generated from a coarse, bounded phenotype
+## signature so genetic variation is audible without unbounded stream caching.
+func play_creature_vocalization(kind: StringName, phenotype: Dictionary, call_state: StringName, position: Vector3) -> int:
+	if not _is_finite_audio_position(position):
+		return -1
+	var event_id: StringName = &"SFX/Creature/Predator_Growl" if kind == &"predator" else &"SFX/Creature/Grazer_Call"
+	if kind != &"predator" and call_state == &"alert":
+		event_id = &"SFX/Creature/Grazer_Alert"
+	elif kind != &"predator" and call_state == &"flee":
+		event_id = &"SFX/Creature/Grazer_Flee"
+	var spec: Dictionary = EVENTS[event_id]
+	var variant := randi() % int(spec.get("variants", 1))
+	var thermal_band := 1 if float(phenotype.get("thermal", 0.5)) >= 0.5 else 0
+	var moisture_band := 1 if float(phenotype.get("moisture", 0.5)) >= 0.5 else 0
+	var mobility_band := 1 if float(phenotype.get("mobility", 0.5)) >= 0.5 else 0
+	var resilience_band := 1 if float(phenotype.get("resilience", 0.5)) >= 0.5 else 0
+	var phenotype_key := "%d%d%d%d" % [thermal_band, moisture_band, mobility_band, resilience_band]
+	var cache_key := "creature_call|%s|%s|%s|%d" % [String(kind), String(call_state), phenotype_key, variant]
+	var stream: AudioStreamWAV = _stream_cache.get(cache_key)
+	if stream == null:
+		var profile := {
+			"thermal": float(thermal_band),
+			"moisture": float(moisture_band),
+			"mobility": float(mobility_band),
+			"resilience": float(resilience_band),
+		}
+		stream = Synth.creature_call(kind, variant, profile, call_state)
+		if stream != null:
+			_stream_cache[cache_key] = stream
+	if stream == null:
+		return -1
+	var voice := _acquire_voice(event_id, spec, true)
+	if voice.is_empty():
+		return -1
+	voice["source_position"] = position
+	var player := voice["player"] as AudioStreamPlayer3D
+	player.stream = stream
+	player.bus = String(spec.get("bus", BUS_SFX))
+	player.volume_db = float(spec.get("volume_db", -9.0))
+	player.pitch_scale = randf_range(0.97, 1.03)
+	player.global_position = _listener_relative_audio_position(position)
+	player.max_distance = float(spec.get("max_distance", 26.0))
+	player.unit_size = 3.0
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	player.panning_strength = 1.0
+	player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	player.max_polyphony = 1
+	_queue_occlusion_check(voice["id"], player)
 	player.play()
 	_total_plays += 1
 	return int(voice["id"])
@@ -421,6 +603,7 @@ func _acquire_voice(event_id: StringName, spec: Dictionary, is_spatial: bool) ->
 		"steal": spec.get("steal", STEAL_OLDEST),
 		"started": Time.get_ticks_msec(),
 		"spatial": is_spatial,
+		"occlusion_timer": OCCLUSION_REFRESH_INTERVAL,
 	}
 	_voices.append(voice)
 	return voice
@@ -478,8 +661,9 @@ func _stealability(voice: Dictionary, mode: StringName) -> float:
 				db = (player as AudioStreamPlayer).volume_db
 			return -db
 		STEAL_FARTHEST:
-			if player is AudioStreamPlayer3D and _listener != null:
-				return (player as AudioStreamPlayer3D).global_position.distance_to(_listener.global_position)
+			var listener := _get_listener()
+			if player is AudioStreamPlayer3D and listener != null:
+				return _wrapped_audio_distance(listener.global_position, (player as AudioStreamPlayer3D).global_position)
 			return 0.0
 		_:
 			return -float(voice["started"])
@@ -543,7 +727,53 @@ func _release_voice(index: int) -> void:
 # ---------------------------------------------------------------------------
 
 func _queue_occlusion_check(voice_id: int, player: AudioStreamPlayer3D) -> void:
+	if voice_id <= 0 or not is_instance_valid(player):
+		return
+	# A voice may be queued by more than one update before the ray budget
+	# reaches it. Keep only the newest pending check for that voice.
+	for index in range(_occlusion_queue.size() - 1, -1, -1):
+		if int(_occlusion_queue[index].get("id", -1)) == voice_id:
+			_occlusion_queue[index] = {"id": voice_id, "player": player}
+			return
 	_occlusion_queue.append({"id": voice_id, "player": player})
+
+func _is_voice_active(voice_id: int, player: AudioStreamPlayer3D) -> bool:
+	if voice_id <= 0 or not is_instance_valid(player):
+		return false
+	for voice in _voices:
+		if int(voice.get("id", -1)) == voice_id and voice.get("player") == player:
+			return true
+	return false
+
+## Keep active spatial events on the nearest periodic image of their source.
+## The voice pool is bounded, so this update has a strict upper bound per frame.
+func _reproject_spatial_voices() -> void:
+	for voice in _voices:
+		if not bool(voice.get("spatial", false)):
+			continue
+		var player: Node = voice.get("player")
+		if not is_instance_valid(player) or not (player is AudioStreamPlayer3D) or not player.playing:
+			continue
+		var source_position = voice.get("source_position")
+		if source_position is Vector3 and _is_finite_audio_position(source_position):
+			(player as AudioStreamPlayer3D).global_position = _listener_relative_audio_position(source_position)
+
+## Recheck active spatial voices periodically so moving listeners and sources
+## do not retain an obsolete obstruction state. Queue size remains voice-bounded.
+func _queue_periodic_occlusion_checks(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	for voice in _voices:
+		if not bool(voice.get("spatial", false)):
+			continue
+		var player := voice.get("player") as AudioStreamPlayer3D
+		if not is_instance_valid(player) or not player.playing:
+			continue
+		var timer := float(voice.get("occlusion_timer", OCCLUSION_REFRESH_INTERVAL)) - delta
+		if timer <= 0.0:
+			_queue_occlusion_check(int(voice.get("id", -1)), player)
+			timer = OCCLUSION_REFRESH_INTERVAL
+		voice["occlusion_timer"] = timer
 
 func _process_occlusion() -> void:
 	_occlusion_raycasts_this_frame = 0
@@ -560,33 +790,70 @@ func _process_occlusion() -> void:
 	var space := world.direct_space_state
 	var remaining: Array[Dictionary] = []
 	for entry in _occlusion_queue:
-		var player: AudioStreamPlayer3D = entry["player"]
-		if not is_instance_valid(player) or not player.playing:
+		var voice_id := int(entry.get("id", -1))
+		var player := entry.get("player") as AudioStreamPlayer3D
+		# Voice nodes are pooled and can be stolen/reused while a ray waits in
+		# the bounded queue. Never apply an old result to a newer voice.
+		if not _is_voice_active(voice_id, player) or not player.playing:
 			continue
-		if _occlusion_raycasts_this_frame >= MAX_OCCLUSION_RAYS_PER_FRAME:
+		# Three short parallel probes estimate partial obstruction around the
+		# listener's centre line. Reserve the complete fan before starting so the
+		# per-frame physics-query budget is never exceeded mid-sample.
+		if _occlusion_raycasts_this_frame + OCCLUSION_PROBE_COUNT > MAX_OCCLUSION_RAYS_PER_FRAME:
 			remaining.append(entry)
 			continue
-		_occlusion_raycasts_this_frame += 1
-		var query := PhysicsRayQueryParameters3D.create(listener.global_position, player.global_position)
-		query.collision_mask = 1
-		query.hit_from_inside = false
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
+		var right := listener.global_basis.x.normalized()
+		var up := listener.global_basis.y.normalized()
+		var offsets: Array[Vector3] = [Vector3.ZERO, right * 0.14, up * 0.14]
+		var blocked_probes := 0
+		for offset in offsets:
+			var query := PhysicsRayQueryParameters3D.create(listener.global_position + offset, player.global_position + offset)
+			query.collision_mask = 1
+			query.hit_from_inside = false
+			if not space.intersect_ray(query).is_empty():
+				blocked_probes += 1
+		_occlusion_raycasts_this_frame += OCCLUSION_PROBE_COUNT
+		if blocked_probes == 0:
 			player.bus = String(BUS_SFX)
+		elif blocked_probes == OCCLUSION_PROBE_COUNT:
+			player.bus = String(BUS_SFX_OCCLUDED_HEAVY)
 		else:
-			var distance := listener.global_position.distance_to(player.global_position)
-			var occluder_distance := listener.global_position.distance_to(hit.get("position", listener.global_position))
-			var ratio := occluder_distance / maxf(distance, 0.001)
-			player.bus = String(BUS_SFX_OCCLUDED_HEAVY if ratio < 0.5 else BUS_SFX_OCCLUDED_MID)
+			player.bus = String(BUS_SFX_OCCLUDED_MID)
 	_occlusion_queue = remaining
 
+func _is_finite_audio_position(position: Vector3) -> bool:
+	return is_finite(position.x) and is_finite(position.y) and is_finite(position.z)
+
+func _listener_relative_audio_position(position: Vector3) -> Vector3:
+	var listener := _get_listener()
+	if listener == null:
+		return position
+	var world := _get_planetary_world()
+	if world != null and world.has_method("wrapped_delta"):
+		var wrapped_delta: Vector3 = world.call("wrapped_delta", listener.global_position, position)
+		return listener.global_position + wrapped_delta
+	return position
+
+func _get_planetary_world() -> Node:
+	if _planetary_world != null and is_instance_valid(_planetary_world) and _planetary_world.is_inside_tree():
+		return _planetary_world
+	_planetary_world = get_tree().get_first_node_in_group("planetary_world")
+	return _planetary_world
+
+func _wrapped_audio_distance(from_position: Vector3, to_position: Vector3) -> float:
+	var world := _get_planetary_world()
+	if world != null and world.has_method("wrapped_distance"):
+		return float(world.call("wrapped_distance", from_position, to_position))
+	return from_position.distance_to(to_position)
+
 func _get_listener() -> Node3D:
-	if _listener != null and is_instance_valid(_listener):
+	if _listener != null and is_instance_valid(_listener) and _listener.is_inside_tree():
 		return _listener
+	_listener = null
 	var viewport := get_viewport()
 	if viewport != null:
 		var camera := viewport.get_camera_3d()
-		if camera != null:
+		if camera != null and is_instance_valid(camera) and camera.is_inside_tree():
 			_listener = camera
 			return _listener
 	return null
@@ -838,6 +1105,8 @@ func _on_habitat_changed(biome: StringName, _profile: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_smooth_parameters(delta)
+	_reproject_spatial_voices()
+	_queue_periodic_occlusion_checks(delta)
 	_process_occlusion()
 	_process_music(delta)
 	_poll_world_state(delta)

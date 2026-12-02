@@ -36,6 +36,67 @@ Audit `42726088828` validated the visibility change: every gameplay and referenc
 - `scripts/world/environment_prop_field.gd` creates deterministic procedural 3D environmental props.
 - The current surface is a gameplay slice, not a full planet-scale continuous terrain implementation. Preserve that distinction in documentation.
 
+
+### Update 2026-12-01 — dormant individual fauna physiology
+
+Regional fixed-step advancement now applies a bounded offscreen physiology pass to explicit dormant grazer and predator identities. Their energy, health, age, reproduction cooldown, and accumulated offscreen simulation time continue advancing without keeping scene nodes, collision, navigation, sensory scans, or per-frame AI alive. Regional temperature and moisture stress affect individual condition; starvation and senescence can cause death, which removes the identity from the dormant indexes, decrements its species population, and returns a bounded carcass contribution to regional detritus.
+
+This is deliberately a coarse survival model, not a claim that individual dormant animals continue full behavioral simulation. Their position and behavior state remain persisted rather than navigated while unloaded; lumen moths also continue nectar reserves, health, age, starvation, and senescence using their species-specific authored ranges. Species without an authored individual physiology profile retain their saved state while aggregate regional ecology advances. The regional fixed-step cap and per-region explicit-identity index bound the work. Individual offscreen migration, predation encounters, mating/reproduction, and navigation remain future work.
+
+
+### Update 2026-11-30 — shared physical surface contract
+
+The feature branch now has a shared `scripts/world/physical_material_library.gd` contract. It defines bounded profiles for organic ground, dry/wet soil, stone, crystal, metal, water, and ice. Profiles contain relative density, hardness, roughness, porosity, elasticity, damping, friction, water content, grain size, and resonance descriptors. These are authored simulation parameters, not measured laboratory constants.
+
+The shared sampler resolves a deterministic `surface_material` from its existing biome, climate, elevation, cave, and ocean-depth outputs. The player caches that sampled material at a 4 Hz refresh cadence, applies its traction to grounded acceleration and top speed, and uses the same material ID to request footsteps. The playable clipmap rings, cube-sphere tiles, and procedural prop materials consume the profile's roughness for rendering. The audio synthesizer derives footstep resonant body tone, filtered contact noise, decay, and scrape from the shared profile. Landing impacts use the same profile for transient noise, low thump, and resonant decay. Water contact selects a separate deterministic fluid-splash synthesizer rather than reusing a generic ground footstep. Grazer alert/flee calls now vary pitch, warble, breath noise, and envelope from quantized thermal, moisture, mobility, and resilience traits, with a bounded phenotype/variant cache. `AudioDirector` provides bounded spatial voice paths and caches generated streams by material and variant; the feature branch registers it as an autoload.
+
+This is the first integrated material-to-physics-to-audio path, not a complete physical acoustics engine. It does not yet derive contact-force impulses from arbitrary collision geometry, model frequency-dependent absorption or room impulse responses, simulate wave propagation, or provide material-aware impacts for props and generalized creature contact. Player landing impact intensity is currently derived from vertical landing speed; water splashes are tied to the sampled player surface rather than simulated fluid displacement. Terrain roughness is currently selected once per clipmap ring/tile from its center sample, not per vertex or collision face. Collision shapes do not yet carry per-surface material IDs; the shared sampler supplies the gameplay surface classification.
+
+
+
+### Update 2026-11-30 — deterministic world identity and sparse resource saves
+
+Save schema 3 now records the planet seed, generation version, radius, wrap extent, and wrap margin as a world definition. Restore validates the definition and applies the seed to both the authoritative planetary sampler and the playable clipmap before regional/ecosystem state is restored. Schema-1 saves remain readable because the world definition is optional.
+
+Resource nodes now expose a sparse persistence delta relative to their deterministic scene defaults. Unchanged nodes are omitted; harvested charges, depletion/regrowth time, reduced nectar reserves, and scanned state are stored only when changed. Restore resets every current resource node to its scene defaults and then applies any stored delta, so a node omitted from an older snapshot cannot retain stale in-memory mutations.
+
+Regional simulation snapshots now omit default-valued scalar fields and empty optional stores while preserving required population maps and each region's simulation epoch. This reduces repeated default state without changing the restore schema. This is still not the complete compact-storage target: saves remain JSON, every known region is still represented, resource nodes now use deterministic world/position/species IDs with legacy scene-path restore fallback, and there is no binary compression, independently streamed region file, or generalized sparse terrain-edit journal.
+
+
+
+### Update 2026-11-30 — regional hydrology stores
+
+Regional simulation now tracks soil-water and groundwater stores in millimetres of water-equivalent. Weather contributes bounded precipitation; sampled surface porosity and an erosion/elevation runoff proxy influence infiltration and runoff; soil saturation controls percolation; temperature, sunlight, and biomass influence evapotranspiration; groundwater contributes a small baseflow return. Regional moisture now follows both the climate target and the resulting soil-water fraction, so weather and hydrology affect the ecological moisture variable rather than remaining disconnected metadata.
+
+Cumulative precipitation, infiltration, percolation, baseflow, runoff, evapotranspiration, groundwater overflow, routed flow, and exported flow are persisted and exposed through regional metrics. Each region selects its lowest adjacent region from the shared planetary elevation samples; a bounded portion of generated runoff is added to that downstream region's surface-water store, where it can later infiltrate or evaporate. The player-facing surface-material query also reads regional saturation and standing surface water, so hydrology can change traction and synthesized footstep/landing timbre. New fields restore with bounded defaults, preserving older regional snapshots.
+
+This is a coarse regional drainage model, not a full watershed solver. It routes toward one lower neighbor using a slope proxy derived from current erosion/elevation signals rather than a measured terrain gradient. River networks with width/depth, lakes, floodplains, aquifer connectivity, watershed-scale accumulation, and ocean exchange remain unfinished.
+
+
+
+### Update 2026-11-30 — seeded spherical tectonic plates
+
+Planet generation version 2 adds `scripts/world/planetary_geology.gd`. A seed-derived set of spherical plates carries tangent drift vectors and continental/oceanic crust descriptors. The sampler finds the nearest plate pair at each direction and derives boundary proximity, convergence, divergence, transform motion, uplift, trench, rift, and volcanism signals. Generation version 2 feeds a restrained tectonic-relief term into elevation, a geothermal contribution into temperature, and boundary stress into the erosion signal. The same sampler is consumed by the authoritative world, playable clipmap, and procedural environment placement.
+
+Planet generation version is now part of the saved world definition. Version 1 remains supported and disables tectonic relief so older saves retain their original elevation field; new worlds use version 2. This is a deterministic tectonic boundary model, not a time-evolving geodynamics solver: plates do not move through geological epochs, and mantle convection, isostatic adjustment, lithosphere thickness, earthquake cycles, and calibrated plate reconstruction are not modeled.
+
+
+### Update 2026-12-01 — groundwater overflow routing
+
+Regional hydrology now includes groundwater-capacity overflow in generated runoff. Previously, groundwater above the 1,000 mm store cap was recorded in a diagnostic overflow counter but did not enter the downstream routing/export calculation. It now follows the same bounded drainage path as direct runoff, infiltration overflow, and baseflow runoff. The overflow diagnostic remains a component ledger and should not be added again to total runoff when calculating water balance.
+
+### Update 2026-12-01 — indexed resource discovery
+
+Added a second wrapped-XZ spatial hash for nodes in the `resource_nodes` group. Resource membership is registered and removed through scene-tree events, with one startup discovery pass. Grazer forage-target and Lumen Moth nectar-target searches now query only nearby indexed resources rather than enumerating the entire resource group on each search cooldown. Resource implementations that move after registration can call `Ecosystem.update_resource_spatial_position(resource)` to keep the index aligned. Static resource nodes need no per-frame refresh.
+
+This removes the repeated global resource-node scans from those two AI paths. It does not yet provide a general world-query service for every species, and resource position correctness for moving nodes depends on callers notifying the ecosystem. The fallback group scan remains for scenes without the ecosystem service.
+
+### Update 2026-12-01 — bounded ecosystem spatial indexing
+
+The ecosystem's nearby-species spatial hash no longer rebuilds its membership by scanning every creature every 100 ms. Scene-tree add/remove events maintain the indexed actor cache, and position updates run as a 64-actor round-robin batch each rendered frame. Startup registration resolves the planetary world first so deterministic behavior seeds use the actual world seed. This removes the periodic full-group membership scan from the normal update path while preserving the existing wrapped-XZ spatial query contract.
+
+This is bounded index maintenance, not completed player-view residency. Position freshness is eventually consistent for populations larger than one batch, and the creature scheduler still does not independently coordinate physics, collision, navigation, rendering, animation, and audio. The index cache also remains a runtime acceleration structure rather than persisted world state.
+
 ### Player and creatures
 
 - `scripts/player/player_controller.gd` owns movement, gravity, jump, sprint, wrapping, and fall recovery.
@@ -186,7 +247,6 @@ Validation on PR #92:
 ### Update 2026-11-04 — Expedition Progression 2.0
 
 The playable loop now has a persistent planetary expedition layer rather than treating scanning, sampling, mapping, and traversal as disconnected checks. `GameState` tracks the current mission stage, expedition rank, total route distance, and discovered biome count. The stage advances from first contact, to sample return, to map crafting, and then to planetary survey. Biome discovery and map coverage contribute to rank milestones, and the HUD presents rank, charted biomes, and coverage alongside the current camera and biome. Save-map snapshots now preserve the expedition layer, and the audit asserts that rank, biome, and route tracking are available. This is additive: player movement, scan targeting, inventory, save/load, and the existing map remain authoritative.
-
 ### Update 2026-11-04 — persistent collision proxy for red-main physics spike
 
 Audit `41819233177` verified the progression milestone and all core gameplay checks, but `physics_worst_budget` remained red at 22.828 ms while the average was only 3.703 ms. The spike was caused by replacing the inner clipmap's `StaticBody3D` collision hierarchy along with each visual ring refresh. The inner collision is now a persistent proxy that moves with the snapped focus; visual rings can stream independently without creating and freeing physics bodies. The existing `Collision/CollisionShape3D` path is preserved for diagnostics and gameplay compatibility.
@@ -393,3 +453,1101 @@ Validation on PR #92 head `67e4df65b16a04194ab50857bffcc3aba79a2ed1`:
 An earlier run on commit `adfa94058c18a380acde4c0cc093654fa2a46700` recorded a 10.866 ms worst-physics outlier and failed the 8 ms gate. The subsequent full run on the current head passed at 6.921 ms; the budget was not raised. Keep monitoring this metric rather than treating one successful sample as proof of a permanent margin.
 
 Remaining limitations: terrain collision is still represented by the existing flat gameplay proxy, and the low-poly seam/biome-patch/prop presentation still needs a separate art-direction pass. Do not claim full terrain collision, foot IK, or final AAA presentation. The next priority is camera and environment presentation review, with the current player movement, scan, save, and world-wrap contracts preserved.
+
+
+### Update 2026-11-30 — aggregate detritivore guild and nutrient recycling
+
+The regional food web now includes an optional aggregate detritivore guild. When a region has detritivores, they consume a bounded share of available detritus, return part of processed material as organic waste and part as mineral nutrients, and use food availability to drive deterministic population growth or starvation. Starvation deaths return organic matter to the detritus pool. Population counts and growth/mortality remainders use the existing generic regional population and persistence dictionaries; no per-organism scene nodes are created. Regional metrics expose the detritivore population total.
+
+Validation on head `fe85628aa897a19c9a9c2dfd422b951e4dfe8497`:
+- Full playable-slice, genome/inheritance, life-history, fungal ecology (including detritivore feeding, nutrient return, starvation, and carcass recycling), and terrain-grounding regressions passed.
+- Rendered Compatibility review and artifact upload passed.
+- Godot 4.3 Linux build/export passed.
+- Art-pipeline validation passed.
+
+This is an aggregate ecological guild, not a fully modeled detritivore creature species with individual genetics, animation, or active scene behavior. Further work should add additional nutrient pathways only when their mass/energy transfers and persistence can be tested.
+
+
+### Update 2026-11-30 — bounded creature-tier scheduling
+
+The active creature distance-tier manager now uses a round-robin work budget: at most 32 cached creatures have their wrapped player distance and simulation interval recalculated per rendered frame. The cursor advances across batches so actors later in the cache are eventually serviced. Creature membership is now tracked through SceneTree node-added/node-removed events after one startup group scan; runtime no longer performs periodic O(N) group rescans. Cache deletion uses swap-remove plus an instance-ID index so removal is O(1) and repairs the round-robin cursor. Added integration coverage for live actor registration and removal. This still does not throttle every physics callback: creature scripts retain their own movement/physics behavior while their expensive decision/physiology updates use the assigned interval. Scheduler metrics expose cached count, cursor, per-frame budget, last-frame processed count, and cumulative rate updates.
+
+Regression coverage checks the batch cap, wrap-around, complete round-robin coverage, and empty-cache behavior. This is a bounded distance-tier update pass, not the complete player-view simulation bubble: actor residency, render/collision/navigation/audio separation, per-region relevance priority, and incremental registration remain outstanding. The one-second group-cache rebuild is still an O(N) scan and should be profiled before increasing population caps.
+
+Validation on code head `c2995dda558c8bf3864b4d1418d4cd8f06ea7598`:
+- Full playable-slice regression: passed.
+- Organism genome/inheritance: 52 checks, 0 failures.
+- Organism life-history: 36 checks, 0 failures.
+- Regional fungal ecology: 88 checks, 0 failures.
+- Terrain grounding: passed.
+- Rendered Compatibility capture and artifact upload: passed.
+- Godot 4.3 Linux build/export: passed.
+- Shader, VFX budget, and LOD validation: passed.
+
+The headless runner reports performance metrics but explicitly marks physics/frame budgets as not enforced under headless execution. Its observed values were 17.672 ms average / 31.887 ms worst physics and 10.576 ms average / 20.808 ms worst frame. These are not representative hardware measurements and do not establish that the 8 ms physics or 16.7 ms frame targets are met. Representative-device profiling remains required.
+
+The same run still logged 506 dummy-renderer `mesh_get_surface_count` null-mesh messages and ObjectDB/resource-leak warnings (including two resources still in use at one test-process exit). They remain unresolved diagnostics; successful CI and rendered captures do not make them clean-runtime results. The manual debug-audit workflow was not run.
+
+
+### Update 2026-11-30 — event-driven creature residency cache
+
+The creature distance-tier manager no longer rebuilds its group cache on a timer. It performs one startup discovery pass, then listens to SceneTree `node_added` and `node_removed` signals. Registration is deferred so creature scripts that join the `creatures` group in `_ready()` are visible. Removed actors are deleted from the cache with swap-remove and an instance-ID-to-index map; the round-robin cursor is repaired after removals. Detached actors are rejected by the deferred registration callback.
+
+New integration checks add a live Grazer and verify it appears in the manager metrics, then queue its removal and verify the cache returns to baseline. This reduces repeated full-scene scans, but does not disable actor physics callbacks: existing creature scripts still run movement/collision callbacks while their behavior/physiology updates are interval-throttled. A complete player-view bubble still needs a deliberate active-vs-proxy representation and collision policy; it must not be approximated by hiding or despawning gameplay actors.
+
+
+### Update 2026-11-30 — nutrient-limited active fungal growth
+
+Active fungal colony growth now withdraws a bounded amount of mineral nutrient from its region. The regional simulation exposes validated `add_nutrients` and atomic `consume_nutrients` operations; colony growth is limited to the biomass increment supported by nutrients actually consumed. This closes a previous material-input gap where an active colony could increase biomass without drawing on a regional resource pool. Dry-condition colony decay continues to return a fraction of lost biomass to detritus.
+
+Regression coverage creates one nutrient-rich colony and verifies growth plus nutrient withdrawal, then creates a separate nutrient-starved colony and verifies it cannot grow from an empty reserve. The aggregate dormant fungal guild remains a separate process and continues to consume detritus and return nutrients through the regional fixed-step simulation.
+
+
+### Latest validation — 2026-11-30
+
+Validated code head: `1a2243d036dff9c5e4038be254318037640ce111`.
+
+- Full playable-slice regression: passed, including event-driven creature manager registration and removal, swap-remove index repair, and round-robin cache safety.
+- Organism genome/inheritance: **52 checks, 0 failures**.
+- Organism life-history: **36 checks, 0 failures**.
+- Regional fungal ecology: **95 checks, 0 failures**, including nutrient-supported active fungal growth, exact biomass-to-nutrient cost, zero-nutrient growth prevention, and no overcharge at the biomass cap.
+- Terrain grounding and rendered Compatibility review/capture: passed; artifact uploaded.
+- Godot 4.3 Linux import/export: passed.
+- Art-pipeline shader, VFX-budget, and LOD validation: passed.
+
+Headless timing is not enforced and is not a hardware verdict: physics averaged **18.663 ms** (36.756 ms worst) against the 8 ms target; frame time averaged **12.695 ms** (24.872 ms worst) against the 16.7 ms target. Representative-device profiling remains required. The run still emitted **506** dummy-renderer null-mesh messages, four outside-tree transform errors, and ObjectDB leak warnings. These diagnostics remain unresolved despite successful test/build/render workflows. The manual debug-audit workflow was not run.
+
+
+### Update 2026-11-30 — bounded LOD scheduling and transition safety
+
+The distance-based LOD manager now recalculates at most 32 registered LOD groups per update by default, retaining the existing 0.15-second cadence and hysteresis. Groups are serviced with a round-robin cursor, so large prop/creature LOD registries do not trigger one unbounded distance pass. Scheduler metrics expose group count, cursor, configured budget, last processed count, and cumulative updates. LOD transitions are clamped to the number of detail nodes actually registered; the prior distance table could otherwise select a level that a short LOD group did not own. Transition logic is isolated as a pure policy and tested for clamping, near upgrades, one-tier downgrade behavior, fairness, and empty inputs.
+
+### Latest combined validation — 2026-11-30
+
+Validated code head: `4a5bed49ee4845906ba1aecb59a235a30a59d584`.
+
+- Full playable-slice regression: passed, including event-driven creature registration/removal, creature-cache swap removal, and bounded LOD scheduler regressions.
+- Organism genome/inheritance: **52 checks, 0 failures**.
+- Organism life-history: **36 checks, 0 failures**.
+- Regional fungal ecology: **95 checks, 0 failures**.
+- Terrain grounding: passed, including **4,718** prop/surface alignment checks.
+- Compatibility rendered review/capture and artifact upload: passed.
+- Godot 4.3 Linux import/export: passed.
+- Art-pipeline shader, VFX-budget, and LOD validation: passed.
+
+Headless measurements remain explicitly unenforced and are not hardware performance results: physics averaged **17.275 ms** (30.931 ms worst) against the 8 ms target; frame time averaged **9.532 ms** (18.643 ms worst) against 16.7 ms. Device profiling is still required. The headless import/test run still logged 506 dummy-renderer null-mesh messages, four outside-tree transform errors, and ObjectDB/resource-leak warnings. They remain unresolved; successful CI/render capture does not imply clean runtime diagnostics. The manual debug-audit workflow was not run.
+
+
+### Update 2026-12-01 — defensive LOD profile handling
+
+The distance LOD manager now filters invalid level references during registration and normalizes each group's distance thresholds to a finite, non-negative, strictly increasing curve with one threshold per retained level. Missing or invalid authored thresholds use the default progression, extended for groups with more than four levels. Applying a level clamps the requested index to the group's actual level count and skips freed level nodes safely. This prevents malformed inspector arrays or stale level references from producing invalid LOD transitions.
+
+This does not complete the player-view simulation bubble. LOD still changes visual visibility only; it does not independently promote aggregate populations into scene actors or manage collision, navigation, physics, and audio residency. Those systems must remain separate from visual LOD so distant gameplay actors are not silently hidden or despawned as a substitute for proxy simulation.
+
+
+### Update 2026-12-01 — regional restore key validation
+
+Regional snapshot restore now rejects region entries whose keys are malformed or outside the configured finite world grid. Persisted drainage targets are retained only when the target itself is a valid in-grid region key and is orthogonally adjacent under the world's wrap rules. Invalid or stale drainage targets are cleared rather than creating out-of-grid regional state during runoff routing. This is input/state validation only; it does not change the hydrology model or claim a complete river network.
+
+
+### Update 2026-12-01 — bounded scheduler cache lifecycle
+
+The creature simulation scheduler now prunes stale registrations encountered within its existing round-robin batch: freed cache slots, detached actors, actors removed from the creature group, and actors that no longer expose the simulation-interval contract are removed rather than consuming future scheduling budget indefinitely. Pruning is deferred until the stable batch has been processed; freed slots are removed in descending index order and live entries use swap-remove, preserving bounded per-frame discovery and O(1) live-entry removal.
+
+The visual LOD manager now detects groups with freed or detached level nodes during its existing bounded batch and unregisters those groups, preventing invalid scene references from occupying the LOD rotation forever. Neither change hides or despawns gameplay actors as a residency substitute. They improve scheduler lifecycle correctness but do not implement the missing actor/proxy promotion system or physics, collision, navigation, and audio residency controls.
+
+
+### Update 2026-12-01 — bounded nearby population promotion
+
+Regional simulation now exposes a nearby dormant-population query that returns explicit dormant individuals within the requested wrapped radius and bounded aggregate proxies for nearby regions, with a caller-supplied result cap. Aggregate counts subtract all explicit identities in the relevant regions (including explicit records outside the immediate radius) so a query does not double-count saved individuals as anonymous population. Ecosystem reactivation uses this query with a 32-record promotion window and retains the previous global-query fallback for compatibility.
+
+This reduces global dormant-record materialization and bounds how many candidate records the ecosystem can consider in one spawn attempt. It does not yet provide a persistent spatial index over dormant identities, continuous aggregate migration of individual state, or a complete simulation-bubble residency system. Aggregate proxies remain regional summaries, not fully simulated individual actors.
+
+
+### Update 2026-12-01 — indexed dormant identity residency
+
+Dormant persistent fauna identities now have their own `SeedriftSpatialIndex` in regional simulation. Storing, claiming, migrating, starvation removal, restore, and reset maintain the index and a per-region/species explicit-identity count. Nearby promotion queries retrieve explicit dormant identities from the XZ spatial hash rather than scanning every dormant record; aggregate population proxies subtract the maintained explicit count without rebuilding that count from the full identity table. The index is derived runtime state and is rebuilt from the saved dormant records after restore. Metrics expose index record count and the number of tracked region/species count keys.
+
+This closes the full dormant-identity proximity scan for normal nearby promotion. The regional aggregate-proxy discovery still scans the region table to identify nearby region centers, and this does not itself implement actor-to-proxy demotion, per-domain physics/render/audio residency, or a complete simulation bubble. No tests or runtime audits were run for this change.
+
+
+### Follow-up 2026-12-01 — regional aggregate query indexing
+
+The regional simulation now maintains a second spatial hash for region centers. Region creation inserts the region, restore rebuilds the index after restoring region size and world extent, and reset clears it. Nearby dormant-population discovery uses this index to find nearby regional aggregate proxies rather than scanning every region key. The existing dormant-identity index independently resolves explicit persistent individuals, while the region/species count ledger prevents those identities from being counted again as anonymous population. Both indexes are derived from canonical region/dormant records and are reconstructed rather than serialized.
+
+The query is now spatially bounded for both explicit dormant individuals and aggregate region proxies. It still expands a bounded set of nearby region/species records and does not constitute full active/proxy actor simulation or independent render/physics/audio residency.
+
+
+## 2026-12-01 — Independent creature visual cadence
+
+- The distance scheduler now computes a visual update interval independently from the AI/physiology interval. Near actors retain per-frame visual updates; mid-, far-, and distant-tier visual intervals are 0.12 s, 0.30 s, and 0.60 s respectively.
+- Grazers receive the visual cadence through `set_visual_simulation_interval`; nested procedural visual rigs inherit it. Their `CharacterBody3D` physics and collision remain active and are not disabled by this visual scheduler.
+- Lumen moth wing animation now advances on its own visual accumulator while flight, feeding, and physiology continue on the gameplay simulation cadence.
+- This is a first separation of the visual activity domain, not a complete simulation bubble. Rendering visibility, collision residency, navigation, audio residency, and aggregate-to-individual actor lifecycle still require separate integration.
+- No tests or runtime checks were run for this implementation.
+
+
+### Dec 1, 2026 — Predator visual activity separated
+- Rift stalker visual rigs now receive an independent distance-tier cadence through `set_visual_simulation_interval`, rather than inheriting the AI/physiology interval.
+- Predator visual animation is advanced from its own bounded `_process` accumulator; the physics/AI callback no longer advances visual rigs as a side effect of an AI tick.
+- The creature scheduler already supplies the separate visual interval. CharacterBody3D physics and collision remain active at every physics tick; this change does not claim physics residency or collision LOD.
+- Remaining simulation-bubble work includes independent physics/collision/navigation/audio residency and aggregate-to-individual actor promotion. No tests or runtime profiling were run for this change.
+
+- Lumen moth wing phase accumulation now runs only when its independent visual cadence fires; accumulated visual time is applied in one bounded step rather than doing phase work every rendered frame.
+
+
+### Dec 1, 2026 — Dormant identity buckets
+- Added a derived region/species-to-identity bucket index alongside the dormant spatial hash and count ledger.
+- Dormant claims, anonymous proxy claims, migration, mortality cleanup, and aggregate enumeration now use the bucket/count indexes instead of repeatedly scanning every dormant identity.
+- The bucket index is rebuilt from canonical dormant records after restore and cleared with runtime state; it is not serialized separately.
+- This reduces repeated full-population scans but does not remove all global enumeration: full save snapshots and diagnostic listing still intentionally enumerate canonical records.
+
+- Nearby dormant identity candidates are sorted by persistent ID before the bounded promotion pass, keeping reactivation selection deterministic when spatial-hash bucket iteration order differs.
+
+
+### Dec 1, 2026 — Predator vocal identity
+- Rift stalker growls now route through the phenotype-driven procedural creature-call synthesizer using the predator timbre and a dedicated spatial `Predator_Growl` event, rather than reusing the grazer call event.
+- The event retains the bounded creature voice pool and cached synthesized streams. Full acoustic propagation and broader creature vocal behavior remain unfinished.
+
+
+### Dec 1, 2026 — Dormant identity capacity safety
+- Persistent individual identities are no longer silently collapsed into anonymous regional counts when the dormant-record cap is full: `store_dormant_entity` rejects that transition.
+- Ecosystem manual and distance-based despawn now proceed only after dormant storage succeeds. If storage is unavailable or at capacity, the active actor remains registered and alive rather than being discarded.
+- Non-persistent actors can still be represented by regional aggregate counts. This protects identity-bearing actors without removing the configured storage bound.
+
+
+### Dec 1, 2026 — Deterministic predator vocal scheduling
+- Predator growl intervals now draw from the predator's seeded behavior RNG instead of the global random stream.
+- The remaining growl cooldown is included in predator persistence and restored with a bounded finite value, so save/load does not arbitrarily restart the vocal schedule.
+- This makes the timing reproducible for a given predator RNG state and save state; it does not yet provide a general persisted audio-event queue or spatial propagation model.
+
+### Update 2026-12-01 — regional atmosphere foundation
+
+Added `scripts/systems/atmosphere_controller.gd` as the `AtmosphereController` autoload. The controller derives seeded regional composition from the authoritative planetary sampler, includes tectonic-volcanism and biome composition offsets, advances bounded horizontal wind with first-order upwind gas advection and neighbor diffusion, and applies simplified gas reaction/deposition terms. Regional biomass and fungal-biomass aggregates contribute small carbon/oxygen and spore fluxes. A bounded local-emitter API supports vents, fires, colonies, and leaks without particle-per-molecule simulation.
+
+The player samples oxygen partial pressure and a multi-species toxicity index at a one-second cadence and receives a transition warning when the local atmosphere becomes hazardous. Atmosphere region state and explicit local emitters are validated and persisted through the existing SaveManager; vector data is normalized to JSON-safe arrays. The model is deliberately regional and compact, with fixed-step scheduling and hard region/source caps.
+
+This is a gameplay atmosphere foundation, not a complete planetary climate or CFD model. Vertically resolved layers, pressure-gradient circulation, Coriolis effects, terrain-channelled wind, cloud microphysics, full photochemistry, calibrated gas thermodynamics, dedicated vent, fire, and leak source registration (fungal colonies are now connected), and health/suit-consumption gameplay remain outstanding. See `docs/seedrift/42_REGIONAL_ATMOSPHERE.md` for the precise model and boundaries. No performance or parser validation is claimed in this change.
+
+
+### Update 2026-12-01 — atmospheric emitter integration correction
+
+The local emitter registry now has an explicit dictionary initialization, matching its existing registration, sampling, snapshot, and restore paths. Fungal-colony nodes now publish short-leased local spore and carbon-dioxide emissions using their live biomass and world position, refresh those leases while active, and remove their source on tree exit. Active emitters inject bounded flux into the containing regional gas field so wind advection and neighbor diffusion transport their emissions beyond the near-field sample. Source expiry now runs on every atmosphere simulation step even when no player is present, preventing stale leased emitters from persisting solely because regional transport has no player anchor. The regional atmosphere documentation records this integration and retains the remaining dedicated vent/fire/leak, vertical-layer, circulation, cloud, chemistry, and gameplay boundaries. This correction has not been parser- or gameplay-tested.
+
+
+### Update 2026-12-01 — atmospheric exposure enters hazard gameplay
+
+The environmental hazard field now samples `AtmosphereController.sample_at` at up to 2 Hz, refreshing sooner when the player moves at least 2 m. Atmospheric hazard levels contribute a bounded accumulation rate to the existing non-lethal hazard meter, so low oxygen partial pressure and toxic gas/spore concentrations have a gameplay consequence rather than only producing a HUD warning. Field beacons suppress both biome and atmospheric accumulation. Equipment counters are exposure-specific: the spore filter only counters spore-dominant exposure, and the pressure shell only counters low-partial-pressure exposure; neither falsely protects against unrelated toxic gases. The existing hazard recovery and faint/respawn flow remains the consumer of the combined meter. This does not add direct hypoxia damage, oxygen-tank consumption, general toxic-gas filtration, or medical treatment. The sampling and gameplay integration have not been parser- or gameplay-tested.
+
+
+### Update 2026-12-01 — regional cloud-water and hydrology coupling
+
+The atmosphere now estimates a regional saturation mixing ratio from temperature and pressure, condenses excess water vapor into a bounded cloud-water reservoir, evaporates stored cloud water when the air dries, and exposes relative humidity, cloud fraction, and cloud-water storage through `sample_at`. Rain, storm, and spore-fog states release bounded precipitation from the regional cloud-water store. `RegionSimulation.advance_regions_budgeted` queries the atmospheric precipitation rate per region and adds it to the existing weather precipitation baseline, so the resulting water enters the established soil infiltration, surface-water, snow, groundwater, runoff, and hydrology-ledger pathways. The cloud process is a deliberately simplified gameplay reservoir, not droplet microphysics or a resolved weather front. Vertical atmospheric layers, pressure-gradient/terrain circulation, spatial precipitation fronts, and full cloud dynamics remain outstanding. No parser, regression, or runtime validation was run.
+
+
+### Follow-up 2026-12-01 — atmospheric cloud-state persistence validation
+
+Regional cloud-water, cloud-fraction, relative-humidity, and precipitation-release values are part of the existing atmosphere region snapshot. Restore validation now rejects non-finite or out-of-range cloud water (0–250 mm), cloud fraction (0–1), relative humidity (0–2), and precipitation rate (0–0.12 mm/s), while older schema-1 region entries that lack these optional fields retain safe defaults. The atmosphere reference document now describes the actual condensation reservoir and its regional hydrology coupling. No parser, save/load regression, or gameplay validation was run.
+
+
+### Follow-up 2026-12-01 — deferred regional precipitation delivery
+
+Cloud-derived precipitation is accumulated as a bounded pending-water amount in each atmospheric region rather than exposed only as a short-lived rate. Regional hydrology consumes that amount exactly once when its round-robin scheduler next advances the matching region, converts the pending millimeters over that region's elapsed simulation interval, and applies the resulting rate through the existing hydrology step. This avoids dropping brief cloud-rain events when regional ecological updates are less frequent than the two-second atmospheric cadence. Pending precipitation is included in the atmosphere snapshot and validated to remain finite and within 0–250 mm. No parser, save/load regression, or gameplay validation was run.
+
+
+### Update 2026-12-01 — terrain-contoured regional wind
+
+Regional atmospheric wind now samples the planetary terrain elevation at four wrapped offsets around each region center. The resulting finite-difference gradient biases flow toward contour-following motion and damps the cross-slope component without fully stopping it; influence is bounded and flat terrain retains the seeded wind. Samples use the planetary world's wrap function to avoid a false gradient at the seamless world boundary. This is a low-cost terrain influence, not a resolved valley/ridge fluid solver or pressure-gradient circulation model. No parser, performance, or gameplay validation was run.
+
+
+### Update 2026-12-01 — sampler-driven tectonic vent emitters
+
+Atmospheric regions now retain the planetary sampler's volcanism strength. Regions above the configured threshold register a persistent, region-keyed local vent source that emits bounded sulfur dioxide, carbon dioxide, and water vapor. These emissions affect near-field samples and enter the regional gas field for subsequent wind advection and diffusion. Vent registrations are refreshed as retained regions enter the active neighborhood and are removed when their backing region is pruned. The emitter uses deterministic region identity and the existing bounded/persisted local-source registry; authored vent scene owners and fire/leak owners remain outstanding. No parser, save/load, or gameplay validation was run.
+
+
+### Update 2026-12-01 — coarse vertical atmospheric profiles
+
+Each regional atmosphere now stores a surface gas profile plus two coarser boundary/upper profiles initialized by attenuating surface/biome composition toward the seeded baseline. The two upper profiles receive bounded horizontal diffusion and wind advection, exchange gases vertically with the layer below, relax toward altitude-attenuated biome baselines, and gradually lose spores. `sample_at` interpolates between the profiles by altitude and returns the resolved layer identity, altitude-adjusted temperature, and pressure-derived oxygen partial pressure. Vertical profiles are included in region snapshots and validated when present; older snapshots without the optional profiles fall back to surface composition until the region advances. This is a three-band regional approximation, not a resolved vertical column, pressure-gradient circulation model, or full atmospheric thermodynamics. No parser, save/load, or gameplay validation was run.
+
+
+### Update 2026-12-01 — regional pressure-gradient and thermal wind forcing
+
+Atmospheric region surface pressure is now initialized from sampled terrain elevation with a bounded scale-height approximation. During each fixed step, neighboring pressure differences add a bounded acceleration toward lower-pressure regions, while a smaller thermal-gradient term biases flow toward warmer neighboring columns. This pressure/thermal forcing is applied before terrain-contour channeling and wind transport. Pressure and terrain elevation are validated when restoring snapshots; older region snapshots retain safe sea-level defaults. This remains a local gameplay circulation approximation without global pressure systems, Coriolis forces, or resolved fluid dynamics. No parser, performance, or gameplay validation was run.
+
+
+### Follow-up 2026-12-01 — legacy atmospheric region migration
+
+When a retained region loaded from an earlier schema-1 save lacks the newer terrain-elevation or tectonic-vent fields, neighborhood activation now resamples those derived values from the authoritative planetary sampler, reconstructs bounded surface pressure, and synchronizes its geology-driven vent source. Vent synchronization now runs for existing neighbors as well as newly created regions, avoiding a migration gap for regions that were already resident. Existing saved vertical profiles remain optional and are initialized on the next atmosphere step when absent. This migration preserves the existing schema and does not require a destructive save reset. No parser or save/load regression was run.
+
+
+### Update 2026-12-01 — finite player oxygen reserve and inventory safety
+
+The player now consumes one `oxygen_canister` from inventory when sampled oxygen partial pressure falls below 16 kPa, receives 120 seconds of oxygen reserve, and drains that reserve while remaining hypoxic. The reserve pauses in breathable air and is included in player save payloads; older saves default to zero reserve. Atmospheric samples now report independent oxygen and toxicity hazard levels, and the hazard field suppresses only the oxygen component while a reserve is active, leaving toxic exposure unaffected. The inventory now enforces `max_weight` for additions and performs quantity removals atomically, preventing partial item loss when a requested amount is unavailable. A world pickup/production path for canisters and an oxygen HUD gauge remain to be integrated. No parser, save/load regression, or gameplay validation was run.
+
+
+### Follow-up 2026-12-01 — oxygen canister crafting and HUD feedback
+
+Field beacons now craft one oxygen canister for one signal shard plus one organic unit. Crafting checks that the inventory can accept the canister before consuming materials, so a full inventory does not destroy the recipe inputs. The expedition HUD now displays remaining oxygen reserve time, canister count, and a critical no-reserve warning when the player is hypoxic. This closes the immediate acquisition and player-feedback gaps for the finite oxygen reserve. Dedicated world loot spawns, refill stations beyond field beacons, and broader suit-pressure equipment behavior remain separate work. No parser or gameplay validation was run.
+
+
+### Update 2026-12-01 — complete atmospheric counter-splice definitions
+
+The hazard field previously referenced `thermal_weave` and `pressure_shell` even though neither had a definition or unlock path in SpliceManager. Both are now defined and unlocked through existing sample resources: lumen dust unlocks Lumen Sense and Thermal Weave; signal shards unlock Resonance Map, Pressure Shell, and Toxin Scrubber. Atmospheric toxicity now selects the spore filter for spore-dominant exposure and the toxin scrubber for non-spore toxic gases; pressure shell independently counters hypoxia, while oxygen canisters provide a finite full hypoxia bypass. This keeps the hazard channels distinct and makes all referenced counters obtainable and equippable through the existing splice API. No parser or gameplay validation was run.
+
+
+### Follow-up 2026-12-01 — precipitation backpressure preservation
+
+Regional precipitation consumption now respects the hydrology rate ceiling without clearing water that could not be delivered during the current regional update. The weather baseline is bounded first, pending cloud water is consumed only up to the remaining rate budget multiplied by that region's elapsed interval, and the unconsumed remainder stays in the region for a later hydrology step. This prevents high accumulated cloud-water pulses from being silently discarded when a region has a short elapsed interval or an already-heavy weather baseline. No parser or hydrology regression was run.
+
+
+### Follow-up 2026-12-01 — field oxygen cache and splice loadout
+
+The main expedition scene now includes a scannable field oxygen cache backed by the finite SeedriftResourceNode lifecycle. It provides two oxygen-canister samples, depletes when its charges are consumed, and regrows after 90 seconds. The expedition controller calls a resource node's on_sampled() only after inventory accepts the sample, so a full inventory cannot consume a world resource charge. The HUD now exposes every splice with its unlock/equip state and capacity cost; players can equip or unequip unlocked splices by clicking the loadout or pressing keys 1–7. Saved splice arrays are sanitized against current definitions, duplicates are removed, and restored equipment is constrained by available capacity. No parser, runtime, or gameplay validation was run.
+
+
+### Follow-up 2026-12-01 — atmospheric source owners and collapse recovery
+
+Added a reusable authored atmospheric emitter owner that leases its source into AtmosphereController, refreshes its location/emissions on a bounded cadence, supports runtime activation and validated emission replacement, and removes the source on exit. The expedition scene now includes example sulfur-vent, methane-leak, and combustion-flare emitters so the API has actual scene owners. Hypoxic movement is directly impaired when oxygen partial pressure is low and no canister supply is active. The hazard field's collapse callback now resolves to a player recovery implementation: the explorer returns to the last registered beacon, loses carried organic/lumen/spore/signal samples, retains oxygen canisters and progression, and resets the active oxygen reserve. Documentation records the remaining absence of direct health damage, complete pressure-suit behavior, medical treatment, and source-specific suppression/repair interactions. No parser, runtime, or gameplay validation was run.
+
+
+### Follow-up 2026-12-01 — bounded acoustic stimuli
+
+The creature scheduler now accepts sound stimuli and evaluates them against its cached fauna in a bounded per-frame batch. The queue is capped, event delivery is deterministic in cache order, and distances use the planet's wrapped-world delta when available. Player footsteps emit movement stimuli independently of AudioDirector playback; grazers transition to alert or flee behavior based on attenuated received intensity. This is an AI stimulus approximation rather than physical acoustics: occlusion, material absorption, diffraction, wind propagation, and full acoustic-field simulation remain outstanding. No parser, runtime, or gameplay validation was run.
+
+
+### Acoustic simulation continuation
+
+Added bounded obstruction-aware delivery for creature hearing. Sound candidates are distance-attenuated during the creature-cache pass, then processed through a separate capped physics-query queue. Obstructed paths receive additional attenuation; wrapped-world geometry is respected and dead creature references are dropped. The queue and ray budget prevent sound bursts from creating unbounded per-frame physics work. Remaining acoustic fidelity work includes material absorption, diffraction, frequency-dependent propagation, wind influence, and room/terrain reverberation for fauna stimuli.
+
+
+### Fauna acoustic interaction follow-up
+
+Grazer alert/flee vocalizations now emit ecological sound stimuli through the creature simulation manager. Stimuli carry an emitting-actor exclusion so callers do not respond to themselves, then pass through bounded distance and obstruction attenuation before reaching other fauna. This extends player-noise reactions into basic fauna-to-fauna signaling. Remaining acoustic work includes species-specific call semantics, frequency/material response, diffraction, wind effects, masking, group coordination, and integration with the larger actor-residency system.
+
+
+### Acoustic material response and predator stimuli
+
+Added an authored acoustic absorption model for creature hearing. Collision owners can author normalized `acoustic_absorption` metadata, with a generic fallback for unannotated blockers; the resulting transmission attenuates stimuli rather than applying one fixed obstruction multiplier. Predator growls now emit long-range ecological sound events, so fauna can react to predators through the same bounded, obstruction-aware queue as player movement and grazer calls. The initial implementation evaluated one obstruction; the later multi-surface continuation is documented below.
+
+
+### Cross-species acoustic listener behavior
+
+Lumen moths now respond to sufficiently strong nearby sound events by temporarily displacing their beacon-orbit path away from the source. Their avoidance timer and direction are persisted and restored with existing creature state. This connects the acoustic pipeline to another fauna class without coupling it to audio playback. It remains a lightweight stimulus response; species-specific sensory thresholds, flocking, frequency response, and full actor residency remain future work.
+
+
+### Acoustic propagation environment coupling — 2026-12-01
+
+Fauna sound delivery now applies the active weather noise-masking multiplier and a bounded wind-alignment adjustment sampled from the atmosphere at the sound source. Downwind propagation receives a modest gain and upwind propagation a modest loss; calm air leaves the signal unchanged. Weather masking is bounded to prevent configured multipliers from fully muting ecological stimuli. These effects run after distance and first-obstruction attenuation and before species-specific hearing thresholds. This remains a gameplay approximation: it does not model frequency bands, humidity/temperature refraction, diffraction, multi-surface transmission, or reverberant energy.
+
+
+### Acoustic surface authoring follow-up — 2026-12-01
+
+The expedition test scene now assigns distinct acoustic absorption metadata to its enclosing walls and central pillar. Creature hearing therefore exercises authored material response instead of relying exclusively on the generic obstruction fallback. The collision owners remain compatible with the existing optional `acoustic_absorption` metadata contract; unannotated world geometry continues to use the conservative default.
+
+
+### Distant fauna physics residency — 2026-12-01
+The creature simulation manager now separates actor AI/visual cadence from active-world residency. CharacterBody3D fauna beyond 50 m enter a lightweight proxy state: collision layers/masks are cleared and descendant CollisionShape3D nodes are disabled, while their scheduled AI/physiology callbacks remain active. Their physics callback is intentionally retained because the current creature AI and CharacterBody3D movement share `_physics_process()`; collision participation is removed, but the actor is not yet fully removed from the physics-server update loop. Non-physics fauna (currently Lumen Moths) also enter proxy state beyond 50 m: their actor process and visibility are suspended, while the regional population simulation continues to represent their species. All actors are promoted below 44 m, providing 6 m of hysteresis against boundary thrashing. Original body collision settings and shape enabled states, or moth process/visibility state, are retained on the live actor and restored on promotion. Distant proxies are excluded from acoustic hearing work. Scheduler metrics expose the last processed batch's dormant-proxy count and the residency thresholds; the count is not a global population total. The ecosystem now caps active actor residency at 50 m: beyond that boundary it first serializes the actor's individual persistence state into the regional dormant-entity store and removes the live node. This prevents the 50–55 m band from retaining collisionless but still AI-updating actors. Reactivation remains proximity-driven through the existing dormant-record claim path. This does not yet implement impostor rendering, a separate audio/navigation residency tier, or individual off-screen regional movement while an actor remains as a proxy.
+
+
+CharacterBody3D proxies hide their direct `Visual` child while dormant and restore its original visibility on promotion. Non-physics fauna hide the actor root and suspend its `_process()` work until promoted. Both paths retain the live actor only until the 50 m ecosystem handoff, where the existing persistence path stores the individual record and removes the live actor. The acoustic queue now rejects new events from dormant sources, excludes dormant listeners during candidate scans, and drops already-queued hearings if the listener becomes dormant before raycast delivery. This bounds sound work to active fauna without changing world audio playback.
+
+
+### Acoustic propagation continuation — 2026-12-01
+
+Creature hearing now traces up to three sequential obstruction intersections per stimulus. Each surface applies its authored normalized absorption (or the conservative generic fallback), and transmissions multiply across the path rather than stopping at the first wall. The per-frame ray budget counts actual physics queries, so stacked blockers cannot bypass the existing work cap. This improves layered occlusion but is not frequency-dependent acoustics: diffraction, frequency bands, refraction, and reverberation remain unimplemented.
+
+
+### Dormant fauna movement and predation — 2026-12-01
+
+Explicit dormant grazer, predator, and lumen-moth records now retain a deterministic low-frequency movement heading and advance their saved world position during regional fixed steps. Heading changes are seeded by persistent entity identity and turn index, and wrapped-world coordinates are normalized before regional ownership is updated. Crossing a region boundary transfers one species population count and reindexes the individual record, subject to the destination regional species cap. Dormant predators bias movement toward the nearest persisted grazer within a bounded local detection radius; low-energy predators can damage a nearby dormant grazer and recover energy from the encounter. Prey death removes its identity, decrements the regional grazer population, and contributes carcass detritus. This is a coarse offscreen ecology model, not full navigation or perception: it does not resolve obstacles, forage-resource seeking, group behavior, or live-vs-dormant cross-boundary encounters in a single unified simulation pass.
+
+
+### Physical simulation and collision research — 2026-12-01
+
+A consolidated research document now records the collision/rigid-body findings and the broader physics research from Seedrift discussions: conservation contracts, fluids and CFD tiers, soil/hydrology, sediment, thermodynamics, phase changes, planetary forcing, geomechanics, chemistry and biogeochemical cycles, plant/fungal/faunal energetics, waves, optics, electromagnetism, numerical stability, and multiscale residency. It distinguishes existing source-inspected approximations from proposed systems and includes a dependency-ordered implementation direction. This is research documentation only; it does not mark any proposed physics feature as implemented or validated. See [Seedrift Physical Simulation and Collision Research](SEEDRIFT_PHYSICAL_SIMULATION_AND_COLLISION_RESEARCH_2026-12-01.md).
+
+
+### Advanced physics research continuation — 2026-12-01
+
+A companion research document extends the physical-simulation synthesis into irreversible thermodynamics, seismic wave propagation, reactive water-rock chemistry, radiation transport and shielding, plasma/magnetosphere forcing, tidal deformation, phase-field methods, fatigue/damage accumulation, and numerical positivity/conservation safeguards. It focuses on history-dependent physical effects and reusable architecture services. These are research directions only, not implemented or validated gameplay systems. See [Seedrift Advanced Physics Research](SEEDRIFT_ADVANCED_PHYSICS_RESEARCH_2026-12-01.md).
+
+
+### Coupled THMC physics research — 2026-12-01
+
+A further research document develops the coupling between heat, groundwater, pore pressure, deformation, fracture aperture, permeability, and reactive mineral transport. It covers poroelastic effective stress, Darcy flow, advective heat, reactive transport, fracture-network abstractions, freeze-thaw damage, rainfall-driven slope failure, conservative state transfers, and partitioned versus fully coupled numerical strategies. This remains research guidance; no THMC runtime system is claimed implemented. See [Seedrift Coupled THMC Physics Research](SEEDRIFT_COUPLED_THMC_PHYSICS_RESEARCH_2026-12-01.md).
+
+
+### Fracture propagation, induced seismicity and multiphase physics — 2026-12-01
+
+Research extension covering fracture initiation and propagation, fault slip and fluid-induced seismicity, pressure diffusion through connected fracture networks, liquid-gas capillary flow, cavitation bubble dynamics, cyclic fatigue, and bounded event-driven simulation architecture. This is research guidance, not a claim of runtime implementation. See [Seedrift Fracture, Seismicity and Multiphase Physics Research](SEEDRIFT_FRACTURE_SEISMICITY_MULTIPHASE_PHYSICS_RESEARCH_2026-12-01.md).
+
+
+### Granular-fluid catastrophes, shock waves and fluid-structure interaction — 2026-12-01
+
+Research on evolving granular-fluid mixtures, non-Newtonian rheology, entrainment, segregation, deposition, hydraulic bores versus compressible shocks, and fluid-structure interaction during flood impacts and structural failure. Includes conservation-aware local event simulation recommendations. Research guidance only; no runtime implementation is claimed. See [Seedrift Granular-Fluid Catastrophe Physics Research](SEEDRIFT_GRANULAR_FLUID_CATASTROPHE_PHYSICS_RESEARCH_2026-12-01.md).
+
+
+
+### Extreme-energy physics research — 2026-12-01
+
+A further research document covers detonation versus deflagration and blast waves, Chapman–Jouguet/ZND wave structure, electrical breakdown and streamer plasma, plasma chemistry, thermal radiation and ablation, hypervelocity impact shock stages, crater scaling across water/ice/regolith/rock, and coupled impact-to-geology/atmosphere/THMC event chains. It proposes a shared bounded event descriptor with explicit energy, momentum, and mass ledgers while keeping shock, seismic, hydraulic, acoustic, discharge, and detonation models physically distinct. This is research guidance only; none of these extreme-event systems is claimed implemented or validated. See [Seedrift Extreme-Energy Physics Research](SEEDRIFT_EXTREME_ENERGY_PHYSICS_RESEARCH_2026-12-01.md).
+
+
+
+### Planetary interior, mantle convection and volcanic-system physics research — 2026-12-01
+
+A further research document extends Seedrift's planetary physics beyond static seeded tectonic boundaries into internal heat budgets, mantle convection, temperature-dependent lithosphere rheology, isostasy/flexure, magma generation and transport, reservoir mechanics, eruption columns, ash transport, pyroclastic density currents, caldera collapse, and core geodynamo evolution. It defines separate geological/event clocks and explicit heat, melt, gas, ash, mass, and momentum transfers. This is research guidance only; no runtime geodynamics, magma plumbing, volcanic eruption, or geodynamo system is claimed implemented or validated. See [Seedrift Planetary Interior, Mantle Convection and Volcanic-System Physics Research](SEEDRIFT_PLANETARY_INTERIOR_MANTLE_VOLCANIC_PHYSICS_RESEARCH_2026-12-01.md).
+
+### Planetary impact aftermath research — 2026-12-01
+
+A continuation of the extreme-energy research follows impacts beyond contact and crater excavation: shock metamorphism, gravity-controlled transient-crater collapse, impact melt transport and cooling, vapor-plume evolution, ejecta-atmosphere coupling, re-entry heating, ocean/steam-greenhouse response, volatile retention and escape, and long-tail geological/ecological consequences. It proposes staged event clocks and mass/energy/momentum/volatile ledgers to connect crater, atmosphere, hydrology, geology, and ecology without treating the aftermath as one global damage pulse. Research guidance only; no impact-aftermath runtime system is claimed implemented or validated. See [Seedrift Planetary Impact Aftermath Research](SEEDRIFT_PLANETARY_IMPACT_AFTERMATH_RESEARCH_2026-12-01.md).
+
+### Magnetosphere, space weather and atmospheric escape research — 2026-12-01
+
+A new research layer examines planetary dynamo evolution, stellar-wind pressure and magnetic coupling, reconnection, radiation-belt transport, auroral/ionospheric energy deposition, species-specific atmospheric escape, exosphere/surface exposure, and long-term habitability feedback. It explicitly avoids treating a magnetic field as a universal atmospheric shield: intrinsic and induced magnetospheres can redirect solar-wind interaction while also enabling cusp/polar outflow, and escape depends on gravity, atmospheric composition, stellar XUV/wind forcing, and ionospheric conditions. This is research guidance only; no magnetosphere, radiation-belt, or atmospheric-escape runtime system is claimed implemented or validated. See [Seedrift Magnetosphere, Space Weather and Atmospheric Escape Research](SEEDRIFT_MAGNETOSPHERE_SPACE_WEATHER_ATMOSPHERIC_ESCAPE_RESEARCH_2026-12-01.md).
+
+### Cosmic radiation, radiolysis and isotope production research — 2026-12-01
+
+A further research layer separates galactic cosmic rays, stellar energetic particles, trapped particles, and secondary cascades through atmospheres and regolith. It covers composition/depth-dependent shielding, altitude-resolved ionization, water-ice and mineral radiolysis, sputtering/desorption, cosmogenic isotope records, and radiation effects on organics and habitats. It proposes distinct services for source forcing, transport approximation, energy deposition, chemistry, volatile exchange, exposure history, and biological response, with explicit species/energy and elemental ledgers. This is research guidance only; no particle-transport solver, calibrated dosimetry, radiolysis, or isotope-production runtime system is claimed implemented or validated. See [Seedrift Cosmic Radiation, Radiolysis and Isotope Production Research](SEEDRIFT_COSMIC_RADIATION_RADIOLYSIS_ISOTOPE_RESEARCH_2026-12-01.md).
+
+### Planetary electrochemistry, prebiotic chemistry and bioenergetics research — 2026-12-01
+
+Research on mineral redox couples, serpentinization, hydrothermal fluid circulation, electrochemical gradients, mineral surface catalysis, carbon/nitrogen/phosphorus mobilization, prebiotic reaction networks, compartmentalization, and the thermodynamic transition toward biological energy conservation. It emphasizes the separation of thermodynamic favorability, kinetics, transport, catalysis, and compartment retention; includes stoichiometric/charge conservation requirements, uncertainty, and tiered implementation guidance. Origin-of-life pathways remain hypotheses, not established complete mechanisms. Research only; no runtime implementation or validation claimed. See [Seedrift Planetary Electrochemistry, Prebiotic Chemistry and Bioenergetics Research](SEEDRIFT_PLANETARY_ELECTROCHEMISTRY_PREBIOTIC_CHEMISTRY_BIOENERGETICS_RESEARCH_2026-12-01.md).
+
+### Geological–biological co-evolution, oxygenation and nutrient cycles research — 2026-12-01
+
+Research on mineral evolution, early atmosphere/hydrosphere redox history, oxygenic and anoxygenic metabolisms, local oxygen oases, the Great Oxidation Episode, and coupled carbon/nitrogen/phosphorus/sulfur/iron cycles. Covers nutrient limitation, sedimentary nutrient recycling, microbial guild succession and cross-feeding, climate/geological feedbacks, proxy interpretation, and a modular long-timescale reservoir-and-flux architecture. Emphasizes that gross photosynthesis is not atmospheric oxygen accumulation, oxygenation is spatially heterogeneous, and GOE timing/magnitude remain uncertain. Research only; no global biogeochemical runtime solver or validation claimed. See [Seedrift Geological–Biological Co-evolution, Oxygenation and Nutrient Cycles Research](SEEDRIFT_GEOLOGICAL_BIOLOGICAL_COEVOLUTION_OXYGENATION_NUTRIENT_CYCLES_RESEARCH_2026-12-01.md).
+
+### Microbial community complexity, biofilms, quorum sensing and evolution research — 2026-12-01
+
+Research on microbial mats, EPS matrices, spatially stratified micro-niches, metabolic cross-feeding, context-dependent quorum sensing, cooperation/cheating, priority effects, community coalescence, phages, horizontal gene transfer, mutation/selection/drift, microbial multicellularity, and biofilm mechanics. It proposes modular habitat, transport, signal, interaction, colonization-history, and strain-evolution systems with explicit conservation and scale separation. It emphasizes that spatial proximity and transport govern interactions, signal concentration is not a direct cell counter, and co-occurrence is not proof of causation. Research only; no runtime biofilm or evolutionary system is claimed implemented or validated. See [Seedrift Microbial Community Complexity, Biofilms, Quorum Sensing and Evolution Research](SEEDRIFT_MICROBIAL_COMMUNITY_COMPLEXITY_BIOFILMS_QUORUM_EVOLUTION_RESEARCH_2026-12-01.md).
+
+### Evolutionary transitions in individuality, endosymbiosis and morphogenesis research — 2026-12-01
+
+Research on evolutionary game theory and adaptive dynamics, major transitions in individuality, endosymbiotic integration, eukaryogenesis hypotheses, gene regulatory networks, reaction-diffusion pattern formation, morphomechanics, cell differentiation, division of labor, conflict suppression, and alternate evolutionary routes to multicellular organization. It emphasizes that cooperation, cohesion, heritable group variation, and reproductive alignment are distinct properties; symbiosis does not automatically become organelle integration; and complexity is not an inevitable monotonic progression. Includes tiered architecture, conservation safeguards, and validation scenarios. Research only; no evolutionary/genetic/developmental runtime implementation or validation claimed. See [Seedrift Evolutionary Transitions in Individuality, Endosymbiosis and Morphogenesis Research](SEEDRIFT_EVOLUTIONARY_TRANSITIONS_INDIVIDUALITY_ENDOSYMBIOSIS_MORPHOGENESIS_RESEARCH_2026-12-01.md).
+
+### Active matter, mechanochemistry and cellular fluid dynamics research — 2026-12-01
+
+Research on nonequilibrium living matter, active gels, viscoelastic cell mechanics, mechanotransduction, collective motility, polar/nematic order, topological defects, multiphase-field tissue models, poroelastic extracellular flow, ciliary hydrodynamics, morphogen advection, pressure-driven morphogenesis, and energy/matter accounting. Recommends a scale-separated architecture spanning active forces, cell mechanics, tissue transport, and regional ecological fluxes. Emphasizes that biological mechanics is history-dependent and actively fueled, that mechanical and chemical fields feed back on one another, and that detailed fluid-structure simulation should not run at gameplay-frame frequency. Research only; no cell/tissue mechanics runtime or validation claimed. See [Seedrift Active Matter, Mechanochemistry and Cellular Fluid Dynamics Research](SEEDRIFT_ACTIVE_MATTER_MECHANOCHEMISTRY_CELLULAR_FLUIDS_RESEARCH_2026-12-01.md).
+
+### Neural dynamics, sensory intelligence and embodied behavior research — 2026-12-02
+
+Research on sensory receptor evolution and transduction, neuronal excitability and ion-channel diversity, endogenous neural dynamics, central pattern generators, proprioceptive feedback, multisensory integration, active sensing, reafference prediction, learning and memory, uncertainty-aware decisions, distributed nerve nets, non-neural bioelectricity, and collective intelligence. Proposes physically grounded sensor-to-action loops, interpretable behavioral traces, energy-aware neural tiers, and multirate active/offscreen simulation. Emphasizes that sensory systems can predate nervous systems, distributed control is a viable alternative to centralized brains, and bioelectric signaling does not by itself imply cognition. Research only; no neural or learning runtime implementation claimed. See [Seedrift Neural Dynamics, Sensory Intelligence and Embodied Behavior Research](SEEDRIFT_NEURAL_DYNAMICS_SENSORY_INTELLIGENCE_EMBODIED_BEHAVIOR_RESEARCH_2026-12-02.md).
+
+### Neural information, predictive perception and cognitive navigation research — 2026-12-02
+
+Research synthesis covering information theory and neural coding, sensory uncertainty, efficient coding trade-offs, multi-mechanism attention, predictive processing and its empirical limits, episodic/semantic/procedural memory, sleep-associated consolidation, spatial cognition and path integration, neural synchrony, and metabolic/wiring constraints on biological computation. It proposes a confidence- and provenance-aware sensor observation contract, bounded attention and event memory, landmark correction for spherical/wrapped navigation, low-frequency offline consolidation, and near/proxy/dormant cognition tiers. It explicitly distinguishes established foundations from contested predictive-processing and oscillatory theories, and rejects equating information processing with consciousness. Research only; no neural, memory, predictive, or cognitive-navigation runtime implementation or validation is claimed. See [Seedrift Neural Information, Predictive Perception and Cognitive Navigation Research](SEEDRIFT_NEURAL_INFORMATION_PREDICTIVE_PERCEPTION_COGNITIVE_NAVIGATION_RESEARCH_2026-12-02.md).
+
+### Evolutionary development, embodied learning and adaptive complexity research — 2026-12-02
+
+Research on developmental bias and evolvability, gene-regulatory-network structure, genotype-to-phenotype mapping, tissue morphogenesis and physical self-organization, transitions in individuality, embodied learning, cognition's energetic costs, population genetics, ecological feedback, and social learning. It proposes a traceable, bounded architecture separating heritable regulatory descriptors, expressed phenotype, reversible plasticity, lifetime memory, population/lineage state, and group-level integration. It emphasizes that selection acts on heritable reproductive success rather than a designer-defined intelligence score; aggregation is not equivalent to a new evolutionary individual; and cognitive energy costs include substantial baseline maintenance. It distinguishes well-supported foundations from active research and game-design extrapolations. Research only; no genetic, developmental, learning, or evolutionary runtime implementation or validation is claimed. See [Seedrift Evolutionary Development, Embodied Learning and Adaptive Complexity Research](SEEDRIFT_EVOLUTIONARY_DEVELOPMENT_EMBODIED_LEARNING_AND_ADAPTIVE_COMPLEXITY_RESEARCH_2026-12-02.md).
+
+### Sensory evolution, neural development and comparative intelligence research — 2026-12-02
+
+Research on ancient sensory receptor families, neuronal origins, sensory transduction, sensory ecology, environmental cue reliability, neural development and cell-type diversification, distributed versus centralized nervous systems, multisensory decision-making, active sensing, neural dynamics, comparative cognition, and energetic/wiring constraints. It proposes modality-specific sensor observation contracts, capability profiles rather than a universal intelligence score, sensorimotor processing pipelines, and near/mid/far/dormant fidelity tiers. It emphasizes that sensory capability can predate centralized nervous systems, that environmental complexity does not automatically select for greater cognition, and that sensory absence is not proof of source absence. Well-supported findings, active research questions, and game-design abstractions are separated. Research only; no sensory, neural, cognition, or evolutionary runtime implementation or validation is claimed. See [Seedrift Sensory Evolution, Neural Development and Comparative Intelligence Research](SEEDRIFT_SENSORY_EVOLUTION_NEURAL_DEVELOPMENT_AND_COMPARATIVE_INTELLIGENCE_RESEARCH_2026-12-02.md).
+
+### Evolutionary biomechanics, locomotion and sensorimotor co-evolution research — 2026-12-02
+
+Research on muscle force–length–velocity mechanics, fatigue, tendon elasticity and energy return, skeletal leverage and material failure, friction/contact stability, foot-placement control, gait transitions, aquatic fluid–structure interaction, flight feasibility and allometric scaling, and the co-evolution of body mechanics with sensory feedback. It proposes bounded morphology descriptors, actuator/contact contracts, layered mechanical/reflex/gait/task/learning/evolution control, and near/mid/far/dormant fidelity tiers. It emphasizes that locomotion is an emergent body–environment interaction, animation should follow physical contact, and aquatic/flight movement require distinct mechanics. Evidence boundaries distinguish established mechanics from cross-taxon open questions and game abstractions. Research only; no locomotion, muscle, skeletal, gait-learning, or biomechanical runtime implementation or validation is claimed. See [Seedrift Evolutionary Biomechanics, Locomotion and Sensorimotor Co-evolution Research](SEEDRIFT_EVOLUTIONARY_BIOMECHANICS_LOCOMOTION_AND_SENSORIMOTOR_COEVOLUTION_RESEARCH_2026-12-02.md).
+
+### Biological materials, armor, structural color and tissue repair research — 2026-12-02
+
+Research on hierarchical biomaterials, fracture resistance and biological armor, biomineralization, structural and dynamic coloration, observer-dependent camouflage, extracellular-matrix signaling, wound repair versus regeneration, tissue maintenance, material aging and ecological trade-offs. It proposes region-aware material profiles, layered armor response, observer-specific optical descriptors, staged repair and resource-conserving maintenance across near/mid/far/dormant simulation tiers. It emphasizes that hardness, strength, stiffness and toughness are distinct; armor trades protection against mobility and resource costs; and wound closure does not imply full functional regeneration. Research only; no armor, optical camouflage, biomineralization or tissue-repair runtime implementation or validation is claimed. See [Seedrift Biomaterials, Armor, Structural Color and Repair Research](SEEDRIFT_BIOMATERIALS_ARMOR_STRUCTURAL_COLOR_AND_REPAIR_RESEARCH_2026-12-02.md).
+
+### Bioenergetics, metabolic diversity and evolutionary energy allocation research — 2026-12-02
+
+Research on thermodynamic/redox constraints, membrane gradients and ATP synthesis, oxygenic and anoxygenic photosynthesis, chemosynthesis, fermentation, anaerobic respiration, methanogenesis, extremophile metabolism, metabolic symbiosis, microbial mats, cellular energy budgets, metabolic plasticity and evolutionary maintenance costs. It proposes distinct energy/carbon/electron/nutrient ledgers, bounded metabolic capability profiles, resource-limited pathway fluxes, explicit symbiotic exchange and near/mid/far/dormant fidelity tiers. It emphasizes that energy, carbon and nutrients are distinct; pathways require compatible electron donors and acceptors; photosynthesis is not unlimited under high light; and every persistent biological trait carries a maintenance burden. Research only; no metabolic pathway, bioenergetic, photosynthetic, chemosynthetic or symbiosis runtime implementation or validation is claimed. See [Seedrift Bioenergetics, Metabolic Diversity and Energy Allocation Research](SEEDRIFT_BIOENERGETICS_METABOLIC_DIVERSITY_AND_ENERGY_ALLOCATION_RESEARCH_2026-12-02.md).
+
+### Biological communication and ecological information networks research — 2026-12-02
+
+Research on volatile and dissolved chemical signals, pheromones, quorum sensing, microbial electrical coordination, plant electrical/calcium/ROS/hydraulic signaling, cross-kingdom chemical interactions, mycorrhizal connectivity, receiver inference, signal reliability, deception, and information-theoretic limits. It proposes physically distinct transport backends, modality-specific receiver profiles, provenance-aware observations and memory, conservation-aware signal budgets, and near/mid/far/dormant fidelity tiers. It emphasizes that cues differ from evolved signals, nutrient transfer is not automatically communication, quorum concentration is not a universal cell counter, and fungal network connectivity does not prove a generalized plant-warning network. Research only; no generalized biological communication or ecological information-network runtime implementation or validation is claimed. See [Seedrift Biological Communication and Ecological Information Networks Research](SEEDRIFT_BIOLOGICAL_COMMUNICATION_AND_ECOLOGICAL_INFORMATION_NETWORKS_RESEARCH_2026-12-02.md).
+
+### Ecological memory, environmental DNA and biological archives research — 2026-12-02
+
+Research on seed and microbial banks, dormancy, structural and material legacies, soil functional memory, physiological priming, epigenetic inheritance, environmental DNA and sedimentary archives, archive preservation and translocation, ecosystem hysteresis, and proxy uncertainty. It proposes typed legacy stores for viable propagules, dormant organisms, material pools, biological state, epigenetic state, and environmental archives, with distinct persistence, activation, decay, and retrieval mechanisms. It emphasizes that DNA detection is not proof of living presence, dormant organisms are not guaranteed to reactivate, epigenetic inheritance is species- and locus-dependent, and ecological recovery can diverge from chemical or visual recovery. Research only; no generalized ecosystem-memory, environmental-DNA archive, or transgenerational-memory runtime implementation or validation is claimed. See [Seedrift Ecological Memory, Environmental DNA and Biological Archives Research](SEEDRIFT_ECOLOGICAL_MEMORY_ENVIRONMENTAL_DNA_AND_BIOLOGICAL_ARCHIVES_RESEARCH_2026-12-02.md).
+
+
+### Cooperation, competition, symbiosis and evolutionary individuality research — 2026-12-02
+
+Research on by-product mutualism, kin selection, reciprocity, spatial assortment, public goods, partner choice, sanctions, mutualism breakdown, endosymbiotic integration, multicellularity, eusociality, conflict mediation, and reversals in biological individuality. It proposes typed relationship records, explicit resource-exchange and transmission accounting, a multidimensional collective-integration profile, and near/mid/far/dormant fidelity tiers. It emphasizes that cooperation is not necessarily altruism, mutualism is context-dependent, physical cohesion is not proof of collective-level selection, and higher-level individuality requires evidence of reproductive integration and heritable collective variation. It also treats conflict suppression as ongoing and potentially reversible. Research only; no evolutionary game theory, partner-choice, endosymbiotic integration, group-selection, or collective-reproduction runtime implementation or validation is claimed. See [Seedrift Cooperation, Competition, Symbiosis and Evolutionary Individuality Research](SEEDRIFT_COOPERATION_COMPETITION_SYMBIOSIS_AND_EVOLUTIONARY_INDIVIDUALITY_RESEARCH_2026-12-02.md).
+
+
+### Host–parasite coevolution, immune ecology and disease dynamics research — 2026-12-02
+
+Research on reciprocal host–parasite selection, genotype-by-genotype interactions, arms races and fluctuating selection, resistance versus tolerance, immune costs and immunopathology, innate/adaptive defense diversity, immune memory, microbiome-mediated colonization resistance and facilitation, parasite immune evasion and persistence, environmental and vector transmission, spillover, and eco-evolutionary feedback. It proposes typed infection episodes, separate burden/damage/shedding/reservoir state, species-specific defense profiles, explicit transmission provenance, and near/mid/far/dormant simulation tiers. It emphasizes that resistance is not tolerance, internal pathogen burden is not infectious shedding, microbiomes can protect or facilitate, and exposure does not guarantee establishment or sustained transmission. Research only; no generalized immune, infection, pathogen-evolution, or epidemic runtime implementation or validation is claimed. See [Seedrift Host–Parasite Coevolution, Immune Ecology and Disease Dynamics Research](SEEDRIFT_HOST_PARASITE_COEVOLUTION_IMMUNE_ECOLOGY_AND_DISEASE_DYNAMICS_RESEARCH_2026-12-02.md).
+
+### 2026-12-02 — sensory ecology and ecological disease-defense networks
+
+Research synthesis: `docs/SEEDRIFT_SENSORY_ECOLOGY_BEHAVIORAL_IMMUNITY_AND_ECOLOGICAL_DISEASE_DEFENSE_NETWORKS_RESEARCH_2026-12-02.md`. The document connects multimodal parasite host-finding, cue reliability and stage-specific sensory behavior with host avoidance, grooming, self-medication, sickness behavior, and social immunity. It distinguishes adaptive parasite manipulation from incidental pathology using causal-evidence criteria, and analyzes predator-mediated disease reduction versus amplification, including selective predation, partial attacks, mechanical transfer, and environmental deposition. It proposes decomposed Seedrift state for exposure, establishment, burden, damage, shedding, and infectiousness; modality-specific cue fields; uncertain host behavioral policies; predator/pathogen interaction profiles; defense-network records; and near/mid/far/dormant fidelity tiers. These are research proposals, not implemented features. No gameplay code, tests, audits, or PR/merge actions were performed.
+
+### 2026-12-02 — ecological networks and complex adaptive systems
+
+Research synthesis: `docs/SEEDRIFT_ECOLOGICAL_NETWORKS_COMPLEX_ADAPTIVE_SYSTEMS_AND_REGIME_SHIFT_RESEARCH_2026-12-02.md`. Covers multilayer trophic, mutualistic, competitive, parasitic, microbial, information, habitat-engineering, and material-flow networks; dynamic topology and interaction-strength rewiring; nested ecological and geo-evolutionary feedbacks; multidimensional resilience; alternative states, hysteresis, and distinct tipping mechanisms; trophic and functional cascades; network robustness and redundancy; fallible early-warning signals; spatial patch/metacommunity dynamics; adaptive landscapes and path dependence. Proposes bounded typed interaction layers, candidate-link activation, conserved flux ledgers, disturbance histories, resilience observables, regional coupling, evolutionary timescale separation, and near/mid/far/dormant fidelity tiers. Emphasizes that resilience is not one score, centrality is context-dependent, early-warning indicators are probabilistic, and tipping/cascade mechanisms must not be collapsed into arbitrary thresholds. Research only; no general network solver, rewiring, tipping detector, runtime implementation, or validation is claimed.
+
+### 2026-12-02 — nonequilibrium thermodynamics and biological self-organization
+
+Research synthesis: `docs/SEEDRIFT_NONEQUILIBRIUM_THERMODYNAMICS_DISSIPATIVE_STRUCTURES_AND_BIOLOGICAL_SELF_ORGANIZATION_RESEARCH_2026-12-02.md`. Covers open nonequilibrium systems, chemical/electrochemical potentials, free energy and exergy, entropy production, dissipative structures, organism maintenance budgets, energetic limits of sensing and information processing, reaction–diffusion, Turing instabilities, mass-conserving redistribution and interface dynamics, biological waves/fronts, vegetation/resource patterning, convection, efficiency trade-offs, conservative numerical methods, and multiscale thermodynamic architecture. Emphasizes that entropy is not a generic disorder/fitness score, dissipation alone does not create life or complexity, maximum entropy production is not a universal ecological law, and reaction–diffusion patterns require mechanism-specific conditions. Proposes explicit pools, fluxes, driving potentials, stoichiometric reactions, boundaries, dissipation accounting, and near/mid/far/dormant fidelity. Research only; no entropy solver, general reaction–diffusion engine, thermodynamic engine, or runtime implementation is claimed.
+
+
+### 2026-12-02 — quantum biology and biological coherence
+
+Research synthesis: `docs/SEEDRIFT_QUANTUM_BIOLOGY_AND_BIOLOGICAL_COHERENCE_RESEARCH_2026-12-02.md`. Covers the evidence boundary between universal quantum chemistry and specialized biological quantum effects; local proton/hydrogen tunnelling and isotope effects in selected enzyme reactions; electron-transfer and redox-chain physics; photosynthetic excitons, electronic/vibronic coherence and ongoing functional debate; cryptochrome radical-pair magnetoreception and unresolved spin/behavioral transduction; DNA tautomerism and the unproven causal role of proton tunnelling in mutation; contested vibrational olfaction; proton wires and biological water networks; experimental standards, evidence tiers, and proposed bounded Seedrift data contracts. Emphasizes that quantum effects are local and mechanism-specific, enzyme tunnelling is not automatically catalytic, photosynthetic coherence does not imply quantum computation, and cryptochrome magnetoreception remains a plausible but unsettled hypothesis. Recommends ordinary reaction kinetics and redox/energy accounting as the baseline, with optional precomputed quantum-sensitive modifiers only for validated molecular processes. Research only; no quantum solver, gameplay implementation, tests, audits, or runtime validation claimed.
+
+
+### 2026-12-02 — membrane biophysics, electrochemical gradients and bioelectric signaling
+
+Research synthesis: `docs/SEEDRIFT_MEMBRANE_BIOPHYSICS_ELECTROCHEMICAL_GRADIENTS_AND_BIOELECTRIC_SIGNALING_RESEARCH_2026-12-02.md`. Covers lipid bilayer structure, composition and temperature/pressure phase behavior; electrochemical potential, Nernst/Goldman voltage, membrane capacitance and conductance; channels versus carriers, pumps and exchangers; proton-motive force as a shared energetic resource; osmosis, cell volume and membrane tension; mechanosensitive channel families and force-from-lipid/force-through-tether gating; membrane curvature and phase-separated domains; non-neural bioelectricity, calcium/pH signaling and collective cell behavior; coupled membrane–mechanics–metabolism feedbacks; quantitative equations, proposed Seedrift state contracts, fidelity tiers and safeguards. Emphasizes that membrane voltage is not an ATP meter, channels do not pump ions uphill, PMF has both electrical and chemical components and multiple consumers, mechanosensitivity depends on membrane/protein context, and bioelectricity is not synonymous with neural activity or cognition. Research only; no membrane solver, ion-channel system, bioelectric runtime, PMF engine, tests, audits, or runtime validation claimed.
+
+
+### 2026-12-02 — cellular mechanochemistry, cytoskeletal force transmission, adhesion and matrix coupling
+
+Research synthesis: `docs/SEEDRIFT_CELLULAR_MECHANOCHEMISTRY_CYTOSKELETON_ADHESION_AND_MATRIX_COUPLING_RESEARCH_2026-12-02.md`. Covers actin, microtubule and intermediate-filament mechanics; active motor stress and force balance; integrin-based focal adhesions, talin/vinculin mechanosensing and molecular-clutch behavior; cell–cell junctions and tissue force transmission; ECM composition, anisotropy, stiffness, viscoelasticity, poroelasticity and failure; cell-driven matrix deposition, alignment, cross-linking and degradation; nuclear mechanotransduction and context-dependent gene regulation; migration modes, collective active matter, morphogenesis, wound repair and mechanical memory; organelle mechanics; proposed Seedrift material/cell/adhesion/remodeling contracts; fidelity tiers and validation concepts. Emphasizes that stiffness alone is insufficient, adhesion can be load-sensitive and dynamic, cell movement depends on energy and substrate mechanics, and mechanical correlations do not establish deterministic cell fate. Research only; no cell mechanics, adhesion, cytoskeletal, ECM remodeling, tissue mechanics, gameplay implementation, tests, audits, or runtime validation claimed.
+
+
+### 2026-12-02 — integrated morphogenesis, pattern formation and multiphysics of living systems
+
+Research synthesis: `docs/SEEDRIFT_INTEGRATED_MORPHOGENESIS_PATTERN_FORMATION_AND_MULTIPHYSICS_RESEARCH_2026-12-02.md`. Integrates developmental gene-regulatory networks, morphogen reaction–diffusion and mass-conserving pattern formation, advection on moving tissues, bioelectric signaling, active mechanics, differential growth and tissue pressure, tissue phase behavior, collective active matter, intercellular fluid transport, mechano-metabolic feedback, plant auxin and cell-wall growth, fungal/microbial colony mechanics, branching/folding/segmentation/symmetry breaking, robustness under noise, organoid self-organization, numerical multiphysics coupling, and Seedrift applications. Establishes a coupled six-layer view (regulatory, chemical, bioelectric, mechanical, transport/material, energetic/history) with conservation-aware equations and multirate computation. Emphasizes that patterning is not universally Turing-driven, tissue motion changes signal transport, voltage and stiffness are not master controls, and gene networks and physical self-organization are complementary causal layers. Includes a broader cross-domain research program spanning living materials, planetary biophysics, ecology, evolution, fundamental physics, and scientific computing. Research only; no runtime implementation, tests, audits, validation, PR or merge actions claimed.
+
+
+### 2026-12-02 — integrated developmental morphogenesis, pattern formation, tissue growth and regeneration
+
+Research synthesis: `docs/SEEDRIFT_INTEGRATED_DEVELOPMENTAL_MORPHOGENESIS_PATTERN_FORMATION_AND_REGENERATION_RESEARCH_2026-12-02.md`. Treats development as one coupled system spanning axis formation and symmetry breaking; positional information and morphogen transport; gene-regulatory networks, competence and cell-state transitions; reaction–diffusion, mass-conserving patterns and oscillatory segmentation; cell division, intercalation, sorting and collective migration; tissue force balance, constitutive mechanics, pressure, differential growth, residual stress, folding and buckling; lumen hydraulics and branching; plant turgor/cell-wall/poroelastic growth; fungal hyphal tip mechanics and microbial colony development; mechanochemical and bioelectric coupling; wound repair, regeneration and developmental/material memory; evolutionary plasticity, canalization, modularity, allometry and evolvability. Compares model families (GRN/ODE, reaction–diffusion, cellular Potts, vertex, off-lattice, continuum, poroelastic, active-gel, phase-field and hybrid), conservation laws, numerical stability, multirate simulation, uncertainty/provenance and proposed Seedrift contracts/fidelity tiers. Emphasizes complementary genetic and physical causation, mechanism-specific pattern formation, finite mass/water/energy, context-dependent mechanosignaling, and the distinction between repair and regeneration. Research only; no developmental, tissue-growth, patterning, regeneration or gameplay runtime implementation, tests, audits or runtime validation claimed.
+
+
+### 2026-12-02 — integrated organismal physiology, transport, sensing and locomotion
+
+Research synthesis: `docs/SEEDRIFT_INTEGRATED_ORGANISMAL_PHYSIOLOGY_TRANSPORT_SENSING_AND_LOCOMOTION_RESEARCH_2026-12-02.md`. Connects scaling and diffusion constraints; transport-network topology and resilience; animal circulatory architectures, fluid mechanics, pigments and heat transfer; gas exchange, ventilation/perfusion and water balance; feeding, gut motility, digestion, absorption and microbiomes; excretion, osmoregulation, acid–base regulation and homeostasis; neural/endocrine/local control; sensory receptor evolution and sensorimotor feedback; muscle, elastic power amplification, hydrostatic/exoskeletal/endoskeletal support and substrate mechanics; plant xylem/phloem/stomatal hydraulics; fungal mycelial transport and mycorrhizal trade; microbial biofilm transport. Includes quantitative relationships for diffusion, Poiseuille flow, Murray-type branching, gas transfer, osmotic pressure, work/power, mass/energy budgets, exchange surfaces and coupled transport graphs. Emphasizes cross-system bottlenecks, lineage-specific solutions, conditional optimality, uncertainty, species capability profiles and proposed Seedrift fidelity tiers. Research only; no physiology runtime, gameplay implementation, tests, audits, or runtime validation claimed.
+
+
+### 2026-12-02 — integrated life histories, reproduction, population dynamics and ecosystem engineering
+
+Research synthesis: `docs/SEEDRIFT_INTEGRATED_LIFE_HISTORY_REPRODUCTION_POPULATION_AND_ECOSYSTEM_DYNAMICS_RESEARCH_2026-12-02.md`. Integrates individual allocation, growth, maturation, iteroparity/semelparity, capital/income breeding, parental investment, dormancy and propagules; sexual/asexual reproduction, alternation of generations, fungal and plant reproductive ecology, microbial horizontal gene transfer; senescence, damage/repair and competing mortality risks; stage-structured demography, density dependence and recruitment; dispersal, metapopulations, source–sink dynamics and spatial synchrony; competition, predation, mutualism, parasitism, disease and coexistence; ecosystem engineering, ecological memory, decomposition, food-web material flows, nutrient/carbon cycles, disturbance and succession; eco-evolutionary feedback. Includes resource allocation, population, matrix, dispersal, interaction-network and conservation abstractions, plus proposed Seedrift fidelity tiers and implementation sequence. Emphasizes that connectivity is not always beneficial, observed coexistence may be transient, offspring production is not recruitment, and ecological interactions modify both vital rates and evolution. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — integrated Earth systems, soils, hydrology, biogeochemistry and regime shifts
+
+Research synthesis: `docs/SEEDRIFT_INTEGRATED_EARTH_SYSTEMS_SOILS_HYDROLOGY_BIOGEOCHEMISTRY_AND_REGIME_SHIFTS_RESEARCH_2026-12-02.md`. Connects geological parent material, physical/chemical/biological weathering, pedogenesis, soil horizons, texture/structure, biocrusts and soil carbon; soil-water retention, infiltration, unsaturated flow, evapotranspiration, groundwater recharge, surface-water/groundwater exchange, watershed routing and floodplain connectivity; carbon, nitrogen, phosphorus, sulfur, iron and trace-element cycling, stoichiometry and hydrological export; vegetation/root/canopy feedbacks on climate, water and carbon; biome boundaries, disturbance regimes, fire, drought, flood, erosion and compound events; post-disturbance recovery, resilience, hysteresis, tipping mechanisms and early-warning limitations; landscape fragmentation, patch mosaics and species-specific connectivity. Includes mass-balance equations, Richards-equation context, multi-pool nutrient exchange, disturbance and resilience state contracts, proposed Seedrift regional data contracts, fidelity tiers and calibration targets. Emphasizes bidirectional land–atmosphere coupling, groundwater delays, nutrient availability versus total stock, multi-timescale recovery, probabilistic warnings and strict conservation of water, carbon, nutrients and sediment. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — integrated planetary climate, atmospheric circulation, ocean systems and habitability
+
+Research synthesis: `docs/SEEDRIFT_INTEGRATED_PLANETARY_CLIMATE_ATMOSPHERIC_OCEAN_AND_HABITABILITY_SYSTEMS_RESEARCH_2026-12-02.md`. Connects planetary energy balance, radiative transfer, greenhouse forcing and feedbacks, thermal inertia, atmospheric rotation/pressure/circulation, convection, jets, storm tracks, monsoons and tropical cyclones; cloud microphysics, aerosols and precipitation; ocean heat storage, mixed layers, salinity, stratification, gyres, overturning, eddies and air–sea energy exchange; ocean carbonate chemistry, oxygen minimum zones, nutrients, marine heatwaves and sea ice; glacier/permafrost biogeochemistry, ice-sheet dynamics and sea-level change; ENSO and other climate modes, compound extremes, planetary habitability, carbon–silicate regulation, atmospheric escape, redox evolution and tipping cascades. Includes conserved planetary reservoirs, latitude-band energy balance, ocean vertical-column concepts, water/salt/carbon/energy conservation, multirate climate hierarchy, proposed Seedrift planetary and regional state contracts, fidelity tiers and staged implementation order. Distinguishes existing regional atmosphere/weather systems from proposed global climate/ocean/cryosphere architecture; explicitly records uncertainty in clouds, aerosols, circulation thresholds and tipping cascades. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — integrated planetary geology, tectonics, geodynamics and habitable landscapes
+
+Research synthesis: `docs/SEEDRIFT_INTEGRATED_PLANETARY_GEOLOGY_TECTONICS_GEODYNAMICS_AND_HABITABLE_LANDSCAPES_RESEARCH_2026-12-02.md`. Connects planetary thermal evolution, mantle convection and rheology, stagnant/mobile/sluggish/episodic lid regimes, crust formation and differentiation, mineral evolution, lithosphere mechanics, fault networks and permeability, earthquake rupture and secondary hazards, magmatism and eruption dynamics, volcanic gas/climate effects, hydrothermal circulation, serpentinization and subsurface microbial energy, weathering, erosion, sediment routing, groundwater and basins, core-mantle coupling and dynamo history, tectonic controls on topography, biogeography, disturbance and ecological opportunity. Includes conservation-based thermal, stress, magma, hydrothermal, sediment and carbon abstractions; proposed Seedrift planetary/province/regional/local state contracts; multirate timescale architecture; fidelity tiers; implementation order; uncertainty and evidence boundaries. Explicitly distinguishes existing seeded atmosphere and volcanic emitters from unimplemented mantle convection, plate motion, fault rupture, hydrothermal and geological carbon-cycle engines. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — integrated hydrospheres, ocean worlds, water-rock-life systems
+
+Research synthesis: `docs/SEEDRIFT_INTEGRATED_HYDROSPHERES_OCEAN_WORLDS_WATER_ROCK_LIFE_SYSTEMS_RESEARCH_2026-12-02.md`. Connects planetary water inventories and phase behavior; surface ocean circulation, tides, stratification, thermohaline transport and mixing; heat, salinity, oxygen and nutrient budgets; carbon/alkalinity chemistry; aquatic food webs and chemosynthesis; sea ice, glaciers, subglacial hydrology and ice-ocean pumping; Europa, Enceladus, Titan and Ceres ocean-world structures; groundwater, catchments, rivers, lakes and wetlands; compound hydrological hazards; and coupled climate-geology-ecology feedbacks. Includes conservation equations, planetary/ocean/aquifer/ocean-world state contracts, multirate numerical architecture, fidelity tiers, integration boundaries, uncertainty and evidence safeguards. Explicitly distinguishes existing regional hydrology/atmosphere approximations from unimplemented global ocean circulation, tides, carbonate chemistry, aquifers, cryosphere flow and ocean-world interior systems. Research only; no runtime implementation or validation claimed.
+
+
+### 2026-12-02 — integrated planetary biospheres, origin, evolution and life detection
+
+Research synthesis: `docs/SEEDRIFT_INTEGRATED_PLANETARY_BIOSPHERES_ORIGIN_EVOLUTION_AND_LIFE_DETECTION_RESEARCH_2026-12-02.md`. Connects planetary geochemical disequilibria and candidate abiogenesis environments; heterogeneous prebiotic reaction networks, concentration and activation; RNA-world, metabolism-first, protocell-first and hybrid origin frameworks; transition to heredity and Darwinian evolution; genetic information, horizontal gene transfer and LUCA reconstruction; chemiosmosis and metabolic guilds; microbial communities, syntrophy and endosymbiosis; multicellularity, developmental integration and evolutionary transitions in individuality; population genetics, speciation, extinction and ecological networks; biosphere-scale carbon, oxygen, nutrient and redox feedbacks; extremophile constraints, dormancy and planetary habitability; biosignatures, false positives, false negatives, preservation and sampling bias. Includes reaction-network, replicator, resource-limited population, metabolic-flux and multilevel-selection models; proposed Seedrift causal layers, state contracts, fidelity tiers, integration order and numerical safeguards. Explicitly separates existing regional ecology/atmosphere/fauna foundations from unimplemented abiogenesis, genetic evolution, population genetics, planetary biosphere feedback and life-detection systems. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — deep-time biosphere evolution, oxygenation, extinctions and planetary transitions
+
+Research synthesis: `docs/SEEDRIFT_DEEP_TIME_BIOSPHERE_EVOLUTION_OXYGENATION_EXTINCTIONS_AND_PLANETARY_TRANSITIONS_RESEARCH_2026-12-02.md`. Integrates early atmosphere/hydrosphere redox evolution; oxygenic photosynthesis, oxygen sinks and nutrient-limited delayed oxygenation; heterogeneous atmospheric and ocean oxygenation; Proterozoic microbial/eukaryotic transitions; Phanerozoic climate-carbon regimes and biosphere vulnerability; paleogeography, tectonic forcing and habitat connectivity; the Big Five mass extinctions, trigger-versus-kill cascades, selectivity, refugia and extinction debt; ecological and functional recovery, evolutionary radiations and ecosystem engineering; comparative rocky-planet trajectories; deep-time biosignature preservation and proxy uncertainty. Includes reservoir/redox/climate budgets, biodiversity hazard and recovery abstractions, proxy observation models, proposed Seedrift epoch/biosphere/archive layers, event-driven multirate architecture, fidelity tiers and conservation safeguards. Explicitly separates existing regional ecology/atmosphere foundations from unimplemented geological time, long-term carbon-redox cycling, macroevolution, mass-extinction and proxy archive engines. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — planetary biodiversity, biogeography and ecosystem complexity
+
+Research synthesis: `docs/SEEDRIFT_PLANETARY_BIODIVERSITY_BIOGEOGRAPHY_AND_ECOSYSTEM_COMPLEXITY_RESEARCH_2026-12-02.md`. Integrates spatial population ecology, metapopulations, source–sink dynamics, species-specific dispersal and connectivity; island and habitat-island biogeography, area/isolation/age and dynamic archipelagos; planetary biodiversity gradients, environmental heterogeneity, species–area scaling and observation bias; community assembly, competition, facilitation, priority effects and stochastic coexistence; weighted trophic food webs, dynamic and multiplex interaction networks, rewiring and trophic cascades; biodiversity–ecosystem-function mechanisms, functional redundancy and function-specific fluxes; biome feedbacks, disturbance mosaics, succession, ecological memory, resilience and regime shifts; evolutionary biogeography, speciation and adaptive radiation. Includes quantitative model candidates, proposed Seedrift habitat/population/trait/interaction/disturbance contracts, active–dormant population reconciliation, fidelity tiers, conservation and determinism safeguards, calibration targets and implementation ordering. Explicitly distinguishes existing seeded planet/regional ecology/fauna/atmosphere foundations from proposed macroecological and biogeographic systems. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — spatial genomics, local adaptation and eco-evolutionary geography
+
+Research synthesis: `docs/SEEDRIFT_SPATIAL_GENOMICS_LOCAL_ADAPTATION_AND_ECOEVOLUTIONARY_GEOGRAPHY_RESEARCH_2026-12-02.md`. Extends planetary biogeography into population-genetic structure, drift, effective population size, mutation, recombination, selection and genetic load; landscape-genetic connectivity, resistance graphs, isolation by distance/environment and spatial replication; local adaptation, reaction norms and phenotypic plasticity; demographic, genetic and evolutionary rescue; hybridization, introgression, hybrid zones, speciation and lineage divergence; phylogenetic diversity and spatial community assembly; coevolution across mutualism–antagonism continua; eco-evolutionary range feedbacks and deep-time diversification integrated with Earth history. Includes quantitative model candidates, proposed population-genetic/trait/gene-flow/lineage/hybridization data contracts, fidelity tiers, evolutionary update cadence, active–dormant accounting safeguards, calibration plan and evidence limits. Explicitly distinguishes existing Seedrift ecological foundations from proposed genetic/evolutionary systems. Research only; no runtime implementation or tests claimed.
+
+
+### 2026-12-02 — evolutionary development, major transitions and ecosystem engineering
+
+Research synthesis: `docs/SEEDRIFT_EVOLUTIONARY_DEVELOPMENT_MAJOR_TRANSITIONS_AND_ECOSYSTEM_ENGINEERING_RESEARCH_2026-12-02.md`. Integrates gene-regulatory networks and cis-regulatory evolution; developmental modularity, pleiotropy, co-option, duplication, heterochrony, plasticity and canalization; cell differentiation, pattern formation and morphogenesis; eukaryogenesis, mitochondrial and plastid endosymbiosis, organelle integration and horizontal gene transfer; repeated origins of multicellularity, group reproduction, life cycles, division of labor and conflict suppression; cancer as somatic evolution within multicellular constraints; eusociality and transitions in individuality; Ediacaran-Cambrian ecological restructuring, predation, defense and macroevolutionary radiations; ecosystem engineering by microbial mats, plants, soils, reefs and bioturbators; niche construction and local-to-planetary feedbacks across carbon, oxygen, sulfur, nutrients, sediment and hydrology. Includes quantitative conceptual models, proposed lineage/development/life-cycle/symbiosis/multicellular/engineer data contracts, integrated causal layers, multirate update sequence, fidelity tiers, numerical safeguards, calibration strategy, uncertainty register and conservative implementation order. Explicitly distinguishes current Seedrift foundations from proposed genetic, developmental, endosymbiotic, multicellular, macroevolutionary and planetary engineering systems. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — life-history evolution, reproduction, dispersal, dormancy, senescence and ecological succession
+
+Research synthesis: `docs/SEEDRIFT_LIFE_HISTORY_REPRODUCTION_DISPERSAL_DORMANCY_SENESCENCE_AND_ECOLOGICAL_SUCCESSION_RESEARCH_2026-12-02.md`. Integrates life-history allocation and vital rates; fast–slow continua and their empirical limits; age/stage-structured demography; asexuality, sex, recombination, mating systems, sex allocation, adult sex-ratio feedbacks, sexual selection and parental care; iteroparity, semelparity, reproductive timing and complex life cycles; multiphase dispersal, abiotic/biotic vectors, kernels, establishment and disperser networks; biological dormancy, diapause, quiescence, seed/propagule banks and bet-hedging; growth, maturation, mortality, senescence theories and decomposition; disturbance regimes, primary/secondary succession, facilitation/inhibition/tolerance, ecological memory, alternative states and hysteresis; fire ecology, resprouting, reseeding, serotiny, compound disturbances and ecosystem recovery. Includes demographic and dispersal equations, proposed life-history/reproductive/propagule/dispersal/dormancy/senescence/disturbance/succession contracts, links to existing regional and dormant-fauna systems, fidelity tiers, numerical safeguards, future validation strategy and uncertainty register. Explicitly separates biological dormancy from simulation residency and current Seedrift foundations from proposed life-history and succession systems. Research only; no runtime implementation, tests, audits or validation claimed.
+
+## Additional integrated research
+
+- [Movement ecology, migration, navigation, foraging and collective spatial behavior](./SEEDRIFT_MOVEMENT_ECOLOGY_MIGRATION_NAVIGATION_FORAGING_AND_COLLECTIVE_SPATIAL_BEHAVIOR_RESEARCH_2026-12-02.md) — locomotor biomechanics and energetics; patch foraging and risk; multisensory navigation, magnetoreception and spatial memory; migration and functional connectivity; territoriality, collective movement, trails, burrows and ecosystem engineering. Research only; no runtime implementation.
+
+## Additional integrated research
+
+- [Information ecology, communication networks, social learning and cultural evolution](./SEEDRIFT_INFORMATION_ECOLOGY_COMMUNICATION_SOCIAL_LEARNING_AND_CULTURAL_EVOLUTION_RESEARCH_2026-12-02.md) — information theory and signal detection; multimodal animal communication; acoustic, chemical, vibrational and electrical channels; microbial quorum sensing; plant/fungal signaling evidence; social learning, traditions, network dynamics, cultural evolution and bounded simulation architecture. Research only; no runtime implementation.
+
+
+### 2026-12-02 — collective intelligence, distributed computation, self-organization and emergent ecosystem decision-making
+
+Research synthesis: `docs/SEEDRIFT_COLLECTIVE_INTELLIGENCE_DISTRIBUTED_COMPUTATION_SELF_ORGANIZATION_AND_ECOSYSTEM_DECISION_MAKING_RESEARCH_2026-12-02.md`. Integrates operational definitions and evidence standards for collective intelligence; pool-of-competence, wisdom-of-crowds, social amplification and distributed consensus; local interactions, positive/negative feedback and self-organization; collective sensing, correlated errors, information provenance and network topology; group motion and active matter; flexible division of labor, task queues, cooperation, conflict and public goods; stigmergy, environmental memory and collective construction; biological computation across cells, colonies and ecosystems; failure modes including misinformation cascades, lock-in, fragmentation, congestion and specialist loss. Includes consensus, interaction-graph, reaction-diffusion, task-allocation and active-matter model families; proposed Seedrift collective, social-state, decision, sensing, task, trace, structure and ecological-flux contracts; deterministic multirate integration, fidelity tiers, bounded-work budgets, evidence limits and research-to-implementation ordering. Explicitly distinguishes current regional simulation, acoustics, atmosphere, hydrology and fauna foundations from unimplemented collective cognition, swarm decision, task allocation, social learning and stigmergic systems. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — evolutionary game theory, ecological strategies, conflict, cooperation and social evolution
+
+Research synthesis: `docs/SEEDRIFT_EVOLUTIONARY_GAME_THEORY_ECOLOGICAL_STRATEGIES_CONFLICT_COOPERATION_AND_SOCIAL_EVOLUTION_RESEARCH_2026-12-02.md`. Integrates context-dependent evolutionary payoffs; byproduct mutualism, kin selection, direct/indirect reciprocity, partner choice, assortment and network structure; public goods, free-riding, common-pool resources and intergenerational dilemmas; spatial structure, mobility and environmental feedback; exploitative/interference competition, contest assessment and resource-holding potential; context-specific dominance, hierarchy, coalitions and alliances; signaling, honesty and deception; punishment, policing, reward and withdrawal; microbial public goods, cheating and biofilm spatial ecology; bounded behavioral economics, risk, opportunity cost and learning; eco-evolutionary cycles and strategy polymorphism. Includes matrix games, replicator/replicator-mutator, repeated agent games, spatial/network games, contest and resource-feedback models; proposed Seedrift strategy, condition, relationship, partner-choice, social-dilemma, resource-governance, contest, hierarchy, coalition, network and eco-evolutionary state contracts; deterministic multirate integration, fidelity tiers, calibration questions and evidence safeguards. Explicitly distinguishes current regional ecology/fauna foundations from unimplemented social strategy, reputation, hierarchy, punishment and evolutionary dynamics. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — predator–prey coevolution, camouflage, mimicry, defense and sensory arms races
+
+Research synthesis: `docs/SEEDRIFT_PREDATOR_PREY_COEVOLUTION_CAMOUFLAGE_MIMICRY_DEFENSE_AND_SENSORY_ARMS_RACES_RESEARCH_2026-12-02.md`. Integrates reciprocal selection, evolutionary trade-offs and diffuse coevolution; staged predation from encounter/detection/recognition/localization through pursuit/capture/handling; predator-relative visual systems, background matching, disruptive coloration, countershading, masquerade, transparency, motion camouflage and dazzle; non-visual acoustic/olfactory crypsis and less-established mechanosensory/thermal channels; aposematism, Batesian/Müllerian/aggressive mimicry, frequency dependence, predator learning and synchrony; chemical, structural, physiological, behavioral and group defenses; predator sensory switching, search images, prey switching and handling adaptations; ontogeny, seasonality and environmental mismatch. Includes signal-detection, staged encounter, functional-response, optimal-foraging, evolutionary and agent-based model families; proposed Seedrift sensory, camouflage, signal, chemical/structural defense, escape, predator search/handling/learning, encounter and risk-field contracts; links to acoustic, atmospheric, fauna, biomaterial and regional simulation foundations; deterministic bounded updates, fidelity tiers, validation questions and evidence caveats. Explicitly distinguishes existing systems from unimplemented multisensory perception, camouflage evaluation, warning learning, mimicry and coevolution. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — host–parasite coevolution, parasitoids, host manipulation and biological control
+
+Research synthesis: `docs/SEEDRIFT_HOST_PARASITE_COEVOLUTION_PARASITOIDS_HOST_MANIPULATION_AND_BIOLOGICAL_CONTROL_RESEARCH_2026-12-02.md`. Covers parasite/pathogen/parasitoid distinctions; exposure, entry, establishment, infection, pathology and transmission stages; host resistance versus tolerance, avoidance, repair and immunopathology; immune evasion and parasitoid effectors; parasitoid host-stage compatibility, superparasitism, multiparasitism and priority effects; adaptive host manipulation versus incidental pathology with causal evidence criteria; neural, endocrine and metabolic effects; trophic transmission and stage-specific manipulation; reproductive manipulation by endosymbionts and vertical/horizontal transmission; defensive microbiomes, symbiosis and host–parasite–microbiome interactions; coinfection, competition, facilitation, hyperparasites, environmental reservoirs, vectors, virulence evolution and biological control. Includes quantitative model families, proposed Seedrift parasite profiles, host-defense and infection-state contracts, life-cycle and transmission records, manipulation confidence, microbiome state, regional reservoirs, bounded active/dormant integration, fidelity tiers and calibration questions. Explicitly distinguishes current ecology/atmosphere/hydrology/fauna foundations from unimplemented infection and coevolution systems. Research only; no runtime implementation or validation claimed.
+
+
+### 2026-12-02 — plant–herbivore coevolution, plant immunity, chemical ecology, root networks and pollination
+
+Research synthesis: `docs/SEEDRIFT_PLANT_HERBIVORE_COEVOLUTION_IMMUNITY_CHEMICAL_ECOLOGY_ROOT_NETWORKS_AND_POLLINATION_RESEARCH_2026-12-02.md`. Covers plants as spatially structured, resource-limited ecological agents; plant–herbivore reciprocal adaptation and molecular defense/counterdefense; damage- and herbivore-associated cues; pattern- and effector-triggered immunity; JA/SA/ET crosstalk, calcium, ROS, electrical signals, systemic defense and priming; structural and chemical defenses, herbivore detoxification/sequestration and microbial effectors; herbivore-induced volatiles, indirect defense and plant–plant cues; root exudates, rhizosphere transport, allelopathy evidence requirements and belowground herbivory; mycorrhizal exchange/common networks with evidence caveats; pollination, floral rewards/deception, phenological mismatch, seed dispersal and recruitment; plant microbiomes, ecosystem engineering and plant–soil feedback. Includes quantitative model families, proposed Seedrift plant functional/tissue/defense, herbivory, chemical signal, rhizosphere, mycorrhizal, pollination and seed-dispersal contracts; integration with regional ecology, hydrology, atmosphere, microbes, fauna, acoustics and biomaterials; bounded simulation, fidelity tiers and calibration questions. Explicitly distinguishes existing foundations from unimplemented plant immunity, rhizosphere, symbiosis, pollination and coevolution systems. Research only; no runtime implementation or validation claimed.
+
+
+### 2026-12-02 — plant hydraulics, photosynthesis, forest architecture and vegetation–climate feedbacks
+
+Research synthesis: `docs/SEEDRIFT_PLANT_HYDRAULICS_PHOTOSYNTHESIS_FOREST_ARCHITECTURE_AND_VEGETATION_CLIMATE_RESEARCH_2026-12-02.md`. Covers soil–plant–atmosphere water-potential gradients; root uptake by soil layer and hydraulic redistribution; xylem transport, embolism, hydraulic safety margins, capacitance and drought mortality; stomatal regulation, VPD, leaf energy balance and C3/C4/CAM photosynthesis; source–sink carbon allocation, NSC storage and allometric growth; crown architecture, canopy stratification, light competition, self-thinning, gap dynamics and mechanical stability; plant functional traits, phenology, succession and biome migration; vegetation effects on albedo, evapotranspiration, roughness, atmospheric moisture, carbon and fire feedbacks. Includes quantitative model families, proposed Seedrift plant/cohort/region state contracts, interfaces with hydrology, atmosphere, soil, fire, fauna and rendering, deterministic bounded scheduling, fidelity tiers, calibration experiments and common modeling errors. Explicitly distinguishes existing regional ecology/hydrology/atmosphere foundations from unimplemented mechanistic plant hydraulics, photosynthesis, carbon allocation, forest demography and vegetation–climate feedbacks. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — soil formation, rhizosphere biogeochemistry, nutrient acquisition, decomposition and soil food webs
+
+Research synthesis: `docs/SEEDRIFT_SOIL_FORMATION_RHIZOSPHERE_NUTRIENT_CYCLING_DECOMPOSITION_AND_SOIL_FOOD_WEBS_RESEARCH_2026-12-02.md`. Covers soil-forming factors and parent material; mineral weathering, horizons, texture, aggregates, pore networks, water retention and redox; litter, POM, DOM, microbial biomass, necromass, MAOM and pyrogenic carbon; microbial carbon-use efficiency and mineral stabilization; root exudates, rhizosphere priming and nutrient mobilization; nitrogen pools, mineralization, immobilization, nitrification, denitrification and biological fixation; phosphorus weathering, sorption, occlusion and microbial mobilization; mycorrhizal nutrient exchange and soil-carbon effects; soil food webs, microbial grazers, earthworms, termites, ants and bioturbation; erosion, deposition, fire and flood legacies. Includes quantitative model families, proposed Seedrift soil-layer and pool-ledger contracts, integration with geology, hydrology, vegetation, microbes, fauna, atmosphere and fire, deterministic scheduling, fidelity tiers, conservation equations, calibration experiments and common modeling errors. Explicitly separates current regional foundations from unverified/unimplemented soil biogeochemistry mechanisms. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — freshwater, groundwater, wetlands, river networks and aquatic–terrestrial connectivity
+
+Research synthesis: `docs/SEEDRIFT_FRESHWATER_GROUNDWATER_WETLANDS_RIVER_NETWORKS_AND_AQUATIC_TERRESTRIAL_CONNECTIVITY_RESEARCH_2026-12-02.md`. Covers watershed topology and multidimensional aquatic connectivity; unconfined, confined, perched, fractured-rock, karst and alluvial aquifers; groundwater head, recharge, baseflow, springs, groundwater-dependent ecosystems and water quality; river hydraulics, channel patterns, sediment budgets, flood thresholds and hyporheic exchange; lake thermal structure, light, oxygen budgets, eutrophication and internal nutrient loading; wetland hydroperiod, redox gradients, carbon/peat storage, methane pathways, nutrient retention and vegetation succession; estuaries, salinity intrusion, aquatic primary production, microbial loops, freshwater food webs, fish movement, amphibian life histories, aquatic–terrestrial subsidies, riparian corridors and floodplain pulse dynamics; drought propagation, floods and regime shifts. Includes quantitative model families, proposed Seedrift watershed/reach/aquifer/lake/wetland contracts, ownership boundaries, deterministic coupling sequence, water/sediment/nutrient/carbon/oxygen conservation ledgers, fidelity tiers, region streaming, integration with existing atmosphere/hydrology/soil/geology/vegetation/fauna systems, calibration data families and common modeling failures. Explicitly distinguishes current regional hydrology/atmosphere foundations from unverified or unimplemented groundwater, morphodynamics, lake, wetland, water-quality and aquatic food-web mechanisms. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — marine ecosystems, ocean circulation, coastal dynamics and blue carbon
+
+Research synthesis: `docs/SEEDRIFT_MARINE_ECOSYSTEMS_OCEAN_CIRCULATION_COASTAL_DYNAMICS_AND_BLUE_CARBON_RESEARCH_2026-12-02.md`. Covers ocean-basin structure, water masses, air–sea exchange, surface and thermohaline circulation, Coriolis/geostrophic flow, tides, waves, storm surge, eddies, fronts and upwelling; mixed layers, thermoclines, light and water-column structure; carbonate chemistry, acidification, carbon pumps, nitrogen/phosphorus/silica cycling, oxygen minimum zones, marine snow and microbial transformations; phytoplankton functional groups, harmful blooms, kelp, seagrass and coral holobionts; reef carbonate production/erosion, bleaching and recovery; mangroves, salt marshes, tidal flats, coastal blue carbon and habitat mosaics; deep-sea benthos, hydrothermal vents, cold seeps, marine food webs, larval connectivity, migration, disease and compound climate extremes; coastal geomorphology, sea-level change and sediment dynamics. Includes quantitative model families, proposed Seedrift marine basin/region/habitat/reef/blue-carbon contracts, ownership boundaries, deterministic coupling sequence, water/salt/heat/carbon/nutrient/oxygen/sediment ledgers, fidelity tiers, region streaming, integration with atmosphere, freshwater, hydrology, geology, vegetation, fauna and terrain, calibration data families and common modeling failures. Explicitly distinguishes current regional simulation/atmosphere/hydrology foundations from unverified or unimplemented ocean circulation, tides, waves, carbonate chemistry, marine food webs, reef budgets and coastal carbon systems. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — polar ecosystems, sea ice, glaciers, permafrost and cryosphere–climate feedbacks
+
+Research synthesis: `docs/SEEDRIFT_POLAR_ECOSYSTEMS_SEA_ICE_GLACIERS_PERMAFROST_AND_CRYOSPHERE_CLIMATE_FEEDBACKS_RESEARCH_2026-12-02.md`. Covers Arctic–Antarctic distinctions; sea-ice formation, brine rejection, snow insulation, melt ponds, albedo, leads, ridging, drift, polynyas and ice categories; snowpack, firn, active layers and ground frost; permafrost, ground-ice types, thermokarst, carbon decomposition and methane uncertainty; glacier and ice-sheet mass balance, ice flow, grounding lines, ice shelves, basal melt, buttressing, calving and iceberg lifecycles; ice–ocean–atmosphere exchange, stratification, overturning circulation and polar amplification; ice algae, phytoplankton, krill, polar food webs, tundra and species life histories; sea-level fingerprints, isostatic adjustment, glacial erosion, coastal thaw and freshwater regimes. Includes quantitative model families, proposed Seedrift cryosphere modules and ownership contracts, typed exchange records, water/salt/energy/carbon/sediment/ice-mass ledgers, deterministic multi-rate coupling, fidelity tiers, integration with existing atmosphere/hydrology/soil/marine/geology/vegetation/fauna foundations, calibration data families and failure modes. Explicitly distinguishes current regional foundations from proposed/unverified cryosphere mechanisms. Research only; no runtime implementation, tests, audits, parser checks or validation claimed.
+
+
+### Atmospheric chemistry, aerosols, cloud microphysics, precipitation and atmospheric electricity — 2026-12-02
+
+Research document: `docs/SEEDRIFT_ATMOSPHERIC_CHEMISTRY_AEROSOLS_CLOUD_MICROPHYSICS_PRECIPITATION_AND_ATMOSPHERIC_ELECTRICITY_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering atmospheric species and phase-aware chemistry; oxidation and photochemistry; aerosol sources, size modes, transport, aging, deposition and cloud activation; cloud thermodynamics; warm-rain and mixed-phase microphysics; precipitation phase and routing; cloud/aerosol radiation; storm electrification and lightning; atmospheric nutrient deposition; extreme events; quantitative model families; proposed Seedrift architecture, ownership contracts, conservation ledgers, deterministic scheduling, persistence, fidelity tiers, calibration targets and failure modes. Explicitly separates the existing regional gas/wind/cloud-water/hydrology foundation from proposed aerosol, chemistry, microphysics, radiation and electricity mechanisms. Research only; no runtime implementation claimed.
+
+
+
+### Planetary atmospheric circulation, monsoons, jet streams, storm tracks and extreme weather — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_ATMOSPHERIC_CIRCULATION_MONSOONS_JET_STREAMS_STORM_TRACKS_AND_EXTREME_WEATHER_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering planetary energy forcing and rotating-fluid dynamics; Hadley/Ferrel/Polar circulation and pressure belts; jets, Rossby waves and wave breaking; storm tracks, fronts and extratropical cyclones; monsoon onset/withdrawal and intraseasonal variability; ENSO/MJO-like modes and teleconnections; tropical cyclone genesis, intensification, steering, landfall and ocean coupling; atmospheric rivers; blocking; severe convection; compound extremes; quantitative model families; proposed Seedrift architecture and ownership contracts; moisture, energy and momentum accounting; deterministic multirate scheduling, spatial LOD, persistence, calibration targets and failure modes. Explicitly distinguishes the existing regional atmosphere/weather approximations from proposed planetary circulation mechanisms. Research only; no runtime implementation claimed.
+
+
+
+### Integrated planetary water cycle, moisture recycling, precipitation extremes and hydrological memory — 2026-12-02
+
+Research document: `docs/SEEDRIFT_INTEGRATED_PLANETARY_WATER_CYCLE_MOISTURE_RECYCLING_PRECIPITATION_EXTREMES_AND_HYDROLOGICAL_MEMORY_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering global water inventory and control volumes; atmospheric vapor/cloud/precipitation reservoirs; evaporation, transpiration, sublimation and canopy interception; moisture transport, source attribution and precipitation recycling; cloud/precipitation formation and phase; rain-on-snow; infiltration, soil water, groundwater and aquifer exchange; catchment, river, lake, wetland, floodplain and coastal routing; multi-stage drought propagation and hydrological memory; pluvial, fluvial, flash and compound coastal flooding; sediment, nutrient and water-quality transfers; water-energy-carbon coupling; quantitative model families; proposed Seedrift ownership contracts, paired transfers, conservation ledgers, deterministic scheduling, LOD, persistence, calibration and failure modes. Explicitly distinguishes existing regional systems/research foundations from unverified unified water-cycle mechanisms. Research only; no runtime implementation claimed.
+
+
+
+### Planetary biogeochemical cycles, elemental transport and ecosystem stoichiometry — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_BIOGEOCHEMICAL_CYCLES_ELEMENTAL_TRANSPORT_AND_ECOSYSTEM_STOICHIOMETRY_RESEARCH_2026-12-02.md`
+
+Comprehensive integration of carbon, nitrogen, phosphorus, sulfur, oxygen, iron and silicon cycles; mineral weathering and geological supply; atmospheric dust/deposition; soil and rhizosphere transformations; microbial guilds and redox pathways; plant nutrient uptake and mycorrhizal exchange; river, wetland, estuary and ocean transport; marine biological pumps; sediment diagenesis and burial; ecological stoichiometry and co-limitation; eutrophication, hypoxia and acidification; fire/volcanic/disturbance pulses; quantitative reaction networks; proposed Seedrift pool ownership, stoichiometric transfer contracts, deterministic scheduling, LOD and calibration. Includes a broader cross-domain research gap map covering geomorphology, natural hazards, cryosphere, radiation/photochemistry, sensory ecology, animal movement, reproduction, evolutionary genetics, succession, habitability, world generation and simulation engineering. Explicitly separates known project foundations from proposed mechanisms. Research only; no runtime implementation claimed.
+
+
+
+### Planetary geomorphology, landscape evolution, sediment connectivity and mass wasting — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_GEOMORPHOLOGY_LANDSCAPE_EVOLUTION_SEDIMENT_CONNECTIVITY_AND_MASS_WASTING_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering tectonic uplift/subsidence and base-level change; physical, chemical and biological weathering; regolith and soil production; hillslope creep, colluvial storage and rockfall; bedrock incision and alluvial channel morphodynamics; sediment budgets, grain classes, provenance and catchment connectivity; glacial abrasion, moraines, outwash, glacial lakes and permafrost mass wasting; aeolian entrainment, saltation, dunes and dust; karst dissolution, cave evolution and sinkhole collapse; coastal sediment cells, estuaries, deltas, sediment retention, avulsion and subsidence; landslides, debris flows, lahars and cascading hazards; vegetation/root biogeomorphic feedbacks; quantitative landscape-evolution model families; proposed Seedrift sediment ledger, terrain/material ownership, deterministic multiscale scheduling, streaming boundaries, persistence, calibration and failure modes. Includes a further cross-domain research sequence. Explicitly distinguishes known project foundations from proposed mechanisms. Research only; no runtime implementation claimed.
+
+
+
+### Natural hazards, cascading disasters, multi-hazard risk and environmental recovery — 2026-12-02
+
+Research document: `docs/SEEDRIFT_NATURAL_HAZARDS_CASCADING_DISASTERS_MULTIHAZARD_RISK_AND_RECOVERY_RESEARCH_2026-12-02.md`
+
+Comprehensive research on hazard/exposure/vulnerability/impact/risk distinctions; triggering, amplification, compound, cascading and recovery-interference relationships; earthquake source mechanics, ground motion, liquefaction, rupture and tsunami generation; volcanic eruptions, lava, pyroclastic density currents, ash, gases and lahars; landslides, rockfalls, debris flows and channel blockage; wildfire spread, soil changes and post-fire erosion; pluvial/fluvial/flash floods and dam-break waves; glacial lake outburst floods and permafrost failure; tsunamis, storm surge and compound coastal flooding; karst collapse and subsidence; atmospheric extremes; ecological and asset vulnerability; warning/detection latency; recovery and persistent disturbance memory; proposed deterministic Hazard Event Orchestrator, causal graph, event lineage, domain ownership, multiscale scheduling, streaming-safe persistence, uncertainty, calibration and integrated cascade scenarios. Includes further research gaps. Explicitly distinguishes known Seedrift foundations from proposed mechanisms. Research only; no runtime implementation claimed.
+
+
+
+### Cryosphere physics: snow, glaciers, ice sheets, sea ice, permafrost and climate feedbacks — 2026-12-02
+
+Research document: `docs/SEEDRIFT_CRYOSPHERE_PHYSICS_SNOW_GLACIERS_ICE_SHEETS_SEA_ICE_PERMAFROST_AND_FEEDBACKS_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering snow accumulation, SWE, redistribution, metamorphism, stratigraphy, compaction, albedo, energy balance, melt/refreezing, avalanches; firn and glacier mass balance, ice deformation, basal sliding/hydrology, glacier geometry, surges, debris cover and proglacial landscapes; ice-sheet stress balance, grounding lines, ice-shelf buttressing, marine ice-sheet instability, basal melt and calving; sea-ice thermodynamics, brine rejection, thickness distributions, melt ponds, leads, polynyas, drift, ridging and Arctic–Antarctic distinctions; permafrost temperature/enthalpy, active layers, unfrozen water, taliks, frozen-soil hydrology, thermokarst, ground-ice collapse, thaw subsidence and mass wasting; subglacial drainage, ocean/atmosphere coupling, albedo and insulation feedbacks, cryosphere microbial ecology, sediment/nutrient/carbon transfer, hazards, exoplanetary volatile ice, quantitative model families, proposed Seedrift domain ownership, conserved phase/energy/material transfers, deterministic scheduling, LOD, persistence, calibration and failure modes. Includes additional cross-domain research topics. Explicitly distinguishes known project foundations from proposed mechanisms. Research only; no runtime implementation claimed.
+
+
+
+### Planetary radiation, radiative transfer, photochemistry, aerosols and biological light — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_RADIATIVE_TRANSFER_PHOTOCHEMISTRY_STELLAR_SPECTRA_AEROSOLS_AND_BIOLOGICAL_LIGHT_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering stellar spectra and orbital forcing; planetary energy budgets; radiation quantities and wavelength bands; atmospheric radiative-transfer equation, optical depth, direct/diffuse flux and multiple scattering; gas absorption, greenhouse behavior, pressure broadening and collision-induced absorption; Rayleigh/Mie scattering; cloud and aerosol optical/microphysical effects; volcanic haze and organic aerosol formation; surface spectral albedo, BRDF and emissivity; ocean optics, underwater attenuation and photic zones; photolysis, actinic flux, radical chemistry, ozone-like shielding, methane/sulfur/nitrogen chemistry and multiphase reactions; UV biological dose, PAR/PUR, photosynthesis, pigment adaptation and photoreception; cryosphere, atmosphere, ocean and biosphere coupling; atmospheric escape and exoplanet generalization; radiative-transfer model families; proposed Seedrift ownership contracts, deterministic update order, energy/photon ledgers, LOD, persistence, calibration and failure modes. Includes further research domains. Explicitly distinguishes existing foundations from unimplemented mechanisms. Research only; no runtime implementation claimed.
+
+
+
+### Planetary electricity, lightning, atmospheric plasma, auroras and electrochemistry — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_ELECTRICITY_LIGHTNING_ATMOSPHERIC_PLASMA_AURORAS_AND_ELECTROCHEMISTRY_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering atmospheric ions and conductivity; global electric circuit; mixed-phase cloud electrification and charge separation; hydrometeor charge transfer; dust, ash, snow and sea-spray triboelectric effects; uncertainty in lightning initiation; streamers, leaders, return strokes and continuing current; energy partition, thunder and wildfire ignition; lightning NOx/HOx chemistry and nitrogen deposition; plasma–liquid electrochemistry and experimental prebiotic chemistry; sprites, halos, blue/gigantic jets, elves and terrestrial gamma-ray flashes; volcanic lightning; non-Earth atmospheric discharge physics; magnetosphere–ionosphere coupling, energetic particle precipitation and auroras; reduced model families; proposed Seedrift domain ownership, deterministic charge/energy/element ledgers, LOD, persistence, calibration and failure modes. Includes further research topics. Explicitly distinguishes existing foundations from unimplemented mechanisms. Research only; no runtime implementation claimed.
+
+
+
+### Planetary spectroscopy, remote sensing, environmental observation and scientific discovery — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_SPECTROSCOPY_REMOTE_SENSING_ENVIRONMENTAL_OBSERVATION_AND_SCIENTIFIC_DISCOVERY_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering radiometry and measurement physics; multispectral/hyperspectral instruments; spectral libraries and open-set material recognition; mixture analysis; atmospheric correction; BRDF and terrain geometry; mineral/geological mapping; vegetation and pigment sensing; ocean color; cryosphere observation; thermal infrared; radar/SAR/InSAR; lidar; atmospheric gas retrieval; in-situ instruments; calibration/noise/uncertainty; Bayesian inversion and retrieval degeneracy; change detection; sensor platforms and mission planning; data products/provenance; proposed Planetary Observation System architecture, deterministic acquisition pipeline, LOD, cross-domain integration and validation. Includes further research topics. Explicitly separates authoritative simulation truth from measured data and inferred scientific products. Research only; no runtime implementation claimed.
+
+
+
+### Planetary geodesy, navigation, spatial reference systems and world-scale localization — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_GEODESY_NAVIGATION_SPATIAL_REFERENCE_AND_WORLD_SCALE_LOCALIZATION_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering planetary shape models and reference figures; inertial, body-fixed rotating/non-rotating and local tangent frames; planetocentric/planetodetic coordinate distinctions; planetary orientation and time; ellipsoidal, geoid-like and terrain vertical references; gravity direction; map projections and distortion; geodesics, bearings and areas; coordinate transforms and numerical precision; floating-origin rebasing and large-world coordinates; hierarchical planetary tiling, adjacency and spatial indexes; navigation truth versus estimated pose; odometry, inertial navigation, visual/LiDAR/radar localization, terrain-relative navigation and landmark matching; sensor fusion and uncertainty; metric/topological/semantic maps; traversability; surface, aerial, orbital and underwater navigation; environmental sensor degradation; scientific georeferencing and temporal maps; deterministic region ownership and persistence; proposed PlanetarySpatialReferenceService, SpatialAddressService, NavigationEstimator, SpatialObservationArchive and WorldOriginManager contracts; calibration, fidelity tiers, failure modes and cross-domain scenarios. Explicitly distinguishes the known seeded sampler, 8m regional simulation and terrain streaming foundations from proposed geodetic CRS, global tiling, uncertainty-aware navigation, SLAM and atomic origin rebasing. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### Planetary timekeeping, ephemerides, orbital cycles and chronometry — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_TIMEKEEPING_EPHEMERIDES_ORBITAL_CYCLES_AND_CHRONOMETRY_RESEARCH_2026-12-02.md`
+
+Comprehensive study of monotonic simulation time, astronomical time scales (TAI, UTC, UT1, TT, TDB, TCB/TCG), epochs and Julian dates; sidereal versus solar days, mean/apparent solar time and equation of time; planetary rotation/orientation models; Keplerian elements, ephemerides, N-body perturbations, resonances and spin-orbit coupling; obliquity, eccentricity, precession, nutation and long-term insolation cycles; local solar geometry, polar day/night, twilight and season length; moons, synodic phases, eclipses/occultations, tidal potentials, dissipation and orbital evolution; fictional calendars/time zones; stellar variability; circadian clocks, photoperiodism, phenology and deep-time chronology; simulation time acceleration, deterministic scheduling, long-jump aggregation and persistence. Proposes PlanetaryTimeService, EphemerisService, PlanetaryOrientationService, SolarGeometryService, CalendarService, AstronomicalForcingService, BiologicalClockModel and SimulationEventScheduler contracts. Explicitly distinguishes known deterministic regional fixed-step and persistence foundations from unimplemented astronomical/timekeeping systems. Includes 2024 IAU lunar reference/time resolutions as current standards context. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### Planetary gravity, geopotential, interior mass distribution and gravitational environments — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_GRAVITY_GEOPOTENTIAL_INTERIOR_MASS_DISTRIBUTION_AND_GRAVITATIONAL_ENVIRONMENTS_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering Newtonian gravitation, potential and sign conventions, mass superposition and ownership; planetary mass/radius/density, radial and layered interior gravity, hydrostatic equilibrium and rotating planetary figures; gravitational versus effective gravity, centrifugal/Coriolis terms, reference ellipsoids and geopotential; latitude/altitude/topographic effects, anomalies, free-air/Bouguer/isostatic concepts; spherical harmonic fields, degree/order and resolution, GRAIL lunar gravity, mascons, regional residuals and time-variable gravity; gravity gradients/tidal tensors, tidal deformation, Roche limits, escape velocity, atmospheric retention and exospheres; Newtonian/relativistic limits, equivalence principle, microgravity and low-gravity environments; creature biomechanics, plant gravitropism, fluid hydrostatics, ocean circulation, geological loading, cryosphere, sediment and habitability; analytic, harmonic, grid, tree, fast-multipole, particle-mesh and N-body methods; numerical stability, streaming, deterministic field composition and conservation. Proposes PlanetaryGravityService, PlanetaryMassModel, RotatingFrameService, GravityAnomalyRegistry, TidalForcingService and GravitySamplingCache contracts. Explicitly separates known Seedrift foundations from proposed shared gravity systems. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### Planetary magnetism, dynamos, magnetospheres, plasma and space weather — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_MAGNETISM_DYNAMOS_MAGNETOSPHERES_PLASMA_AND_SPACE_WEATHER_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering Maxwell's equations, Lorentz force, conductivity, magnetic diffusion and induction; planetary core dynamo mechanisms, thermal/compositional energy sources, rotation and dimensionless scaling, multipolar field geometry, secular variation, reversals and paleomagnetic archives; remanent crustal magnetism and material histories; induced fields in conductive oceans and ionospheres; stellar wind and interplanetary magnetic fields; magnetosphere boundaries, bow shocks, magnetopause standoff, magnetotails, reconnection, currents and plasma waves; radiation belts, charged-particle transport, precipitation and aurora; ionosphere/thermosphere coupling, atmospheric escape and the non-binary role of intrinsic fields; Mars/Venus, giant planets, embedded moons and ocean worlds; biological magnetoreception, magnetic minerals, space-weather event classes; analytic dipoles, multipoles, induction, reduced MHD/kinetic methods and deterministic multiscale architecture. Proposes PlanetaryMagneticFieldService, PlanetaryDynamoModel, CrustalMagnetizationRegistry, ElectromagneticInductionService, StellarWindService, MagnetosphereInteractionService, RadiationEnvironmentService and IonosphereCouplingService contracts. Explicitly distinguishes existing Seedrift foundations from unimplemented plasma/magnetosphere systems. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### Planetary tectonics, mantle convection, geodynamics and long-term planetary evolution — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_TECTONICS_MANTLE_CONVECTION_GEODYNAMICS_AND_LONG_TERM_PLANETARY_EVOLUTION_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering planetary formation, magma-ocean differentiation, thermal budgets, radiogenic heating and secular cooling; mantle convection, boundary layers, rheology and volatile weakening; mobile-lid plate tectonics, sluggish/stagnant/episodic/squishy lids, volcanic heat-pipe regimes, transitions and hysteresis; plate kinematics, spreading, subduction, transform faults, continental crust, oceanic lithosphere and rifting; plumes, hotspots, large igneous provinces, delamination, lithospheric flexure and isostasy; core–mantle boundary heat flow and dynamo coupling; geochemical differentiation, magmatism, degassing, hydrothermal systems and long-term carbon-cycle/climate feedbacks; comparative planetary tectonics, numerical methods, fidelity tiers and deterministic multiscale architecture. Proposes PlanetaryThermalEvolutionService, MantleConvectionModel, TectonicRegimeController, LithosphereCrustModel, TectonicStructureRegistry, MagmatismVolcanismService, GeochemicalReservoirLedger and GeodynamicSurfaceResponse contracts. Explicitly distinguishes known Seedrift foundations from unimplemented runtime mechanisms. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### Planetary impacts, bombardment, cratering and impact-generated environments — 2026-12-02
+
+Research document: `docs/SEEDRIFT_PLANETARY_IMPACTS_BOMBARDMENT_CRATERING_AND_IMPACT_GENERATED_ENVIRONMENTS_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering asteroid/comet and planetesimal populations, time-varying bombardment, encounter geometry and gravitational focusing; atmospheric entry, fragmentation and airbursts; impact energy/momentum, shock propagation, equations of state and energy partition; crater scaling, simple/complex craters and giant basins; ejecta provenance, ballistic transport, secondary cratering and dust; impact melt, vapor plumes, glass and shocked minerals; giant impacts, magma oceans, differentiation, atmospheric erosion and volatile delivery; ocean impacts, tsunamis, ice-shell disturbance and hydrospheric chemistry; atmospheric blast, aerosol/climate forcing, photochemistry and fire; biosphere exposure, refugia, extinction and recovery; impact-generated hydrothermal systems, habitability and biosignature preservation; crater degradation, gravity/magnetic archives and crater chronology; planetary defense, orbit uncertainty and mitigation; statistical, scaling-law, reduced-field, hydrocode and coupled-model fidelity tiers. Proposes deterministic ImpactPopulationModel, ImpactEventRegistry, AtmosphericEntryModel, ImpactPhysicsResolver, CraterStructureRegistry, EjectaTransportService, ImpactThermalAndMeltService, ImpactHydrothermalCoordinator, ImpactRiskAndObservationService and ImpactArchive contracts, with mass/energy/momentum conservation, event lineage, idempotency, streaming and multiscale scheduling. Includes 10 integrated future scenarios, implementation dependency order, further research gaps and a cross-domain integration map. Explicitly distinguishes Seedrift's existing planetary and regional foundations from unimplemented impact simulation. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### Impact-generated plasma, electrical discharges and electromagnetic disturbances — 2026-12-02
+
+Research document: `docs/SEEDRIFT_IMPACT_GENERATED_PLASMA_ELECTRICAL_DISCHARGES_AND_ELECTROMAGNETIC_DISTURBANCES_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering hypervelocity impact ionization and plasma source physics; species-resolved plasma state, Debye shielding, plasma frequency and collisional/kinetic regimes; charge separation, ambipolar expansion, target charging and charge memory; electromagnetic pulse mechanisms, frequency content, near/far-field distinctions and laboratory evidence; impact-generated dusty plasma, charged ejecta, adhesion, electrostatic sorting and grain transport; airless-body surface sheaths, photoemission, solar-wind charging and terminator transitions; atmospheric entry plasma versus surface impact plasma; conditional impact-plume electrification, volcanic-lightning analogues, global electric circuits and transient luminous events; ionospheric/magnetospheric coupling; impact optical flashes and spectral diagnostics; sensor response, false positives and inverse-problem uncertainty; atmospheric ion chemistry, aerosol charging, geochemical and biological effects; planetary diversity across airless, dense-atmosphere, icy and giant-planet environments. Proposes ImpactPlasmaSourceModel, ChargeSeparationModel, SurfaceChargingRegistry, ChargedEjectaTransportModel, DischargeAndEMPResolver, AtmosphericElectricalCoupler, IonosphereMagnetosphereTransientCoupler, ElectromagneticObservationService and ImpactElectricalArchive. Includes charge/current/energy conservation, deterministic multiscale scheduling, 10 integrated scenarios, implementation dependency order, further research topics and cross-domain ownership map. Explicitly distinguishes laboratory evidence from uncertain natural-planet extrapolation and known Seedrift foundations from unimplemented systems. Research only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — Planetary impact-induced seismicity, global oscillations and acoustic phenomena
+
+Research document: `docs/SEEDRIFT_PLANETARY_IMPACT_INDUCED_SEISMICITY_GLOBAL_OSCILLATIONS_ACOUSTIC_PHENOMENA_AND_WAVE_PROPAGATION_RESEARCH_2026-12-02.md`
+
+Comprehensive research into impact source mechanics and seismic energy coupling; P/S/surface/guided/converted waves; crust, mantle, core, regolith and layered ice-shell propagation; global normal modes; attenuation, scattering, dispersion and anisotropy; impact-triggered faulting, aftershocks, landslides and basin collapse; atmospheric infrasound, ocean acoustics and seismo-acoustic coupling; airless bodies, Mars-like planets and icy ocean worlds; sensor networks, waveform processing, source inversion, tomography and geological archives. Includes 12 integrated design scenarios, ownership boundaries, energy/material conservation contracts, deterministic multiscale architecture, implementation dependency order and further research pipeline.
+
+Core recommendation: separate impact source, near-field damage, regional wave propagation, global modal response, triggered geological consequences, acoustic propagation and sensor observation. Use body-specific seismic structure and bounded deterministic reduced-order models; preserve energy, event lineage, uncertainty and observation provenance. Research/design guidance only; no runtime implementation claimed.
+
+
+### 2026-12-02 — Planetary seismic noise, instrument self-noise and observatory network design
+
+Research document: `docs/SEEDRIFT_PLANETARY_SEISMIC_NOISE_INSTRUMENT_SELF_NOISE_ENVIRONMENTAL_NOISE_CLIMATOLOGY_AND_OBSERVATORY_NETWORK_DESIGN_RESEARCH_2026-12-02.md`
+
+Comprehensive research into frequency-dependent seismic noise, PSD/ASD and probabilistic noise models; mechanical/electronic self-noise; wind, pressure, thermal, tilt, granular, platform and deployment interference; Mars InSight SEIS environmental lessons; lunar thermal moonquakes and Apollo noise-floor limitations; terrestrial/ocean-bottom microseisms, infragravity compliance, currents and tilt; icy-world tidal/thermal cryoseismic noise; sensor installation, burial, shielding, coupling and calibration; multi-sensor environmental context; station siting, network geometry, redundancy and information gain; signal detection, false alarms, polarization, noise decorrelation and ambient-noise methods; diurnal/seasonal noise climatology; autonomous operation, data quality, archive provenance and long-term health. Includes 15 integrated scenarios, proposed service boundaries, deterministic scheduling, uncertainty contracts, validation strategy, implementation dependency order and further research pipeline.
+
+Core recommendation: model the measurement as planetary ground motion filtered by local geology, installation coupling, platform dynamics and instrument response, then combined with environmental interference and instrument self-noise. Preserve raw data, contextual sensors, calibration and processing provenance; make detectability frequency-, time- and site-dependent. Research/design guidance only; no runtime implementation claimed.
+
+
+### 2026-12-02 — Active-source planetary geophysics, controlled seismic calibration and subsurface exploration
+
+Research document: `docs/SEEDRIFT_ACTIVE_SOURCE_PLANETARY_GEOPHYSICS_CONTROLLED_SEISMIC_CALIBRATION_IMPACTOR_SURVEYS_AND_SUBSURFACE_EXPLORATION_RESEARCH_2026-12-02.md`
+
+Comprehensive research into Apollo active seismic precedents; instrumented hammers, weight drops, vibratory sources, piezoelectric/electromagnetic actuators, artificial impactors and opportunistic robotic sources; source signature, force-time history, source-ground coupling and energy partition; elastic P/S/surface waves, reflection/transmission, attenuation and anisotropy; linear, triangular, 2D/3D, sparse and borehole arrays; refraction tomography, reflection imaging, MASW, shear-wave and converted-wave methods; icy-world elastic-acoustic coupling; calibration, acquisition planning, processing, inversion and resolution; subsurface targets including regolith, bedrock, fractures, voids, ice, fluids and magma; radar/gravity/electrical/thermal integration; robotic deployment, mission operations, conservation and deterministic multiscale simulation. Includes 16 integrated scenarios, proposed service boundaries, future validation strategy and further research pipeline.
+
+Core recommendation: treat each survey as a fully specified experiment. Characterize delivered source signature and coupling, preserve timing and geometry, model the planetary wavefield, and report inversion resolution and non-uniqueness. Reuse impact physics for impactor experiments and keep radar sounding distinct from seismic sounding. Research/design guidance only; no runtime implementation claimed.
+
+
+### 2026-12-02 — Planetary ambient-noise interferometry, passive seismic imaging and subsurface model updating
+
+Research document: `docs/SEEDRIFT_PLANETARY_AMBIENT_NOISE_INTERFEROMETRY_PASSIVE_SEISMIC_IMAGING_DATA_ASSIMILATION_AND_SUBSURFACE_MODEL_UPDATING_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering natural seismic source taxonomy; station observations and instrument response; PSD and preprocessing; seismic interferometry, autocorrelation and empirical Green's functions; source directionality and non-diffuse wavefields; array processing, SPAC, beamforming and DAS; multimode surface-wave dispersion and difficult body-wave retrieval; coda interferometry and time-lapse monitoring; lunar lava-tube imaging constraints; comparative Earth, Moon, Mars, Venus, Titan, Europa, Enceladus and small-body regimes; joint seismic/radar/gravity/magnetic/electrical/thermal inference; Bayesian inversion, uncertainty, sequential data assimilation and geological memory; resolution and non-uniqueness; deterministic multiscale architecture, data contracts, 18 integrated scenarios, failure safeguards, performance budgets, validation strategy, implementation dependency order and future research pipeline.
+
+Core recommendation: treat ambient noise as a structured, directional and time-varying wavefield. Correlations approximate empirical Green's functions only under qualified illumination and diffuseness conditions. Separate source variability, station response and environmental interference from geological state; retain posterior uncertainty, resolution masks and complete provenance. The 2026 lunar lava-tube study demonstrates that passive source spectra can impose hard depth-resolution limits, motivating hybrid active/passive and multi-geophysical surveys. Proposes AmbientSeismicSourceRegistry, PlanetaryAmbientWavefieldService, SeismicStationObservationService, SeismicArrayProcessingService, SeismicInterferometryService, AmbientNoiseQualityController, PassiveSeismicDispersionService, PassiveSubsurfaceInversionService, SubsurfaceStateEstimator, GeophysicalDataAssimilationCoordinator, SeismicChangeDetectionService and PlanetaryGeophysicalArchive. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — Planetary seismic array geometry, adaptive observatory placement, rotational seismology and six-component sensing
+
+Research document: `docs/SEEDRIFT_PLANETARY_SEISMIC_ARRAY_GEOMETRY_ADAPTIVE_OBSERVATORY_PLACEMENT_ROTATIONAL_SEISMOLOGY_AND_SIX_COMPONENT_SENSING_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering target-driven seismic network design; azimuthal coverage, source localization, array aperture, spacing, aliasing and nested topologies; global anchors, regional/local arrays, mobile/reference/multi-phenomenology nodes; Bayesian optimal experimental design, expected information gain, greedy/global/robust optimizers and prior/model uncertainty; operational science-cost trade-offs; translational and rotational seismology; direct rotational sensors, array-derived rotation and spatial gradients; six-degree-of-freedom sensing, calibration and PIONEERS planetary development; tidal deformation; comparative Moon, Mars, Venus, Europa, Enceladus, Titan and small-body network strategies; adaptive robotic deployment, clocks, communication, reliability, health and multi-sensor fusion. Includes 18 integrated scenarios, proposed architecture, data contracts, failure safeguards, deterministic scheduling, validation strategy, implementation dependency order and future research pipeline.
+
+Core recommendation: optimize observatory geometry and sensor diversity against explicit geological quantities rather than uniform station spacing or station count. Expected information gain should account for source priors, velocity-model uncertainty, attenuation, correlated errors, sensor fidelity and mission cost. Direct six-component sensing adds rotational information but is not a replacement for conventional arrays; array-derived rotations require explicit geometry, wavefield and coupling assumptions. PIONEERS is a planetary sensor development effort, not proof of flight-qualified hardware. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — Planetary seismic source localization, catalogues, moment-tensor inversion, fault mechanisms and seismicity forecasting
+
+Research document: `docs/SEEDRIFT_PLANETARY_SEISMIC_SOURCE_LOCALIZATION_CATALOGUES_MOMENT_TENSOR_INVERSION_FAULT_MECHANISMS_AND_FORECASTING_RESEARCH_2026-12-02.md`
+
+Comprehensive research into the inference chain from waveform detection, quality control, probabilistic phase picking and event association through planetary source location/origin time, magnitude and seismic moment calibration, moment-tensor inversion, nodal-plane ambiguity, fault/stress interpretation, catalogue completeness, event lineage, declustering, Omori-Utsu/ETAS limits, probabilistic forecasting and prospective evaluation. Covers single-station lunar localization, Mars InSight catalogue practice and orbital impact association, comparative Moon/Mars/Venus/icy-world/Titan/small-body constraints, cross-phenomenology evidence, immutable data contracts, deterministic scheduling, failure safeguards, 16 integrated scenarios, future validation and implementation dependency order.
+
+Core recommendation: distinguish hidden physical source truth from sensor-facing observations and scientific reconstruction. Treat detection, association, location, mechanism, catalogue and forecast as separate uncertain products. Preserve unresolved candidates, alternate picks, posterior locations, nodal-plane ambiguity, catalogue revisions and completeness metadata. Moment-tensor complexity requires adequate geometry/bandwidth and synthetic recovery; declustering is a derived view; forecasts are calibrated probabilities, not deterministic predictions. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — Planetary seismic tomography, full-waveform inversion, anisotropy, attenuation and 3D interior reconstruction
+
+Research document: `docs/SEEDRIFT_PLANETARY_SEISMIC_TOMOGRAPHY_FULL_WAVEFORM_INVERSION_ANISOTROPY_ATTENUATION_AND_3D_INTERIOR_RECONSTRUCTION_RESEARCH_2026-12-02.md`
+
+Comprehensive research into travel-time and finite-frequency tomography, receiver functions, surface-wave dispersion/ellipticity, ambient-noise and coda imaging, adjoint-state and full-waveform inversion, cycle skipping/non-convexity, model parameterization, spatial resolution and nonlinear uncertainty, radial/azimuthal anisotropy, intrinsic versus scattering attenuation, frequency-dependent Q and dispersion, planetary interfaces and topography, source/receiver/model-error coupling, joint gravity/tidal/thermal/magnetic/radar/geodetic/petrological constraints, and comparative Moon/Mars/Venus/Europa/Enceladus/Titan/small-body reconstruction. Includes a four-tier computational strategy, 20 proposed service boundaries, provenance/data contracts, 12 failure safeguards, 16 integrated scenarios, future validation and implementation dependencies.
+
+Core recommendation: treat every reconstructed interior as a versioned, observation-derived model with spatially varying resolution and uncertainty, never as authoritative planet truth. Start with identifiable coarse parameterizations; apply 3D FWI only where source calibration, bandwidth, geometry and forward-model quality justify it. Separate anisotropy, intrinsic attenuation, scattering and site response; preserve competing models and prior sensitivity; integrate seismic inference with independent geophysical constraints. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — Planetary seismic wave propagation in heterogeneous, fractured, porous and fluid-coupled media
+
+Research document: `docs/SEEDRIFT_PLANETARY_SEISMIC_WAVE_PROPAGATION_HETEROGENEOUS_FRACTURED_POROUS_AND_FLUID_COUPLED_MEDIA_RESEARCH_2026-12-02.md`
+
+Comprehensive research into elastic/acoustic/anelastic propagation through heterogeneous planetary interiors; fracture networks, compliant interfaces and stress-dependent contacts; porous and partially saturated media, Biot coupling and mesoscopic fluid-flow attenuation; granular regolith and rubble-pile limits; scattering, coda, intrinsic versus scattering attenuation, dispersion and anisotropy; layered interfaces, topography, crater/basin structure, fluid-solid and ice-ocean boundaries; atmospheric seismo-acoustic coupling; rotational/strain observations; numerical methods (FD, FE, SEM, DG, boundary, discrete-element and hybrid solvers); multiscale homogenization, reduced-order execution, data contracts, provenance, conservation, 18 failure safeguards, 16 integrated scenarios, resource tiers and implementation dependencies.
+
+Core recommendation: treat propagation as a coupled, scale-dependent response of a versioned physical medium, not as a ray through a static velocity map. Keep source physics, medium state, forward propagation, sensor/platform observation and inversion separate. Distinguish intrinsic dissipation from scattering and geometrical/site effects; use poroelastic, fracture, granular and viscoelastic complexity only where the target observables and calibration support it. Apply hierarchical solver tiers rather than full high-frequency coupled simulation in interactive loops. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+
+### 2026-12-02 — Planetary seismic source–medium interaction, near-source damage and event-driven material evolution
+
+Research document: `docs/SEEDRIFT_PLANETARY_SEISMIC_SOURCE_MEDIUM_INTERACTION_NEAR_SOURCE_DAMAGE_AND_EVENT_DRIVEN_MATERIAL_EVOLUTION_RESEARCH_2026-12-02.md`
+
+Comprehensive research into impact shock/cratering and seismic energy coupling, granular and porous target response, tectonic rupture nucleation/propagation/arrest, off-fault damage and fracture energy, damage-breakage and solid-to-granular transitions, fault-zone memory, volcanic/hydrothermal fluid-driven sources, pore-pressure/effective-stress transients, thermal cracking, tidal icequakes, near-field/far-field solver handoff, source bandwidth and uncertainty, post-event healing, planetary comparative regimes, numerical coupling, energy/mass/momentum contracts, 18 failure safeguards, 16 integrated scenarios and proposed verification/dependency plans. Incorporates recent 2026 coupled impact-shock/seismic modeling and sand-target SPH work, 2025 3D damage-rupture and soft-sediment damage studies, volcanic VLP source review and Titan tidal-icequake detectability research.
+
+Core recommendation: treat source generation and near-source material alteration as one causal event with explicit energy partition and versioned damage state, then hand off the radiating wavefield to regional propagation only when the constitutive regime is valid. Preserve residual stress, fractures, pore pressure, thermal state and healing as geological memory. Keep physical source truth, propagation, sensor observation and inference separate; do not double-count impact energy or make source magnitude a substitute for mechanism and bandwidth. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+## Planetary Seismo-Acoustic Systems and Coupled Observatory Science (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_SEISMO_ACOUSTIC_SYSTEMS_AND_COUPLED_OBSERVATORY_SCIENCE_RESEARCH_2026-12-02.md`
+
+Research covers cross-medium seismic/acoustic generation and propagation; atmosphere-to-ground and ground-to-atmosphere coupling; impact airblasts and guided infrasound; volcanic and hydrothermal acoustics; atmospheric waveguides, wind refraction and gravity-wave modulation; ocean acoustics and ocean-bottom coupling; ice-shell/ice-ocean transmission; comparative regimes for Earth, Mars, Venus, Titan, Moon, Europa and Enceladus; sensor families and calibration; array geometry, timing and synchronization; lander/rover/platform contamination; multimodal event association; coupled solver interfaces; tiered numerical fidelity; observation provenance, uncertainty and non-detection; 20 safeguards; 16 integrated scenarios; proposed services, data contracts and implementation dependencies. Connects the prior seismic source, damage, propagation, noise, array, tomography, atmosphere, ocean and cryosphere research.
+
+Core recommendation: model one causal event as multiple coupled wavefields and distinct sensor observations, with explicit conservative interface transfers and a single provenance graph. Keep source truth, propagation, interface/platform response, observation and inference separate. Treat Mars InSight as direct evidence for atmospheric pressure/ground coupling and guided infrasound; treat Venus and ocean-world observatory concepts as modeling/mission-design research rather than deployed systems. Use tiered propagation fidelity and preserve non-detections, calibration, timing and uncertainty. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+## Planetary Seismic Observability, Autonomous Networks and Geophysical Mission Operations (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_SEISMIC_OBSERVABILITY_AUTONOMOUS_NETWORKS_AND_MISSION_OPERATIONS_RESEARCH_2026-12-02.md`
+
+Research covers planetary observatory mission phases and deployment; site selection and commissioning; sensor calibration lifecycle; power and energy budgets; thermal survival; onboard storage, ring buffers and event preservation; science autonomy and knowledge compression; event-triggered adaptive sampling; distributed node coordination; delay-tolerant communications and orbiter relays; time synchronization; fault detection/isolation/recovery; redundancy and graceful degradation; health monitoring; data integrity, provenance and command safety; lunar, Martian, Venusian, Titan, icy-world and small-body operational regimes; science/engineering metrics; proposed services and data contracts; 24 safeguards; 16 integrated scenarios; implementation dependencies. Connects prior seismic noise, array, seismo-acoustic, instrument response, timekeeping, geodesy and planetary environmental research.
+
+Core recommendation: treat observatory operations as a first-class cyber-physical domain with independent local safety and evidence preservation, hierarchical coordination, explicit power/thermal/storage/clock/communication state, bounded auditable autonomy and delay-tolerant data movement. InSight demonstrates selective high-rate event retrieval under severe bandwidth constraints; distributed planetary autonomy and lunar network designs remain research/concept directions rather than deployed global systems. Preserve raw evidence, decision logs, calibration epochs, timing uncertainty and degraded science capability. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+## Planetary Geophysical Data Infrastructure, Scientific Archives, Provenance and Reproducible Simulation (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_GEOPHYSICAL_DATA_INFRASTRUCTURE_ARCHIVES_PROVENANCE_AND_REPRODUCIBLE_SIMULATION_RESEARCH_2026-12-02.md`
+
+Research covers scientific data lifecycles; FAIR principles and limitations; NASA PDS4 planetary archive design; logical/product/version/content/run identity; metadata requirements; planetary time, space and units; instrument/station/platform metadata; FDSN miniSEED 3 and StationXML; processing levels; W3C PROV-O provenance; RO-Crate research-object packaging; reproducible workflows and simulation runs; geological-time snapshots; model/parameter registries; uncertainty and quality metadata; hot/warm/cold archive tiers; BagIt integrity packaging and fixity; preservation and format migration; interoperability and cross-mission mappings; discovery, citation, licensing and access; archive security; proposed services and data contracts; layered validation; five reproducibility classes; 28 safeguards; 16 scenarios; implementation dependencies.
+
+Core recommendation: treat scientific data as versioned research products with immutable raw evidence, machine-readable metadata, complete provenance, explicit uncertainty and reproducible run context. Use standards by purpose—PDS4 for planetary archive structures, FDSN for seismic waveform/station exchange, PROV-O for lineage, RO-Crate for research objects and BagIt for package integrity—connected by stable identifiers and documented crosswalks. FAIR is not a substitute for scientific quality, validation or long-term preservation. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+## Planetary Scientific Visualization, 4D Geospatial Rendering and Uncertainty-Aware Exploration (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_SCIENTIFIC_VISUALIZATION_4D_GEOSPATIAL_RENDERING_AND_UNCERTAINTY_EXPLORATION_RESEARCH_2026-12-02.md`
+
+Research covers the scientific visualization pipeline; separation of physical truth, observations, inference and rendering; global-to-local planetary spatial hierarchy; coordinate systems and map projections; terrain-integrated overlays; subsurface sections; scalar, vector, tensor and volumetric fields; 4D time-dependent visualization; temporal comparison; seismic/seismo-acoustic wavefields; ambient-noise, array and tomography views; uncertainty and ensemble exploration; quality/missingness; multivariate cross-domain views; OGC 3D Tiles and 3D+ streaming; independent visual/scientific LOD; interactions, accessibility, renderer performance and Godot Compatibility integration. Includes 30 safeguards, 16 scenarios, 20 proposed services, data contracts and implementation dependencies.
+
+Core recommendation: maintain a distinct scientific visualization layer that consumes versioned products and physical snapshots while preserving coordinate/time semantics, units, quality, uncertainty and provenance. Render surface, volume, vector, waveform and inferred products using representations appropriate to their data; do not confuse visual detail with scientific resolution or inferred models with authoritative physical truth. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+
+## Planetary Remote Sensing, Multispectral and Hyperspectral Imaging, Radar and Geophysical Sensor Fusion (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_REMOTE_SENSING_MULTISPECTRAL_HYPERSPECTRAL_RADAR_AND_GEOPHYSICAL_SENSOR_FUSION_RESEARCH_2026-12-02.md`
+
+Comprehensive research into passive optical/multispectral/hyperspectral imaging; thermal infrared and passive microwave; SAR/backscatter/polarimetry/interferometry; radar sounding and dielectric interfaces; lidar/laser altimetry; stereo photogrammetry; gravity/radio science; magnetometry/electromagnetic induction; in situ instruments; calibration, geometry and atmospheric correction; spatial/temporal support; registration and fusion levels; geological, volatile, buried-structure and change inference; comparative Moon/Mars/Venus/Titan/Europa/Ganymede/Enceladus regimes; uncertainty, non-detection and correlated errors; versioned processing graphs and archives; adaptive observation planning; persistent evidence and discovery gameplay; 22 proposed logical services; data contracts; 30 safeguards; 16 integrated scenarios; resource/fidelity tiers; proposed evaluation and implementation dependency order.
+
+Core recommendation: treat remote sensing as a versioned observation-and-inference subsystem layered over authoritative planetary physical state. Preserve the chain from platform/sensor geometry and calibration through raw observable, calibrated measurement, derived product and uncertain interpretation. Fuse modalities only with explicit acquisition time, spatial support, calibration, covariance, registration residuals and provenance. A radar reflector, spectral absorption, thermal anomaly or gravity residual is not unique geological truth. Use tiered forward models and preserve alternative hypotheses, negative evidence and detection limits. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+
+## Planetary Geophysical Field Modeling, Gravity, Magnetic Anomalies, Electromagnetic Induction and Interior Constraints (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_GEOPHYSICAL_FIELD_MODELING_GRAVITY_MAGNETIC_ANOMALIES_ELECTROMAGNETIC_INDUCTION_AND_INTERIOR_CONSTRAINTS_RESEARCH_2026-12-02.md`
+
+Comprehensive research into gravity potential/acceleration/gradients and spherical harmonics; rotation, reference figures and moments of inertia; radio tracking/orbit determination and non-gravitational forces; gravity anomalies, terrain corrections, admittance, isostasy, flexure, crustal thickness, density inversions and mascons; irregular small-body gravity; time-variable mass fields; tides, Love numbers, libration and rheology; magnetic source decomposition, core dynamos, remanent crustal magnetization and paleomagnetic memory; electromagnetic induction, conductivity, skin depth and ocean-world sounding; external plasma/ionosphere forcing; joint gravity/magnetic/seismic/tidal/thermal inversion; persistent truth versus observation/analysis state; planetary regimes; 22 proposed logical services; data contracts; 30 safeguards; 20 integrated scenarios; resource tiers; proposed evaluation and implementation dependencies.
+
+Core recommendation: derive gravity and magnetic fields from authoritative mass/material state using tiered field solvers. Keep internal, crustal, induced and external magnetic sources distinct; treat orbit tracking as coupled orbit/force estimation; preserve harmonic conventions, coordinate frames, covariance and model provenance. Gravity/topography, induction and tidal inversions are non-unique and must retain alternative interior models. Research/design guidance only; no runtime implementation, tests, audits or validation claimed.
+
+
+## Planetary Interior Seismology, Core–Mantle Boundary Dynamics, Inner-Core Evolution and Deep Interior Coupling (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_INTERIOR_SEISMOLOGY_CORE_MANTLE_BOUNDARY_DYNAMICS_INNER_CORE_EVOLUTION_AND_DEEP_INTERIOR_COUPLING_RESEARCH_2026-12-02.md`
+
+Comprehensive research into accretion and differentiation; core composition, equations of state and mineral physics; inner-core nucleation, supercooling, crystallization and light-element partitioning; outer-core convection and dynamo energy/entropy budgets; CMB heat flux, topography and chemical exchange; mantle basal structures and plumes; seismic body waves, core phases, normal modes, attenuation, scattering and anisotropy; differential rotation and torsional oscillations; electromagnetic, topographic, gravitational, viscous and tidal coupling; deep thermal evolution; joint seismic/gravity/magnetic/tidal inversion; sparse-network observability; comparative Earth, Moon, Mars, Mercury, Venus, giant-planet, ocean-world and small-body regimes; high-pressure ice and ocean-rock exchange; paleomagnetic archives; 24 proposed logical services; data contracts; 35 safeguards; 20 scenarios; solver tiers; persistence and dependency order.
+
+Core recommendation: model interiors as multi-timescale thermochemical and mechanical systems with explicit mass, energy, species and angular-momentum ledgers. Keep authoritative physical state separate from seismic observations and inferred interior models; preserve uncertainty, alternative hypotheses, body-specific phase structure and solver provenance. Build a deterministic reduced-order foundation before optional full-wave, 3D convection or MHD research tiers. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Geophysical Data Assimilation, Coupled Digital Twins, Scientific Uncertainty Propagation and Reproducible Multi-Physics Simulation (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_GEOPHYSICAL_DATA_ASSIMILATION_COUPLED_DIGITAL_TWINS_UNCERTAINTY_AND_REPRODUCIBLE_MULTIPHYSICS_RESEARCH_2026-12-02.md`
+
+Comprehensive research into digital-twin maturity and lifecycle; physical truth versus observation, forward prediction, inference and decision; state-space modeling; state and parameter estimation; observation operators; correlated errors and representativeness; sequential Kalman/ensemble/particle filters; variational and adjoint assimilation; smoothing and reanalysis; multi-physics coupling graphs; conservation and analysis increments; model discrepancy; identifiability, observability and Bayesian uncertainty; cross-domain uncertainty propagation; multi-resolution and multi-rate synchronization; data quality and conflicting evidence; event sourcing; reproducible workflows; PDS4-inspired planetary archives; FAIR principles; model registries and versioning; scenario branches; AI/ML hybrid models; 28 proposed logical services; data contracts; 48 safeguards; 24 integrated scenarios; resource tiers; future evaluation and dependency order.
+
+Core recommendation: strictly separate authoritative physical state, observations, forward predictions, inference products, decisions and provenance. Build a small reproducible assimilation loop first; keep analysis increments outside physical conservation ledgers; propagate uncertainty across typed domain boundaries; preserve immutable raw evidence, model versions and workflow lineage. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Computational Fluid Dynamics, Turbulence, Multiphase Flow and Multiscale Transport (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_COMPUTATIONAL_FLUID_DYNAMICS_TURBULENCE_MULTIPHASE_FLOW_AND_MULTISCALE_TRANSPORT_RESEARCH_2026-12-02.md`
+
+Comprehensive research into governing conservation laws, equations of state and constitutive models; dimensionless regime diagnostics; compressible/incompressible/low-Mach/anelastic formulations; rotating and stratified planetary flows; convection, turbulence and boundary layers; atmospheric GCMs, storms and waves; oceans, tides and sea ice; shallow-water rivers and floods; Darcy/Richards/Brinkman and fracture flow; multiphase interfaces, bubbles, droplets and particle populations; magma, lava and hydrothermal systems; ocean-world ice/brine exchange; mantle/core convection and MHD; reactive transport; biological fluids; sediment/dust/ash; numerical discretization, pressure-velocity coupling, adaptive resolution, moving interfaces, fluid-solid coupling, verification and validation; 30 proposed logical services; data contracts; 48 safeguards; 24 integrated scenarios; resource tiers and dependency order.
+
+Core recommendation: use a multi-model, multi-resolution hierarchy rather than one universal CFD solver. Keep reduced-order deterministic regional transport in routine runtime, use physically appropriate bounded solvers for selected domains, and reserve high-fidelity CFD for offline research. Connect domains through explicit mass, momentum, energy and species fluxes; declare equations of state, turbulence closures, phase models and validity ranges. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Electromagnetism, Magnetohydrodynamics, Plasma Physics and Electrodynamic Coupling (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_ELECTROMAGNETISM_MAGNETOHYDRODYNAMICS_PLASMA_PHYSICS_AND_ELECTRODYNAMIC_COUPLING_RESEARCH_2026-12-02.md`
+
+Comprehensive research into Maxwell equations and electromagnetic approximations; conductivity tensors and material properties; planetary dynamos, magnetic morphology and remanent crustal fields; induction in layered interiors, subsurface oceans and moving conductive fluids; magnetospheres, stellar-wind interaction, shocks, current sheets and reconnection; ideal/resistive/Hall/extended MHD and kinetic/PIC plasma; waves, instabilities, charged-particle transport and radiation environments; ionospheric electrodynamics, atmospheric escape and auroras; lightning, atmospheric breakdown, dust charging and surface electrostatics; electrochemistry, bioelectricity and electromagnetic material/geophysical effects; sensors, inverse problems and uncertainty; divergence-free numerical methods and multi-rate coupling; 32 proposed logical services; data contracts; 52 safeguards; 26 integrated scenarios; resource tiers and dependency order.
+
+Core recommendation: use source-aware, multi-regime models; preserve intrinsic, remanent, induced and external field components; choose quasi-static, MHD or kinetic approaches according to physical regime; connect domains through explicit charge/current and energy budgets. Ocean-world induction must account for time-variable plasma forcing and ionospheric alternatives. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Radiation Physics, Nuclear Processes, Isotopes, Radiolysis and Radiation-Driven Environmental Evolution (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_RADIATION_PHYSICS_NUCLEAR_PROCESSES_ISOTOPES_RADIOLYSIS_AND_RADIATION_DRIVEN_EVOLUTION_RESEARCH_2026-12-02.md`
+
+Comprehensive research into galactic cosmic rays, solar energetic particles, stellar radiation and trapped belts; atmospheric/magnetic access and material shielding; primary/secondary nuclear cascades; fluence, dose, LET and dose-rate distinctions; radiation damage, sputtering and implantation; water-ice and mixed-material radiolysis; oxygen, ozone, peroxide and hydrogen chemistry; organic preservation; atmospheric ion chemistry and escape; short-/long-lived radionuclides, decay chains and radiogenic heating; isotope chronology, fractionation and cosmogenic nuclides; biological damage, repair, radioresistance and ecological adaptation; instrument radiation effects; transport, chemistry and multi-rate numerical methods; 30 proposed logical services; data contracts; 45 safeguards; 24 integrated scenarios; resource tiers and dependency order.
+
+Core recommendation: model radiation as a spectral, material-, depth- and time-dependent transport system. Couple deposited energy to chemical, thermal, isotope, material, atmospheric and biological responses through explicit ledgers. Separate transient radiation exposure from long-term radionuclide decay and radiogenic heat. Ocean-world radiolytic oxidants require explicit transport and consumption before they can contribute to ocean redox disequilibrium. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Impact Physics, Cratering, Shock Metamorphism, Ejecta Transport, Impact Hydrothermal Systems and Long-Term Impact Ecology (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_IMPACT_PHYSICS_CRATERING_SHOCK_METAMORPHISM_EJECTA_HYDROTHERMAL_SYSTEMS_AND_IMPACT_ECOLOGY_RESEARCH_2026-12-02.md`
+
+Comprehensive research into impactor populations and chronology; atmospheric entry, fragmentation and airbursts; hypervelocity shock compression, equations of state, porosity compaction, strength and damage; crater scaling, transient/final crater morphology and modification; ejecta excavation, provenance, ballistic transport, emplacement and secondary impacts; impact gardening and regolith evolution; impact seismicity, shock metamorphism, melt and vapor; atmospheric climate forcing, ocean impacts and tsunamis, cryosphere response; impact-generated hydrothermal circulation, permeability evolution and water-rock chemistry; ecological disturbance, refugia, succession and evolutionary recovery; volatile delivery and early planetary differentiation; numerical methods, model hierarchy and uncertainty; 34 proposed logical services; data contracts; 45 safeguards; 24 integrated scenarios; resource tiers and dependency order.
+
+Core recommendation: represent impacts as causal multi-stage planetary events with explicit mass, momentum, energy and material-provenance ledgers. Preserve the distinction between transient and final crater states, primary and secondary impacts, and immediate shock conditions versus long-term hydrothermal and ecological evolution. The 2026 literature addendum covers reduced-gravity ejecta emplacement, lunar polar volatile gardening, Toro crater alteration provenance, crater degradation/geophysical persistence, long-lived Martian hydrothermal systems, lunar ejecta-fragment provenance, unusual shallow-angle impact scaling and laboratory impact-breccia microbial enrichment. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Mineral Physics, Petrology, Phase Equilibria, Metamorphism and Crustal Evolution (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_MINERAL_PHYSICS_PETROLOGY_PHASE_EQUILIBRIA_METAMORPHISM_AND_CRUSTAL_EVOLUTION_RESEARCH_2026-12-02.md`
+
+Comprehensive research into planetary material-state representation; mineral crystal chemistry and solid solutions; Gibbs-energy equilibrium and metastability; phase diagrams, Clapeyron slopes and high-pressure mineral physics; EOS, elasticity, seismic anisotropy and rheology; solidus/liquidus, partial melting, melt segregation and viscosity; fractional crystallization, magma mixing, assimilation and magma-ocean differentiation; cumulates and mantle reservoirs; redox, oxygen fugacity and volatile solubility; metamorphism, reaction kinetics, metasomatism and impact mineralogy; crust generation and comparative planetary mineralogy; high-pressure ice, mineral surfaces, trace-element partitioning, isotopes, experimental constraints and uncertainty; 32 proposed logical services; data contracts; 45 safeguards; 24 scenarios; resource tiers and dependency order.
+
+Core recommendation: represent rocks as evolving, thermodynamically and kinetically constrained material states rather than fixed labels. Preserve bulk-component and energy ledgers, versioned phase/EOS data, metastable states, uncertainty and the distinction between equilibrium predictions, actual geological paths, observations and inferred histories. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Geochemical Reservoirs, Fluid–Rock Reactive Transport, Deep Volatile Cycling and Chemical Evolution (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_GEOCHEMICAL_RESERVOIRS_FLUID_ROCK_REACTIVE_TRANSPORT_DEEP_VOLATILE_CYCLING_AND_CHEMICAL_EVOLUTION_RESEARCH_2026-12-02.md`
+
+Comprehensive research into planetary reservoir networks and elemental ledgers; aqueous speciation, activities, acid-base and redox chemistry; fluid properties and mineral-fluid interfaces; dissolution, precipitation, nucleation and reactive fronts; advection-diffusion-dispersion and pore/fracture transport; porosity-permeability feedback; serpentinization, abiotic hydrogen/methane and deep carbon cycling; carbonate, sulfur, nitrogen, phosphorus, iron, Mg/Si, halogen and noble gas reservoirs; ocean-world hydrothermal chemistry, cryobrines, atmosphere-ocean exchange, sediments, biological mediation, isotope tracers, uncertainty and observation operators; 36 proposed logical services; data contracts; 56 safeguards; 28 scenarios; resource tiers and dependency order.
+
+Core recommendation: represent geochemical evolution as mass-, charge- and energy-balanced fluxes among finite reservoirs. Reactions must be finite-rate and coupled to evolving surface area, porosity, permeability and fractures. Preserve the distinction between thermodynamic equilibrium, actual reaction progress, measured observations and inferred histories. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Volcanology, Magma Plumbing, Eruption Dynamics, Lava Emplacement and Volcanic Climate Coupling (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_VOLCANOLOGY_MAGMA_PLUMBING_ERUPTION_DYNAMICS_LAVA_EMPLACEMENT_AND_VOLCANIC_CLIMATE_COUPLING_RESEARCH_2026-12-02.md`
+
+Comprehensive research into comparative planetary volcanic regimes; mantle melting and melt segregation; porous transport, dikes, sills and intrusions; magma batch identity, reservoir recharge/mixing/crystallization and mush systems; composition- and phase-dependent rheology; volatile solubility, bubble nucleation/growth, degassing and fragmentation; conduit ascent and eruption triggering; effusive lava flow, cooling, crust formation and lava tubes; explosive columns, tephra, pyroclastic density currents and ballistic emplacement; volcanic gases, aerosols, climate and plume electrification; magma-water/ice interaction, cryovolcanism and hydrothermal circulation; volcanic landforms, calderas, seismicity, deformation and recurrence; planetary observation geometry, inversion and uncertainty; 32 proposed logical services; typed data contracts; mass/component/energy/momentum/water/provenance ledgers; 45 safeguards; 28 integrated scenarios; resource tiers and implementation dependencies.
+
+Core recommendation: represent volcanism as a causal, multi-stage planetary process with immutable magma-batch lineage and explicit conservation across melting, storage, intrusion, eruption and emplacement. Use body-specific gravity, atmosphere, volatile chemistry, rheology and external-fluid conditions. Separate silicate volcanism from cryovolcanism, intrusion from eruption, gas flux from magma flux, and physical state from observation/inference. Use deterministic reduced-order event models in routine runtime and reserve multiphase conduit/plume/thermomechanical solvers for selected specialist or offline research. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Geothermal Systems, Subsurface Heat Networks, Hydrothermal Circulation and Reservoir Evolution (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_GEOTHERMAL_SYSTEMS_SUBSURFACE_HEAT_NETWORKS_HYDROTHERMAL_CIRCULATION_AND_RESERVOIR_EVOLUTION_RESEARCH_2026-12-02.md`
+
+Comprehensive research into planetary heat sources and thermal history; conductive, advective and convective transport; porous and fracture flow; fluid provenance and reservoir state; dynamic fracture permeability; thermo-hydro-mechanical-chemical coupling; water/brine/supercritical phase behavior; boiling, flashing and geyser transients; hydrothermal circulation and rock-fluid heat exchange; vent chemistry, serpentinization, mineral dissolution/precipitation and alteration memory; hot springs, fumaroles, mud pots and hazards; geothermal energy budgets, drawdown, thermal breakthrough and recovery; engineered geothermal analogues and their transfer limits; ocean-world seafloor circulation, stratification and plume delivery; Mars, Io and cryobrine regimes; deep biosphere energy gradients; observations and inverse problems; 32 proposed logical services; data contracts; conservation ledgers; 48 safeguards; 28 integrated scenarios; resource tiers and implementation dependencies.
+
+Core recommendation: use a conservative, deterministic thermal-fluid network with persistent reservoirs, conduits, fluid provenance, body-specific heat sources and chemistry, and explicit mass/enthalpy/species ledgers. Treat permeability as dynamic and distinguish fracture activation from hydraulic connectivity and heat exchange. Couple ocean-world vents to ocean/ice transport rather than assuming vent products reach plumes. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Geochemistry, Mineral Systems, Ore Formation, Elemental Cycling, Weathering and Geological Archives (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_GEOCHEMISTRY_MINERAL_SYSTEMS_ORE_FORMATION_ELEMENTAL_CYCLING_WEATHERING_AND_GEOLOGICAL_ARCHIVES_RESEARCH_2026-12-02.md`
+
+Comprehensive study of planetary elemental abundance and cosmochemical starting conditions; element/isotope inventory conservation; mineral crystal chemistry, solid solutions and phase equilibria; reaction kinetics and reactive surface area; aqueous speciation, activity, pH, alkalinity and redox/electron balance; water-rock ratios; silicate weathering and carbon cycle; carbonate, sulfur, iron/manganese and nutrient cycles; halogens, brines and trace-element partitioning; magmatic differentiation and ore concentration; hydrothermal ore genesis and 17 deposit families; weathering profiles, critical-zone architecture and planetary surface alteration; Mars clay/sulfate/carbonate archives; ocean-world and atmospheric geochemistry; sedimentary diagenesis, evaporites, sorption and nanoparticle transport; biomineralization; stable/radiogenic isotope tracers and fractionation; geochemical chronology and paragenesis; exploration and observation operators; 42 proposed logical services; data contracts; conservation/coupling ledgers; 50 safeguards; 30 integrated scenarios; resource tiers and implementation dependencies.
+
+Core recommendation: use a conservative, provenance-aware network of elemental reservoirs, mineral phases, fluid parcels and balanced reactions. Treat ore deposits as causal concentration outcomes requiring source, mobilization, transport, deposition and preservation. Couple weathering to hydrology, erosion and sediment transport; preserve non-unique planetary alteration histories and isotope/inversion uncertainty. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Atmospheric Geochemistry, Aerosol Microphysics, Cloud Chemistry, Mineral Dust and Volatile Exchange (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_ATMOSPHERIC_GEOCHEMISTRY_AEROSOL_MICROPHYSICS_CLOUD_CHEMISTRY_DUST_AND_VOLATILE_EXCHANGE_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering atmospheric reservoirs and composition; gas reaction networks, photolysis, radical/catalytic cycles, carbon/sulfur/nitrogen/halogen chemistry, ion-neutral chemistry and escape; molecular nucleation, aerosol modal/sectional representations, growth, coagulation, aging, hygroscopicity and mixing state; mineral dust emission, transport, deposition and radiative feedback; cloud saturation, CCN/INP activation, liquid/ice/acid/hydrocarbon/CO2 cloud microphysics, multiphase chemistry and precipitation scavenging; dry deposition, aerosol optics, climate coupling and atmospheric circulation; volcanic, oceanic, cryospheric and biological exchange; Titan, Venus, Mars, giant-planet and exoplanet regimes; observation/retrieval; 46 proposed logical services; data contracts; conservation requirements; 50 safeguards; 34 integrated scenarios; implementation tiers and open questions.
+
+Core recommendation: construct a conservative multi-timescale network that keeps gas, aerosol, cloud and surface reservoirs distinct. Couple chemical reactions, aerosol number/mass, cloud condensate, radiation, dynamics and volatile exchange through explicit bounded contracts. Use reduced mechanisms and modal microphysics for runtime; reserve detailed photochemistry, molecular nucleation and high-resolution chemistry-climate models for specialist/offline tiers. Research/design guidance only; no runtime changes or validation claimed.
+
+
+## Planetary Atmospheric Electricity, Lightning, Dust Charging, Electrical Discharges and Electrostatic Transport (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_ATMOSPHERIC_ELECTRICITY_LIGHTNING_DUST_CHARGING_DISCHARGES_AND_ELECTROSTATIC_TRANSPORT_RESEARCH_2026-12-02.md`
+
+Comprehensive study of charge conservation and continuity; electric fields/potentials; atmospheric conductivity and ionization sources; ion attachment, recombination and aerosol scavenging; triboelectric material-pair charging; granular collision charging, saltation, dust devils and storms; electrostatic particle transport; gas-specific breakdown and Paschen behavior; corona, streamers, leaders and discharge morphology; thunderstorm/cloud electrification; volcanic, ice and cryovolcanic plume charging; Mars in-situ discharge detections and modeled dust-storm electrodynamics; discharge-driven radical/oxychlorine chemistry; Venus observational ambiguity and meteor false positives; Jupiter/Saturn, Titan, icy moons and exoplanets; global electric circuits, ionosphere/magnetosphere coupling and Schumann resonances; chemical energy partition; acoustic/EM observations and mission hazards; 45 proposed logical services; data contracts; charge/energy ledgers; 45 safeguards; 34 scenarios; implementation tiers and open questions.
+
+Core recommendation: implement a conservative causal chain from ionization/particle charging through charge separation, conductivity/leakage, breakdown, discharge, energy/chemical effects and observations. Keep charge and energy explicit; distinguish dust-associated discharge from terrestrial lightning; preserve uncertainty in planetary cases and sensor inference. Research/design guidance only; no runtime changes or validation claimed.
+
+
+## Planetary Atmospheric Optics, Cloud Radiative Transfer, Polarization, Refraction and Optical Phenomena (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_ATMOSPHERIC_OPTICS_CLOUD_RADIATIVE_TRANSFER_POLARIZATION_REFRACTION_AND_OPTICAL_PHENOMENA_RESEARCH_2026-12-02.md`
+
+Comprehensive research covering radiative transfer and optical depth; molecular spectroscopy and line-by-line/correlated-k methods; Rayleigh, Mie, non-spherical and aggregate scattering; particle-size distributions and complex refractive indices; extinction, absorption, scattering, phase functions and multiple scattering; Stokes polarization; cloud optical properties and overlap; shortwave/longwave budgets and radiative-convective coupling; surface BRDF and thermal emission; atmospheric refraction, curved ray tracing, mirages and ducting; halos, coronas, glories, rainbows and twilight; Earth, Mars, Titan, Venus, giant planets and exoplanets; airglow, aurora and transient emission; volcanic plume optics, visibility, cameras, remote sensing and occultation; 46 proposed logical services; data contracts; energy conservation; 56 safeguards; 36 scenarios; implementation tiers and open questions.
+
+Core recommendation: establish shared wavelength-aware optical properties consumed by real-time rendering, reduced climate forcing and sensor simulation, with line-by-line, polarized Monte Carlo and shape-resolved scattering retained for specialist/offline reference. Keep physical radiance/flux distinct from rendered color and instrument counts. Research/design guidance only; no runtime changes or validation claimed.
+
+
+## Planetary Atmospheric Acoustics, Sound Propagation, Infrasound, Waveguides and Multiphysics Acoustic Phenomena (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_ATMOSPHERIC_ACOUSTICS_SOUND_PROPAGATION_INFRASOUND_WAVEGUIDES_AND_MULTIPHYSICS_RESEARCH_2026-12-02.md`
+
+Comprehensive study of compressible acoustics and thermodynamic closure; planetary gas mixtures and acoustic impedance; frequency-dependent sound speed and dispersion; molecular relaxation, viscothermal absorption and rarefied-gas validity; geometric spreading, directivity, wind advection, stratification, turbulence, refraction and acoustic ducts; Martian seasonal/diurnal attenuation and parabolic-equation propagation; infrasound, dust-devil vortices, saltation and granular impacts; electrical-discharge shock waves; volcanic infrasound and impact airblasts; atmosphere-ground/ocean/ice coupling; biological sound; source-time functions; microphones, wind noise, platform coupling, sampling, localization and uncertainty; Mars, Venus, Titan, giant planets and exospheres; 45 proposed logical services; data contracts; conservation requirements; 56 safeguards; 38 scenarios; implementation tiers and open questions.
+
+Core recommendation: add a medium-aware, frequency-dependent acoustic propagation layer consuming the existing atmosphere authority, with bounded runtime approximations and specialist parabolic-equation/kinetic/nonlinear solvers offline. Keep source events, atmospheric propagation, receiver observations and rendered audio separate; conserve acoustic energy and preserve cross-domain event lineage. Research/design guidance only; no runtime changes or validation claimed.
+
+
+## Planetary Chemical Thermodynamics, Extreme-Pressure Fluids, Exotic Solvents and Reaction-Network Physics (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_CHEMICAL_THERMODYNAMICS_EXTREME_PRESSURE_FLUIDS_EXOTIC_SOLVENTS_AND_REACTION_NETWORK_PHYSICS_RESEARCH_2026-12-02.md`
+
+Comprehensive research into thermodynamic state functions, chemical potentials, activities and fugacities; non-ideal mixtures and fluid equations of state; aqueous speciation and complexation; concentrated electrolytes, salinity and water activity; solvent-specific acid-base chemistry; ordinary, compressed, hot and supercritical water; ammonia-water, methane-ethane-nitrogen, sulfuric-acid, liquid/supercritical CO2 and hydrogen-rich fluids; phase equilibria, hydrates, clathrates and metastability; mineral-fluid and melt-fluid thermodynamics; thermodynamically consistent reaction networks, detailed balance and stiff solvers; thermodynamic database provenance and calibration limits; Mars brines, Titan lakes, Venus clouds, ocean worlds, magma oceans and sub-Neptune core-envelope miscibility; observation operators, inverse problems and uncertainty; 36 proposed logical services; typed data contracts; 56 safeguards; 32 integrated scenarios; runtime fidelity tiers and dependency order.
+
+Core recommendation: build a solvent-independent thermodynamic foundation with solvent-specific constitutive models. Represent chemistry through chemical potentials, activities/fugacities, phase stability and finite reaction kinetics; enforce elemental, charge, mass and energy conservation; and expose database validity and uncertainty. Do not apply dilute aqueous assumptions or pH conventions to concentrated brines, non-aqueous solvents, supercritical fluids or high-pressure planetary interiors. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+
+## Planetary Molecular Spectroscopy, Chemical Sensing, Laboratory Measurement Physics and Observation Models (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLANETARY_MOLECULAR_SPECTROSCOPY_CHEMICAL_SENSING_LABORATORY_MEASUREMENT_PHYSICS_AND_OBSERVATION_MODELS_RESEARCH_2026-12-02.md`
+
+Comprehensive research into the instrument-to-chemistry measurement chain; Raman spectroscopy, LIBS, photoluminescence and fluorescence; infrared absorption, reflectance and thermal emission; UV-visible spectroscopy and atmospheric radiative transfer; X-ray diffraction and fluorescence; mass spectrometry, ionization, fragmentation and mass analyzers; gas chromatography, pyrolysis and evolved-gas analysis; tunable laser spectroscopy and isotope measurements; neutron/gamma-ray spectroscopy; electrochemical and dielectric sensors; sampling, sample preparation, contamination and calibration; detector noise, signal processing, spectral libraries, forward models and inverse retrieval; multi-instrument fusion; Mars, Titan, Europa, Venus, Mercury and exoplanet measurement challenges; 40 proposed logical services; typed observation/calibration/retrieval data contracts; 62 safeguards; 36 integrated scenarios; runtime fidelity tiers and dependency order.
+
+Core recommendation: never equate simulated chemistry with observed data. Build a forward observation layer that models target interactions, propagation, instrument transfer, detector response, calibration, noise and data processing; then infer chemistry through a separate uncertainty-aware retrieval layer. Preserve raw observations, calibration lineage, sample history, contamination budgets, detection limits, alternative hypotheses and domain validity. The document distinguishes current Seedrift simplified atmospheric simulation from proposed spectroscopy and instrument models. Research/design guidance only; no runtime implementation, tests, audits, benchmarks or validation claimed.
+
+### Update 2026-12-02 — planetary sensing, geological history and voxelless editable terrain
+
+Research document: `docs/SEEDRIFT_PLANETARY_SENSING_GEOLOGICAL_HISTORY_AND_IMPLICIT_TERRAIN_RESEARCH_2026-12-02.md`
+
+Consolidates radar/subsurface sounding, lidar terrain observation, photogrammetry and uncertainty-aware multi-sensor fusion; geological-history-driven terrain; reduced-order mantle/thermal state; spherical plate kinematics, tectonic regimes, boundary zones, sparse fault networks and event chronology; and a low-end-oriented sparse hierarchical implicit terrain proposal.
+
+Key decisions: sensor outputs are observations, not world truth; radar echoes are ambiguous dielectric/geometry-dependent returns; lidar provides incomplete range constraints; photogrammetry retains calibration, pose and reconstruction uncertainty; modalities fuse only through registered frames and explicit covariance. Geological relief should derive from causal, versioned history rather than disconnected noise. The current seeded `PlanetaryGeology` remains the deterministic tectonic baseline; time-evolving mantle/thermal fields, fault/event archives and full geological history are proposed extensions.
+
+For editable terrain, the preferred direction is a sparse hierarchical implicit SDF authority: analytic planetary baseline, sparse localized edit patches, hierarchy/empty-space rejection, adaptive derived surface caches and independent near-player collision. This rejects triangle-primary and dense-voxel-primary authority while retaining triangles as disposable render/collision proxies. Avoid full-screen ray marching, dense planet-wide voxels, mandatory compute shaders and synchronous large rebuilds.
+
+Provisional low-end envelope: 4-core x86-64, 8 GB RAM, integrated GPU, 720p, adaptive 30–60 FPS; terrain working-set planning range 320–544 MB; 1–2 workers; main-thread terrain work <=2 ms average and investigate >4 ms spikes; active-region updates 5–10 Hz. These are unmeasured targets, not guarantees. Full contracts, equations, failure cases, persistence, integration boundaries, staged implementation and validation gates are in the research document.
+
+Research/design guidance only; no runtime implementation, tests, audits, benchmarks or representative hardware validation are claimed.
+
+
+
+## Portability, Platform Independence and Scalable Runtime Architecture (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PORTABILITY_PLATFORM_INDEPENDENCE_AND_SCALABLE_RUNTIME_RESEARCH_2026-12-02.md`
+
+Establishes portability as an end-to-end requirement across operating systems, CPU architectures, renderers/GPUs, memory and storage tiers, display/input/audio devices, asset pipelines, save formats, scientific observations, networking/replay, tooling/modding and future platform classes. Preserves Godot 4.3 GL Compatibility as the current baseline without implying unverified platform support. Defines capability-based profiles, a simulation/presentation boundary, deterministic fixed-step scheduling and cross-platform reproducibility levels, portable logical IDs and versioned save/content contracts, transactional recovery, renderer fallbacks, bounded worker/cache/streaming policies, and a platform/renderer/hardware acceptance matrix.
+
+Initial desktop evaluation targets are Windows/Linux x86-64, with macOS explicitly unverified; ARM64, handheld, cloud/remote play, mobile and consoles remain future evaluation categories rather than support promises. Provisional low-end planning envelope remains 4-core x86-64, 8 GB RAM, integrated GPU, 720p, adaptive 30–60 FPS, 320–544 MB terrain working-set planning range, 1–2 workers, <=2 ms average main-thread terrain work and 5–10 Hz active-region updates. These values are targets, not measurements. Research/design guidance only; no new runtime implementation, platform export, device benchmark, certification or hardware validation is claimed.
+
+
+## Player-Centered Residency, Multi-Fidelity Simulation and Actor Proxy Architecture (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PLAYER_CENTERED_RESIDENCY_MULTIFIDELITY_SIMULATION_AND_ACTOR_PROXY_RESEARCH_2026-12-02.md`
+
+Audits the PR #97 head's actual creature residency path and formalizes the complete player-centered world-bubble architecture. The current creature manager uses bounded event-registered rate scheduling, wrapped distance, hysteresis, collision-layer/mask and shape suppression for distant CharacterBody3D actors, plus visibility/process suppression for non-CharacterBody3D fauna. CharacterBody3D callbacks are intentionally retained; this is collision/presentation dormancy, not full physics suspension. The document defines multi-source relevance (player, camera, trajectory, scan/interaction, event, sound and destination), independent simulation/AI/physics/collision/navigation/render/animation/audio/sensing/persistence domains, transactional actor/proxy/aggregate transitions, species-aware physics handoff, deterministic time debt, identity retention classes, ecological conservation ledgers, bounded scheduler contracts, telemetry, failure handling, tests and staged implementation.
+
+Key unresolved work: complete shared relevance/residency manager; safe proxy handoff for ordinary fauna; individual-vs-aggregate retention policy; physics callback cost reduction without CharacterBody3D floor/collision regressions; regional cohort/genetic/energy accounting; multiple relevance sources and destination prefetch; and representative low-end hardware validation. Research/source audit only; no runtime implementation or benchmark is claimed.
+
+
+## Integrated Real-World Simulation Architecture, Fidelity Hierarchy and Engineering Budgets (2026-12-02)
+
+Research document: `docs/SEEDRIFT_INTEGRATED_REAL_WORLD_SIMULATION_ARCHITECTURE_FIDELITY_AND_ENGINEERING_BUDGETS_RESEARCH_2026-12-02.md`
+
+Cross-domain synthesis for Seedrift as a low-end open-world survival/real-world simulator. Establishes causal coupling across planetary forcing/interior/geology, atmosphere/ocean/cryosphere, hydrology/soil/biogeochemistry, ecology/evolution, physics/hazards and scientific observation. Defines local/nearby/regional/planetary/scientific-reference fidelity tiers, state ownership and numerical contracts, storage-first procedural baseline plus sparse modifications, bounded scheduling/streaming, adaptive quality policy, research priorities and validation evidence levels. Reaffirms the voxelless editable terrain direction: sparse hierarchical implicit authority with procedural baseline and sparse edits; triangles are disposable render/collision proxies, not authority; dense planet-wide voxel storage and mandatory full-screen ray marching are rejected.
+
+Planning envelope: low-end 4-core x86-64, 8 GB RAM, integrated GPU, 720p, adaptive 30–60 FPS, balanced CPU/RAM/GPU/disk priorities. Existing project frame/physics/script and terrain budgets remain provisional until measured on representative hardware. Explicit unresolved decisions include minimum release hardware, 30 FPS guarantee versus 60 FPS stretch target, full spherical traversal scope, fidelity required per science domain, cross-platform tolerances and final implicit terrain basis. Synthesis only; does not claim implementation or benchmark completion.
+
+
+## Previously unindexed PR #97 research and supporting records — 2026-12-02
+
+A filename-to-master-plan audit found that the following documents were already included in PR #97 but were not referenced by this master plan. They are now part of the master research index. This closes the discovered **31-document index gap**; it does not claim that every historical chat message has been recovered.
+
+### Physics, mechanics and planetary energy
+
+- `docs/SEEDRIFT_PHYSICAL_SIMULATION_AND_COLLISION_RESEARCH_2026-12-01.md` — conservation-aware multiscale physics, contact/collision, state ownership, numerical stability and fidelity contracts.
+- `docs/SEEDRIFT_ADVANCED_PHYSICS_RESEARCH_2026-12-01.md` — irreversible thermodynamics, entropy production, elastic/seismic waves, reactive transport, radiation, magnetosphere/plasma, tides, phase fields, fracture/fatigue and uncertainty.
+- `docs/SEEDRIFT_COUPLED_THMC_PHYSICS_RESEARCH_2026-12-01.md` — coupled thermo-hydro-mechanical-chemical feedbacks in fractured porous media, including effective stress, flow, heat, reaction and permeability.
+- `docs/SEEDRIFT_FRACTURE_SEISMICITY_MULTIPHASE_PHYSICS_RESEARCH_2026-12-01.md` — fracture initiation/propagation, fault slip, induced seismicity, multiphase flow, capillarity, cavitation and damage.
+- `docs/SEEDRIFT_GRANULAR_FLUID_CATASTROPHE_PHYSICS_RESEARCH_2026-12-01.md` — granular-fluid mixtures, non-Newtonian debris rheology, entrainment, segregation, dam-break/flash-flood bores, shock waves, fluid-structure interaction and scour.
+- `docs/SEEDRIFT_EXTREME_ENERGY_PHYSICS_RESEARCH_2026-12-01.md` — detonation/deflagration distinctions, blast waves, electrical breakdown/plasma, radiation/ablation and hypervelocity impacts; research only.
+- `docs/SEEDRIFT_COSMIC_RADIATION_RADIOLYSIS_ISOTOPE_RESEARCH_2026-12-01.md` — galactic/stellar energetic particles, particle cascades, shielding, radiolysis, sputtering, cosmogenic isotopes and exposure history.
+- `docs/SEEDRIFT_MAGNETOSPHERE_SPACE_WEATHER_ATMOSPHERIC_ESCAPE_RESEARCH_2026-12-01.md` — dynamo evolution, stellar-wind interaction, reconnection, energetic-particle transport, auroras, atmospheric escape and habitability feedback.
+- `docs/SEEDRIFT_PLANETARY_INTERIOR_MANTLE_VOLCANIC_PHYSICS_RESEARCH_2026-12-01.md` — planetary heat budgets, mantle convection, lithosphere rheology, isostasy, magma generation/transport, volcanic reservoirs and eruption regimes.
+- `docs/SEEDRIFT_PLANETARY_IMPACT_AFTERMATH_RESEARCH_2026-12-01.md` — post-impact shock metamorphism, crater collapse, impact melt/vapor, ejecta-atmosphere coupling, volatile exchange and delayed ecological/geological aftermath.
+- `docs/SEEDRIFT_PLANETARY_ELECTROCHEMISTRY_PREBIOTIC_CHEMISTRY_BIOENERGETICS_RESEARCH_2026-12-01.md` — geochemical redox disequilibria, serpentinization, hydrothermal gradients, mineral catalysis, prebiotic reaction networks and origin-of-life uncertainty.
+
+### Cellular, organismal and evolutionary systems
+
+- `docs/SEEDRIFT_ACTIVE_MATTER_MECHANOCHEMISTRY_CELLULAR_FLUIDS_RESEARCH_2026-12-01.md` — active gels, viscoelastic/poroelastic cell mechanics, mechanotransduction, collective migration, active nematics, cilia/flagella and energy-aware self-assembly.
+- `docs/SEEDRIFT_BIOENERGETICS_METABOLIC_DIVERSITY_AND_ENERGY_ALLOCATION_RESEARCH_2026-12-02.md` — photosynthesis, chemosynthesis, redox pathways, membrane gradients, metabolism and allocation to maintenance, movement, growth, repair, defense and reproduction.
+- `docs/SEEDRIFT_BIOLOGICAL_COMMUNICATION_AND_ECOLOGICAL_INFORMATION_NETWORKS_RESEARCH_2026-12-02.md` — chemical, electrical, hydraulic, volatile, contact, microbial, plant, animal and symbiotic signals with physical transport, receiver and cost constraints.
+- `docs/SEEDRIFT_BIOMATERIALS_ARMOR_STRUCTURAL_COLOR_AND_REPAIR_RESEARCH_2026-12-02.md` — hierarchical biological materials, armor/toughness, biomineralization, structural color, camouflage, tissue repair and evolutionary trade-offs.
+- `docs/SEEDRIFT_COOPERATION_COMPETITION_SYMBIOSIS_AND_EVOLUTIONARY_INDIVIDUALITY_RESEARCH_2026-12-02.md` — cooperation mechanisms, conflict, partner choice, symbiosis, group selection and transitions in biological individuality.
+- `docs/SEEDRIFT_ECOLOGICAL_MEMORY_ENVIRONMENTAL_DNA_AND_BIOLOGICAL_ARCHIVES_RESEARCH_2026-12-02.md` — seed/microbial banks, dormancy, eDNA/sedaDNA, sedimentary archives, epigenetic/behavioral memory, hysteresis and reconstruction limits.
+- `docs/SEEDRIFT_EVOLUTIONARY_BIOMECHANICS_LOCOMOTION_AND_SENSORIMOTOR_COEVOLUTION_RESEARCH_2026-12-02.md` — muscle/tendon mechanics, skeletal leverage, ground contact, gait transitions, sensory feedback, energy cost and locomotor adaptation.
+- `docs/SEEDRIFT_EVOLUTIONARY_DEVELOPMENT_EMBODIED_LEARNING_AND_ADAPTIVE_COMPLEXITY_RESEARCH_2026-12-02.md` — developmental bias, genotype-to-phenotype regulation, morphogenesis, embodied learning, selection and multilevel evolution.
+- `docs/SEEDRIFT_EVOLUTIONARY_TRANSITIONS_INDIVIDUALITY_ENDOSYMBIOSIS_MORPHOGENESIS_RESEARCH_2026-12-01.md` — evolutionary game theory, adaptive dynamics, endosymbiosis, gene-regulatory networks, multicellularity and morphogenesis.
+- `docs/SEEDRIFT_GEOLOGICAL_BIOLOGICAL_COEVOLUTION_OXYGENATION_NUTRIENT_CYCLES_RESEARCH_2026-12-01.md` — mineral evolution, planetary redox transitions, microbial metabolism, oxygenation and coupled C/N/P/S/Fe cycles.
+- `docs/SEEDRIFT_HOST_PARASITE_COEVOLUTION_IMMUNE_ECOLOGY_AND_DISEASE_DYNAMICS_RESEARCH_2026-12-02.md` — host resistance/tolerance, immune ecology, pathogen evolution, microbiome effects, transmission networks and disease-driven selection.
+- `docs/SEEDRIFT_INFORMATION_ECOLOGY_COMMUNICATION_SOCIAL_LEARNING_AND_CULTURAL_EVOLUTION_RESEARCH_2026-12-02.md` — ecological information, signal detection, social learning, memory, traditions, culture and distributed information networks.
+- `docs/SEEDRIFT_MICROBIAL_COMMUNITY_COMPLEXITY_BIOFILMS_QUORUM_EVOLUTION_RESEARCH_2026-12-01.md` — microbial mats/biofilms, EPS, microscale gradients, cross-feeding, quorum sensing, phage, horizontal gene transfer and succession.
+- `docs/SEEDRIFT_MOVEMENT_ECOLOGY_MIGRATION_NAVIGATION_FORAGING_AND_COLLECTIVE_SPATIAL_BEHAVIOR_RESEARCH_2026-12-02.md` — individual movement decisions, locomotor capacity, navigation, foraging, migration, collective movement and landscape connectivity.
+- `docs/SEEDRIFT_NEURAL_DYNAMICS_SENSORY_INTELLIGENCE_EMBODIED_BEHAVIOR_RESEARCH_2026-12-02.md` — sensory transduction, neural dynamics, embodied control, learning, active sensing and distributed intelligence.
+- `docs/SEEDRIFT_NEURAL_INFORMATION_PREDICTIVE_PERCEPTION_COGNITIVE_NAVIGATION_RESEARCH_2026-12-02.md` — neural coding, attention, predictive perception, uncertainty, memory consolidation and spatial cognition.
+- `docs/SEEDRIFT_SENSORY_EVOLUTION_NEURAL_DEVELOPMENT_AND_COMPARATIVE_INTELLIGENCE_RESEARCH_2026-12-02.md` — sensory receptor evolution, neural development, distributed versus centralized control and comparative intelligence.
+
+### Implementation and content provenance records
+
+- `docs/SEEDRIFT_IMPLEMENTATION_GAP_ASSESSMENT_2026-11-30.md` — source-level implementation map distinguishing integrated, partial, scaffold and missing systems; updated with the 2026-12-02 exact distant-fauna dormancy audit.
+- `docs/SEEDRIFT_ASSET_INTAKE_2026-11-29.md` — compatibility, engine-version, renderer, performance and license review of the supplied asset archive; records why some Godot 4.6 assets are not suitable for the current Godot 4.3 baseline.
+- `docs/THIRD_PARTY_NOTICES_REVIEWED_ASSETS.md` — third-party license and attribution notices for reviewed asset candidates; not a claim that every candidate ships in the game.
+
+All listed research documents remain proposals unless the implementation map and source audit establish an active runtime path. Domain-specific research does not automatically imply that its equations, datasets, or high-fidelity solvers should run continuously in the low-end game.
+
+
+## Voxelless Editable Terrain Authority — Source Audit and Migration Gate (2026-12-02)
+
+Research/audit document: `docs/SEEDRIFT_VOXELLESS_TERRAIN_AUTHORITY_SOURCE_AUDIT_AND_MIGRATION_GATE_2026-12-02.md`
+
+A direct PR #97 source audit of `planet_sampler.gd`, `cube_sphere_terrain.gd` and `planetary_clipmap.gd` found that the current terrain is still a deterministic procedural sampler feeding indexed triangle meshes; clipmap collision is derived from the generated ring meshes. The requested voxelless editable-geometry architecture is **not implemented**: no authoritative implicit field, sparse edit journal, edit hierarchy, adaptive error-bounded extraction, or independent edit-aware collision path was found in those inspected sources. The target remains a sparse hierarchical implicit field composed from the procedural baseline and localized edits, with triangles retained only as derived render/collision products. The audit documents the actual code path, required field semantics (including why arbitrary elevation must not be mislabeled as an SDF), low-end architecture constraints, staged migration, regression gates and rollback requirements. This is a source-level audit of the named files, not a repository-wide proof of absence. No runtime implementation, tests, benchmarks or hardware validation are claimed.
+
+
+## Trophic Transfer, Biomass Conservation and Cross-Species Evolution Audit (2026-12-03)
+
+Research/source-audit document: `docs/SEEDRIFT_TROPHIC_TRANSFER_BIOMASS_CONSERVATION_AND_CROSS_SPECIES_EVOLUTION_AUDIT_2026-12-03.md`
+
+Audits the existing grazer resource-consumption, predator damage/energy reward, carcass-to-detritus, scavenging, regional decomposition and four-locus diploid inheritance paths. The project has functional ecological gameplay loops and regional aggregate systems, but these do not yet establish a dimensionally consistent closed trophic mass/energy model. Health damage is currently converted into predator energy; carcass detritus is a fixed amount; scavenging consumes a generic detritus pool; decomposer allocation uses separate normalized state variables; and the shared genome is an early climate-trait foundation rather than a complete species-specific evolutionary system. The document defines distinct energy/biomass/elemental/population ledgers, atomic feeding transactions, carcass substrate states, species-specific trait modules, cohort-level selection, fidelity tiers, staged implementation and conservation tests. Source audit only; no runtime changes, tests or benchmarks are claimed.
+
+
+## Plant-resource and pollination source audit — 2026-12-03
+
+Added `docs/SEEDRIFT_PLANT_RESOURCE_POLLINATION_REPRODUCTION_AND_REGIONAL_ACTIVE_ECOLOGY_AUDIT_2026-12-03.md`. This source audit covers finite authored resource charges, local nectar reserves, active Lumen Moth feeding and species-memory pollen carryover, regional flora growth and seed banks, active deterministic reproduction, and aggregate regional fauna reproduction. It identifies the key cross-scale risks: gameplay charges are not biomass units; local and regional nectar are parallel stores without an explicit reconciliation contract; pollination is species-memory/seed-bank deposition rather than recipient-flower fertilization; seed-bank units lack a declared viable-seed meaning; authored flora registration and autonomous regional growth need an explicit total-population partition; and active births versus aggregate births need identity/genetic promotion-demotion transactions. It proposes a bounded regional/patch/active fidelity hierarchy and idempotent typed ecological transactions. No runtime code, tests or benchmarks were changed or claimed.

@@ -5,6 +5,21 @@ on:
     paths:
       - "scripts/world/planetary_clipmap.gd"
       - "scripts/world/environment_prop_field.gd"
+      - "scripts/creatures/grazer.gd"
+      - "scripts/systems/organism_genome.gd"
+      - "scripts/systems/region_simulation.gd"
+      - "scripts/systems/fungal_colony.gd"
+      - "tests/fungal_ecology_test.gd"
+      - "tests/organism_genome_test.gd"
+      - "scripts/creatures/predator.gd"
+      - "tests/organism_life_history_test.gd"
+      - "scripts/creatures/lumen_moth.gd"
+      - "scripts/systems/ecosystem.gd"
+      - "scripts/core/save_manager.gd"
+      - "scripts/world/planetary_world.gd"
+      - "scripts/systems/creature_simulation_manager.gd"
+      - "scenes/main/main.tscn"
+      - "shaders/ground_cover_wind.gdshader"
       - "tests/environment_prop_surface_alignment_test.gd"
       - "tests/automated_test_runner.gd"
       - "tests/visual_review_runner.gd"
@@ -52,6 +67,49 @@ jobs:
           else
             echo "Automated test JSON report was not found at: $report" | tee -a terrain-grounding-results/automated-suite/console.log
           fi
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/automated-suite/console.log; then
+            echo "Godot emitted a script or parser error during the playable-slice suite." >&2
+            exit 1
+          fi
+          exit "$test_status"
+
+      - name: Run organism genome and inheritance regression
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p terrain-grounding-results/genome
+          godot --headless --path . --script res://tests/organism_genome_test.gd 2>&1 | tee terrain-grounding-results/genome/console.log
+          test_status=${PIPESTATUS[0]}
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/genome/console.log; then
+            echo "Godot emitted a script or parser error during genome regression." >&2
+            exit 1
+          fi
+          exit "$test_status"
+
+      - name: Run organism life-history regression
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p terrain-grounding-results/life-history
+          godot --headless --path . --script res://tests/organism_life_history_test.gd 2>&1 | tee terrain-grounding-results/life-history/console.log
+          test_status=${PIPESTATUS[0]}
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/life-history/console.log; then
+            echo "Godot emitted a script or parser error during life-history regression." >&2
+            exit 1
+          fi
+          exit "$test_status"
+
+      - name: Run regional fungal ecology regression
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p terrain-grounding-results/fungal
+          godot --headless --path . --script res://tests/fungal_ecology_test.gd 2>&1 | tee terrain-grounding-results/fungal/console.log
+          test_status=${PIPESTATUS[0]}
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/fungal/console.log; then
+            echo "Godot emitted a script or parser error during fungal ecology regression." >&2
+            exit 1
+          fi
           exit "$test_status"
 
       - name: Run terrain grounding regression
@@ -61,6 +119,10 @@ jobs:
           mkdir -p terrain-grounding-results
           godot --headless --path . --script res://tests/environment_prop_surface_alignment_test.gd 2>&1 | tee terrain-grounding-results/console.log
           test_status=${PIPESTATUS[0]}
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/console.log; then
+            echo "Godot emitted a script or parser error during terrain grounding." >&2
+            exit 1
+          fi
           exit "$test_status"
 
       - name: Install virtual display
@@ -87,6 +149,14 @@ jobs:
           test -f terrain-grounding-results/visual-review/startup.png
           test -f terrain-grounding-results/visual-review/planetary_wrap.png
           test -f terrain-grounding-results/visual-review/movement.png
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/visual-review/visual_review_console.log; then
+            echo "Rendered review detected a GDScript error." >&2
+            exit 1
+          fi
+          if grep -q "SHADER ERROR:" terrain-grounding-results/visual-review/visual_review_console.log; then
+            echo "Rendered review detected a shader compilation error." >&2
+            exit 1
+          fi
           exit "$run_status"
 
       - name: Upload terrain grounding and visual review

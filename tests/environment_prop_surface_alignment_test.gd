@@ -20,6 +20,8 @@ const PROP_PREFIXES := [
 
 var _checks := 0
 var _failures := 0
+var _shared_ground_cover_mesh: Mesh
+var _shared_ground_cover_material: Material
 
 
 func _initialize() -> void:
@@ -194,6 +196,7 @@ func _test_ground_y_fallback() -> void:
 
 func _test_corridor_surface(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void:
     var center := zone.position
+    _test_ground_cover(zone, clipmap)
     var center_height := clipmap.get_visual_surface_height_at(center.x, center.z)
     _check(
         abs(center.y - center_height) <= SURFACE_TOLERANCE,
@@ -238,6 +241,82 @@ func _test_corridor_surface(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> 
             "corridor_patch_vertex_%s_%d" % [zone.name, vertex_index],
             "Patch vertex did not follow sampled terrain"
         )
+
+
+func _test_ground_cover(zone: Node3D, clipmap: SeedriftPlanetaryClipmap) -> void:
+    var cover := zone.get_node_or_null("GroundCover") as MultiMeshInstance3D
+    _check(cover != null, "ground_cover_present_" + zone.name, "Biome corridor has no instanced ground cover")
+    if cover == null:
+        return
+
+    var multimesh := cover.multimesh
+    _check(multimesh != null, "ground_cover_multimesh_" + zone.name, "Ground cover has no MultiMesh resource")
+    if multimesh == null:
+        return
+
+    if _shared_ground_cover_mesh == null:
+        _shared_ground_cover_mesh = multimesh.mesh
+    else:
+        _check(
+            multimesh.mesh == _shared_ground_cover_mesh,
+            "ground_cover_mesh_shared_" + zone.name,
+            "Biome zones must reuse the shared blade mesh resource"
+        )
+    if _shared_ground_cover_material == null:
+        _shared_ground_cover_material = cover.material_override
+    else:
+        _check(
+            cover.material_override == _shared_ground_cover_material,
+            "ground_cover_material_shared_" + zone.name,
+            "Biome zones must reuse the shared wind material resource"
+        )
+    _check(multimesh.mesh != null, "ground_cover_blade_mesh_" + zone.name, "Ground cover blade mesh is missing")
+    if multimesh.mesh != null:
+        _check(
+            multimesh.mesh.get_surface_count() == 1,
+            "ground_cover_blade_surface_" + zone.name,
+            "Crossed grass blades should use one shared mesh surface"
+        )
+
+    _check(
+        multimesh.instance_count == GROUND_COVER_INSTANCE_COUNT,
+        "ground_cover_instance_count_" + zone.name,
+        "Expected %d instances, found %d" % [GROUND_COVER_INSTANCE_COUNT, multimesh.instance_count]
+    )
+    _check(multimesh.use_colors, "ground_cover_color_variation_" + zone.name, "Ground cover must use per-instance biome colors")
+    _check(not multimesh.use_custom_data, "ground_cover_compact_instance_data_" + zone.name, "Wind variation should be derived from instance IDs without allocating custom data")
+
+    var material := cover.material_override as ShaderMaterial
+    _check(material != null and material.shader != null, "ground_cover_shader_" + zone.name, "Ground cover shader is missing")
+    if material != null and material.shader != null:
+        _check(
+            material.shader.code.contains("INSTANCE_ID") and material.shader.code.contains("TIME"),
+            "ground_cover_wind_animation_" + zone.name,
+            "Ground cover shader must derive per-instance phase from INSTANCE_ID and use engine time"
+        )
+
+    for instance_index in range(multimesh.instance_count):
+        var instance_transform := multimesh.get_instance_transform(instance_index)
+        var local_position := instance_transform.origin
+        _check(
+            abs(local_position.x) <= GROUND_COVER_HALF_EXTENT.x
+            and abs(local_position.z) <= GROUND_COVER_HALF_EXTENT.y,
+            "ground_cover_bounds_%s_%d" % [zone.name, instance_index],
+            "Ground cover instance lies outside its biome patch"
+        )
+        var sampled_height := clipmap.get_visual_surface_height_at(
+            zone.position.x + local_position.x,
+            zone.position.z + local_position.z
+        )
+        _check(
+            abs(zone.position.y + local_position.y - sampled_height) <= SURFACE_TOLERANCE,
+            "ground_cover_surface_%s_%d" % [zone.name, instance_index],
+            "Ground cover instance is not grounded on the sampled clipmap surface"
+        )
+
+
+const GROUND_COVER_INSTANCE_COUNT := 144
+const GROUND_COVER_HALF_EXTENT := Vector2(2.55, 2.75)
 
 
 func _check_surface_height(

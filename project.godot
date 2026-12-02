@@ -12,6 +12,10 @@ InputRouter="*res://scripts/core/input_router.gd"
 GameState="*res://scripts/core/game_state.gd"
 EventBus="*res://scripts/core/event_bus.gd"
 SaveManager="*res://scripts/core/save_manager.gd"
+AudioDirector="*res://scripts/audio/audio_director.gd"
+RegionSimulation="*res://scripts/systems/region_simulation.gd"
+WeatherController="*res://scripts/systems/weather_controller.gd"
+AtmosphereController="*res://scripts/systems/atmosphere_controller.gd"
 
 [display]
 window/size/viewport_width=1280
