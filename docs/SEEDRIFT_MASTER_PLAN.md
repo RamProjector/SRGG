@@ -1458,3 +1458,12 @@ Provisional low-end envelope: 4-core x86-64, 8 GB RAM, integrated GPU, 720p, ada
 
 Research/design guidance only; no runtime implementation, tests, audits, benchmarks or representative hardware validation are claimed.
 
+
+
+## Portability, Platform Independence and Scalable Runtime Architecture (2026-12-02)
+
+Research document: `docs/SEEDRIFT_PORTABILITY_PLATFORM_INDEPENDENCE_AND_SCALABLE_RUNTIME_RESEARCH_2026-12-02.md`
+
+Establishes portability as an end-to-end requirement across operating systems, CPU architectures, renderers/GPUs, memory and storage tiers, display/input/audio devices, asset pipelines, save formats, scientific observations, networking/replay, tooling/modding and future platform classes. Preserves Godot 4.3 GL Compatibility as the current baseline without implying unverified platform support. Defines capability-based profiles, a simulation/presentation boundary, deterministic fixed-step scheduling and cross-platform reproducibility levels, portable logical IDs and versioned save/content contracts, transactional recovery, renderer fallbacks, bounded worker/cache/streaming policies, and a platform/renderer/hardware acceptance matrix.
+
+Initial desktop evaluation targets are Windows/Linux x86-64, with macOS explicitly unverified; ARM64, handheld, cloud/remote play, mobile and consoles remain future evaluation categories rather than support promises. Provisional low-end planning envelope remains 4-core x86-64, 8 GB RAM, integrated GPU, 720p, adaptive 30–60 FPS, 320–544 MB terrain working-set planning range, 1–2 workers, <=2 ms average main-thread terrain work and 5–10 Hz active-region updates. These values are targets, not measurements. Research/design guidance only; no new runtime implementation, platform export, device benchmark, certification or hardware validation is claimed.
