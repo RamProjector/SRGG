@@ -1532,3 +1532,10 @@ A filename-to-master-plan audit found that the following documents were already 
 - `docs/THIRD_PARTY_NOTICES_REVIEWED_ASSETS.md` — third-party license and attribution notices for reviewed asset candidates; not a claim that every candidate ships in the game.
 
 All listed research documents remain proposals unless the implementation map and source audit establish an active runtime path. Domain-specific research does not automatically imply that its equations, datasets, or high-fidelity solvers should run continuously in the low-end game.
+
+
+## Voxelless Editable Terrain Authority — Source Audit and Migration Gate (2026-12-02)
+
+Research/audit document: `docs/SEEDRIFT_VOXELLESS_TERRAIN_AUTHORITY_SOURCE_AUDIT_AND_MIGRATION_GATE_2026-12-02.md`
+
+A direct PR #97 source audit of `planet_sampler.gd`, `cube_sphere_terrain.gd` and `planetary_clipmap.gd` found that the current terrain is still a deterministic procedural sampler feeding indexed triangle meshes; clipmap collision is derived from the generated ring meshes. The requested voxelless editable-geometry architecture is **not implemented**: no authoritative implicit field, sparse edit journal, edit hierarchy, adaptive error-bounded extraction, or independent edit-aware collision path was found in those inspected sources. The target remains a sparse hierarchical implicit field composed from the procedural baseline and localized edits, with triangles retained only as derived render/collision products. The audit documents the actual code path, required field semantics (including why arbitrary elevation must not be mislabeled as an SDF), low-end architecture constraints, staged migration, regression gates and rollback requirements. This is a source-level audit of the named files, not a repository-wide proof of absence. No runtime implementation, tests, benchmarks or hardware validation are claimed.
