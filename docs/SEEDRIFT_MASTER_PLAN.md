@@ -1485,3 +1485,50 @@ Research document: `docs/SEEDRIFT_INTEGRATED_REAL_WORLD_SIMULATION_ARCHITECTURE_
 Cross-domain synthesis for Seedrift as a low-end open-world survival/real-world simulator. Establishes causal coupling across planetary forcing/interior/geology, atmosphere/ocean/cryosphere, hydrology/soil/biogeochemistry, ecology/evolution, physics/hazards and scientific observation. Defines local/nearby/regional/planetary/scientific-reference fidelity tiers, state ownership and numerical contracts, storage-first procedural baseline plus sparse modifications, bounded scheduling/streaming, adaptive quality policy, research priorities and validation evidence levels. Reaffirms the voxelless editable terrain direction: sparse hierarchical implicit authority with procedural baseline and sparse edits; triangles are disposable render/collision proxies, not authority; dense planet-wide voxel storage and mandatory full-screen ray marching are rejected.
 
 Planning envelope: low-end 4-core x86-64, 8 GB RAM, integrated GPU, 720p, adaptive 30–60 FPS, balanced CPU/RAM/GPU/disk priorities. Existing project frame/physics/script and terrain budgets remain provisional until measured on representative hardware. Explicit unresolved decisions include minimum release hardware, 30 FPS guarantee versus 60 FPS stretch target, full spherical traversal scope, fidelity required per science domain, cross-platform tolerances and final implicit terrain basis. Synthesis only; does not claim implementation or benchmark completion.
+
+
+## Previously unindexed PR #97 research and supporting records — 2026-12-02
+
+A filename-to-master-plan audit found that the following documents were already included in PR #97 but were not referenced by this master plan. They are now part of the master research index. This closes the discovered **31-document index gap**; it does not claim that every historical chat message has been recovered.
+
+### Physics, mechanics and planetary energy
+
+- `docs/SEEDRIFT_PHYSICAL_SIMULATION_AND_COLLISION_RESEARCH_2026-12-01.md` — conservation-aware multiscale physics, contact/collision, state ownership, numerical stability and fidelity contracts.
+- `docs/SEEDRIFT_ADVANCED_PHYSICS_RESEARCH_2026-12-01.md` — irreversible thermodynamics, entropy production, elastic/seismic waves, reactive transport, radiation, magnetosphere/plasma, tides, phase fields, fracture/fatigue and uncertainty.
+- `docs/SEEDRIFT_COUPLED_THMC_PHYSICS_RESEARCH_2026-12-01.md` — coupled thermo-hydro-mechanical-chemical feedbacks in fractured porous media, including effective stress, flow, heat, reaction and permeability.
+- `docs/SEEDRIFT_FRACTURE_SEISMICITY_MULTIPHASE_PHYSICS_RESEARCH_2026-12-01.md` — fracture initiation/propagation, fault slip, induced seismicity, multiphase flow, capillarity, cavitation and damage.
+- `docs/SEEDRIFT_GRANULAR_FLUID_CATASTROPHE_PHYSICS_RESEARCH_2026-12-01.md` — granular-fluid mixtures, non-Newtonian debris rheology, entrainment, segregation, dam-break/flash-flood bores, shock waves, fluid-structure interaction and scour.
+- `docs/SEEDRIFT_EXTREME_ENERGY_PHYSICS_RESEARCH_2026-12-01.md` — detonation/deflagration distinctions, blast waves, electrical breakdown/plasma, radiation/ablation and hypervelocity impacts; research only.
+- `docs/SEEDRIFT_COSMIC_RADIATION_RADIOLYSIS_ISOTOPE_RESEARCH_2026-12-01.md` — galactic/stellar energetic particles, particle cascades, shielding, radiolysis, sputtering, cosmogenic isotopes and exposure history.
+- `docs/SEEDRIFT_MAGNETOSPHERE_SPACE_WEATHER_ATMOSPHERIC_ESCAPE_RESEARCH_2026-12-01.md` — dynamo evolution, stellar-wind interaction, reconnection, energetic-particle transport, auroras, atmospheric escape and habitability feedback.
+- `docs/SEEDRIFT_PLANETARY_INTERIOR_MANTLE_VOLCANIC_PHYSICS_RESEARCH_2026-12-01.md` — planetary heat budgets, mantle convection, lithosphere rheology, isostasy, magma generation/transport, volcanic reservoirs and eruption regimes.
+- `docs/SEEDRIFT_PLANETARY_IMPACT_AFTERMATH_RESEARCH_2026-12-01.md` — post-impact shock metamorphism, crater collapse, impact melt/vapor, ejecta-atmosphere coupling, volatile exchange and delayed ecological/geological aftermath.
+- `docs/SEEDRIFT_PLANETARY_ELECTROCHEMISTRY_PREBIOTIC_CHEMISTRY_BIOENERGETICS_RESEARCH_2026-12-01.md` — geochemical redox disequilibria, serpentinization, hydrothermal gradients, mineral catalysis, prebiotic reaction networks and origin-of-life uncertainty.
+
+### Cellular, organismal and evolutionary systems
+
+- `docs/SEEDRIFT_ACTIVE_MATTER_MECHANOCHEMISTRY_CELLULAR_FLUIDS_RESEARCH_2026-12-01.md` — active gels, viscoelastic/poroelastic cell mechanics, mechanotransduction, collective migration, active nematics, cilia/flagella and energy-aware self-assembly.
+- `docs/SEEDRIFT_BIOENERGETICS_METABOLIC_DIVERSITY_AND_ENERGY_ALLOCATION_RESEARCH_2026-12-02.md` — photosynthesis, chemosynthesis, redox pathways, membrane gradients, metabolism and allocation to maintenance, movement, growth, repair, defense and reproduction.
+- `docs/SEEDRIFT_BIOLOGICAL_COMMUNICATION_AND_ECOLOGICAL_INFORMATION_NETWORKS_RESEARCH_2026-12-02.md` — chemical, electrical, hydraulic, volatile, contact, microbial, plant, animal and symbiotic signals with physical transport, receiver and cost constraints.
+- `docs/SEEDRIFT_BIOMATERIALS_ARMOR_STRUCTURAL_COLOR_AND_REPAIR_RESEARCH_2026-12-02.md` — hierarchical biological materials, armor/toughness, biomineralization, structural color, camouflage, tissue repair and evolutionary trade-offs.
+- `docs/SEEDRIFT_COOPERATION_COMPETITION_SYMBIOSIS_AND_EVOLUTIONARY_INDIVIDUALITY_RESEARCH_2026-12-02.md` — cooperation mechanisms, conflict, partner choice, symbiosis, group selection and transitions in biological individuality.
+- `docs/SEEDRIFT_ECOLOGICAL_MEMORY_ENVIRONMENTAL_DNA_AND_BIOLOGICAL_ARCHIVES_RESEARCH_2026-12-02.md` — seed/microbial banks, dormancy, eDNA/sedaDNA, sedimentary archives, epigenetic/behavioral memory, hysteresis and reconstruction limits.
+- `docs/SEEDRIFT_EVOLUTIONARY_BIOMECHANICS_LOCOMOTION_AND_SENSORIMOTOR_COEVOLUTION_RESEARCH_2026-12-02.md` — muscle/tendon mechanics, skeletal leverage, ground contact, gait transitions, sensory feedback, energy cost and locomotor adaptation.
+- `docs/SEEDRIFT_EVOLUTIONARY_DEVELOPMENT_EMBODIED_LEARNING_AND_ADAPTIVE_COMPLEXITY_RESEARCH_2026-12-02.md` — developmental bias, genotype-to-phenotype regulation, morphogenesis, embodied learning, selection and multilevel evolution.
+- `docs/SEEDRIFT_EVOLUTIONARY_TRANSITIONS_INDIVIDUALITY_ENDOSYMBIOSIS_MORPHOGENESIS_RESEARCH_2026-12-01.md` — evolutionary game theory, adaptive dynamics, endosymbiosis, gene-regulatory networks, multicellularity and morphogenesis.
+- `docs/SEEDRIFT_GEOLOGICAL_BIOLOGICAL_COEVOLUTION_OXYGENATION_NUTRIENT_CYCLES_RESEARCH_2026-12-01.md` — mineral evolution, planetary redox transitions, microbial metabolism, oxygenation and coupled C/N/P/S/Fe cycles.
+- `docs/SEEDRIFT_HOST_PARASITE_COEVOLUTION_IMMUNE_ECOLOGY_AND_DISEASE_DYNAMICS_RESEARCH_2026-12-02.md` — host resistance/tolerance, immune ecology, pathogen evolution, microbiome effects, transmission networks and disease-driven selection.
+- `docs/SEEDRIFT_INFORMATION_ECOLOGY_COMMUNICATION_SOCIAL_LEARNING_AND_CULTURAL_EVOLUTION_RESEARCH_2026-12-02.md` — ecological information, signal detection, social learning, memory, traditions, culture and distributed information networks.
+- `docs/SEEDRIFT_MICROBIAL_COMMUNITY_COMPLEXITY_BIOFILMS_QUORUM_EVOLUTION_RESEARCH_2026-12-01.md` — microbial mats/biofilms, EPS, microscale gradients, cross-feeding, quorum sensing, phage, horizontal gene transfer and succession.
+- `docs/SEEDRIFT_MOVEMENT_ECOLOGY_MIGRATION_NAVIGATION_FORAGING_AND_COLLECTIVE_SPATIAL_BEHAVIOR_RESEARCH_2026-12-02.md` — individual movement decisions, locomotor capacity, navigation, foraging, migration, collective movement and landscape connectivity.
+- `docs/SEEDRIFT_NEURAL_DYNAMICS_SENSORY_INTELLIGENCE_EMBODIED_BEHAVIOR_RESEARCH_2026-12-02.md` — sensory transduction, neural dynamics, embodied control, learning, active sensing and distributed intelligence.
+- `docs/SEEDRIFT_NEURAL_INFORMATION_PREDICTIVE_PERCEPTION_COGNITIVE_NAVIGATION_RESEARCH_2026-12-02.md` — neural coding, attention, predictive perception, uncertainty, memory consolidation and spatial cognition.
+- `docs/SEEDRIFT_SENSORY_EVOLUTION_NEURAL_DEVELOPMENT_AND_COMPARATIVE_INTELLIGENCE_RESEARCH_2026-12-02.md` — sensory receptor evolution, neural development, distributed versus centralized control and comparative intelligence.
+
+### Implementation and content provenance records
+
+- `docs/SEEDRIFT_IMPLEMENTATION_GAP_ASSESSMENT_2026-11-30.md` — source-level implementation map distinguishing integrated, partial, scaffold and missing systems; updated with the 2026-12-02 exact distant-fauna dormancy audit.
+- `docs/SEEDRIFT_ASSET_INTAKE_2026-11-29.md` — compatibility, engine-version, renderer, performance and license review of the supplied asset archive; records why some Godot 4.6 assets are not suitable for the current Godot 4.3 baseline.
+- `docs/THIRD_PARTY_NOTICES_REVIEWED_ASSETS.md` — third-party license and attribution notices for reviewed asset candidates; not a claim that every candidate ships in the game.
+
+All listed research documents remain proposals unless the implementation map and source audit establish an active runtime path. Domain-specific research does not automatically imply that its equations, datasets, or high-fidelity solvers should run continuously in the low-end game.
