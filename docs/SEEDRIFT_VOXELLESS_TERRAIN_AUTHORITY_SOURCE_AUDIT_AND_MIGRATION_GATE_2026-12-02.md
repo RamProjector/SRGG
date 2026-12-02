@@ -1,0 +1,146 @@
+# Seedrift Voxelless Terrain Authority: Source Audit and Migration Gate — 2026-12-02
+
+## Executive finding
+
+The PR #97 feature branch does **not yet implement** the requested voxelless editable-geometry architecture. The research direction is sound as a target, but the current runtime terrain remains conventional triangle-mesh geometry generated from a deterministic scalar sampler. This is a material architecture gap and must not be described as completed implementation.
+
+The intended direction remains: a sparse hierarchical implicit field as the authoritative editable terrain representation, with a procedural planetary baseline and sparse local modifications. Triangle meshes may remain derived render and collision products. Dense planet-wide voxel storage and triangle-primary edit authority remain rejected.
+
+## Source evidence inspected on the PR #97 head
+
+### 1. Planetary sampler
+
+`scripts/world/planet_sampler.gd` defines `SeedriftPlanetSampler`. Its `sample(longitude, latitude)` method computes a direction vector, evaluates seeded `FastNoiseLite` fields, adds the generation-version-2 tectonic relief term, derives elevation/ocean depth/climate/moisture/erosion/cave signals, scores biomes, and resolves a surface-material profile.
+
+This is a deterministic procedural scalar sampling function. It is a useful candidate for the immutable/base field (F_0(p)), but it is not itself an editable implicit-geometry system:
+
+- no signed-distance or other explicitly defined implicit surface contract is exposed;
+- no sparse edit journal or edit composition is present in this sampler;
+- no spatial hierarchy indexes local modifications;
+- no brush/operation semantics, edit conflict policy, or undo/redo journal is visible here;
+- no error-bounded adaptive surface extraction is implemented by this file.
+
+The current elevation is a game-world scalar signal. Do not assume it is a physically calibrated elevation field or a mathematically valid signed-distance function.
+
+### 2. Cube-sphere terrain
+
+`scripts/world/cube_sphere_terrain.gd` creates `ArrayMesh` surfaces with `Mesh.PRIMITIVE_TRIANGLES`. Each tile samples a regular `(tile_resolution + 1)^2` grid, computes radial vertices from `planet_radius + elevation * detail_scale`, creates triangle indices, and stores the result in a `MeshInstance3D`.
+
+Its quadtree selection is based on face direction and focus dot product. It is a coarse six-face cube-sphere visual terrain path with distance/facing subdivision. The mesh is generated directly from the sampler and is therefore the current visible geometry product, not a cache extracted from a separately editable implicit authority.
+
+The inspected implementation has no local edit composition, sparse field hierarchy, adaptive error bound, transition stitching contract, or edit-aware tile invalidation.
+
+### 3. Player-following clipmap and collision
+
+`scripts/world/planetary_clipmap.gd` builds concentric square rings. Its ring mesh builder emits indexed triangle surfaces, and its collision update path derives collision shapes from those generated ring meshes. The current collision representation is therefore coupled to the same mesh rebuild pipeline rather than independently queried from an authoritative editable field.
+
+The clipmap has bounded ring definitions and ring-by-ring rebuild scheduling. That is useful streaming discipline, but it does not change the underlying geometry authority. The fourth coarse collision ring extends finite player-centered coverage; it is not planet-wide collision residency or a terrain-edit system.
+
+## Architecture status
+
+| Capability | Current source evidence | Status |
+|---|---|---|
+| Deterministic procedural planetary baseline | Seeded noise + tectonic sampler | Implemented |
+| Cube-sphere tile LOD | Direction/facing-based recursive tile selection | Implemented, coarse |
+| Local player terrain clipmap | Four concentric generated rings | Implemented |
+| Triangle render mesh generation | ArrayMesh indexed triangle surfaces | Implemented |
+| Mesh-derived terrain collision | Collision updated from generated ring mesh | Implemented |
+| Voxelless implicit geometry authority | No such authority found in inspected paths | Not implemented |
+| Sparse localized terrain edits | No edit journal/composition found | Not implemented |
+| Hierarchical acceleration for sparse edits | No field/edit hierarchy found | Not implemented |
+| Adaptive error-bounded surface extraction | No extraction/error contract found | Not implemented |
+| Independent collision queries against edited authority | Not found | Not implemented |
+| Edit persistence, undo/redo and schema migration | Not found in inspected terrain path | Not implemented |
+
+This is a bounded source audit of the three named files, not a claim that every repository path has been exhaustively searched. The finding is nevertheless sufficient to reject any claim that the current terrain already satisfies the voxelless-editable-geometry requirement.
+
+## Required target representation
+
+Use a compositional implicit field rather than storing a dense voxel grid:
+
+[
+F(p) = C(F_0(p), E_1(p), E_2(p), ldots, E_n(p))
+]
+
+Where:
+
+- (F_0) is the deterministic procedural planetary baseline derived from the shared sampler and planet generation version;
+- (E_i) is a localized, versioned edit operation with bounded spatial support;
+- (C) is a deterministic composition rule with explicit ordering and conflict semantics;
+- the zero isosurface (or another explicitly selected level set) defines the terrain boundary.
+
+Important: if the base sampler supplies height rather than signed distance, convert it through a documented radial/surface-distance construction or use a height/displacement field with a clearly stated surface contract. Do not relabel arbitrary elevation as an SDF. A true signed-distance field has a distance interpretation and requires validation of its metric properties; approximate distance fields must be labelled as such.
+
+Candidate edit operations include bounded additive displacement, smooth raise/lower, carve/cut, fill, tunnel/cavity, material/strata override, and localized fracture/debris state. Each operation needs stable ID, authoring parameters, support bounds, generation/schema version, deterministic order, and optional parent/undo relation. Prefer compact analytic operations and sparse patch records over dense per-cell writes.
+
+## Derived products and low-end constraints
+
+1. **Render surface:** extract only visible/nearby surfaces into chunk-local meshes. Triangles are disposable products and may be rebuilt from the field. Use adaptive sampling and a measured geometric error threshold; avoid full-screen ray marching.
+2. **Collision:** build a separate near-player collision proxy from the same field/edit snapshot. Collision must not wait on visual LOD or depend on a stale visual mesh. Keep a conservative transition region while replacing collision.
+3. **Far field:** use the procedural baseline and coarse regional summaries; do not materialize far-away edits as scene nodes.
+4. **Hierarchy:** index edit bounds using a sparse hierarchy (for example, a loose octree/BVH or hierarchical spatial hash) and reject empty space before field evaluation. The hierarchy is an acceleration structure, not the source of truth.
+5. **Streaming:** version each chunk result by world seed, generation version, edit-journal revision, LOD and extraction settings. Discard stale asynchronous results.
+6. **Persistence:** save the procedural world definition plus sparse edit operations and compact region/chunk metadata. Use append/transactional journal semantics, bounded compaction, checksums and backward-compatible schema migration. Do not save generated triangle meshes as the authoritative terrain state.
+7. **Determinism:** define stable edit ordering and numeric tolerances. Cross-platform bitwise equality is not assumed until measured; specify a reproducibility level for gameplay-critical collision and edit results.
+8. **Failure safety:** invalid edits must be rejected before publication. A failed extraction must leave the previous valid render/collision product active. Never publish a partially applied edit journal.
+
+## Migration plan
+
+### Stage 0 — preserve and measure current baseline
+
+- Keep current sampler, cube-sphere and clipmap paths working as the reference implementation.
+- Add explicit metrics for field evaluations, mesh vertices/indices, collision rebuild duration, stale job discards, edit count, hierarchy nodes and resident chunk bytes.
+- Capture representative scenes and regression fixtures before changing terrain authority.
+- Do not remove the existing triangle path until the new path can reproduce its baseline.
+
+### Stage 1 — define the field contract without gameplay edits
+
+- Define world-space coordinate conventions, radial planet mapping, field sign, surface level, units and normal derivation.
+- Derive a baseline field from the existing sampler without changing world generation output.
+- Compare extracted heights against the current sampler over deterministic spherical and local test samples.
+- Add finite-value, seam, pole, continuity and determinism tests.
+
+### Stage 2 — sparse edits and hierarchy
+
+- Add versioned localized edit operations and deterministic composition.
+- Build a sparse bounds hierarchy with conservative support bounds.
+- Test overlapping edits, ordering, cancellation, save/load, undo/redo and boundary conditions.
+- Enforce hard caps on active edit operations, hierarchy traversal, memory and per-frame work.
+
+### Stage 3 — derived render extraction
+
+- Extract a small local region into a triangle proxy from the field.
+- Add adaptive resolution and a geometric error budget; test cracks and transitions between LOD levels and cube-sphere faces.
+- Keep old clipmap visual output available as fallback until visual parity and performance are demonstrated.
+
+### Stage 4 — independent collision
+
+- Build collision from the same immutable field/edit revision but on its own schedule and resolution.
+- Validate grounding, slopes, ledges, tunnels, edited terrain, planetary wrap and collision handoff.
+- Keep the last valid collision product until its replacement is ready; never expose a hole during rebuild.
+
+### Stage 5 — persistence, streaming and wider rollout
+
+- Persist edit operations, schema revisions and compact chunk metadata.
+- Add stale-result rejection, bounded worker queues, cancellation and cache eviction.
+- Expand from a local test patch to multiple chunks, then planetary traversal.
+- Only then consider retiring any legacy geometry path.
+
+## Acceptance gates
+
+No stage is complete on design prose alone. Required evidence includes:
+
+- sampler parity against the current baseline within a declared tolerance;
+- deterministic edit replay and save/load equivalence;
+- no visible cracks or collision holes at chunk/LOD/cube-face boundaries;
+- no edit loss after interrupted save/reload tests;
+- bounded worst-case hierarchy traversal and edit composition;
+- measured resident memory and per-frame main-thread work on the low-end reference device;
+- visual and collision review at 720p on the Compatibility renderer;
+- a rollback path to the current mesh implementation.
+
+The previously discussed 4-core / 8 GB / integrated-GPU / 720p profile and provisional terrain budgets remain planning targets only. They are not evidence that this architecture meets performance requirements.
+
+## Decision
+
+**Do not claim voxelless editable terrain is implemented.** The current code is a deterministic sampler feeding triangle-mesh cube-sphere and clipmap geometry, with clipmap collision derived from mesh products. The sparse hierarchical implicit-field design remains the target architecture. The next engineering step is a parity-tested field contract and source-of-truth prototype, not a wholesale replacement of the current terrain pipeline.
