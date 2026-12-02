@@ -529,9 +529,12 @@ This is a proposed evaluation plan only. No tests, benchmarks, audits or runtime
 10. **Subseafloor Temperature Variability During Ridge-Flank Hydrothermal Circulation: Implications for a Moderate-Temperature Earth System and Other Ocean Worlds.** (2026). *Geochemistry, Geophysics, Geosystems*. https://doi.org/10.1029/2026GC012972
 11. **Pore-scale modeling of multiphase reactive transport in porous media during geological carbon storage in saline aquifers: Mechanisms, progress, and challenges.** (2026). *Gas Science and Engineering*. https://doi.org/10.1016/j.jgsce.2025.205784
 12. **Mineral precipitation in porous media systems: Controlling factors and impacts on porous media evolution.** (2025). *Advances in Colloid and Interface Science*. https://doi.org/10.1016/j.cis.2025.103745
-13. **Reactive transport processes in unsaturated porous media: inclusion of capillary geochemistry.** (2026). *Journal of Hydrology*. https://doi.org/10.1016/j.jhydrol.2026.XXXXXX
+13. **Reactive transport processes in unsaturated porous media: inclusion of capillary geochemistry.** (2026). *Journal of Hydrology*. https://doi.org/10.1016/j.jhydrol.2026.136284
 14. Lai, J., Hu, H. & Dai, L. (2025). **Deep carbon cycle from sediments in subduction zones.** *Acta Geochimica*. https://doi.org/10.1007/s11631-025-00797-4
 15. **Geologic hydrogen as an emerging fuel: experimental insights, thermodynamics, kinetics, and reactive transport modeling.** (2026). *Fuel*. https://doi.org/10.1016/j.fuel.2025.137821
+16. Wang, B. & Jeng, D.-S. (2026). **Multi-component reactive transport in near-saturated deformable porous media.** *Hydrology and Earth System Sciences*. https://doi.org/10.5194/hess-30-2247-2026
+17. Farhat, S., Sole-Mari, G. & Bolster, D. (2026). **Role of Dead-End Regions and Transmitting Pores in Mixing and Reactivity in Unsaturated Porous Media.** *Water Resources Research*. https://doi.org/10.1029/2025WR041699
+18. Li, X. & Yang, X. (2025). **porousRTFoam v1.0: An open-source numerical platform for simulating pore-scale reactive transport processes in porous media.** *Environmental Modelling & Software*. https://doi.org/10.1016/j.envsoft.2025.106396
 
 ## Final recommendation
 
