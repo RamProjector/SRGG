@@ -143,7 +143,7 @@ func _ready() -> void:
     add_to_group("creatures")
     if genome.is_empty():
         initialize_genome(hash(String(name)))
-    _region_simulation = get_node_or_null("/root/RegionSimulation")
+    _region_simulation = _get_region_simulation()
     _build_detail_model()
     if _center != null:
         var offset := global_position - _center.global_position
@@ -226,7 +226,7 @@ func _deposit_carcass_detritus(amount: float) -> void:
     if _carcass_deposited:
         return
     _carcass_deposited = true
-    var simulation := get_node_or_null("/root/RegionSimulation")
+    var simulation := _get_region_simulation()
     if simulation == null or not simulation.has_method("region_key_for_position") or not simulation.has_method("add_detritus"):
         return
     var region_key := String(simulation.call("region_key_for_position", global_position))
@@ -248,7 +248,7 @@ func get_genetic_climate_fitness(temperature: float, moisture: float) -> float:
 
 func get_regional_climate_fitness() -> float:
     if _region_simulation == null or not is_instance_valid(_region_simulation):
-        _region_simulation = get_node_or_null("/root/RegionSimulation")
+        _region_simulation = _get_region_simulation()
     if _region_simulation == null or not _region_simulation.has_method("region_key_for_position") or not _region_simulation.has_method("get_species_climate_fitness"):
         return 1.0
     var region_key := String(_region_simulation.call("region_key_for_position", global_position))
@@ -288,6 +288,17 @@ func _advance_physiology(delta: float) -> bool:
         queue_free()
         return false
     return true
+
+func _get_region_simulation() -> Node:
+    if _region_simulation != null and is_instance_valid(_region_simulation):
+        return _region_simulation
+    if not is_inside_tree():
+        return null
+    var scene_tree := get_tree()
+    if scene_tree == null or scene_tree.root == null:
+        return null
+    _region_simulation = scene_tree.root.get_node_or_null("RegionSimulation")
+    return _region_simulation
 
 func _find_nectar_target() -> Node3D:
     var nearest: Node3D
