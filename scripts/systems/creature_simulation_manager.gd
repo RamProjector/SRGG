@@ -167,76 +167,76 @@ func _queue_sound_hearing(creature: Node, source_position: Vector3, intensity: f
 	})
 
 func _process_sound_hearings() -> void:
-    _sound_occlusion_rays_this_frame = 0
-    max_sound_occlusion_rays_per_frame = clampi(max_sound_occlusion_rays_per_frame, 1, 24)
-    var ray_budget := max_sound_occlusion_rays_per_frame
-    while ray_budget > 0 and not _pending_sound_hearings.is_empty():
-        var hearing: Dictionary = _pending_sound_hearings.pop_front()
-        var creature := hearing.get("creature") as Node3D
-        if not is_instance_valid(creature) or not creature.is_inside_tree() or not creature.has_method("receive_sound_event"):
-            ray_budget -= 1
-            continue
-        if bool(creature.get_meta("seedrift_proxy_dormant", false)):
-            ray_budget -= 1
-            continue
-        var source: Vector3 = hearing.get("source", Vector3.ZERO)
-        var intensity := float(hearing.get("intensity", 0.0))
-        if not _is_finite_position(source) or intensity < 0.08:
-            ray_budget -= 1
-            continue
-        var creature_position := creature.global_position
-        var source_delta := _wrapped_delta_between(creature_position, source)
-        var ray_start := creature_position + Vector3.UP * 0.55
-        var ray_end := ray_start + source_delta
-        var space_world := creature.get_world_3d()
-        var transmission := 1.0
-        var queries_used := 0
-        if space_world != null and source_delta.length_squared() > 0.04:
-            var excluded: Array[RID] = [creature.get_rid()]
-            var ray_direction := source_delta.normalized()
-            # A few bounded intersections capture stacked walls/props without
-            # turning one hearing into an unbounded physics query chain.
-            while queries_used < 3 and ray_budget > 0 and transmission >= 0.08:
-                var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
-                query.collision_mask = 1
-                query.hit_from_inside = false
-                query.exclude = excluded
-                var hit := space_world.direct_space_state.intersect_ray(query)
-                queries_used += 1
-                ray_budget -= 1
-                if hit.is_empty():
-                    break
-                var blocker: Object = hit.get("collider")
-                var absorption := 0.62
-                if blocker != null and is_instance_valid(blocker) and blocker.has_meta("acoustic_absorption"):
-                    var authored_absorption := float(blocker.get_meta("acoustic_absorption"))
-                    if is_finite(authored_absorption):
-                        absorption = clampf(authored_absorption, 0.0, 1.0)
-                transmission *= 1.0 - absorption
-                _sound_occluded_deliveries += 1
-                if blocker is CollisionObject3D:
-                    var blocker_rid: RID = blocker.get_rid()
-                    if blocker_rid.is_valid():
-                        excluded.append(blocker_rid)
-                var hit_position: Vector3 = hit.get("position", ray_start)
-                if not _is_finite_position(hit_position):
-                    break
-                ray_start = hit_position + ray_direction * 0.025
-                if ray_start.distance_squared_to(ray_end) < 0.0004:
-                    break
-        else:
-            # Non-ray hearings still consume one unit of the per-frame work budget.
-            ray_budget -= 1
-        _sound_occlusion_rays_this_frame += queries_used
-        var received := intensity * transmission
-        # Weather masks ecological sound and wind biases propagation along the
-        # source-to-listener path. Both are sampled at the source so one event
-        # uses a stable environmental frame while it traverses the hearing queue.
-        received *= _weather_sound_transmission()
-        received *= _wind_sound_transmission(source, source_delta)
-        if received >= 0.08:
-            creature.call("receive_sound_event", source, received, hearing.get("kind", &"movement"))
-            _sound_events_delivered += 1
+	_sound_occlusion_rays_this_frame = 0
+	max_sound_occlusion_rays_per_frame = clampi(max_sound_occlusion_rays_per_frame, 1, 24)
+	var ray_budget := max_sound_occlusion_rays_per_frame
+	while ray_budget > 0 and not _pending_sound_hearings.is_empty():
+		var hearing: Dictionary = _pending_sound_hearings.pop_front()
+		var creature := hearing.get("creature") as Node3D
+		if not is_instance_valid(creature) or not creature.is_inside_tree() or not creature.has_method("receive_sound_event"):
+			ray_budget -= 1
+			continue
+		if bool(creature.get_meta("seedrift_proxy_dormant", false)):
+			ray_budget -= 1
+			continue
+		var source: Vector3 = hearing.get("source", Vector3.ZERO)
+		var intensity := float(hearing.get("intensity", 0.0))
+		if not _is_finite_position(source) or intensity < 0.08:
+			ray_budget -= 1
+			continue
+		var creature_position := creature.global_position
+		var source_delta := _wrapped_delta_between(creature_position, source)
+		var ray_start := creature_position + Vector3.UP * 0.55
+		var ray_end := ray_start + source_delta
+		var space_world := creature.get_world_3d()
+		var transmission := 1.0
+		var queries_used := 0
+		if space_world != null and source_delta.length_squared() > 0.04:
+			var excluded: Array[RID] = [creature.get_rid()]
+			var ray_direction := source_delta.normalized()
+			# A few bounded intersections capture stacked walls/props without
+			# turning one hearing into an unbounded physics query chain.
+			while queries_used < 3 and ray_budget > 0 and transmission >= 0.08:
+				var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
+				query.collision_mask = 1
+				query.hit_from_inside = false
+				query.exclude = excluded
+				var hit := space_world.direct_space_state.intersect_ray(query)
+				queries_used += 1
+				ray_budget -= 1
+				if hit.is_empty():
+					break
+				var blocker: Object = hit.get("collider")
+				var absorption := 0.62
+				if blocker != null and is_instance_valid(blocker) and blocker.has_meta("acoustic_absorption"):
+					var authored_absorption := float(blocker.get_meta("acoustic_absorption"))
+					if is_finite(authored_absorption):
+						absorption = clampf(authored_absorption, 0.0, 1.0)
+				transmission *= 1.0 - absorption
+				_sound_occluded_deliveries += 1
+				if blocker is CollisionObject3D:
+					var blocker_rid: RID = blocker.get_rid()
+					if blocker_rid.is_valid():
+						excluded.append(blocker_rid)
+				var hit_position: Vector3 = hit.get("position", ray_start)
+				if not _is_finite_position(hit_position):
+					break
+				ray_start = hit_position + ray_direction * 0.025
+				if ray_start.distance_squared_to(ray_end) < 0.0004:
+					break
+		else:
+			# Non-ray hearings still consume one unit of the per-frame work budget.
+			ray_budget -= 1
+		_sound_occlusion_rays_this_frame += queries_used
+		var received := intensity * transmission
+		# Weather masks ecological sound and wind biases propagation along the
+		# source-to-listener path. Both are sampled at the source so one event
+		# uses a stable environmental frame while it traverses the hearing queue.
+		received *= _weather_sound_transmission()
+		received *= _wind_sound_transmission(source, source_delta)
+		if received >= 0.08:
+			creature.call("receive_sound_event", source, received, hearing.get("kind", &"movement"))
+			_sound_events_delivered += 1
 
 func _weather_sound_transmission() -> float:
 	var weather := get_node_or_null("/root/WeatherController")
