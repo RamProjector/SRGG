@@ -44,7 +44,7 @@ func add_item(item_id: StringName, amount: int, weight_each := 1.0, max_stack :=
         slot["weight"] = requested_weight
         remaining -= moved
         remaining_weight = maxf(remaining_weight - moved * requested_weight, 0.0)
-    var added := max(amount, 0) - remaining
+    var added: int = maxi(amount, 0) - remaining
     if added > 0:
         _emit_changed()
     return added
