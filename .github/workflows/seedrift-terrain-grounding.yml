@@ -11,6 +11,7 @@ on:
       - "scripts/world/resource_node.gd"
       - "scripts/systems/organism_genome.gd"
       - "scripts/systems/region_simulation.gd"
+      - "scripts/systems/atmosphere_controller.gd"
       - "scripts/systems/fungal_colony.gd"
       - "tests/fungal_ecology_test.gd"
       - "tests/organism_genome_test.gd"
