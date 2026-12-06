@@ -366,10 +366,10 @@ func _find_forage_target() -> Node3D:
     var nearest_distance := maxf(forage_radius, 0.0)
     var ecosystem := get_tree().get_first_node_in_group("ecosystem")
     var candidates: Array[Node3D] = ecosystem.call("query_nearby_resources", global_position, nearest_distance) if ecosystem != null and ecosystem.has_method("query_nearby_resources") else []
-    if ecosystem == null or not ecosystem.has_method("query_nearby_resources"):
+    if candidates.is_empty():
         for candidate in get_tree().get_nodes_in_group("resource_nodes"):
             var fallback_resource := candidate as Node3D
-            if fallback_resource != null:
+            if fallback_resource != null and not candidates.has(fallback_resource):
                 candidates.append(fallback_resource)
     for candidate in candidates:
         var resource := candidate as Node3D
