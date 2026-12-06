@@ -1283,6 +1283,10 @@ func _count_mesh_descendants(node: Node) -> int:
 
 func _finish_suite() -> void:
     _release_inputs()
+    if _main != null and is_instance_valid(_main):
+        _main.queue_free()
+    await process_frame
+    await process_frame
     var failures := 0
     for result in _results:
         if not bool(result.get("passed", false)):
