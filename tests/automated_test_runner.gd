@@ -1129,6 +1129,28 @@ func _test_save_and_load() -> void:
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
     var first_payload: Dictionary = save_manager.call("_read_save_payload", "user://seedrift_save.json")
+    var first_saved_world: Dictionary = first_payload.get("world", {})
+    var first_saved_region: Dictionary = first_saved_world.get("region_simulation", {})
+    var first_saved_probe: Node = load("res://scripts/systems/region_simulation.gd").new()
+    var first_saved_region_valid := bool(first_saved_probe.call("restore", first_saved_region))
+    first_saved_probe.free()
+    var first_saved_ecosystem := _main.get_node_or_null("Ecosystem")
+    var first_saved_ecosystem_valid := first_saved_ecosystem != null and bool(first_saved_ecosystem.call("validate_snapshot", first_saved_world.get("ecosystem", {})))
+    var first_saved_weather := root.get_node_or_null("WeatherController")
+    var first_saved_weather_valid := first_saved_weather != null and bool(first_saved_weather.call("validate_snapshot", first_saved_world.get("weather", {})))
+    var first_saved_atmosphere := root.get_node_or_null("AtmosphereController")
+    var first_saved_atmosphere_valid := first_saved_atmosphere != null and bool(first_saved_atmosphere.call("validate_snapshot", first_saved_world.get("atmosphere", {})))
+    var first_saved_world_definition: Dictionary = first_saved_world.get("world_definition", {})
+    var first_saved_planet := get_first_node_in_group("planetary_world")
+    var first_saved_world_definition_valid := first_saved_planet != null and bool(first_saved_planet.call("validate_world_definition", first_saved_world_definition))
+    print("SAVE DEBUG COMPONENTS: worlddef=%s region=%s ecosystem=%s weather=%s atmosphere=%s resource_keys=%s" % [
+        str(first_saved_world_definition_valid),
+        str(first_saved_region_valid),
+        str(first_saved_ecosystem_valid),
+        str(first_saved_weather_valid),
+        str(first_saved_atmosphere_valid),
+        str((first_saved_world.get("resource_nodes", {}) as Dictionary).keys()),
+    ])
     print("SAVE DEBUG AFTER FIRST: file=%s parsed=%s keys=%s world_valid=%s" % [
         str(FileAccess.file_exists("user://seedrift_save.json")),
         str(not first_payload.is_empty()),
