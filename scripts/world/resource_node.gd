@@ -183,18 +183,18 @@ func get_persistent_id() -> StringName:
 ## Sparse delta relative to the deterministic scene defaults. Unchanged
 ## resources are reconstructed from the scene and consume no save entry.
 func get_persistence_delta() -> Dictionary:
-    var delta := {}
-    if charges != _max_charges:
-        delta["charges"] = charges
-    if _depleted:
-        delta["depleted"] = true
-        delta["regrow_timer"] = snappedf(maxf(_regrow_timer, 0.0), 0.1)
-    var capacity := maxf(nectar_capacity, 0.0)
-    if nectar_reserve < capacity - 0.01:
-        delta["nectar_reserve"] = snappedf(clampf(nectar_reserve, 0.0, capacity), 0.05)
-    if scanned:
-        delta["scanned"] = true
-    return delta
+	var delta := {}
+	if charges != _max_charges:
+		delta["charges"] = charges
+	if _depleted:
+		delta["depleted"] = true
+		delta["regrow_timer"] = snappedf(maxf(_regrow_timer, 0.0), 0.1)
+	var capacity := maxf(nectar_capacity, 0.0)
+	if nectar_reserve < capacity - 0.01:
+		delta["nectar_reserve"] = snappedf(clampf(nectar_reserve, 0.0, capacity), 0.05)
+	if scanned:
+		delta["scanned"] = true
+	return delta
 
 func restore_persistence_state(data: Dictionary) -> void:
 	_max_charges = clampi(int(data.get("max_charges", _max_charges)), 1, 100)
