@@ -4,7 +4,7 @@ Read this file first, then read [`docs/SEEDRIFT_MASTER_PLAN.md`](docs/SEEDRIFT_M
 
 ## Mission
 
-Continue the Seedrift Godot 4.3 game as a stable spherical-planet exploration experience. Prioritize complete, integrated gameplay systems and a trustworthy playable loop over disconnected prototypes, placeholder features, or cosmetic progress.
+Continue the Seedrift Godot 4.7.2 game as a stable spherical-planet exploration experience. Prioritize complete, integrated gameplay systems and a trustworthy playable loop over disconnected prototypes, placeholder features, or cosmetic progress.
 
 Work through related unfinished work in coherent feature slices. A feature is not complete merely because its files, data structures, or public methods exist: its behavior must be integrated with the systems that own and consume it.
 
