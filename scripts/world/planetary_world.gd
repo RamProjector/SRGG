@@ -111,7 +111,13 @@ func validate_world_definition(definition: Dictionary, supported_generation_vers
     var seed_value: Variant = definition.get("planet_seed", null)
     if generation_version < 1 or generation_version > supported_generation_version:
         return false
-    if typeof(seed_value) != TYPE_INT:
+    # JSON numeric decoding may represent a large integral seed as a float.
+    # Accept only exactly integral, safely representable numeric values so a
+    # save/load round trip does not reject an otherwise valid world definition.
+    var seed_is_valid := typeof(seed_value) == TYPE_INT
+    if typeof(seed_value) == TYPE_FLOAT:
+        seed_is_valid = is_finite(seed_value) and absf(seed_value) <= 9007199254740991.0 and is_equal_approx(seed_value, roundf(seed_value))
+    if not seed_is_valid:
         return false
     var radius := float(definition.get("planet_radius", planet_radius))
     var half_extent := float(definition.get("world_half_extent", world_half_extent))
