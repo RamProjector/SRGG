@@ -1555,7 +1555,7 @@ func get_dormant_entities_near(position: Vector3, radius: float, max_results: in
 func _get_planetary_world() -> Node:
     if _planetary_world != null and is_instance_valid(_planetary_world) and _planetary_world.is_inside_tree():
         return _planetary_world
-    _planetary_world = get_tree().get_first_node_in_group("planetary_world")
+    _planetary_world = _get_planetary_world()
     return _planetary_world
 
 func _wrapped_population_distance(from_position: Vector3, to_position: Vector3) -> float:
@@ -1668,6 +1668,12 @@ func _find_downhill_region(region_key: String, current_elevation: float) -> Stri
             lowest_elevation = neighbor_elevation
             target = neighbor_key
     return target
+
+func _get_planetary_world() -> Node:
+    var scene_tree := get_tree()
+    if scene_tree == null:
+        return null
+    return scene_tree.get_first_node_in_group("planetary_world")
 
 func _current_terrain_generation_version() -> int:
     var world := get_tree().get_first_node_in_group("planetary_world")
