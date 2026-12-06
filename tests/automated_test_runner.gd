@@ -1092,6 +1092,27 @@ func _test_save_and_load() -> void:
         scene_moth.nectar_energy = 43.0
         scene_moth.health = 29.0
         scene_moth.age_seconds = 90.0
+    var save_preflight_world: Dictionary = save_manager.call("_world_snapshot", {})
+    var save_preflight_region: Dictionary = save_preflight_world.get("region_simulation", {})
+    var save_preflight_probe: Node = load("res://scripts/systems/region_simulation.gd").new()
+    var save_preflight_region_valid := bool(save_preflight_probe.call("restore", save_preflight_region))
+    save_preflight_probe.free()
+    var save_preflight_ecosystem: Dictionary = save_preflight_world.get("ecosystem", {})
+    var save_preflight_ecosystem_valid := ecosystem != null and bool(ecosystem.call("validate_snapshot", save_preflight_ecosystem))
+    var save_preflight_weather: Dictionary = save_preflight_world.get("weather", {})
+    var save_preflight_weather_controller := root.get_node_or_null("WeatherController")
+    var save_preflight_weather_valid := save_preflight_weather_controller != null and bool(save_preflight_weather_controller.call("validate_snapshot", save_preflight_weather))
+    var save_preflight_atmosphere: Dictionary = save_preflight_world.get("atmosphere", {})
+    var save_preflight_atmosphere_controller := root.get_node_or_null("AtmosphereController")
+    var save_preflight_atmosphere_valid := save_preflight_atmosphere_controller != null and bool(save_preflight_atmosphere_controller.call("validate_snapshot", save_preflight_atmosphere))
+    print("SAVE SNAPSHOT PREFLIGHT: overall=%s region=%s ecosystem=%s weather=%s atmosphere=%s region_keys=%s" % [
+        str(save_manager.call("_validate_world_snapshot", save_preflight_world)),
+        str(save_preflight_region_valid),
+        str(save_preflight_ecosystem_valid),
+        str(save_preflight_weather_valid),
+        str(save_preflight_atmosphere_valid),
+        str((save_preflight_region.get("regions", {}) as Dictionary).keys()),
+    ])
     if ecosystem != null:
         var ecosystem_snapshot_before_save: Dictionary = ecosystem.call("get_snapshot")
         var scene_records: Array = ecosystem_snapshot_before_save.get("scene_entities", [])
