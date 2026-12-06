@@ -423,7 +423,7 @@ func _deposit_carcass_detritus(amount: float) -> void:
     if _carcass_deposited:
         return
     _carcass_deposited = true
-    var simulation := get_node_or_null("/root/RegionSimulation")
+    var simulation := _get_region_simulation()
     if simulation == null or not simulation.has_method("region_key_for_position") or not simulation.has_method("add_detritus"):
         return
     var region_key := String(simulation.call("region_key_for_position", global_position))
@@ -444,8 +444,16 @@ func _current_region_moisture() -> float:
     var region := _current_region_state()
     return float(region.get("moisture", 0.5))
 
+func _get_region_simulation() -> Node:
+    if not is_inside_tree():
+        return null
+    var scene_tree := get_tree()
+    if scene_tree == null or scene_tree.root == null:
+        return null
+    return scene_tree.root.get_node_or_null("RegionSimulation")
+
 func _current_region_state() -> Dictionary:
-    var simulation := get_node_or_null("/root/RegionSimulation")
+    var simulation := _get_region_simulation()
     if simulation == null or not simulation.has_method("region_key_for_position") or not simulation.has_method("get_region_state"):
         return {}
     var region_key := String(simulation.call("region_key_for_position", global_position))
@@ -465,8 +473,9 @@ func _move_toward_target(speed: float, delta: float) -> void:
     var direction := _wrapped_delta_to(target_position).normalized()
     velocity.x = move_toward(velocity.x, direction.x * speed, 5.0 * delta)
     velocity.z = move_toward(velocity.z, direction.z * speed, 5.0 * delta)
-    if direction.length() > 0.1:
-        look_at(global_position + Vector3(direction.x, 0, direction.z), Vector3.UP)
+    var horizontal_direction := Vector3(direction.x, 0.0, direction.z)
+    if horizontal_direction.length_squared() > 0.0001:
+        look_at(global_position + horizontal_direction, Vector3.UP)
     move_and_slide()
 
 func _wrapped_delta_to(target: Vector3) -> Vector3:
