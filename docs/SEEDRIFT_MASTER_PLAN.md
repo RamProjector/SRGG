@@ -1,7 +1,7 @@
 # Seedrift Master Implementation Plan
 
 **Repository:** `RamProjector/SRGG`  
-**Engine:** Godot 4.3, Compatibility renderer  
+**Engine:** Godot 4.7.2-stable, Compatibility renderer  
 **Current branch:** `main`  
 **Working rule:** one focused change, one validation pass, one published commit
 
@@ -1464,7 +1464,7 @@ Research/design guidance only; no runtime implementation, tests, audits, benchma
 
 Research document: `docs/SEEDRIFT_PORTABILITY_PLATFORM_INDEPENDENCE_AND_SCALABLE_RUNTIME_RESEARCH_2026-12-02.md`
 
-Establishes portability as an end-to-end requirement across operating systems, CPU architectures, renderers/GPUs, memory and storage tiers, display/input/audio devices, asset pipelines, save formats, scientific observations, networking/replay, tooling/modding and future platform classes. Preserves Godot 4.3 GL Compatibility as the current baseline without implying unverified platform support. Defines capability-based profiles, a simulation/presentation boundary, deterministic fixed-step scheduling and cross-platform reproducibility levels, portable logical IDs and versioned save/content contracts, transactional recovery, renderer fallbacks, bounded worker/cache/streaming policies, and a platform/renderer/hardware acceptance matrix.
+Establishes portability as an end-to-end requirement across operating systems, CPU architectures, renderers/GPUs, memory and storage tiers, display/input/audio devices, asset pipelines, save formats, scientific observations, networking/replay, tooling/modding and future platform classes. Preserves the GL Compatibility renderer as the current baseline; the project engine baseline has since moved to Godot 4.7.2-stable. This does not imply unverified platform support. Defines capability-based profiles, a simulation/presentation boundary, deterministic fixed-step scheduling and cross-platform reproducibility levels, portable logical IDs and versioned save/content contracts, transactional recovery, renderer fallbacks, bounded worker/cache/streaming policies, and a platform/renderer/hardware acceptance matrix.
 
 Initial desktop evaluation targets are Windows/Linux x86-64, with macOS explicitly unverified; ARM64, handheld, cloud/remote play, mobile and consoles remain future evaluation categories rather than support promises. Provisional low-end planning envelope remains 4-core x86-64, 8 GB RAM, integrated GPU, 720p, adaptive 30–60 FPS, 320–544 MB terrain working-set planning range, 1–2 workers, <=2 ms average main-thread terrain work and 5–10 Hz active-region updates. These values are targets, not measurements. Research/design guidance only; no new runtime implementation, platform export, device benchmark, certification or hardware validation is claimed.
 
@@ -1528,7 +1528,7 @@ A filename-to-master-plan audit found that the following documents were already 
 ### Implementation and content provenance records
 
 - `docs/SEEDRIFT_IMPLEMENTATION_GAP_ASSESSMENT_2026-11-30.md` — source-level implementation map distinguishing integrated, partial, scaffold and missing systems; updated with the 2026-12-02 exact distant-fauna dormancy audit.
-- `docs/SEEDRIFT_ASSET_INTAKE_2026-11-29.md` — compatibility, engine-version, renderer, performance and license review of the supplied asset archive; records why some Godot 4.6 assets are not suitable for the current Godot 4.3 baseline.
+- `docs/SEEDRIFT_ASSET_INTAKE_2026-11-29.md` — compatibility, engine-version, renderer, performance and license review of the supplied asset archive; records why some Godot 4.6 assets were not suitable for the then-current Godot 4.3 baseline; re-evaluate those constraints against Godot 4.7.2 before asset adoption.
 - `docs/THIRD_PARTY_NOTICES_REVIEWED_ASSETS.md` — third-party license and attribution notices for reviewed asset candidates; not a claim that every candidate ships in the game.
 
 All listed research documents remain proposals unless the implementation map and source audit establish an active runtime path. Domain-specific research does not automatically imply that its equations, datasets, or high-fidelity solvers should run continuously in the low-end game.
@@ -1551,3 +1551,10 @@ Audits the existing grazer resource-consumption, predator damage/energy reward, 
 ## Plant-resource and pollination source audit — 2026-12-03
 
 Added `docs/SEEDRIFT_PLANT_RESOURCE_POLLINATION_REPRODUCTION_AND_REGIONAL_ACTIVE_ECOLOGY_AUDIT_2026-12-03.md`. This source audit covers finite authored resource charges, local nectar reserves, active Lumen Moth feeding and species-memory pollen carryover, regional flora growth and seed banks, active deterministic reproduction, and aggregate regional fauna reproduction. It identifies the key cross-scale risks: gameplay charges are not biomass units; local and regional nectar are parallel stores without an explicit reconciliation contract; pollination is species-memory/seed-bank deposition rather than recipient-flower fertilization; seed-bank units lack a declared viable-seed meaning; authored flora registration and autonomous regional growth need an explicit total-population partition; and active births versus aggregate births need identity/genetic promotion-demotion transactions. It proposes a bounded regional/patch/active fidelity hierarchy and idempotent typed ecological transactions. No runtime code, tests or benchmarks were changed or claimed.
+
+
+### Engine baseline migration — Godot 4.7.2-stable — 2026-12-06
+
+The project engine baseline is now Godot 4.7.2-stable (the latest stable patch in the 4.7 series at the time of this change). `project.godot` declares feature version `4.7` and retains `GL Compatibility`; CI setup actions and the standalone art-pipeline validator are pinned to 4.7.2. Local setup, agent instructions and workflow documentation now identify the same version. The migration is a configuration/toolchain alignment only at this point: no renderer switch, project-wide resource re-save, gameplay/API rewrite, or save-schema change is intended.
+
+**Validation status: pending.** The 4.7 migration guide must be checked against the project, then the 4.7.2 CI import, full regression suites, Compatibility rendered captures, art-pipeline checks and Linux export must pass on the updated head. Godot 4.7 changes that deserve targeted review include AnimationTree blend-space sync-mode migration, RichTextLabel image enum/API changes, keyboard/mouse input device IDs, inherited typed-return overrides, and audio area-mask behavior. Do not report the engine migration as verified until the updated workflows have actually completed successfully. Historical Godot 4.3 audit results elsewhere in this plan remain historical evidence and are not re-labelled as 4.7 validation.
