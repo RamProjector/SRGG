@@ -766,8 +766,11 @@ func _queue_periodic_occlusion_checks(delta: float) -> void:
 	for voice in _voices:
 		if not bool(voice.get("spatial", false)):
 			continue
-		var player := voice.get("player") as AudioStreamPlayer3D
-		if not is_instance_valid(player) or not player.playing:
+		var player_value: Variant = voice.get("player")
+		if not is_instance_valid(player_value):
+			continue
+		var player := player_value as AudioStreamPlayer3D
+		if player == null or not player.playing:
 			continue
 		var timer := float(voice.get("occlusion_timer", OCCLUSION_REFRESH_INTERVAL)) - delta
 		if timer <= 0.0:
@@ -791,7 +794,12 @@ func _process_occlusion() -> void:
 	var remaining: Array[Dictionary] = []
 	for entry in _occlusion_queue:
 		var voice_id := int(entry.get("id", -1))
-		var player := entry.get("player") as AudioStreamPlayer3D
+		var player_value: Variant = entry.get("player")
+		if not is_instance_valid(player_value):
+			continue
+		var player := player_value as AudioStreamPlayer3D
+		if player == null:
+			continue
 		# Voice nodes are pooled and can be stolen/reused while a ray waits in
 		# the bounded queue. Never apply an old result to a newer voice.
 		if not _is_voice_active(voice_id, player) or not player.playing:
