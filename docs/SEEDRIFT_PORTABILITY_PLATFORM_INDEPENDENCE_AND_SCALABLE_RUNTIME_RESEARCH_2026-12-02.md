@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-02  
 **Project:** Seedrift / SRGG  
-**Engine baseline:** Godot 4.3, GL Compatibility renderer  
+**Engine baseline:** Godot 4.7.2-stable, GL Compatibility renderer  
 **Branch:** `feature/biome-ground-cover-instancing`  
 **Status:** Research and architecture proposal. This document does not claim platform ports, runtime implementation, representative-device tests, benchmarks, or certification.
 
@@ -11,7 +11,7 @@
 Portability is a first-class architecture requirement, not a final export checkbox. Seedrift should preserve the same world definition, simulation meaning, save data, and gameplay rules across supported hardware and operating systems while allowing presentation quality and simulation throughput to adapt to available resources.
 
 1. **Separate simulation from presentation.** The authoritative world model must not depend on a particular renderer, display resolution, frame rate, GPU feature, audio device, input device, or window system.
-2. **Treat Godot 4.3 + GL Compatibility as the current verified design baseline, not proof of universal support.** Other renderers, engine versions, platforms and architectures require explicit capability checks and validation.
+2. **Treat Godot 4.7.2-stable + GL Compatibility as the current verified design baseline, not proof of universal support.** Other renderers, engine versions, platforms and architectures require explicit capability checks and validation.
 3. **Use capability-based feature selection, not OS-name guesses.** Detect available graphics features, memory pressure, worker capacity, storage behavior, input devices and audio capabilities; select a supported profile with graceful fallback.
 4. **Keep deterministic simulation independent of frame pacing.** Use fixed-step, bounded, ordered simulation with explicit time debt. Rendering and UI may interpolate, throttle or reduce fidelity without changing authoritative outcomes.
 5. **Make world and save formats portable.** Persist versioned, endian-independent, typed logical data; avoid raw engine object dumps, machine paths, pointer values, native struct layouts and platform-specific assumptions.
@@ -46,7 +46,7 @@ Maintain a support matrix with four explicit states: **verified**, **expected bu
 
 - **Windows x86-64:** validate packaged export, user-data paths, long-path behavior, antivirus/file-lock interactions, controller discovery, audio-device changes and graphics-driver diversity.
 - **Linux x86-64:** validate distribution-independent export assumptions, case-sensitive paths, permissions, sandboxed package locations, audio backends, window systems and integrated-GPU drivers.
-- **macOS:** evaluate Godot 4.3 export availability, signing/notarization requirements, Apple Silicon architecture, sandbox/container paths, Metal translation/backend behavior and asset import compatibility. Do not claim support until a real packaged build is tested on representative hardware.
+- **macOS:** evaluate Godot 4.7.2 export availability, signing/notarization requirements, Apple Silicon architecture, sandbox/container paths, Metal translation/backend behavior and asset import compatibility. Do not claim support until a real packaged build is tested on representative hardware.
 
 ### 2.2 Future target categories
 
@@ -93,7 +93,7 @@ Rules:
 
 ## 5. Renderer and GPU portability
 
-Current project baseline is Godot 4.3 GL Compatibility. Keep a renderer capability layer and validate each shader/resource path against the actual backend.
+Current project baseline is Godot 4.7.2-stable with the GL Compatibility renderer. Keep a renderer capability layer and validate each shader/resource path against the actual backend.
 
 - Prefer portable shader constructs and vertex-stage work where it avoids expensive fragment operations.
 - Avoid making compute shaders, bindless resources, geometry/tessellation stages, ray tracing, mesh shaders or vendor extensions mandatory.
@@ -261,7 +261,7 @@ Acceptance requires:
 
 ## 15. Risks and unresolved decisions
 
-- Godot 4.3's actual export/backend coverage and current platform support must be checked against the pinned engine build before promising any target.
+- Godot 4.7.2's actual export/backend coverage and current platform support must be checked against the pinned engine build before promising any target.
 - Cross-architecture floating-point divergence may affect long-running coupled simulations; define which ledgers require exact equality and which use tolerances.
 - SDF editing, cache generation and collision extraction may dominate low-end CPU time; prototype sparse hierarchy choices and measure memory fragmentation.
 - Storage compression can trade CPU for disk space and random-access cost; benchmark representative world/save workloads.
@@ -301,6 +301,30 @@ Acceptance requires:
 
 ## 17. Research status and evidence discipline
 
-This document consolidates architectural requirements and proposed acceptance criteria. It does not assert that Seedrift currently exports or runs correctly on all listed platforms. Current repository evidence establishes a Godot 4.3 GL Compatibility baseline and existing deterministic, bounded, persistence-aware systems; each additional platform/renderer combination remains unverified until tested on a real target.
+### Engine-baseline correction — 2026-12-06
+
+The original 2026-12-02 research draft was written against the then-current Godot 4.3 baseline. The project has since migrated to **Godot 4.7.2-stable** while retaining **GL Compatibility**. This addendum corrects the engine references in this document; it does not retroactively validate any platform, renderer, or hardware combination.
+
+Current evidence on PR #97 establishes:
+
+- Godot 4.7.2 project import and the configured headless regression suites passed on the recorded PR head.
+- GL Compatibility startup, planetary-wrap, and movement captures passed in the CI visual-review environment.
+- Linux export/build and the art-pipeline validation passed on the same runtime source before the final documentation/test-cleanup commits.
+- These results verify the CI pipeline and its specific environment only. They do not establish interactive runtime support on physical Linux hardware, Windows/macOS export readiness, ARM64 support, renderer parity, or the low-end performance envelope.
+
+| Target | Current evidence | Support classification |
+|---|---|---|
+| Godot 4.7.2 project/import baseline | CI import and regression pass | Verified in CI only |
+| GL Compatibility renderer | CI rendered captures pass | Verified in CI only; physical GPU coverage unverified |
+| Linux x86-64 export | CI export/build pass | Build verified; physical-device runtime unverified |
+| Windows x86-64 | No packaged export/runtime evidence recorded here | Expected but unverified |
+| macOS / Apple Silicon | No packaged export/runtime evidence recorded here | Future evaluation |
+| ARM64, handheld, mobile, cloud, consoles | No target-specific build/runtime evidence recorded here | Future evaluation |
+| Forward+ and Mobile renderers | Project remains on GL Compatibility; no parity evidence | Unverified; not a support promise |
+
+The project’s low-end planning envelope remains provisional: 4-core x86-64, 8 GB RAM, integrated GPU, 720p, adaptive 30–60 FPS, 320–544 MB terrain working-set planning range, 1–2 workers, <=2 ms average main-thread terrain work, and 5–10 Hz active-region updates. None of these are certified by headless CI or virtual-display captures. Representative physical-device profiling is still required.
+
+
+This document consolidates architectural requirements and proposed acceptance criteria. It does not assert that Seedrift currently exports or runs correctly on all listed platforms. Current repository evidence establishes a Godot 4.7.2-stable GL Compatibility baseline and existing deterministic, bounded, persistence-aware systems; CI import, regression, visual capture and Linux export evidence is limited to those CI environments. Each additional platform/renderer combination remains unverified until tested on a representative real target.
 
 Keep research facts, existing implementation, proposed architecture, provisional budgets and measured results in separate labels. Do not turn a target into a benchmark result, a theoretical portability path into a supported platform, or a headless import/export pass into a hardware compatibility claim.
