@@ -20,6 +20,8 @@ on:
       - "scripts/perf/**"
       - "tools/**"
       - "docs/ART_PIPELINE.md"
+      - "project.godot"
+      - ".github/workflows/art-pipeline-validation.yml"
 
 jobs:
   validate:
@@ -44,4 +46,4 @@ jobs:
           chmod +x Godot_v4.7.2-stable_linux.x86_64
 
       - name: Validate shaders, VFX budgets and LOD defaults
-        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tools/validate_art_pipeline.gd
+        run: ./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tools/validate_art_pipeline.gd
