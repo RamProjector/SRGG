@@ -1226,13 +1226,7 @@ func _test_save_and_load() -> void:
 
     var refreshed_save: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(refreshed_save, "save_valid_json_backup_setup", "Could not create a valid primary and backup before testing world-snapshot rejection")
-    var valid_primary_file := FileAccess.open("user://seedrift_save.json", FileAccess.READ)
-    var valid_primary_payload: Dictionary = {}
-    if valid_primary_file != null:
-        var parsed_primary: Variant = JSON.parse_string(valid_primary_file.get_as_text())
-        valid_primary_file.close()
-        if typeof(parsed_primary) == TYPE_DICTIONARY:
-            valid_primary_payload = parsed_primary
+    var valid_primary_payload: Dictionary = save_manager.call("_read_save_payload", "user://seedrift_save.json")
     var invalid_world: Dictionary = valid_primary_payload.get("world", {})
     var invalid_ecosystem: Dictionary = invalid_world.get("ecosystem", {})
     if invalid_ecosystem.is_empty():
@@ -1249,7 +1243,7 @@ func _test_save_and_load() -> void:
     valid_primary_payload["world"] = invalid_world
     var invalid_primary_file := FileAccess.open("user://seedrift_save.json", FileAccess.WRITE)
     if invalid_primary_file != null:
-        invalid_primary_file.store_string(JSON.stringify(valid_primary_payload))
+        invalid_primary_file.store_string(JSON.stringify(save_manager.call("_compact_save_value", valid_primary_payload, true)))
         invalid_primary_file.close()
     var recovered_from_invalid_world: Dictionary = save_manager.call("load_game")
     _check(not recovered_from_invalid_world.is_empty() and bool(save_manager.get("last_load_used_backup")), "save_valid_json_invalid_world_backup_recovery", "A JSON-valid but invalid world snapshot did not recover from the valid backup")
