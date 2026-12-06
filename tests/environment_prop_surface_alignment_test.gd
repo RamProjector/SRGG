@@ -45,6 +45,8 @@ func _run_suite() -> void:
     _check(clipmap != null, "clipmap_available", "Playable clipmap was not available")
     _check(field != null, "environment_field_available", "Environment prop field was not available")
     if clipmap == null or field == null:
+        main.queue_free()
+        await process_frame
         _finish_suite()
         return
 
@@ -76,6 +78,8 @@ func _run_suite() -> void:
 
     _check(prop_count == field.get_created_prop_count(), "all_field_props_checked", "Checked %d of %d generated props" % [prop_count, field.get_created_prop_count()])
     _check(corridor_count == 12, "all_biome_corridors_present", "Expected 12 biome corridors, found %d" % corridor_count)
+    main.queue_free()
+    await process_frame
     _finish_suite()
 
 
