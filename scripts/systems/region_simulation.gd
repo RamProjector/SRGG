@@ -1555,6 +1555,8 @@ func get_dormant_entities_near(position: Vector3, radius: float, max_results: in
 func _get_planetary_world() -> Node:
     if _planetary_world != null and is_instance_valid(_planetary_world) and _planetary_world.is_inside_tree():
         return _planetary_world
+    if not is_inside_tree():
+        return null
     var scene_tree := get_tree()
     if scene_tree == null:
         return null
