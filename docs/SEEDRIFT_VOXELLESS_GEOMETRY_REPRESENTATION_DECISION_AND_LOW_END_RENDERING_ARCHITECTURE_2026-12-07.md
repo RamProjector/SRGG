@@ -1,0 +1,175 @@
+# Seedrift Voxelless Geometry Representation Decision and Low-End Rendering Architecture — 2026-12-07
+
+## Executive decision
+
+Seedrift should use a **continuous, sparse, implicit terrain authority** whose persistent state is a procedural planetary definition plus compact, localized edit operations. Terrain must not be authored, saved, or edited as a triangle mesh, dense voxel volume, or planet-wide point cloud.
+
+“Voxelless geometry” applies to the authoritative representation and edit model, not to a promise that a GPU can display an arbitrary continuous surface without rasterizable primitives. For the current Godot 4.7.2 GL Compatibility target, the recommended path is:
+
+1. Evaluate a deterministic implicit field from the procedural planet baseline and a bounded set of nearby edit operations.
+2. Store edits as compact analytic operations with stable IDs, bounded support and deterministic ordering.
+3. Index edit bounds in a sparse BVH or loose hierarchy; do not store a dense 3D sample lattice.
+4. Extract only visible local surfaces into adaptive, disposable render patches. The first compatible implementation may emit triangles as a practical raster product; those triangles are caches, never the source of truth.
+5. Generate collision independently from the same immutable field/edit revision and publish it transactionally.
+6. Keep far terrain procedural and coarse. Never create scene nodes or resident geometry for every distant edit.
+
+This gives mesh-independent editing, topology changes, compact persistence, multi-resolution queries and deterministic replay without making full-screen ray marching or mandatory GPU compute a low-end dependency.
+
+## Why “better than triangles” needs a precise boundary
+
+Triangles are a surface tessellation and common rasterization input. They are poor **authoritative edit state**: topology changes require mesh surgery, edits can invalidate neighboring vertices and collision, and saving the mesh confuses a derived approximation with the underlying world definition.
+
+A continuous implicit field is a better authority because terrain is defined by a scalar function and ordered local operations. Cavities, tunnels, overhangs, cuts, fills and smooth unions can change topology without maintaining a hand-authored triangle connectivity graph. The display representation can be regenerated at a resolution appropriate to distance and visual error.
+
+The renderer still needs a displayable representation. A field does not make rasterization free. On the current Compatibility renderer, a practical path must remain compatible with OpenGL and must not depend on Godot's RenderingDevice or compute shaders. Godot 4.7 documents Compatibility as the OpenGL renderer and distinguishes it from RenderingDevice-based renderers. Therefore, compute-only extraction, SDFGI, and a GPU-resident sparse voxel structure must not be baseline dependencies.
+
+## Representation candidates
+
+| Candidate | Editing and topology | Low-end cost profile | Godot 4.7.2 Compatibility fit | Decision |
+|---|---|---|---|---|
+| Triangle-primary mesh | Mesh surgery and adjacency repair; topology changes are difficult | Efficient to rasterize when static, but edits/rebuilds and persistence can be expensive | Excellent native display support | Reject as authority; retain only as disposable output |
+| Dense voxel volume | Straightforward local edits and topology changes | Storage and bandwidth scale with volume resolution; wasteful for mostly empty planetary space | CPU path possible; GPU acceleration is renderer-dependent | Reject planet-wide; sparse local samples may be temporary caches only |
+| Sparse hierarchical implicit field + analytic edit journal | Natural local CSG-like edits; topology can change without mesh surgery | Work scales with nearby edits and queried surface area if hierarchy is effective | Strong CPU-compatible baseline; derived output still needed | **Preferred authority** |
+| Direct per-pixel ray marching | Naturally handles caves/overhangs and avoids mesh extraction | Cost scales with covered pixels, field steps and edit candidates; difficult to bound at 720p | Fragment shader possible in principle, but no general compute backend in Compatibility | Research-only for small bounded effects; not default terrain |
+| Point cloud / surfel field | Local updates and flexible density; no fixed triangle connectivity | Requires dense coverage, overdraw control and robust hole filling; collision remains separate | Custom point rendering and portability need proof | Not primary terrain; useful for debris, dust, scans or distant visual accents |
+| NURBS / spline / patch surface | Smooth parameterized edits, but topology, trimming and patch joins are complex | Efficient on regular smooth surfaces; awkward for arbitrary caves and fractures | Requires tessellation or custom shader path and robust seam handling | Not suitable as universal terrain authority |
+| Neural/radiance or learned field | Compact in some settings; inference cost, training/provenance, determinism and editability are unsuitable for authoritative gameplay terrain | Inference cost and deterministic replay are difficult to bound | No dependable baseline support | Reject as gameplay geometry authority |
+
+## The proposed field contract
+
+Use an **implicit level-set function**, not a casually named signed-distance field:
+
+\[
+\Phi(p; W, J) = \operatorname{Compose}\big(\Phi_0(p; W),\; E_i(p)\;\text{for nearby }E_i\in J\big)
+\]
+
+- p: world-space position in the planet's stable local frame.
+- W: immutable world definition (seed, generation version, radius, sampler parameters and coordinate convention).
+- J: append-only, versioned edit journal.
+- Φ0: deterministic procedural baseline derived from the current planetary sampler.
+- Ei: compact local operation with stable ID, operation type, support bounds, parameters, material/strata payload, authoring metadata and schema version.
+- Compose: deterministic ordered composition with explicit overlap and conflict semantics.
+- Φ = 0: terrain boundary. The sign convention, units and normal derivation must be fixed in the schema.
+
+The current sampler produces procedural elevation and environmental signals; it must not be relabelled as a true SDF. A radial residual such as r − (planet_radius + sampled_elevation(direction)) is a valid implicit surface definition for a radial baseline, but it is not automatically a Euclidean signed-distance function. If an operation needs distance-like behavior, derive and validate a local distance approximation or explicitly define the operation in the scalar-field domain. Store the distinction in names and metadata.
+
+### Initial operation vocabulary
+
+- DISPLACE: bounded smooth raise/lower along the local terrain normal.
+- CARVE: subtract a bounded analytic cavity, tunnel or cut volume.
+- FILL: add material using an explicit smooth-union rule.
+- FLATTEN: converge a region toward a target plane/curved reference with a bounded falloff.
+- FRACTURE: record a localized structural discontinuity and derived debris event; do not bake every fragment into the terrain field.
+- MATERIAL_OVERRIDE: apply strata/surface material metadata without changing geometry.
+- UNDO / REVERT: append a compensating operation referencing the prior edit; never rewrite history invisibly.
+
+Each operation must define its spatial support conservatively. Operations outside query bounds must be rejected by the hierarchy before expensive field evaluation. Ordering must use a stable journal sequence and stable operation ID tie-breaker; wall-clock timestamps must not determine geometry.
+
+## Hierarchy and query design
+
+Use a sparse BVH or loose octree over operation bounds, not a dense voxel octree of sampled values.
+
+- Store each operation's conservative world-space AABB and optional bounding sphere.
+- Query the hierarchy with the local extraction/collision region and collect only intersecting operations.
+- Keep deterministic candidate ordering after the query.
+- Bound hierarchy visits and candidate counts; if a query exceeds its budget, subdivide the work or defer it rather than silently truncating authoritative edits.
+- Maintain a compact region-to-operation index for streaming and persistence; it is derived acceleration data and can always be rebuilt from the journal.
+- Cache evaluated field samples only in bounded, revision-keyed local patches. A cache key must include world seed, generation version, journal revision, coordinate frame and sampling settings.
+- Never persist cache samples as the canonical edit record.
+
+The base planetary sampler remains the immutable baseline. An edit should invalidate only intersecting derived render/collision patches, plus a conservative seam margin. Unchanged regions should retain their cache identity.
+
+## Rendering and collision architecture
+
+### Compatibility-first rendering
+
+The Compatibility renderer is the minimum feature baseline. Use CPU-side worker tasks for field evaluation and adaptive patch extraction, then publish completed resources on the main thread in bounded batches. Each worker result must be immutable and tagged with the exact world/edit revision it evaluated. Discard stale results rather than publishing a surface built from an older journal revision.
+
+The first extractor should be a small-region adaptive surface method with an explicit geometric error bound and crack-free boundary contract. Compare adaptive dual contouring, adaptive marching tetrahedra and constrained patch extraction in a prototype; select by measured CPU time, vertex count, crack behavior, memory and collision agreement. Do not commit to a planet-wide extractor before a single local patch passes all tests.
+
+Triangle indices may be emitted by the first compatible extractor. This is not a retreat to triangle-primary geometry: triangles are regenerated display caches and may be discarded at any time. Editing, persistence, undo/redo, collision queries and deterministic replay must use the implicit authority.
+
+### Optional renderer acceleration
+
+A future Vulkan/Direct3D 12/Metal path may use compute-assisted hierarchy traversal or extraction when the renderer exposes the needed backend. It must be optional, feature-detected and parity-tested against the CPU reference. The game must remain playable without it. Do not assume the Compatibility renderer can use RenderingDevice; Godot's 4.7 documentation distinguishes the OpenGL Compatibility path from RenderingDevice-based renderers.
+
+### Collision is an independent product
+
+Collision must query the same immutable field/edit revision but use its own resolution, update schedule and conservative safety envelope. It must not wait for visual LOD or inherit visual mesh staleness. During replacement, keep the previous valid collision product active until the new one passes validation and can be swapped atomically. The player must never cross an unbuilt hole because an edit or visual chunk update is in flight.
+
+### Far terrain
+
+Far terrain should use the existing procedural sampler and coarse representations. Do not stream detailed edit geometry for the entire planet. An edit remains in the journal and hierarchy while only nearby visual/collision products are materialized. When the player approaches, the relevant local patch is generated from the same journal revision.
+
+## Low-end engineering budgets and measurement gates
+
+These are **prototype acceptance targets**, not measured results or hardware guarantees. They refine the existing 4-core / 8 GB / integrated-GPU / 720p planning profile.
+
+| Metric | Initial target | Hard safety behavior |
+|---|---:|---|
+| Main-thread terrain work | <=2 ms average per frame | Investigate any >4 ms spike; defer noncritical publication |
+| Terrain worker count | 1–2 workers on the low-end profile | Never create an unbounded task per chunk/edit |
+| Per-query edit candidates | <=32 typical | If >64, split query or report budget pressure; never drop edits |
+| Hierarchy traversal | <=64 node visits typical per local query | Bound each work slice; resume deterministically |
+| Active edit operation cap | 10,000 per loaded world as initial design ceiling | Refuse/compact safely before memory exhaustion; no silent journal loss |
+| Local edit record | Target <=256 bytes before allocator/container overhead | Measure actual serialized and resident bytes; keep variable payloads bounded |
+| Edit hierarchy resident budget | Target <=8 MB per loaded local region set | Evict rebuildable indexes, never canonical journal records |
+| Derived render cache | Target <=64 MB in the active terrain bubble | LRU/priority eviction; regenerate from authority |
+| Collision cache | Target <=32 MB in the active terrain bubble | Keep a safe old collision product until replacement succeeds |
+| Stale worker results | 0 published | Revision mismatch always discards result |
+| Visual/collision patch boundary | 0 visible cracks / 0 player-crossable collision holes | Reject patch publication if seam or collision validation fails |
+| Active region refresh | Existing 5–10 Hz target | Coalesce edits and prioritize player-critical regions |
+
+Do not add these subtotals blindly to the existing 320–544 MB terrain working-set planning range. First instrument current memory categories, determine whether existing terrain caches overlap these proposed allocations, then set one reconciled cap. Measure both peak resident memory and steady-state memory after eviction.
+
+### Required telemetry
+
+- field evaluations and time per query;
+- edit hierarchy nodes visited and candidate operations returned;
+- maximum/average operation support size and overlap count;
+- local patch build time, sample count, vertex/index count and geometric error;
+- worker queue depth, cancellation count and stale-result discard count;
+- resource publication/upload time on the main thread;
+- resident bytes by canonical journal, hierarchy, field cache, render cache and collision cache;
+- collision revision, render revision and authoritative journal revision;
+- seam error and player-grounding regression counts.
+
+## Prototype and acceptance sequence
+
+1. **Baseline capture:** preserve the current sampler, cube-sphere and clipmap as the reference; capture deterministic samples and terrain/collision fixtures at poles, cube-face seams, steep slopes and planetary wrap.
+2. **Field contract:** implement a read-only radial implicit baseline wrapper around the current sampler. No gameplay edits, save changes or renderer changes yet.
+3. **Parity tests:** compare zero-level surface positions and normals against the current sampler over a deterministic spherical sample set. Define numerical tolerances from measured baseline behavior rather than inventing a universal epsilon.
+4. **One edit type:** add one bounded DISPLACE operation in a single local patch. Validate support bounds, deterministic composition, undo-by-compensation and save/load replay.
+5. **Topology-changing edit:** add one CARVE operation and verify a tunnel/cavity changes topology without corrupting neighboring patches or collision.
+6. **Hierarchy:** add the sparse operation BVH only after flat candidate evaluation is measured. Prove that it reduces candidate work and never excludes an intersecting operation.
+7. **Adaptive render prototype:** compare candidate extractors at identical field revisions and error thresholds. Validate patch seams and 720p Compatibility captures.
+8. **Independent collision:** build a collision patch from the same immutable revision and test grounding, slopes, ledges, caves, edits, stale jobs and rollback.
+9. **Persistence/failure:** interrupt writes, corrupt records, reload older saves and replay the journal. Invalid or partially applied edits must never become visible.
+10. **Hardware gate:** profile on a representative low-end physical PC. CI headless and virtual-display results do not certify frame time, GPU bandwidth, thermals or memory pressure.
+
+## Rejected shortcuts
+
+- Do not call the current procedural elevation a signed-distance field without a mathematical distance contract.
+- Do not replace triangle authority with a dense planet-wide voxel grid.
+- Do not ray march the full terrain screen as the default low-end renderer.
+- Do not make compute shaders mandatory while GL Compatibility remains the baseline.
+- Do not make point clouds/surfels the authoritative collision or terrain-edit format.
+- Do not store generated meshes or sampled caches as canonical save data.
+- Do not let visual LOD determine collision correctness.
+- Do not drop operations when a per-frame query budget is exceeded.
+- Do not remove the current terrain path until the new authority passes parity, persistence, seam, collision and physical-device performance gates.
+
+## Evidence and references
+
+- Godot 4.7 internal rendering architecture: https://docs.godotengine.org/en/4.7/engine_details/architecture/internal_rendering_architecture.html
+  - Compatibility uses the OpenGL driver and is designed for older/low-end hardware; the OpenGL path is distinct from RenderingDevice-based Vulkan/Direct3D 12/Metal renderers.
+- Godot 4.7 feature list: https://docs.godotengine.org/en/4.7/about/list_of_features.html
+  - Documents the Compatibility renderer as the low-end desktop/mobile and web-oriented renderer.
+- Godot 4.7 RenderingDevice API: https://docs.godotengine.org/en/stable/classes/class_renderingdevice.html
+  - Documents RenderingDevice as a lower-level modern graphics API abstraction and notes it is unavailable with Compatibility.
+- Godot 4.7 rendering limitations: https://docs.godotengine.org/en/4.7/tutorials/3d/3d_rendering_limitations.html
+  - Documents practical GPU texture and depth-buffer constraints relevant to broad low-end support.
+
+## Status
+
+Research and architecture decision only. No runtime implementation, benchmark, platform certification or performance improvement is claimed by this document. The existing triangle-based terrain remains the current runtime path until the staged prototype proves a safe replacement authority.
