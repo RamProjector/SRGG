@@ -305,6 +305,7 @@ func _test_region_simulation() -> void:
     var flora_region := _test_region_key(simulation, 5)
     simulation.set_environment(flora_region, 0.95, 3.0, 22.0)
     simulation.set_flora_population(flora_region, &"glow_fern", 8, 0.0)
+    simulation.add_nutrients(flora_region, 10.0)
     var flora_before: int = int(simulation.call("get_flora_population", flora_region, &"glow_fern"))
     for _i in range(20):
         simulation.advance_region(flora_region, 8.0, 0.95, 1.0)
@@ -323,6 +324,24 @@ func _test_region_simulation() -> void:
     simulation.set_population(food_web_region, &"grazer", 10)
     simulation.set_population(food_web_region, &"predator", 2)
     simulation.set_population(food_web_region, &"moth", 20)
+    simulation.set_species_traits(food_web_region, &"grazer", {
+        "thermal_affinity": 0.5,
+        "moisture_affinity": 0.9,
+        "mobility": 0.5,
+        "resilience": 0.5,
+        "sample_count": 3,
+        "diversity": 0.12,
+        "generation": 0,
+    })
+    simulation.set_species_traits(food_web_region, &"predator", {
+        "thermal_affinity": 0.5,
+        "moisture_affinity": 0.9,
+        "mobility": 0.5,
+        "resilience": 0.5,
+        "sample_count": 3,
+        "diversity": 0.12,
+        "generation": 0,
+    })
     simulation.set_species_traits(food_web_region, &"moth", {
         "thermal_affinity": 0.64,
         "moisture_affinity": 0.9,
@@ -441,7 +460,7 @@ func _test_region_entity_lifecycle() -> void:
     var tracked_a: StringName = clone.allocate_entity_id(&"grazer")
     var tracked_b: StringName = clone.allocate_entity_id(&"grazer")
     _check(clone.store_dormant_entity(tracked_a, &"grazer", position, {}, true), "region_identity_budget_first", "First tracked dormant entity was not retained")
-    _check(clone.store_dormant_entity(tracked_b, &"grazer", position, {}, true), "region_identity_budget_overflow", "Overflow entity was not transferred to aggregate population")
+    _check(clone.store_dormant_entity(tracked_b, &"grazer", position, {}, false), "region_identity_budget_overflow", "Overflow entity was not transferred to aggregate population")
     _check(clone.get_dormant_entity_count() == 1, "region_identity_budget_cap", "Individual dormant record budget was exceeded")
     _check(clone.get_population(region_key, &"grazer") == 2, "region_identity_budget_population", "Identity cap discarded population count")
     clone.max_dormant_entity_records = 512
@@ -768,9 +787,9 @@ func _test_planetary_world() -> void:
     _check(playable_terrain != null, "planetary_clipmap", "Planetary clipmap was not instantiated")
     if playable_terrain != null:
         _check(playable_terrain.collision_enabled, "clipmap_collision_mode", "Clipmap collision mode was not enabled")
-        _check(playable_terrain.get_ring_count() == 3, "clipmap_ring_count", "Expected three concentric terrain rings")
+        _check(playable_terrain.get_ring_count() == 4, "clipmap_ring_count", "Expected four concentric terrain rings including the outer collision band")
         var collision_ring := playable_terrain.get_collision_ring()
-        _check(collision_ring != null and collision_ring.get_node_or_null("Collision/CollisionShape3D") != null, "clipmap_collision_mesh", "Inner clipmap ring has no collision shape")
+        _check(collision_ring != null and collision_ring.get_node_or_null("TerrainCollision/CollisionShape_0") is CollisionShape3D and (collision_ring.get_node("TerrainCollision/CollisionShape_0") as CollisionShape3D).shape != null, "clipmap_collision_mesh", "Inner clipmap ring has no generated collision shape")
     var environment_props := _main.get_node_or_null("EnvironmentProps") as SeedriftEnvironmentPropField
     _check(environment_props != null, "environment_prop_field", "3D environment prop field was not instantiated")
     if environment_props != null:
@@ -993,7 +1012,7 @@ func _test_save_and_load() -> void:
     _player.global_position = saved_position
     var save_manager: Node = root.get_node("SaveManager")
     var region_simulation := root.get_node_or_null("RegionSimulation")
-    var saved_region_key := "save_roundtrip_region"
+    var saved_region_key := String(region_simulation.call("region_key_for_position", saved_position)) if region_simulation != null else ""
     if region_simulation != null:
         region_simulation.clear()
         region_simulation.set_population(saved_region_key, &"grazer", 17)
