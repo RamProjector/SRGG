@@ -405,6 +405,7 @@ func _run() -> void:
 
 	simulation.queue_free()
 	restored.queue_free()
+	await process_frame
 	print("FUNGAL_TESTS: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
