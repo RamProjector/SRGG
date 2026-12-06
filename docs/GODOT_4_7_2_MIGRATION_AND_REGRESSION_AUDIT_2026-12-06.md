@@ -97,8 +97,19 @@ Complete 4.7.2 validation passed on commit aa9090bde6d0ad283ac467cbbc0c38f886051
 - Art-pipeline shader/VFX/LOD validation.
 - Linux export and build artifact upload.
 
-Follow-up commits after that checkpoint add detached-node safety in creature region lookups, predator position restoration, and removal of temporary save-debug output. Those exact follow-up commits still require the final CI rerun; do not treat the migration as certified until the latest PR head passes again.
+## Final validation on the latest PR head
 
-The run still reported ObjectDB/resource-leak warnings at test-process exit and expected JSON parse errors from tests that deliberately corrupt save files. The rendered Xvfb run also reports a driver V-Sync warning. These are separate diagnostics from script/parser failures; they should be reduced or explicitly understood, not hidden by filtering or weakened assertions.
+Final full regression and rendered review passed on commit fd0b8427791dda7447a72fb5b879c26569f2aa52 (PR #97):
+
+- Godot 4.7.2 installation, version verification, project import and global class-cache generation passed.
+- Full playable-slice regression passed.
+- Organism genome/inheritance, organism life-history, resource/pollination and regional fungal ecology suites passed.
+- Terrain grounding and environment-prop surface alignment passed.
+- GL Compatibility startup, planetary-wrap and movement captures completed; visual-review artifacts uploaded successfully.
+- No GDScript SCRIPT ERROR or Parse Error was found by the workflow's log gate.
+
+The Linux export/build workflow and art-pipeline validation also passed on commit 06eca334b5d359123c1943852cab6d37a38cb43b, which contains the same runtime source as the final head; subsequent commits changed only regression fixtures, cleanup and documentation.
+
+Remaining diagnostics are explicitly not treated as clean: the final full suite reported 31 ObjectDB instances and three resources still in use at exit; the standalone genome, life-history, resource/pollination and fungal test processes each reported 34 ObjectDB instances; terrain review reported 45. Save-recovery tests intentionally emit JSON parse errors while testing corrupt-file fallback, and the Xvfb driver warns that V-Sync mode cannot be changed. These do not fail the current validation gates, but the leak counts remain diagnostic debt and should not be suppressed or represented as resolved.
 
 No representative low-end hardware benchmark has been run. A successful headless export or llvmpipe capture does not establish the adaptive FPS or physics budgets on target hardware.
