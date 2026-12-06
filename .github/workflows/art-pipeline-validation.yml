@@ -37,11 +37,11 @@ jobs:
       - name: Validate LOD chain budgets
         run: python3 tools/validate_lod_chain.py tools/lod_manifest.example.json
 
-      - name: Download Godot 4.3
+      - name: Download Godot 4.7.2
         run: |
-          curl -sL -o godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          curl -sL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
           unzip -q godot.zip
-          chmod +x Godot_v4.3-stable_linux.x86_64
+          chmod +x Godot_v4.7.2-stable_linux.x86_64
 
       - name: Validate shaders, VFX budgets and LOD defaults
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tools/validate_art_pipeline.gd
