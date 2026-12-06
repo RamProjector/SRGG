@@ -47,7 +47,7 @@ func _run() -> void:
 
 	var regional_simulation: Node = RegionScript.new()
 	root.add_child(regional_simulation)
-	var genome_region := "regional_genome_bridge"
+	var genome_region := String(regional_simulation.call("region_key_for_position", Vector3(1.0, 0.0, 2.0)))
 	regional_simulation.call("ensure_region", genome_region)
 	var phenotype_a: Dictionary = GenomeModel.phenotype(parent_a)
 	var phenotype_b: Dictionary = GenomeModel.phenotype(parent_b)
@@ -58,8 +58,8 @@ func _run() -> void:
 	_check(int(pool_after_b.get("sample_count", 0)) == 2 and is_equal_approx(float(pool_after_b.get("thermal_affinity", -1.0)), expected_thermal_mean), "regional_gene_pool_weighted_mean", "Regional trait means did not blend individual genome samples")
 	_check(is_equal_approx(float(pool_after_b.get("resilience", -1.0)), (float(phenotype_a["resilience"]) + float(phenotype_b["resilience"])) * 0.5), "regional_gene_pool_resilience", "Regional pool did not preserve resilience phenotype")
 	_check(float(pool_after_b.get("diversity", 0.0)) > float(pool_after_a.get("diversity", 0.0)), "regional_gene_pool_diversity_feedback", "Allele heterozygosity and between-genome variation did not increase regional diversity")
-	var migration_source := "genome_migration_source"
-	var migration_target := "genome_migration_target"
+	var migration_source := String(regional_simulation.call("region_key_for_position", Vector3(-10.0, 0.0, 0.0)))
+	var migration_target := String(regional_simulation.call("region_key_for_position", Vector3(10.0, 0.0, 0.0)))
 	regional_simulation.call("set_population", migration_source, &"grazer", 10)
 	regional_simulation.call("set_population", migration_target, &"grazer", 5)
 	for _sample in range(10):
@@ -135,7 +135,8 @@ func _run() -> void:
 	root.add_child(ecosystem)
 	ecosystem.set("_world", world)
 	ecosystem.set("_region_simulation", regional_simulation)
-	ecosystem.set("_spatial_index", null)
+	ecosystem.set("_spatial_index", SeedriftSpatialIndex.new())
+	ecosystem.get("_spatial_index").cell_size = 8.0
 	ecosystem.set("population_cap", 8)
 	_check(bool(ecosystem.call("spawn_creature", &"grazer", Vector3(1.0, 1.0, 0.0))), "ecosystem_spawn_feeds_regional_gene_pool", "New active grazer could not be spawned for gene-pool integration")
 	var initial_gene_pool: Dictionary = regional_simulation.call("get_species_traits", String(regional_simulation.call("region_key_for_position", Vector3(1.0, 1.0, 0.0))), &"grazer")
@@ -155,10 +156,11 @@ func _run() -> void:
 	var parent_two: Node3D = GrazerScript.new()
 	parent_one.name = "GenomeParentOne"
 	parent_two.name = "GenomeParentTwo"
-	parent_one.position = Vector3(0.0, 1.0, 0.0)
-	parent_two.position = Vector3(2.0, 1.0, 0.0)
+	parent_one.position = Vector3(100.0, 1.0, 100.0)
+	parent_two.position = Vector3(102.0, 1.0, 100.0)
 	world.add_child(parent_one)
 	world.add_child(parent_two)
+	ecosystem.call("_initialize_spatial_cache")
 	parent_one.call("set_genome", parent_a)
 	parent_two.call("set_genome", parent_b)
 	parent_one.set("age_seconds", 200.0)
@@ -195,6 +197,8 @@ func _run() -> void:
 	predator_parent_two.position = Vector3(32.0, 1.0, 30.0)
 	world.add_child(predator_parent_one)
 	world.add_child(predator_parent_two)
+	ecosystem.call("_register_spatial_creature", predator_parent_one)
+	ecosystem.call("_register_spatial_creature", predator_parent_two)
 	predator_parent_one.call("set_genome", parent_a)
 	predator_parent_two.call("set_genome", parent_b)
 	for predator_parent in [predator_parent_one, predator_parent_two]:
@@ -218,6 +222,8 @@ func _run() -> void:
 	moth_parent_two.position = Vector3(42.0, 2.0, 40.0)
 	world.add_child(moth_parent_one)
 	world.add_child(moth_parent_two)
+	ecosystem.call("_register_spatial_creature", moth_parent_one)
+	ecosystem.call("_register_spatial_creature", moth_parent_two)
 	moth_parent_one.call("set_genome", parent_a)
 	moth_parent_two.call("set_genome", parent_b)
 	for moth_parent in [moth_parent_one, moth_parent_two]:
