@@ -18,6 +18,7 @@ on:
       - "scripts/creatures/predator.gd"
       - "tests/organism_life_history_test.gd"
       - "tests/resource_pollination_test.gd"
+      - "tests/automated_test_runner.gd"
       - "scripts/creatures/lumen_moth.gd"
       - "scripts/systems/ecosystem.gd"
       - "scripts/core/save_manager.gd"
