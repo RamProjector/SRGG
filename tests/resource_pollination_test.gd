@@ -110,5 +110,6 @@ func _check(condition: bool, name: String, detail: String) -> void:
 		push_error("FAIL: %s — %s" % [name, detail])
 
 func _finish() -> void:
+	await process_frame
 	print("RESOURCE_POLLINATION_TESTS: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
