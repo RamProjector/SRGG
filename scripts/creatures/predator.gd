@@ -26,6 +26,7 @@ func get_persistence_state() -> Dictionary:
 	}
 
 func restore_persistence_state(data: Dictionary) -> void:
+	var fallback_position := global_position if is_inside_tree() else position
 	var saved_state := StringName(data.get("state", "patrol"))
 	state = saved_state if saved_state in [&"patrol", &"investigate", &"hunt", &"attack", &"retreat", &"hunt_prey", &"attack_prey"] else &"patrol"
 	_prey_attack_timer = clampf(_finite_or_default(data.get("prey_attack_timer", 0.0), 0.0), 0.0, prey_attack_cooldown)
@@ -51,26 +52,26 @@ func restore_persistence_state(data: Dictionary) -> void:
 	_player_speed_avg = clampf(_finite_or_default(data.get("player_speed_avg", 0.0), 0.0), 0.0, 100.0)
 	var home: Variant = data.get("home_position", [])
 	if typeof(home) == TYPE_ARRAY and home.size() >= 3:
-		home_position = Vector3(_finite_or_default(home[0], global_position.x), _finite_or_default(home[1], global_position.y), _finite_or_default(home[2], global_position.z))
+		home_position = Vector3(_finite_or_default(home[0], fallback_position.x), _finite_or_default(home[1], fallback_position.y), _finite_or_default(home[2], fallback_position.z))
 	else:
-		home_position = global_position
+		home_position = fallback_position
 	var target: Variant = data.get("target_position", [])
 	if typeof(target) == TYPE_ARRAY and target.size() >= 3:
-		target_position = Vector3(_finite_or_default(target[0], global_position.x), _finite_or_default(target[1], global_position.y), _finite_or_default(target[2], global_position.z))
+		target_position = Vector3(_finite_or_default(target[0], fallback_position.x), _finite_or_default(target[1], fallback_position.y), _finite_or_default(target[2], fallback_position.z))
 	else:
-		target_position = global_position
+		target_position = fallback_position
 	var last_known: Variant = data.get("last_known_player", [])
 	if typeof(last_known) == TYPE_ARRAY and last_known.size() >= 3:
-		_last_known_player = Vector3(_finite_or_default(last_known[0], global_position.x), _finite_or_default(last_known[1], global_position.y), _finite_or_default(last_known[2], global_position.z))
+		_last_known_player = Vector3(_finite_or_default(last_known[0], fallback_position.x), _finite_or_default(last_known[1], fallback_position.y), _finite_or_default(last_known[2], fallback_position.z))
 	else:
-		_last_known_player = global_position
+		_last_known_player = fallback_position
 	var player_last: Variant = data.get("player_last_position", [])
 	if typeof(player_last) == TYPE_ARRAY and player_last.size() >= 3:
-		_player_last_position = Vector3(_finite_or_default(player_last[0], global_position.x), _finite_or_default(player_last[1], global_position.y), _finite_or_default(player_last[2], global_position.z))
+		_player_last_position = Vector3(_finite_or_default(player_last[0], fallback_position.x), _finite_or_default(player_last[1], fallback_position.y), _finite_or_default(player_last[2], fallback_position.z))
 	else:
 		# Legacy snapshots may not include the speed-sampling origin. Reset it
 		# to the restored actor position to avoid a false first-frame speed spike.
-		_player_last_position = global_position
+		_player_last_position = fallback_position
 	_simulation_accumulator = clampf(_finite_or_default(data.get("simulation_accumulator", 0.0), 0.0), 0.0, 1.0)
 	_carcass_deposited = bool(data.get("carcass_deposited", false))
 	if data.has("behavior_rng_state"):
