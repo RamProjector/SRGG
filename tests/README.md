@@ -96,3 +96,14 @@ Common causes include:
 - A local machine exceeding the conservative performance budget.
 
 Do not loosen a budget merely to make CI green. Record the measured hardware, Godot version, renderer, and profiler evidence before changing a threshold.
+
+
+## Resource and pollination regression
+
+Run the focused finite-resource and Lumen Moth pollen-state suite with:
+
+```bash
+godot --headless --path . --script res://tests/resource_pollination_test.gd
+```
+
+It checks bounded local nectar withdrawal, finite harvest charges, depletion/regrowth registration, same-species pollen carryover, cooldown behavior, and persistence of the current pollen abstraction. It does not claim flower-level fertilization or cross-scale nectar conservation.
