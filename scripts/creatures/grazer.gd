@@ -132,10 +132,10 @@ func set_visual_simulation_interval(value: float) -> void:
     _propagate_visual_interval(self, next_interval)
 
 func _propagate_visual_interval(root: Node, interval: float) -> void:
-	for child in root.get_children():
-		if child.has_method("set_simulation_interval"):
-			child.call("set_simulation_interval", interval)
-		_propagate_visual_interval(child, interval)
+    for child in root.get_children():
+        if child.has_method("set_simulation_interval"):
+            child.call("set_simulation_interval", interval)
+        _propagate_visual_interval(child, interval)
 
 func _advance_visuals(root: Node, delta: float) -> void:
     for child in root.get_children():
