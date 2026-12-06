@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "scripts/world/planetary_clipmap.gd"
+      - "scripts/world/planetary_world.gd"
       - "scripts/world/environment_prop_field.gd"
       - "scripts/creatures/grazer.gd"
       - "scripts/player/player_controller.gd"
