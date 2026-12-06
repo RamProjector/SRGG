@@ -219,73 +219,73 @@ func _is_finite_vector(value: Vector3) -> bool:
 
 
 func _try_reactivate_dormant(player_position: Vector3) -> bool:
-    if _region_simulation == null:
-        return false
-    var records: Array = []
-    if _region_simulation.has_method("get_dormant_entities_near"):
-        records = _region_simulation.call("get_dormant_entities_near", player_position, SPAWN_MAX_DISTANCE, 32)
-    elif _region_simulation.has_method("get_dormant_entities"):
-        records = _region_simulation.call("get_dormant_entities")
-    else:
-        return false
-    for record_value in records:
-        if typeof(record_value) != TYPE_DICTIONARY:
-            continue
-        var candidate: Dictionary = record_value
-        var position_value: Variant = candidate.get("position", Vector3.ZERO)
-        var position := Vector3.ZERO
-        if position_value is Vector3:
-            position = position_value
-        if not _is_finite_vector(position):
-            continue
-        var distance := float(_world.call("wrapped_distance", player_position, position)) if _world != null and _world.has_method("wrapped_distance") else player_position.distance_to(position)
-        if not is_finite(distance) or distance < 4.0 or distance > SPAWN_MAX_DISTANCE:
-            continue
-        var species_id := StringName(candidate.get("species_id", ""))
-        var kind: StringName
-        match species_id:
-            &"grazer":
-                kind = &"grazer"
-            &"predator":
-                kind = &"predator"
-            &"moth":
-                kind = &"moth"
-            _:
-                continue
-        var region_key := String(candidate.get("region_key", ""))
-        if region_key.is_empty():
-            region_key = String(_region_simulation.call("region_key_for_position", position))
-        var claimed: Dictionary = {}
-        var saved_entity_id := StringName(candidate.get("entity_id", ""))
-        if saved_entity_id != &"":
-            if not _region_simulation.has_method("claim_dormant_entity_by_id"):
-                continue
-            claimed = _region_simulation.call("claim_dormant_entity_by_id", saved_entity_id)
-        else:
-            if not _region_simulation.has_method("claim_anonymous_population"):
-                continue
-            claimed = _region_simulation.call("claim_anonymous_population", region_key, species_id, position, true)
-        if claimed.is_empty():
-            continue
-        if spawn_creature(kind, position, claimed):
-            return true
-        if bool(claimed.get("persistent_identity", false)):
-            _region_simulation.call(
-                "store_dormant_entity",
-                StringName(claimed.get("entity_id", "")),
-                species_id,
-                position,
-                claimed.get("state", {}),
-                true,
-                String(claimed.get("region_key", region_key))
-            )
-        else:
-            # Anonymous claims have no identity record to restore. Return the
-            # count to its original region instead of deriving a new region
-            # from the nearby fallback spawn position.
-            var claimed_region := String(claimed.get("region_key", region_key))
-            _region_simulation.call("adjust_population", claimed_region, species_id, 1)
-    return false
+	if _region_simulation == null:
+		return false
+	var records: Array = []
+	if _region_simulation.has_method("get_dormant_entities_near"):
+		records = _region_simulation.call("get_dormant_entities_near", player_position, SPAWN_MAX_DISTANCE, 32)
+	elif _region_simulation.has_method("get_dormant_entities"):
+		records = _region_simulation.call("get_dormant_entities")
+	else:
+		return false
+	for record_value in records:
+		if typeof(record_value) != TYPE_DICTIONARY:
+			continue
+		var candidate: Dictionary = record_value
+		var position_value: Variant = candidate.get("position", Vector3.ZERO)
+		var position := Vector3.ZERO
+		if position_value is Vector3:
+			position = position_value
+		if not _is_finite_vector(position):
+			continue
+		var distance := float(_world.call("wrapped_distance", player_position, position)) if _world != null and _world.has_method("wrapped_distance") else player_position.distance_to(position)
+		if not is_finite(distance) or distance < 4.0 or distance > SPAWN_MAX_DISTANCE:
+			continue
+		var species_id := StringName(candidate.get("species_id", ""))
+		var kind: StringName
+		match species_id:
+			&"grazer":
+				kind = &"grazer"
+			&"predator":
+				kind = &"predator"
+			&"moth":
+				kind = &"moth"
+			_:
+				continue
+		var region_key := String(candidate.get("region_key", ""))
+		if region_key.is_empty():
+			region_key = String(_region_simulation.call("region_key_for_position", position))
+		var claimed: Dictionary = {}
+		var saved_entity_id := StringName(candidate.get("entity_id", ""))
+		if saved_entity_id != &"":
+			if not _region_simulation.has_method("claim_dormant_entity_by_id"):
+				continue
+			claimed = _region_simulation.call("claim_dormant_entity_by_id", saved_entity_id)
+		else:
+			if not _region_simulation.has_method("claim_anonymous_population"):
+				continue
+			claimed = _region_simulation.call("claim_anonymous_population", region_key, species_id, position, true)
+		if claimed.is_empty():
+			continue
+		if spawn_creature(kind, position, claimed):
+			return true
+		if bool(claimed.get("persistent_identity", false)):
+			_region_simulation.call(
+				"store_dormant_entity",
+				StringName(claimed.get("entity_id", "")),
+				species_id,
+				position,
+				claimed.get("state", {}),
+				true,
+				String(claimed.get("region_key", region_key))
+			)
+		else:
+			# Anonymous claims have no identity record to restore. Return the
+			# count to its original region instead of deriving a new region
+			# from the nearby fallback spawn position.
+			var claimed_region := String(claimed.get("region_key", region_key))
+			_region_simulation.call("adjust_population", claimed_region, species_id, 1)
+	return false
 
 func _spawn_position(player_position: Vector3, ground_offset: float = 0.65) -> Vector3:
 	var angle := _spawn_rng.randf_range(0.0, TAU)
