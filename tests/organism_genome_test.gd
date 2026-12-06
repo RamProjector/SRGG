@@ -251,6 +251,7 @@ func _run() -> void:
 	regional_restore.queue_free()
 	regional_simulation.queue_free()
 	world.queue_free()
+	await process_frame
 	print("GENOME_TESTS: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
