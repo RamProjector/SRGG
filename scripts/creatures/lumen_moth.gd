@@ -21,7 +21,7 @@ func get_persistence_state() -> Dictionary:
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
-	var fallback_position := global_position if is_inside_tree() else position
+    var fallback_position := global_position if is_inside_tree() else position
     _orbit_angle = fposmod(_finite_or_default(data.get("orbit_angle", _orbit_angle), _orbit_angle), TAU)
     _wing_phase = fposmod(_finite_or_default(data.get("wing_phase", _wing_phase), _wing_phase), TAU)
     var origin: Variant = data.get("orbit_origin", null)
