@@ -330,7 +330,7 @@ func _run() -> void:
 	else:
 		_check(false, "fungal_spores_cross_region", "No adjacent region was available for the dispersal test")
 
-	var germination_region := _test_region_key(simulation, 24)
+	var germination_region := _test_region_key(simulation, 30)
 	simulation.call("ensure_region", germination_region)
 	simulation.call("set_environment", germination_region, 0.95, 1.0, 18.0)
 	simulation.call("add_fungal_spores", germination_region, &"low_cyan_fungus", 2.0)
