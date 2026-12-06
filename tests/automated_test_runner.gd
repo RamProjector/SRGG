@@ -8,6 +8,11 @@ const REPORT_PATH := "user://seedrift_automated_test_report.json"
 const PHYSICS_BUDGET_MS := 8.0
 const FRAME_BUDGET_MS := 16.7
 const SAMPLE_WAIT_FRAMES := 360
+const TEST_REGION_CELLS: Array[Vector2i] = [
+    Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0),
+    Vector2i(0, 1), Vector2i(1, 1), Vector2i(4, 1), Vector2i(0, 2), Vector2i(3, 2),
+    Vector2i(4, 2), Vector2i(0, 3), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3),
+]
 
 var _main: Node
 var _player: SeedriftPlayer
@@ -161,8 +166,8 @@ func _test_region_simulation() -> void:
     _check(simulation.adjust_population(region_key, &"grazer", 12) == 12, "region_population_add", "Regional population addition failed")
     _check(simulation.adjust_population(region_key, &"grazer", -3) == 9, "region_population_remove", "Regional population decrement failed")
     _check(simulation.adjust_population(region_key, &"grazer", -99) == 0, "region_population_floor", "Regional population became negative")
-    var migration_source := "migration_source"
-    var migration_target := "migration_target"
+    var migration_source := _test_region_key(simulation, 0)
+    var migration_target := _test_region_key(simulation, 1)
     simulation.set_population(migration_source, &"grazer", 7)
     simulation.set_population(migration_target, &"grazer", 2)
     simulation.set_species_traits(migration_source, &"grazer", {"thermal_affinity": 0.8, "moisture_affinity": 0.6, "mobility": 0.9, "diversity": 0.2, "generation": 4})
@@ -197,7 +202,7 @@ func _test_region_simulation() -> void:
     simulation.set_species_traits(immobile_source, &"grazer", {"thermal_affinity": 0.0, "moisture_affinity": 0.0, "mobility": 0.0})
     _check(simulation.advance_climate_migration(immobile_source) == 0, "region_climate_migration_respects_mobility", "Immobile population migrated between regions")
 
-    var moth_starvation_region := "moth_starvation_test"
+    var moth_starvation_region := _test_region_key(simulation, 2)
     simulation.set_population(moth_starvation_region, &"moth", 100)
     for _i in range(60):
         simulation.advance_region(moth_starvation_region, 1.0, 0.5, 0.5, 20.0)
@@ -210,7 +215,7 @@ func _test_region_simulation() -> void:
     _check(moth_state_clone.restore(simulation.snapshot()), "region_moth_starvation_persists", "Regional save rejected moth starvation state")
     _check(moth_state_clone.get_region_state(moth_starvation_region).get("fauna_mortality_remainder", {}).get("moth", -1.0) == moth_mortality.get("moth", -2.0), "region_moth_starvation_debt_round_trip", "Moth starvation debt changed after save restoration")
 
-    var nectar_region := "moth_nectar_test"
+    var nectar_region := _test_region_key(simulation, 3)
     simulation.set_population(nectar_region, &"moth", 1)
     simulation.set_flora_population(nectar_region, &"test_flora", 100)
     simulation.advance_region(nectar_region, 1.0, 0.5, 0.5, 20.0)
@@ -266,7 +271,7 @@ func _test_region_simulation() -> void:
         var storm_targets: Vector3 = simulation.call("_get_environment_targets")
         _check(storm_targets.z < clear_targets.z, "region_storm_cooling", "Storm weather did not reduce regional temperature targets")
         weather_controller.call("restore", weather_snapshot)
-    var genetics_region := "genetics_test"
+    var genetics_region := _test_region_key(simulation, 4)
     simulation.set_environment(genetics_region, 0.95, 2.0, 35.0)
     simulation.set_population(genetics_region, &"grazer", 100)
     simulation.set_species_traits(genetics_region, &"grazer", {"thermal_affinity": 0.1, "moisture_affinity": 0.1, "mobility": 0.5, "diversity": 0.2, "generation": 0})
@@ -297,7 +302,7 @@ func _test_region_simulation() -> void:
     _check(clone.get_population(region_key, &"grazer") == 20, "region_population_persists", "Regional population did not survive snapshot restore")
     _check(clone.get_region_count() == expected_clone_region_count, "region_count_persists", "Expected %d restored regions, found %d; snapshot contains %d keys" % [expected_clone_region_count, clone.get_region_count(), (before_snapshot.get("regions", {}) as Dictionary).size()])
     _check(not clone.restore({"schema": 999, "regions": {}}), "region_schema_rejected", "Unknown regional save schema was accepted")
-    var flora_region := "flora_test"
+    var flora_region := _test_region_key(simulation, 5)
     simulation.set_environment(flora_region, 0.95, 3.0, 22.0)
     simulation.set_flora_population(flora_region, &"glow_fern", 8, 0.0)
     var flora_before: int = int(simulation.call("get_flora_population", flora_region, &"glow_fern"))
@@ -312,7 +317,7 @@ func _test_region_simulation() -> void:
     simulation.set_flora_population(flora_region, &"seedling", 0, 1.2)
     simulation.advance_region(flora_region, 1.0, 0.95, 1.0)
     _check(simulation.get_flora_population(flora_region, &"seedling") == 1, "region_seed_germination", "Viable seed bank did not germinate under suitable conditions")
-    var food_web_region := "food_web_test"
+    var food_web_region := _test_region_key(simulation, 6)
     simulation.set_environment(food_web_region, 0.9, 4.0, 22.0)
     simulation.set_flora_population(food_web_region, &"reed_grass", 6000, 0.0)
     simulation.set_population(food_web_region, &"grazer", 10)
@@ -334,7 +339,7 @@ func _test_region_simulation() -> void:
     _check(simulation.get_population(food_web_region, &"moth") > 20, "region_pollinator_reproduction", "Pollinator population did not reproduce with adequate flora")
     _check(simulation.get_seed_bank(food_web_region, &"reed_grass") > 0.0, "region_pollination", "Pollinators did not increase the regional seed bank")
 
-    var grazer_food_shortage_region := "grazer_food_shortage_test"
+    var grazer_food_shortage_region := _test_region_key(simulation, 7)
     simulation.set_environment(grazer_food_shortage_region, 0.9, 4.0, 22.0)
     simulation.set_flora_population(grazer_food_shortage_region, &"scarce_grass", 50, 0.0)
     simulation.set_population(grazer_food_shortage_region, &"grazer", 100)
@@ -345,7 +350,7 @@ func _test_region_simulation() -> void:
     _check(simulation.get_population(grazer_food_shortage_region, &"grazer") < 100, "region_grazer_food_shortage_mortality", "Grazer population did not decline when forage remained present but was insufficient for the population")
     _check(float(grazer_shortage_state.get("fauna_mortality_remainder", {}).get("grazer", 0.0)) >= 0.0, "region_grazer_food_stress_remainder", "Grazer food-stress mortality debt became invalid")
 
-    var predator_food_shortage_region := "predator_food_shortage_test"
+    var predator_food_shortage_region := _test_region_key(simulation, 8)
     simulation.set_environment(predator_food_shortage_region, 0.9, 4.0, 22.0)
     simulation.set_flora_population(predator_food_shortage_region, &"prey_grass", 1000, 0.0)
     simulation.set_population(predator_food_shortage_region, &"grazer", 80)
@@ -357,8 +362,8 @@ func _test_region_simulation() -> void:
     _check(simulation.get_population(predator_food_shortage_region, &"predator") < 100, "region_predator_food_shortage_mortality", "Predator population did not decline when prey remained present but were insufficient for the population")
     _check(float(predator_shortage_state.get("fauna_mortality_remainder", {}).get("predator", 0.0)) >= 0.0, "region_predator_food_stress_remainder", "Predator food-stress mortality debt became invalid")
 
-    var climate_fit_region := "climate_fit_test"
-    var climate_mismatch_region := "climate_mismatch_test"
+    var climate_fit_region := _test_region_key(simulation, 9)
+    var climate_mismatch_region := _test_region_key(simulation, 10)
     for test_region in [climate_fit_region, climate_mismatch_region]:
         simulation.set_environment(test_region, 0.9, 4.0, 35.0)
         simulation.set_flora_population(test_region, &"test_grass", 1000, 0.0)
@@ -370,7 +375,7 @@ func _test_region_simulation() -> void:
         simulation.advance_region(climate_mismatch_region, 1.0, 0.9, 0.8, 35.0)
     _check(simulation.get_population(climate_fit_region, &"grazer") > simulation.get_population(climate_mismatch_region, &"grazer"), "region_habitat_fitness_affects_population", "Climate-adapted fauna did not outperform a mismatched population")
 
-    var aggregate_region := "aggregate_test"
+    var aggregate_region := _test_region_key(simulation, 11)
     simulation.set_population(aggregate_region, &"grazer", 5)
     var aggregate_candidates: Array = simulation.get_dormant_entities()
     var found_aggregate := false
@@ -389,9 +394,9 @@ func _test_region_simulation() -> void:
     _check(int(regional_metrics.get("dormant_identity_capacity", 0)) == int(simulation.get("max_dormant_entity_records")), "region_identity_capacity_metric", "Dormant identity capacity metric did not match its configured budget")
     _check(float(regional_metrics.get("dormant_identity_utilization", -1.0)) >= 0.0 and float(regional_metrics.get("dormant_identity_utilization", 2.0)) <= 1.0, "region_identity_utilization_metric", "Dormant identity utilization exceeded its 0..1 range")
     simulation.clear()
-    var first_region := "budget_a"
-    var second_region := "budget_b"
-    var third_region := "budget_c"
+    var first_region := _test_region_key(simulation, 12)
+    var second_region := _test_region_key(simulation, 13)
+    var third_region := _test_region_key(simulation, 14)
     simulation.set_population(first_region, &"grazer", 1)
     simulation.set_population(second_region, &"grazer", 2)
     simulation.set_population(third_region, &"grazer", 3)
@@ -528,6 +533,13 @@ func _test_ecosystem_region_streaming() -> void:
         forage_resource.flora_species_id = &"grazer_test_forage"
         _main.add_child(forage_resource)
         await process_frame
+        ecosystem.call("update_resource_spatial_position", forage_resource)
+        forage_resource.charges = 2
+        (test_creature as SeedriftGrazer)._simulation_interval = 0.0
+        (test_creature as SeedriftGrazer)._simulation_accumulator = 0.0
+        (test_creature as SeedriftGrazer)._forage_search_timer = 0.0
+        (test_creature as SeedriftGrazer)._forage_target = null
+        (test_creature as SeedriftGrazer)._physics_process(0.1)
         var forage_region := String(simulation.call("region_key_for_position", forage_resource.global_position))
         _check(forage_resource.is_inside_tree(), "grazer_forage_node_in_tree", "Forage node was not added to the active scene tree")
         _check(forage_resource.is_in_group("resource_nodes"), "grazer_forage_node_group", "Forage node did not join the resource_nodes group")
@@ -657,7 +669,15 @@ func _test_lumen_moth_content() -> void:
     second_flower.flora_species_id = &"moth_pollination_test"
     second_flower.position = first_flower.position + Vector3(0.4, 0.0, 0.0)
     _main.add_child(second_flower)
+    await process_frame
+    var moth_ecosystem := root.get_node_or_null("Ecosystem")
+    if moth_ecosystem != null:
+        moth_ecosystem.call("update_resource_spatial_position", first_flower)
+        moth_ecosystem.call("update_resource_spatial_position", second_flower)
     free_moth.nectar_energy = 0.0
+    free_moth._simulation_interval = 0.0
+    free_moth._nectar_search_timer = 0.0
+    free_moth._nectar_target = null
     free_moth._process(0.1)
     _check(free_moth.nectar_energy > 0.0, "lumen_moth_collects_nectar", "Moth did not replenish energy from a flower")
     _check(float(first_flower.get("nectar_reserve")) < float(first_flower.get("nectar_capacity")), "lumen_moth_consumes_nectar", "Moth feeding did not consume the flower's nectar reserve")
@@ -1222,6 +1242,13 @@ func _maximum(samples: Array[float]) -> float:
 func _wait_frames(count: int) -> void:
     for _i in range(count):
         await physics_frame
+
+func _test_region_key(simulation: Node, index: int) -> String:
+    if simulation == null or index < 0 or index >= TEST_REGION_CELLS.size():
+        return ""
+    var cell: Vector2i = TEST_REGION_CELLS[index]
+    var position := Vector3(-14.0 + float(cell.x) * 7.0, 0.0, -14.0 + float(cell.y) * 7.0)
+    return String(simulation.call("region_key_for_position", position))
 
 func _check(passed: bool, name: String, detail: String) -> void:
     _results.append({"name": name, "passed": passed, "detail": detail})
