@@ -12,7 +12,7 @@ Install the following before opening the project:
 
 | Requirement | Recommended setup |
 |---|---|
-| Godot | Godot 4.x, preferably the version used by the project configuration |
+| Godot | Godot 4.7.2-stable (exact version used by CI) |
 | Operating system | Windows 10/11, macOS, or a recent Linux distribution |
 | Renderer | Compatibility renderer, which is already configured in `project.godot` |
 | Input | Keyboard and mouse for the current slice |
@@ -291,7 +291,7 @@ Confirm that the extracted folder contains `project.godot` at its top level. If 
 
 ### Godot reports an invalid project version
 
-Use Godot 4.x. The project configuration declares Godot 4.3-compatible features. Do not open it in Godot 3.x.
+Use Godot 4.7.2-stable or a later 4.7 maintenance release. The project configuration declares Godot 4.7 features. Do not open it in Godot 3.x or use an older 4.x version for validation.
 
 ### The project opens but the main scene is blank
 
