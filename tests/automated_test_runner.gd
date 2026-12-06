@@ -670,7 +670,7 @@ func _test_lumen_moth_content() -> void:
     second_flower.position = first_flower.position + Vector3(0.4, 0.0, 0.0)
     _main.add_child(second_flower)
     await process_frame
-    var moth_ecosystem := root.get_node_or_null("Ecosystem")
+    var moth_ecosystem := _main.get_node_or_null("Ecosystem")
     if moth_ecosystem != null:
         moth_ecosystem.call("update_resource_spatial_position", first_flower)
         moth_ecosystem.call("update_resource_spatial_position", second_flower)
