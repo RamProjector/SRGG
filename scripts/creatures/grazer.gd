@@ -24,7 +24,7 @@ func get_persistence_state() -> Dictionary:
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
-	var fallback_position := global_position if is_inside_tree() else position
+    var fallback_position := global_position if is_inside_tree() else position
     var saved_state := StringName(data.get("state", "forage"))
     state = saved_state if saved_state in [&"forage", &"alert", &"flee"] else &"forage"
     _state_time = clampf(_finite_or_default(data.get("state_time", 0.0), 0.0), 0.0, 3600.0)
