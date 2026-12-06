@@ -2,7 +2,7 @@
 
 **Repository:** `RamProjector/SRGG`  
 **Assessment target:** PR #97 head, `feature/biome-ground-cover-instancing`  
-**Engine:** Godot 4.3  
+**Engine:** Godot 4.7.2-stable  
 **Scope:** planetary generation, terrain, climate, geology, hydrology, ecology, acoustics, persistence, and adaptive presentation.
 
 This assessment describes the feature branch, not the repository's default `main` branch. It distinguishes active integration from the existence of a script or prototype. It is a source-level architecture assessment; no tests or runtime audits were run as part of this update.
@@ -539,3 +539,10 @@ A direct review of `resource_node.gd`, `lumen_moth.gd`, `grazer.gd`, `ecosystem.
 ### Regression coverage follow-up — resource stocks and moth pollen — 2026-12-06
 
 Added `tests/resource_pollination_test.gd` to cover finite local nectar withdrawal, harvest-charge depletion, regional flora registration/de-registration, idempotent restoration, regrowth, same-species pollen carryover, cooldown behavior and moth pollen persistence. The test is wired into the PR-triggered terrain/ecology workflow. It intentionally validates the current species-level pollen abstraction; it does not imply flower-level fertilization, viable seed-age accounting, cross-scale nectar stock reconciliation or event-ID idempotency. See `docs/GODOT_4_7_2_MIGRATION_AND_REGRESSION_AUDIT_2026-12-06.md` for the engine migration gates and exact validation status.
+
+
+### Engine baseline and compatibility follow-up — Godot 4.7.2-stable — 2026-12-06
+
+The project baseline is now Godot 4.7.2-stable with the GL Compatibility renderer. CI setup actions and the standalone art-pipeline validator use the same exact patch. A 4.7.2 regression pass surfaced and repaired detached-node tree lookups, JSON-decoded integral seed validation, atmosphere fungal-biomass aggregation, resource-query fallback, repeated dynamic-actor restoration, stale audio-player casts and offspring parent-spacing checks. The test fixtures were also brought into line with the strict coordinate-region-key and tracked-versus-aggregate identity contracts.
+
+The last fully completed validation checkpoint was commit aa9090bde6d0ad283ac467cbbc0c38f886051bca: the playable-slice, genome, life-history, resource/pollination, fungal ecology and terrain-grounding suites passed; GL Compatibility captures and artifact upload passed; art-pipeline validation passed; and Linux export/build artifact upload passed. Subsequent detached-node safety and test-output cleanup commits remain pending a final rerun. The migration is not marked certified until that exact latest head is green. CI headless timing and llvmpipe rendering are not representative low-end hardware benchmarks; ObjectDB/resource-leak warnings remain separate diagnostic debt.
