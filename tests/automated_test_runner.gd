@@ -665,6 +665,7 @@ func _test_lumen_moth_content() -> void:
     var seed_bank_before_pollination: float = float(root.get_node("RegionSimulation").call("get_seed_bank", moth_region_key, &"moth_pollination_test"))
     free_moth.global_position = second_flower.global_position
     free_moth.nectar_energy = 0.0
+    free_moth._pollination_cooldown = 0.0
     free_moth._nectar_search_timer = 0.0
     free_moth._process(0.1)
     var seed_bank_after_pollination: float = float(root.get_node("RegionSimulation").call("get_seed_bank", moth_region_key, &"moth_pollination_test"))
