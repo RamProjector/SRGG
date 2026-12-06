@@ -192,7 +192,11 @@ func _process_sound_hearings() -> void:
 		var transmission := 1.0
 		var queries_used := 0
 		if space_world != null and source_delta.length_squared() > 0.04:
-			var excluded: Array[RID] = [creature.get_rid()]
+			var excluded: Array[RID] = []
+			if creature is CollisionObject3D:
+				var creature_rid: RID = creature.get_rid()
+				if creature_rid.is_valid():
+					excluded.append(creature_rid)
 			var ray_direction := source_delta.normalized()
 			# A few bounded intersections capture stacked walls/props without
 			# turning one hearing into an unbounded physics query chain.
