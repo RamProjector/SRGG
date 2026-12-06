@@ -412,7 +412,7 @@ func _build_waterway_mesh(edges: Array) -> ArrayMesh:
                     var progress := float(step_index) / float(WATERWAY_RIBBON_STEPS)
                     var center := start.lerp(finish, progress) + Vector2(float(offset_x), float(offset_z))
                     for side in [-1.0, 1.0]:
-                        var edge_position := center + perpendicular * ribbon_width * side
+                        var edge_position: Vector2 = center + perpendicular * ribbon_width * float(side)
                         var terrain_sample := _sample_world(edge_position.x, edge_position.y)
                         var terrain_height := float(terrain_sample.get("elevation", 0.0)) * elevation_scale - 0.12
                         vertices.append(Vector3(edge_position.x, terrain_height + water_depth + 0.02, edge_position.y))
