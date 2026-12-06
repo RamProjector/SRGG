@@ -1093,26 +1093,11 @@ func _test_save_and_load() -> void:
         scene_moth.health = 29.0
         scene_moth.age_seconds = 90.0
     var save_preflight_world: Dictionary = save_manager.call("_world_snapshot", {})
-    var save_preflight_region: Dictionary = save_preflight_world.get("region_simulation", {})
-    var save_preflight_probe: Node = load("res://scripts/systems/region_simulation.gd").new()
-    var save_preflight_region_valid := bool(save_preflight_probe.call("restore", save_preflight_region))
-    save_preflight_probe.free()
-    var save_preflight_ecosystem: Dictionary = save_preflight_world.get("ecosystem", {})
-    var save_preflight_ecosystem_valid := ecosystem != null and bool(ecosystem.call("validate_snapshot", save_preflight_ecosystem))
-    var save_preflight_weather: Dictionary = save_preflight_world.get("weather", {})
-    var save_preflight_weather_controller := root.get_node_or_null("WeatherController")
-    var save_preflight_weather_valid := save_preflight_weather_controller != null and bool(save_preflight_weather_controller.call("validate_snapshot", save_preflight_weather))
-    var save_preflight_atmosphere: Dictionary = save_preflight_world.get("atmosphere", {})
-    var save_preflight_atmosphere_controller := root.get_node_or_null("AtmosphereController")
-    var save_preflight_atmosphere_valid := save_preflight_atmosphere_controller != null and bool(save_preflight_atmosphere_controller.call("validate_snapshot", save_preflight_atmosphere))
-    print("SAVE SNAPSHOT PREFLIGHT: overall=%s region=%s ecosystem=%s weather=%s atmosphere=%s region_keys=%s" % [
-        str(save_manager.call("_validate_world_snapshot", save_preflight_world)),
-        str(save_preflight_region_valid),
-        str(save_preflight_ecosystem_valid),
-        str(save_preflight_weather_valid),
-        str(save_preflight_atmosphere_valid),
-        str((save_preflight_region.get("regions", {}) as Dictionary).keys()),
-    ])
+    _check(
+        bool(save_manager.call("_validate_world_snapshot", save_preflight_world)),
+        "save_snapshot_preflight",
+        "Newly captured world snapshot failed component validation before writing"
+    )
     if ecosystem != null:
         var ecosystem_snapshot_before_save: Dictionary = ecosystem.call("get_snapshot")
         var scene_records: Array = ecosystem_snapshot_before_save.get("scene_entities", [])
@@ -1130,35 +1115,6 @@ func _test_save_and_load() -> void:
         region_simulation.set_population(saved_region_key, &"grazer", 17)
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
-    var first_payload: Dictionary = save_manager.call("_read_save_payload", "user://seedrift_save.json")
-    var first_saved_world: Dictionary = first_payload.get("world", {})
-    var first_saved_region: Dictionary = first_saved_world.get("region_simulation", {})
-    var first_saved_probe: Node = load("res://scripts/systems/region_simulation.gd").new()
-    var first_saved_region_valid := bool(first_saved_probe.call("restore", first_saved_region))
-    first_saved_probe.free()
-    var first_saved_ecosystem := _main.get_node_or_null("Ecosystem")
-    var first_saved_ecosystem_valid := first_saved_ecosystem != null and bool(first_saved_ecosystem.call("validate_snapshot", first_saved_world.get("ecosystem", {})))
-    var first_saved_weather := root.get_node_or_null("WeatherController")
-    var first_saved_weather_valid := first_saved_weather != null and bool(first_saved_weather.call("validate_snapshot", first_saved_world.get("weather", {})))
-    var first_saved_atmosphere := root.get_node_or_null("AtmosphereController")
-    var first_saved_atmosphere_valid := first_saved_atmosphere != null and bool(first_saved_atmosphere.call("validate_snapshot", first_saved_world.get("atmosphere", {})))
-    var first_saved_world_definition: Dictionary = first_saved_world.get("world_definition", {})
-    var first_saved_planet := get_first_node_in_group("planetary_world")
-    var first_saved_world_definition_valid := first_saved_planet != null and bool(first_saved_planet.call("validate_world_definition", first_saved_world_definition))
-    print("SAVE DEBUG COMPONENTS: worlddef=%s region=%s ecosystem=%s weather=%s atmosphere=%s resource_keys=%s" % [
-        str(first_saved_world_definition_valid),
-        str(first_saved_region_valid),
-        str(first_saved_ecosystem_valid),
-        str(first_saved_weather_valid),
-        str(first_saved_atmosphere_valid),
-        str((first_saved_world.get("resource_nodes", {}) as Dictionary).keys()),
-    ])
-    print("SAVE DEBUG AFTER FIRST: file=%s parsed=%s keys=%s world_valid=%s" % [
-        str(FileAccess.file_exists("user://seedrift_save.json")),
-        str(not first_payload.is_empty()),
-        str(first_payload.keys()),
-        str(save_manager.call("_validate_world_snapshot", first_payload.get("world", {})) if not first_payload.is_empty() else false),
-    ])
     if scene_grazer != null:
         scene_grazer.energy = 1.0
         scene_grazer.health = 1.0
@@ -1184,15 +1140,6 @@ func _test_save_and_load() -> void:
     _player.velocity = Vector3.ZERO
     var second_save: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(second_save, "save_backup_generation", "Second save did not create a recoverable backup")
-    var second_primary: Dictionary = save_manager.call("_read_save_payload", "user://seedrift_save.json")
-    var second_backup: Dictionary = save_manager.call("_read_save_payload", "user://seedrift_save.backup.json")
-    print("SAVE DEBUG AFTER SECOND: primary_file=%s backup_file=%s primary_parsed=%s backup_parsed=%s backup_world_valid=%s" % [
-        str(FileAccess.file_exists("user://seedrift_save.json")),
-        str(FileAccess.file_exists("user://seedrift_save.backup.json")),
-        str(not second_primary.is_empty()),
-        str(not second_backup.is_empty()),
-        str(save_manager.call("_validate_world_snapshot", second_backup.get("world", {})) if not second_backup.is_empty() else false),
-    ])
     var corrupt_primary := FileAccess.open("user://seedrift_save.json", FileAccess.WRITE)
     if corrupt_primary != null:
         corrupt_primary.store_string("{ invalid save data")
