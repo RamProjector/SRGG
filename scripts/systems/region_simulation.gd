@@ -1657,7 +1657,7 @@ func _sample_region_slope(region_key: String, current_elevation: float) -> float
     return clampf(max_gradient * 4.0, 0.0, 1.0)
 
 func _find_downhill_region(region_key: String, current_elevation: float) -> String:
-    var world := get_tree().get_first_node_in_group("planetary_world")
+    var world := _get_planetary_world()
     if world == null or not world.has_method("sample_biome"):
         return ""
     var lowest_elevation := _finite_or_default(current_elevation, 0.0) - 0.01
@@ -1673,13 +1673,13 @@ func _find_downhill_region(region_key: String, current_elevation: float) -> Stri
     return target
 
 func _current_terrain_generation_version() -> int:
-    var world := get_tree().get_first_node_in_group("planetary_world")
+    var world := _get_planetary_world()
     if world == null:
         return 0
     return maxi(int(world.get("generation_version")), 0)
 
 func _sample_region_climate(state: Dictionary, region_key: String) -> void:
-    var world := get_tree().get_first_node_in_group("planetary_world")
+    var world := _get_planetary_world()
     if world == null or not world.has_method("sample_biome"):
         return
     var biome_sample: Dictionary = world.call("sample_biome", _region_center(region_key))
