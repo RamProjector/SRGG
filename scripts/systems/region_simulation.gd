@@ -1553,12 +1553,12 @@ func get_dormant_entities_near(position: Vector3, radius: float, max_results: in
     return result
 
 func _get_root_autoload(node_name: String) -> Node:
-	if not is_inside_tree():
-		return null
-	var scene_tree := get_tree()
-	if scene_tree == null or scene_tree.root == null:
-		return null
-	return scene_tree.root.get_node_or_null(node_name)
+    if not is_inside_tree():
+        return null
+    var scene_tree := get_tree()
+    if scene_tree == null or scene_tree.root == null:
+        return null
+    return scene_tree.root.get_node_or_null(node_name)
 
 func _get_planetary_world() -> Node:
     if _planetary_world != null and is_instance_valid(_planetary_world) and _planetary_world.is_inside_tree():
