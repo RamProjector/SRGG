@@ -210,15 +210,15 @@ func _adjacent_region_keys_for_dimensions(region_key: String, size: float, half_
     return result
 
 func _is_valid_region_key(region_key: String) -> bool:
-	var coordinates := region_key.split(":")
-	if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
-		return false
-	if world_half_extent <= 0.0:
-		return true
-	var cell_count := maxi(ceili((world_half_extent * 2.0) / maxf(region_size, 1.0)), 1)
-	var x := int(coordinates[0])
-	var z := int(coordinates[1])
-	return x >= 0 and x < cell_count and z >= 0 and z < cell_count
+    var coordinates := region_key.split(":")
+    if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
+        return false
+    if world_half_extent <= 0.0:
+        return true
+    var cell_count := maxi(ceili((world_half_extent * 2.0) / maxf(region_size, 1.0)), 1)
+    var x := int(coordinates[0])
+    var z := int(coordinates[1])
+    return x >= 0 and x < cell_count and z >= 0 and z < cell_count
 
 func _adjacent_region_keys(region_key: String) -> Array[String]:
     var coordinates := region_key.split(":")
@@ -703,106 +703,106 @@ func get_surface_waterway_edges(max_records: int = 64) -> Array[Dictionary]:
 
 ## Returns aggregate sediment state for a region. No individual grains are spawned.
 func get_granular_state(region_key: String) -> Dictionary:
-	var state: Dictionary = _regions.get(region_key, {})
-	if state.is_empty():
-		return {}
-	var profile_id := StringName(state.get("granular_profile_id", &"fine_sand"))
-	var profile := PhysicalMaterials.get_granular_profile(profile_id)
-	var mass := clampf(_finite_or_default(state.get("sediment_mass_kg_m2", 0.0), 0.0), 0.0, 100000.0)
-	return {
-		"region_key": region_key,
-		"profile_id": profile_id,
-		"mass_kg_m2": mass,
-		"depth_mm": mass / maxf(float(profile.get("density", 1600.0)), 1.0) * 1000.0,
-		"moisture": clampf(float(state.get("sediment_moisture", 0.0)), 0.0, 1.0),
-		"compaction": clampf(float(state.get("sediment_compaction", 0.0)), 0.0, 1.0),
-		"profile": profile,
-	}
+    var state: Dictionary = _regions.get(region_key, {})
+    if state.is_empty():
+        return {}
+    var profile_id := StringName(state.get("granular_profile_id", &"fine_sand"))
+    var profile := PhysicalMaterials.get_granular_profile(profile_id)
+    var mass := clampf(_finite_or_default(state.get("sediment_mass_kg_m2", 0.0), 0.0), 0.0, 100000.0)
+    return {
+        "region_key": region_key,
+        "profile_id": profile_id,
+        "mass_kg_m2": mass,
+        "depth_mm": mass / maxf(float(profile.get("density", 1600.0)), 1.0) * 1000.0,
+        "moisture": clampf(float(state.get("sediment_moisture", 0.0)), 0.0, 1.0),
+        "compaction": clampf(float(state.get("sediment_compaction", 0.0)), 0.0, 1.0),
+        "profile": profile,
+    }
 
 ## Sets the shared profile used by the region's aggregate sediment store.
 func set_granular_profile(region_key: String, profile_id: StringName) -> bool:
-	if region_key.is_empty() or not PhysicalMaterials.has_granular_profile(profile_id):
-		return false
-	var state := ensure_region(region_key)
-	if state.is_empty() or float(state.get("sediment_mass_kg_m2", 0.0)) > 0.0:
-		return false
-	state["granular_profile_id"] = profile_id
-	_regions[region_key] = state
-	return true
+    if region_key.is_empty() or not PhysicalMaterials.has_granular_profile(profile_id):
+        return false
+    var state := ensure_region(region_key)
+    if state.is_empty() or float(state.get("sediment_mass_kg_m2", 0.0)) > 0.0:
+        return false
+    state["granular_profile_id"] = profile_id
+    _regions[region_key] = state
+    return true
 
 ## Adds sediment mass per square metre, returning the accepted amount.
 func add_granular_sediment(region_key: String, amount_kg_m2: float, moisture: float = -1.0) -> float:
-	if region_key.is_empty() or not is_finite(amount_kg_m2) or amount_kg_m2 <= 0.0:
-		return 0.0
-	var state := ensure_region(region_key)
-	if state.is_empty():
-		return 0.0
-	var current := clampf(float(state.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
-	var accepted := minf(amount_kg_m2, 100000.0 - current)
-	state["sediment_mass_kg_m2"] = current + accepted
-	state["sediment_added_kg_m2"] = clampf(float(state.get("sediment_added_kg_m2", 0.0)) + accepted, 0.0, 1.0e12)
-	state["sediment_add_overflow_kg_m2"] = clampf(float(state.get("sediment_add_overflow_kg_m2", 0.0)) + amount_kg_m2 - accepted, 0.0, 1.0e12)
-	if moisture >= 0.0 and is_finite(moisture):
-		state["sediment_moisture"] = clampf(moisture, 0.0, 1.0)
-	_regions[region_key] = state
-	return accepted
+    if region_key.is_empty() or not is_finite(amount_kg_m2) or amount_kg_m2 <= 0.0:
+        return 0.0
+    var state := ensure_region(region_key)
+    if state.is_empty():
+        return 0.0
+    var current := clampf(float(state.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
+    var accepted := minf(amount_kg_m2, 100000.0 - current)
+    state["sediment_mass_kg_m2"] = current + accepted
+    state["sediment_added_kg_m2"] = clampf(float(state.get("sediment_added_kg_m2", 0.0)) + accepted, 0.0, 1.0e12)
+    state["sediment_add_overflow_kg_m2"] = clampf(float(state.get("sediment_add_overflow_kg_m2", 0.0)) + amount_kg_m2 - accepted, 0.0, 1.0e12)
+    if moisture >= 0.0 and is_finite(moisture):
+        state["sediment_moisture"] = clampf(moisture, 0.0, 1.0)
+    _regions[region_key] = state
+    return accepted
 
 ## Removes sediment from a regional store; callers own the physical destination.
 func consume_granular_sediment(region_key: String, requested_kg_m2: float) -> float:
-	if region_key.is_empty() or not is_finite(requested_kg_m2) or requested_kg_m2 <= 0.0:
-		return 0.0
-	var state: Dictionary = _regions.get(region_key, {})
-	if state.is_empty():
-		return 0.0
-	var available := clampf(float(state.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
-	var removed := minf(available, requested_kg_m2)
-	state["sediment_mass_kg_m2"] = available - removed
-	state["sediment_consumed_kg_m2"] = clampf(float(state.get("sediment_consumed_kg_m2", 0.0)) + removed, 0.0, 1.0e12)
-	_regions[region_key] = state
-	return removed
+    if region_key.is_empty() or not is_finite(requested_kg_m2) or requested_kg_m2 <= 0.0:
+        return 0.0
+    var state: Dictionary = _regions.get(region_key, {})
+    if state.is_empty():
+        return 0.0
+    var available := clampf(float(state.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
+    var removed := minf(available, requested_kg_m2)
+    state["sediment_mass_kg_m2"] = available - removed
+    state["sediment_consumed_kg_m2"] = clampf(float(state.get("sediment_consumed_kg_m2", 0.0)) + removed, 0.0, 1.0e12)
+    _regions[region_key] = state
+    return removed
 
 ## Conservatively transfers sediment between equal-area regions. Capacity overflow
 ## is retained at the source rather than silently discarded.
 func transport_granular_sediment(source_region: String, target_region: String, requested_kg_m2: float) -> float:
-	if source_region.is_empty() or target_region.is_empty() or source_region == target_region or not is_finite(requested_kg_m2) or requested_kg_m2 <= 0.0:
-		return 0.0
-	var source: Dictionary = _regions.get(source_region, {})
-	if source.is_empty():
-		return 0.0
-	var target := ensure_region(target_region)
-	if target.is_empty():
-		return 0.0
-	var source_mass := clampf(float(source.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
-	var target_mass := clampf(float(target.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
-	var moved := minf(minf(source_mass, requested_kg_m2), 100000.0 - target_mass)
-	if moved <= 0.0:
-		return 0.0
-	var source_profile := StringName(source.get("granular_profile_id", &"fine_sand"))
-	var target_profile := StringName(target.get("granular_profile_id", source_profile))
-	if target_mass <= 0.0:
-		target["granular_profile_id"] = source_profile
-	elif target_profile != source_profile:
-		# Mixed deposits retain the dominant profile; no unstable per-grain mixture is stored.
-		if moved > target_mass:
-			target["granular_profile_id"] = source_profile
-	source["sediment_mass_kg_m2"] = source_mass - moved
-	target["sediment_mass_kg_m2"] = target_mass + moved
-	target["sediment_moisture"] = clampf((float(target.get("sediment_moisture", 0.0)) * target_mass + float(source.get("sediment_moisture", 0.0)) * moved) / maxf(target_mass + moved, 0.001), 0.0, 1.0)
-	source["sediment_transferred_out_kg_m2"] = clampf(float(source.get("sediment_transferred_out_kg_m2", 0.0)) + moved, 0.0, 1.0e12)
-	target["sediment_transferred_in_kg_m2"] = clampf(float(target.get("sediment_transferred_in_kg_m2", 0.0)) + moved, 0.0, 1.0e12)
-	_regions[source_region] = source
-	_regions[target_region] = target
-	return moved
+    if source_region.is_empty() or target_region.is_empty() or source_region == target_region or not is_finite(requested_kg_m2) or requested_kg_m2 <= 0.0:
+        return 0.0
+    var source: Dictionary = _regions.get(source_region, {})
+    if source.is_empty():
+        return 0.0
+    var target := ensure_region(target_region)
+    if target.is_empty():
+        return 0.0
+    var source_mass := clampf(float(source.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
+    var target_mass := clampf(float(target.get("sediment_mass_kg_m2", 0.0)), 0.0, 100000.0)
+    var moved := minf(minf(source_mass, requested_kg_m2), 100000.0 - target_mass)
+    if moved <= 0.0:
+        return 0.0
+    var source_profile := StringName(source.get("granular_profile_id", &"fine_sand"))
+    var target_profile := StringName(target.get("granular_profile_id", source_profile))
+    if target_mass <= 0.0:
+        target["granular_profile_id"] = source_profile
+    elif target_profile != source_profile:
+        # Mixed deposits retain the dominant profile; no unstable per-grain mixture is stored.
+        if moved > target_mass:
+            target["granular_profile_id"] = source_profile
+    source["sediment_mass_kg_m2"] = source_mass - moved
+    target["sediment_mass_kg_m2"] = target_mass + moved
+    target["sediment_moisture"] = clampf((float(target.get("sediment_moisture", 0.0)) * target_mass + float(source.get("sediment_moisture", 0.0)) * moved) / maxf(target_mass + moved, 0.001), 0.0, 1.0)
+    source["sediment_transferred_out_kg_m2"] = clampf(float(source.get("sediment_transferred_out_kg_m2", 0.0)) + moved, 0.0, 1.0e12)
+    target["sediment_transferred_in_kg_m2"] = clampf(float(target.get("sediment_transferred_in_kg_m2", 0.0)) + moved, 0.0, 1.0e12)
+    _regions[source_region] = source
+    _regions[target_region] = target
+    return moved
 
 func set_granular_compaction(region_key: String, compaction: float) -> bool:
-	if region_key.is_empty() or not is_finite(compaction):
-		return false
-	var state := ensure_region(region_key)
-	if state.is_empty():
-		return false
-	state["sediment_compaction"] = clampf(compaction, 0.0, 1.0)
-	_regions[region_key] = state
-	return true
+    if region_key.is_empty() or not is_finite(compaction):
+        return false
+    var state := ensure_region(region_key)
+    if state.is_empty():
+        return false
+    state["sediment_compaction"] = clampf(compaction, 0.0, 1.0)
+    _regions[region_key] = state
+    return true
 
 
 ## Adds external freshwater to the bounded regional surface reservoir.
@@ -1489,84 +1489,84 @@ func claim_anonymous_population(region_key: String, species_id: StringName, fall
 ## result is capped so a large distant population cannot create an unbounded
 ## promotion scan in one frame.
 func get_dormant_entities_near(position: Vector3, radius: float, max_results: int = 32) -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
-	if not _is_finite_vector(position) or not is_finite(radius) or radius < 0.0 or max_results <= 0:
-		return result
-	var search_radius := clampf(radius, 0.0, 100000.0)
-	var result_limit := clampi(max_results, 1, 512)
-	var region_keys: Array[String] = []
-	if _region_spatial_index != null:
-		var nearby_region_ids := _region_spatial_index.query_radius(position, search_radius + maxf(region_size, 1.0) * 0.75)
-		for region_id in nearby_region_ids:
-			var region_key := String(region_id)
-			if not _regions.has(region_key):
-				continue
-			if _wrapped_population_distance(position, _region_center(region_key)) <= search_radius + maxf(region_size, 1.0) * 0.75:
-				region_keys.append(region_key)
-	region_keys.sort()
-	if _dormant_spatial_index != null:
-		var nearby_ids := _dormant_spatial_index.query_radius(position, search_radius)
-		nearby_ids.sort()
-		for entity_id in nearby_ids:
-			if result.size() >= result_limit:
-				break
-			if not _dormant_entities.has(String(entity_id)):
-				continue
-			var record: Dictionary = _dormant_entities[String(entity_id)]
-			var record_position := _vector_from_data(record.get("position", {}))
-			if _wrapped_population_distance(position, record_position) > search_radius:
-				continue
-			var state_value: Variant = record.get("state", {})
-			var state_data: Dictionary = state_value.duplicate(true) if typeof(state_value) == TYPE_DICTIONARY else {}
-			result.append({
-				"entity_id": String(entity_id),
-				"species_id": String(record.get("species_id", "")),
-				"region_key": String(record.get("region_key", "")),
-				"position": record_position,
-				"state": state_data,
-				"persistent_identity": bool(record.get("persistent_identity", false)),
-			})
-	for region_key in region_keys:
-		if result.size() >= result_limit:
-			break
-		var center := _region_center(region_key)
-		if _wrapped_population_distance(position, center) > search_radius:
-			continue
-		var populations: Dictionary = _regions[region_key].get("populations", {})
-		var species_keys := _bounded_species_keys(populations)
-		for species_key in species_keys:
-			if result.size() >= result_limit:
-				break
-			var population_key := "%s|%s" % [region_key, species_key]
-			var anonymous_count := maxi(int(populations[species_key]) - int(_dormant_population_counts.get(population_key, 0)), 0)
-			if anonymous_count <= 0:
-				continue
-			result.append({
-				"entity_id": "",
-				"species_id": species_key,
-				"region_key": region_key,
-				"position": center,
-				"state": {},
-				"persistent_identity": false,
-				"aggregate_count": anonymous_count,
-			})
-	return result
+    var result: Array[Dictionary] = []
+    if not _is_finite_vector(position) or not is_finite(radius) or radius < 0.0 or max_results <= 0:
+        return result
+    var search_radius := clampf(radius, 0.0, 100000.0)
+    var result_limit := clampi(max_results, 1, 512)
+    var region_keys: Array[String] = []
+    if _region_spatial_index != null:
+        var nearby_region_ids := _region_spatial_index.query_radius(position, search_radius + maxf(region_size, 1.0) * 0.75)
+        for region_id in nearby_region_ids:
+            var region_key := String(region_id)
+            if not _regions.has(region_key):
+                continue
+            if _wrapped_population_distance(position, _region_center(region_key)) <= search_radius + maxf(region_size, 1.0) * 0.75:
+                region_keys.append(region_key)
+    region_keys.sort()
+    if _dormant_spatial_index != null:
+        var nearby_ids := _dormant_spatial_index.query_radius(position, search_radius)
+        nearby_ids.sort()
+        for entity_id in nearby_ids:
+            if result.size() >= result_limit:
+                break
+            if not _dormant_entities.has(String(entity_id)):
+                continue
+            var record: Dictionary = _dormant_entities[String(entity_id)]
+            var record_position := _vector_from_data(record.get("position", {}))
+            if _wrapped_population_distance(position, record_position) > search_radius:
+                continue
+            var state_value: Variant = record.get("state", {})
+            var state_data: Dictionary = state_value.duplicate(true) if typeof(state_value) == TYPE_DICTIONARY else {}
+            result.append({
+                "entity_id": String(entity_id),
+                "species_id": String(record.get("species_id", "")),
+                "region_key": String(record.get("region_key", "")),
+                "position": record_position,
+                "state": state_data,
+                "persistent_identity": bool(record.get("persistent_identity", false)),
+            })
+    for region_key in region_keys:
+        if result.size() >= result_limit:
+            break
+        var center := _region_center(region_key)
+        if _wrapped_population_distance(position, center) > search_radius:
+            continue
+        var populations: Dictionary = _regions[region_key].get("populations", {})
+        var species_keys := _bounded_species_keys(populations)
+        for species_key in species_keys:
+            if result.size() >= result_limit:
+                break
+            var population_key := "%s|%s" % [region_key, species_key]
+            var anonymous_count := maxi(int(populations[species_key]) - int(_dormant_population_counts.get(population_key, 0)), 0)
+            if anonymous_count <= 0:
+                continue
+            result.append({
+                "entity_id": "",
+                "species_id": species_key,
+                "region_key": region_key,
+                "position": center,
+                "state": {},
+                "persistent_identity": false,
+                "aggregate_count": anonymous_count,
+            })
+    return result
 
 func _get_planetary_world() -> Node:
-	if _planetary_world != null and is_instance_valid(_planetary_world) and _planetary_world.is_inside_tree():
-		return _planetary_world
-	_planetary_world = get_tree().get_first_node_in_group("planetary_world")
-	return _planetary_world
+    if _planetary_world != null and is_instance_valid(_planetary_world) and _planetary_world.is_inside_tree():
+        return _planetary_world
+    _planetary_world = get_tree().get_first_node_in_group("planetary_world")
+    return _planetary_world
 
 func _wrapped_population_distance(from_position: Vector3, to_position: Vector3) -> float:
-	if not _is_finite_vector(from_position) or not _is_finite_vector(to_position):
-		return INF
-	var world := _get_planetary_world()
-	var distance := float(world.call("wrapped_distance", from_position, to_position)) if world != null and world.has_method("wrapped_distance") else from_position.distance_to(to_position)
-	return distance if is_finite(distance) and distance >= 0.0 else INF
+    if not _is_finite_vector(from_position) or not _is_finite_vector(to_position):
+        return INF
+    var world := _get_planetary_world()
+    var distance := float(world.call("wrapped_distance", from_position, to_position)) if world != null and world.has_method("wrapped_distance") else from_position.distance_to(to_position)
+    return distance if is_finite(distance) and distance >= 0.0 else INF
 
 func _is_finite_vector(value: Vector3) -> bool:
-	return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
+    return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
 
 func get_dormant_entity_count() -> int:
     return _dormant_entities.size()
