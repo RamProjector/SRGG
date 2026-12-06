@@ -200,7 +200,15 @@ func _step() -> void:
 			elif species == &"oxygen":
 				target_delta += float(ecology.get("biomass", 0.0)) * 0.00000025
 			elif species == &"spores":
-				target_delta += float(ecology.get("fungal_biomass", 0.0)) * 0.000002
+				var fungal_biomass_total := 0.0
+				var fungal_biomass_value: Variant = ecology.get("fungal_biomass", {})
+				if typeof(fungal_biomass_value) == TYPE_DICTIONARY:
+					for biomass_value in fungal_biomass_value.values():
+						if typeof(biomass_value) == TYPE_FLOAT or typeof(biomass_value) == TYPE_INT:
+							fungal_biomass_total += maxf(float(biomass_value), 0.0)
+				elif typeof(fungal_biomass_value) == TYPE_FLOAT or typeof(fungal_biomass_value) == TYPE_INT:
+					fungal_biomass_total = maxf(float(fungal_biomass_value), 0.0)
+				target_delta += fungal_biomass_total * 0.000002
 			concentration = move_toward(concentration, clampf(float(BASE_AIR.get(String(species), 0.0)) + target_delta, 0.0, 0.95), 0.0015)
 			if species == &"water_vapor":
 				var temperature := float(state.get("temperature_c", 20.0))
