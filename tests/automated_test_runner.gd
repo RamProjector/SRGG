@@ -1128,6 +1128,13 @@ func _test_save_and_load() -> void:
         _check(captured_scene_moth, "save_captures_scene_moth", "Scene-authored moth was not included in ecosystem snapshot")
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
+    var first_payload: Dictionary = save_manager.call("_read_save_payload", "user://seedrift_save.json")
+    print("SAVE DEBUG AFTER FIRST: file=%s parsed=%s keys=%s world_valid=%s" % [
+        str(FileAccess.file_exists("user://seedrift_save.json")),
+        str(not first_payload.is_empty()),
+        str(first_payload.keys()),
+        str(save_manager.call("_validate_world_snapshot", first_payload.get("world", {})) if not first_payload.is_empty() else false),
+    ])
     if scene_grazer != null:
         scene_grazer.energy = 1.0
         scene_grazer.health = 1.0
@@ -1153,6 +1160,15 @@ func _test_save_and_load() -> void:
     _player.velocity = Vector3.ZERO
     var second_save: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(second_save, "save_backup_generation", "Second save did not create a recoverable backup")
+    var second_primary: Dictionary = save_manager.call("_read_save_payload", "user://seedrift_save.json")
+    var second_backup: Dictionary = save_manager.call("_read_save_payload", "user://seedrift_save.backup.json")
+    print("SAVE DEBUG AFTER SECOND: primary_file=%s backup_file=%s primary_parsed=%s backup_parsed=%s backup_world_valid=%s" % [
+        str(FileAccess.file_exists("user://seedrift_save.json")),
+        str(FileAccess.file_exists("user://seedrift_save.backup.json")),
+        str(not second_primary.is_empty()),
+        str(not second_backup.is_empty()),
+        str(save_manager.call("_validate_world_snapshot", second_backup.get("world", {})) if not second_backup.is_empty() else false),
+    ])
     var corrupt_primary := FileAccess.open("user://seedrift_save.json", FileAccess.WRITE)
     if corrupt_primary != null:
         corrupt_primary.store_string("{ invalid save data")
