@@ -24,19 +24,20 @@ func get_persistence_state() -> Dictionary:
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
+	var fallback_position := global_position if is_inside_tree() else position
     var saved_state := StringName(data.get("state", "forage"))
     state = saved_state if saved_state in [&"forage", &"alert", &"flee"] else &"forage"
     _state_time = clampf(_finite_or_default(data.get("state_time", 0.0), 0.0), 0.0, 3600.0)
     var home: Variant = data.get("home_position", [])
     if typeof(home) == TYPE_ARRAY and home.size() >= 3:
-        home_position = Vector3(_finite_or_default(home[0], global_position.x), _finite_or_default(home[1], global_position.y), _finite_or_default(home[2], global_position.z))
+        home_position = Vector3(_finite_or_default(home[0], fallback_position.x), _finite_or_default(home[1], fallback_position.y), _finite_or_default(home[2], fallback_position.z))
     else:
-        home_position = global_position
+        home_position = fallback_position
     var target: Variant = data.get("target_position", [])
     if typeof(target) == TYPE_ARRAY and target.size() >= 3:
-        target_position = Vector3(_finite_or_default(target[0], global_position.x), _finite_or_default(target[1], global_position.y), _finite_or_default(target[2], global_position.z))
+        target_position = Vector3(_finite_or_default(target[0], fallback_position.x), _finite_or_default(target[1], fallback_position.y), _finite_or_default(target[2], fallback_position.z))
     else:
-        target_position = global_position
+        target_position = fallback_position
     var saved_velocity: Variant = data.get("velocity", [])
     if typeof(saved_velocity) == TYPE_ARRAY and saved_velocity.size() >= 3:
         velocity = Vector3(
