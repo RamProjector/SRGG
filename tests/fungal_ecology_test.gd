@@ -409,12 +409,12 @@ func _run() -> void:
 	quit(1 if failures > 0 else 0)
 
 func _test_region_key(simulation: Node, index: int) -> String:
-    if simulation == null or index < 0:
-        return ""
-    var cell_x := (index % 20) + 1
-    var cell_z := int(index / 20) + 1
-    var position := Vector3(-96.0 + float(cell_x - 1) * 8.0, 0.0, -96.0 + float(cell_z - 1) * 8.0)
-    return String(simulation.call("region_key_for_position", position))
+	if simulation == null or index < 0:
+		return ""
+	var cell_x := (index % 20) + 1
+	var cell_z := int(index / 20) + 1
+	var position := Vector3(-96.0 + float(cell_x - 1) * 8.0, 0.0, -96.0 + float(cell_z - 1) * 8.0)
+	return String(simulation.call("region_key_for_position", position))
 
 func _check(condition: bool, name: String, detail: String) -> void:
 	checks += 1
