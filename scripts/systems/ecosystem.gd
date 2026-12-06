@@ -351,15 +351,21 @@ func reproduce_grazer(parent_a: Node3D, parent_b: Node3D) -> Node3D:
 func _find_offspring_position(first: Node3D, second: Node3D, seed: int) -> Dictionary:
 	var parent_delta: Vector3 = _world.call("wrapped_delta", first.global_position, second.global_position) if _world != null and _world.has_method("wrapped_delta") else second.global_position - first.global_position
 	var midpoint := first.global_position + parent_delta * 0.5
+	var species_id := _species_for_creature(first)
+	var minimum_parent_distance := 1.25 if species_id == &"grazer" else (3.0 if species_id == &"predator" else 1.0)
+	var minimum_radius := maxf(1.4, minimum_parent_distance + 0.5)
+	var maximum_radius := maxf(2.2, minimum_parent_distance + 1.5)
 	var placement_rng := RandomNumberGenerator.new()
 	placement_rng.seed = maxi(absi(seed ^ 0xB17), 1)
-	for _attempt in range(8):
+	for _attempt in range(16):
 		var angle := placement_rng.randf_range(0.0, TAU)
-		var radius := placement_rng.randf_range(1.4, 2.2)
+		var radius := placement_rng.randf_range(minimum_radius, maximum_radius)
 		var candidate := midpoint + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		if _world != null and _world.has_method("wrap_coordinate"):
 			candidate.x = _world.call("wrap_coordinate", candidate.x)
 			candidate.z = _world.call("wrap_coordinate", candidate.z)
+		if candidate.distance_to(first.global_position) < minimum_parent_distance or candidate.distance_to(second.global_position) < minimum_parent_distance:
+			continue
 		if _has_offspring_space(candidate, first, second):
 			return {"valid": true, "position": candidate}
 	return {"valid": false, "position": midpoint}
