@@ -1120,7 +1120,7 @@ func advance_regions_budgeted(elapsed_seconds: float, region_budget: int = 1) ->
         var moisture_target := lerpf(base_moisture, environment_targets.x, 0.35)
         var temperature_target := float(state.get("temperature_baseline", state.get("temperature", 20.0))) + environment_targets.z
         var regional_precipitation_rate := precipitation_rate
-        var atmosphere := get_node_or_null("/root/AtmosphereController")
+        var atmosphere := _get_root_autoload("AtmosphereController")
         if atmosphere != null and atmosphere.has_method("consume_precipitation_for_region"):
             regional_precipitation_rate = float(atmosphere.call("consume_precipitation_for_region", region_key, elapsed, precipitation_rate))
         advance_region(region_key, elapsed, moisture_target, environment_targets.y, temperature_target, regional_precipitation_rate)
@@ -1552,6 +1552,14 @@ func get_dormant_entities_near(position: Vector3, radius: float, max_results: in
             })
     return result
 
+func _get_root_autoload(node_name: String) -> Node:
+	if not is_inside_tree():
+		return null
+	var scene_tree := get_tree()
+	if scene_tree == null or scene_tree.root == null:
+		return null
+	return scene_tree.root.get_node_or_null(node_name)
+
 func _get_planetary_world() -> Node:
     if _planetary_world != null and is_instance_valid(_planetary_world) and _planetary_world.is_inside_tree():
         return _planetary_world
@@ -1852,7 +1860,7 @@ func _advance_hydrology(state: Dictionary, step: float, precipitation_rate: floa
     _record_ledger_flux(state, "hydrology_ice_sublimation_mm", ice_sublimation)
 
 func _get_precipitation_rate() -> float:
-    var weather := get_node_or_null("/root/WeatherController")
+    var weather := _get_root_autoload("WeatherController")
     if weather == null:
         return 0.01
     match String(weather.get("current_weather")):
