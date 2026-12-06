@@ -142,7 +142,7 @@ func _set_collision_enabled(enabled: bool) -> void:
 	# nested scan/harvest collider active.
 	var pending: Array[Node] = get_children()
 	while not pending.is_empty():
-		var child := pending.pop_back()
+		var child: Node = pending.pop_back()
 		if child is CollisionShape3D or child is CollisionPolygon3D:
 			child.set("disabled", not enabled)
 		for descendant in child.get_children():
