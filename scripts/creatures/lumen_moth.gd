@@ -210,16 +210,16 @@ func _process(delta: float) -> void:
 ## Moths break their normal beacon orbit when a nearby loud stimulus is heard.
 ## The avoidance vector is persisted so loading does not snap them back mid-flight.
 func receive_sound_event(source_position: Vector3, intensity: float, kind: StringName = &"movement") -> void:
-	if not is_finite(source_position.x) or not is_finite(source_position.y) or not is_finite(source_position.z) or not is_finite(intensity):
-		return
-	var strength := clampf(intensity, 0.0, 1.0)
-	if strength < 0.22 or health <= 0.0:
-		return
-	var toward_source := _wrapped_delta_to(source_position)
-	if toward_source.length() < 0.1:
-		return
-	_sound_avoid_direction = Vector3(-toward_source.x, 0.0, -toward_source.z).normalized()
-	_sound_avoid_seconds = maxf(_sound_avoid_seconds, 2.5 + strength * 3.5)
+    if not is_finite(source_position.x) or not is_finite(source_position.y) or not is_finite(source_position.z) or not is_finite(intensity):
+        return
+    var strength := clampf(intensity, 0.0, 1.0)
+    if strength < 0.22 or health <= 0.0:
+        return
+    var toward_source := _wrapped_delta_to(source_position)
+    if toward_source.length() < 0.1:
+        return
+    _sound_avoid_direction = Vector3(-toward_source.x, 0.0, -toward_source.z).normalized()
+    _sound_avoid_seconds = maxf(_sound_avoid_seconds, 2.5 + strength * 3.5)
 
 func _deposit_carcass_detritus(amount: float) -> void:
     if _carcass_deposited:
