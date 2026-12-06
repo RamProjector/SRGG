@@ -47,7 +47,7 @@ func _run() -> void:
 
 	var regional_simulation: Node = RegionScript.new()
 	root.add_child(regional_simulation)
-	var genome_region := String(regional_simulation.call("region_key_for_position", Vector3(1.0, 0.0, 2.0)))
+	var genome_region := String(regional_simulation.call("region_key_for_position", Vector3(-14.0, 0.0, -14.0)))
 	regional_simulation.call("ensure_region", genome_region)
 	var phenotype_a: Dictionary = GenomeModel.phenotype(parent_a)
 	var phenotype_b: Dictionary = GenomeModel.phenotype(parent_b)
