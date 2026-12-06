@@ -12,7 +12,9 @@ func _initialize() -> void:
 func _run() -> void:
 	var simulation: Node = RegionScript.new()
 	root.add_child(simulation)
-	var region := "fungal_lifecycle_test"
+	simulation.set("world_half_extent", 100.0)
+	simulation.set("region_size", 8.0)
+	var region := _test_region_key(simulation, 0)
 	simulation.call("ensure_region", region)
 	simulation.call("set_environment", region, 0.95, 1.0, 18.0)
 	simulation.call("register_fungal_colony", region, &"low_cyan_fungus")
@@ -29,7 +31,7 @@ func _run() -> void:
 	# Aggregate fauna must stay bounded even when a region is restored or
 	# receives migration pressure at its population ceiling.
 	var regional_population_cap := 1000000
-	var cap_region := "regional_population_cap_test"
+	var cap_region := _test_region_key(simulation, 1)
 	simulation.call("ensure_region", cap_region)
 	for capped_species in [&"grazer", &"predator", &"moth", &"detritivore"]:
 		simulation.call("set_population", cap_region, capped_species, regional_population_cap + 1)
@@ -44,15 +46,15 @@ func _run() -> void:
 	_check(int(simulation.call("get_flora_population", cap_region, capped_flora)) == regional_population_cap, "flora_population_increment_cap", "Regional flora increment exceeded the per-species ceiling")
 	_check(float(simulation.call("get_seed_bank", cap_region, capped_flora)) <= 1000000.0, "flora_seed_reserve_cap", "Regional seed reserve exceeded its storage ceiling")
 
-	var migration_source := "population_cap_migration_source"
-	var migration_target := "population_cap_migration_target"
+	var migration_source := _test_region_key(simulation, 2)
+	var migration_target := _test_region_key(simulation, 3)
 	simulation.call("set_population", migration_source, &"predator", 10)
 	simulation.call("set_population", migration_target, &"predator", regional_population_cap - 1)
 	var capped_migration := int(simulation.call("migrate_population", migration_source, migration_target, &"predator", 10))
 	_check(capped_migration == 1, "population_migration_respects_target_capacity", "Migration transferred more population than the destination could store")
 	_check(int(simulation.call("get_population", migration_source, &"predator")) == 9 and int(simulation.call("get_population", migration_target, &"predator")) == regional_population_cap, "population_migration_conserves_at_cap", "Capacity-limited migration did not conserve source and destination counts")
 
-	var birth_cap_region := "population_birth_cap_test"
+	var birth_cap_region := _test_region_key(simulation, 4)
 	simulation.call("set_flora_population", birth_cap_region, &"cap_grass", regional_population_cap, 0.0)
 	for breeding_species in [&"grazer", &"predator", &"moth"]:
 		simulation.call("set_population", birth_cap_region, breeding_species, regional_population_cap - 100)
@@ -96,7 +98,7 @@ func _run() -> void:
 	_check(fungal_count_funded > fungal_count_without_nutrients, "fungal_growth_consumes_nutrient_budget", "Fungal population failed to grow after receiving mineral nutrients")
 	_check(float(fungal_growth_state["nutrient_reserve"]) >= 0.0, "fungal_nutrient_budget_nonnegative", "Fungal growth drove the regional nutrient reserve below zero")
 
-	var microbial_region := "soil_microbe_decomposition_test"
+	var microbial_region := _test_region_key(simulation, 5)
 	simulation.call("ensure_region", microbial_region)
 	simulation.call("set_environment", microbial_region, 1.0, 1.0, 20.0)
 	simulation.call("add_detritus", microbial_region, 100.0)
@@ -112,7 +114,7 @@ func _run() -> void:
 	_check(bool(microbial_clone.call("restore", microbial_snapshot)), "soil_microbe_state_restore", "Snapshot with microbial biomass was rejected")
 	var restored_microbes: Dictionary = microbial_clone.call("get_region_state", microbial_region)
 	_check(is_equal_approx(float(restored_microbes.get("soil_microbe_biomass", -1.0)), float(microbial_after.get("soil_microbe_biomass", 0.0))), "soil_microbe_biomass_persists", "Soil microbial biomass changed after snapshot restore")
-	var dry_microbe_region := "soil_microbe_dry_decay_test"
+	var dry_microbe_region := _test_region_key(simulation, 6)
 	simulation.call("ensure_region", dry_microbe_region)
 	simulation.call("set_environment", dry_microbe_region, 0.0, 0.0, 20.0)
 	var dry_before: Dictionary = simulation.call("get_region_state", dry_microbe_region)
@@ -125,7 +127,7 @@ func _run() -> void:
 
 	var stress_region_keys: Array[String] = []
 	for region_index in range(12):
-		var stress_key := "long_run_region_%02d" % region_index
+		var stress_key := _test_region_key(simulation, 7 + region_index)
 		stress_region_keys.append(stress_key)
 		simulation.call("ensure_region", stress_key)
 		simulation.call("set_environment", stress_key, 0.82, 1.0, 20.0)
@@ -151,7 +153,9 @@ func _run() -> void:
 	var scheduler: Node = RegionScript.new()
 	root.add_child(scheduler)
 	scheduler.set_process(false)
-	var scheduled_regions: Array[String] = ["scheduler_a", "scheduler_b", "scheduler_c"]
+	scheduler.set("world_half_extent", 100.0)
+	scheduler.set("region_size", 8.0)
+	var scheduled_regions: Array[String] = [_test_region_key(scheduler, 19), _test_region_key(scheduler, 20), _test_region_key(scheduler, 21)]
 	for scheduled_key in scheduled_regions:
 		scheduler.call("ensure_region", scheduled_key)
 	var scheduler_budget_respected := true
@@ -175,7 +179,8 @@ func _run() -> void:
 	var dormant_region := String(dormant_test.call("region_key_for_position", dormant_position))
 	for dormant_index in range(4):
 		var dormant_id := StringName("bounded-dormant-%02d" % dormant_index)
-		_check(bool(dormant_test.call("store_dormant_entity", dormant_id, &"grazer", dormant_position, {"energy": 50.0}, true)), "dormant_store_%d" % dormant_index, "Dormant population could not be registered")
+		var preserve_identity := dormant_index < 2
+		_check(bool(dormant_test.call("store_dormant_entity", dormant_id, &"grazer", dormant_position, {"energy": 50.0}, preserve_identity)), "dormant_store_%d" % dormant_index, "Dormant population could not be registered")
 	var dormant_records: Array = dormant_test.call("get_dormant_entities")
 	var aggregate_overflow := 0
 	for dormant_record_value in dormant_records:
@@ -196,7 +201,7 @@ func _run() -> void:
 
 	# Detritivores bridge carcass/plant litter into the regional nutrient pool
 	# without creating one scene node per decomposer organism.
-	var detritivore_region := "detritivore_recycling_test"
+	var detritivore_region := _test_region_key(simulation, 22)
 	simulation.call("ensure_region", detritivore_region)
 	simulation.call("set_environment", detritivore_region, 0.9, 1.0, 20.0)
 	simulation.call("set_population", detritivore_region, &"detritivore", 20)
@@ -213,7 +218,7 @@ func _run() -> void:
 	var detritivore_metrics: Dictionary = simulation.call("get_metrics")
 	_check(int(detritivore_metrics.get("detritivore_population_records", 0)) >= 20, "detritivore_population_metrics", "Regional metrics omitted the aggregate detritivore population")
 
-	var starved_detritivore_region := "detritivore_starvation_test"
+	var starved_detritivore_region := _test_region_key(simulation, 23)
 	simulation.call("ensure_region", starved_detritivore_region)
 	simulation.call("set_environment", starved_detritivore_region, 0.9, 1.0, 20.0)
 	simulation.call("set_population", starved_detritivore_region, &"detritivore", 200)
@@ -297,7 +302,7 @@ func _run() -> void:
 	_check(is_equal_approx(float(nutrient_limited_colony.call("get_colony_biomass")), 0.2), "active_fungus_growth_stops_without_nutrients", "Active fungal colony generated biomass without regional nutrient input")
 	nutrient_limited_parent.queue_free()
 
-	var dispersal_source := "1:1"
+	var dispersal_source := _test_region_key(simulation, 25)
 	simulation.call("ensure_region", dispersal_source)
 	var adjacent: Array = simulation.call("_adjacent_region_keys", dispersal_source)
 	if not adjacent.is_empty():
@@ -325,7 +330,7 @@ func _run() -> void:
 	else:
 		_check(false, "fungal_spores_cross_region", "No adjacent region was available for the dispersal test")
 
-	var germination_region := "fungal_germination_test"
+	var germination_region := _test_region_key(simulation, 24)
 	simulation.call("ensure_region", germination_region)
 	simulation.call("set_environment", germination_region, 0.95, 1.0, 18.0)
 	simulation.call("add_fungal_spores", germination_region, &"low_cyan_fungus", 2.0)
@@ -402,6 +407,14 @@ func _run() -> void:
 	restored.queue_free()
 	print("FUNGAL_TESTS: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
+
+func _test_region_key(simulation: Node, index: int) -> String:
+    if simulation == null or index < 0:
+        return ""
+    var cell_x := (index % 20) + 1
+    var cell_z := int(index / 20) + 1
+    var position := Vector3(-96.0 + float(cell_x - 1) * 8.0, 0.0, -96.0 + float(cell_z - 1) * 8.0)
+    return String(simulation.call("region_key_for_position", position))
 
 func _check(condition: bool, name: String, detail: String) -> void:
 	checks += 1
