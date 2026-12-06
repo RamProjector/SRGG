@@ -1126,6 +1126,8 @@ func _test_save_and_load() -> void:
             captured_scene_moth = captured_scene_moth or scene_path.ends_with("/LumenMoth")
         _check(captured_scene_grazer, "save_captures_scene_grazer", "Scene-authored grazer was not included in ecosystem snapshot")
         _check(captured_scene_moth, "save_captures_scene_moth", "Scene-authored moth was not included in ecosystem snapshot")
+    if region_simulation != null:
+        region_simulation.set_population(saved_region_key, &"grazer", 17)
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
     var first_payload: Dictionary = save_manager.call("_read_save_payload", "user://seedrift_save.json")
