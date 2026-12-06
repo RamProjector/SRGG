@@ -21,15 +21,16 @@ func get_persistence_state() -> Dictionary:
     }
 
 func restore_persistence_state(data: Dictionary) -> void:
+	var fallback_position := global_position if is_inside_tree() else position
     _orbit_angle = fposmod(_finite_or_default(data.get("orbit_angle", _orbit_angle), _orbit_angle), TAU)
     _wing_phase = fposmod(_finite_or_default(data.get("wing_phase", _wing_phase), _wing_phase), TAU)
     var origin: Variant = data.get("orbit_origin", null)
     if typeof(origin) == TYPE_ARRAY and origin.size() >= 3:
-        _orbit_origin = Vector3(_finite_or_default(origin[0], global_position.x), _finite_or_default(origin[1], global_position.y), _finite_or_default(origin[2], global_position.z))
+        _orbit_origin = Vector3(_finite_or_default(origin[0], fallback_position.x), _finite_or_default(origin[1], fallback_position.y), _finite_or_default(origin[2], fallback_position.z))
     else:
         # Legacy snapshots may not contain an orbit anchor. Ecosystem restore
         # places the moth at its saved position before restoring this state.
-        _orbit_origin = global_position
+        _orbit_origin = fallback_position
     nectar_energy = clampf(_finite_or_default(data.get("nectar_energy", nectar_energy), nectar_energy), 0.0, max_nectar_energy)
     health = clampf(_finite_or_default(data.get("health", health), health), 0.0, max_health)
     age_seconds = clampf(_finite_or_default(data.get("age_seconds", age_seconds), age_seconds), 0.0, 100000000.0)
