@@ -13,6 +13,7 @@ on:
       - "tests/organism_genome_test.gd"
       - "scripts/creatures/predator.gd"
       - "tests/organism_life_history_test.gd"
+      - "tests/resource_pollination_test.gd"
       - "scripts/creatures/lumen_moth.gd"
       - "scripts/systems/ecosystem.gd"
       - "scripts/core/save_manager.gd"
@@ -95,6 +96,19 @@ jobs:
           test_status=${PIPESTATUS[0]}
           if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/life-history/console.log; then
             echo "Godot emitted a script or parser error during life-history regression." >&2
+            exit 1
+          fi
+          exit "$test_status"
+
+      - name: Run finite resource and pollination regression
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p terrain-grounding-results/resource-pollination
+          godot --headless --path . --script res://tests/resource_pollination_test.gd 2>&1 | tee terrain-grounding-results/resource-pollination/console.log
+          test_status=${PIPESTATUS[0]}
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" terrain-grounding-results/resource-pollination/console.log; then
+            echo "Godot emitted a script or parser error during resource/pollination regression." >&2
             exit 1
           fi
           exit "$test_status"
