@@ -200,17 +200,17 @@ func faint(reason: String = "environmental exposure") -> void:
     _faint_in_progress = false
 
 func has_active_oxygen_supply() -> bool:
-	return _last_oxygen_partial_pressure_kpa < oxygen_partial_pressure_threshold_kpa and _oxygen_reserve_seconds > 0.0
+    return _last_oxygen_partial_pressure_kpa < oxygen_partial_pressure_threshold_kpa and _oxygen_reserve_seconds > 0.0
 
 func get_survival_snapshot() -> Dictionary:
-	return {
-		"oxygen_reserve_seconds": _oxygen_reserve_seconds,
-		"oxygen_partial_pressure_kpa": _last_oxygen_partial_pressure_kpa
-	}
+    return {
+        "oxygen_reserve_seconds": _oxygen_reserve_seconds,
+        "oxygen_partial_pressure_kpa": _last_oxygen_partial_pressure_kpa
+    }
 
 func restore_survival_snapshot(snapshot: Dictionary) -> void:
-	_oxygen_reserve_seconds = clampf(_finite_or_default(snapshot.get("oxygen_reserve_seconds", 0.0), 0.0), 0.0, oxygen_canister_duration_seconds)
-	_last_oxygen_partial_pressure_kpa = clampf(_finite_or_default(snapshot.get("oxygen_partial_pressure_kpa", 21.2), 21.2), 0.0, 120.0)
+    _oxygen_reserve_seconds = clampf(_finite_or_default(snapshot.get("oxygen_reserve_seconds", 0.0), 0.0), 0.0, oxygen_canister_duration_seconds)
+    _last_oxygen_partial_pressure_kpa = clampf(_finite_or_default(snapshot.get("oxygen_partial_pressure_kpa", 21.2), 21.2), 0.0, 120.0)
 
 func _refresh_surface_material(delta: float) -> void:
     _surface_refresh_timer -= delta
