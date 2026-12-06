@@ -1000,7 +1000,10 @@ func _despawn_far(player_position: Vector3) -> void:
 		var distance := float(_world.call("wrapped_distance", player_position, creature.global_position)) if _world != null and _world.has_method("wrapped_distance") else player_position.distance_to(creature.global_position)
 		if distance > despawn_distance and _store_dormant(creature):
 			creature.remove_from_group("creatures")
-			creature.queue_free()
+			var creature_parent := creature.get_parent()
+			if creature_parent != null:
+				creature_parent.remove_child(creature)
+			creature.free()
 			removed[index] = true
 	var remove_indices: Array = removed.keys()
 	remove_indices.sort()
