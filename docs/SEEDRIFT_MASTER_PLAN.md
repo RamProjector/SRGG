@@ -1460,6 +1460,15 @@ Research/design guidance only; no runtime implementation, tests, audits, benchma
 
 
 
+## Voxelless Geometry Representation Decision and Low-End Rendering Architecture (2026-12-07)
+
+Research document: `docs/SEEDRIFT_VOXELLESS_GEOMETRY_REPRESENTATION_DECISION_AND_LOW_END_RENDERING_ARCHITECTURE_2026-12-07.md`
+
+Establishes a sparse, continuous implicit level-set field plus deterministic analytic edit journal as the terrain authority. It explicitly distinguishes an implicit surface function from a mathematically validated signed-distance field, rejects dense planet-wide voxel storage and triangle-primary edit state, and compares implicit fields with triangle meshes, dense voxels, direct ray marching, surfels/point clouds, spline patches and learned fields. It defines deterministic operation semantics, sparse edit-bound hierarchy, revision-keyed local caches, independent collision publication, Compatibility-first CPU worker extraction, optional future compute acceleration and a staged prototype/acceptance sequence.
+
+Important renderer constraint: the current Godot 4.7.2 GL Compatibility baseline uses OpenGL and cannot assume RenderingDevice/compute support. Triangles may remain disposable raster output for the first compatible extractor; they are not the authoritative geometry or edit format. Full-screen ray marching and GPU compute are not baseline dependencies. Prototype budgets are explicitly provisional and must be reconciled with the existing 320–544 MB terrain working-set envelope after memory instrumentation. Research/design guidance only; no runtime implementation, benchmark or physical-device validation is claimed.
+
+
 ## Portability, Platform Independence and Scalable Runtime Architecture (2026-12-02)
 
 Research document: `docs/SEEDRIFT_PORTABILITY_PLATFORM_INDEPENDENCE_AND_SCALABLE_RUNTIME_RESEARCH_2026-12-02.md`
