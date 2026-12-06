@@ -185,16 +185,16 @@ func _run() -> void:
 			region_simulation.call("set_species_traits", mismatch_region, species, mismatched_traits)
 		climate_predator_match = PredatorScript.new()
 		climate_predator_mismatch = PredatorScript.new()
-		climate_predator_match.global_position = match_position
-		climate_predator_mismatch.global_position = mismatch_position
+		climate_predator_match.position = match_position
+		climate_predator_mismatch.position = mismatch_position
 		root.add_child(climate_predator_match)
 		root.add_child(climate_predator_mismatch)
 		_check(float(climate_predator_match.call("get_regional_climate_fitness")) > float(climate_predator_mismatch.call("get_regional_climate_fitness")), "predator_regional_climate_fitness", "Predator did not read its region's species climate suitability")
 		_check(float(climate_predator_match.call("get_energy_speed_scale")) > float(climate_predator_mismatch.call("get_energy_speed_scale")), "predator_climate_scales_movement", "Predator movement did not reflect regional climate fitness")
 		climate_moth_match = MothScript.new()
 		climate_moth_mismatch = MothScript.new()
-		climate_moth_match.global_position = match_position
-		climate_moth_mismatch.global_position = mismatch_position
+		climate_moth_match.position = match_position
+		climate_moth_mismatch.position = mismatch_position
 		root.add_child(climate_moth_match)
 		root.add_child(climate_moth_mismatch)
 		_check(float(climate_moth_match.call("get_regional_climate_fitness")) > float(climate_moth_mismatch.call("get_regional_climate_fitness")), "moth_regional_climate_fitness", "Moth did not read its region's species climate suitability")
@@ -212,6 +212,7 @@ func _run() -> void:
 	predator_clone.queue_free()
 	moth.queue_free()
 	moth_clone.queue_free()
+	await process_frame
 	print("LIFE_HISTORY_TESTS: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
