@@ -153,18 +153,18 @@ func _refresh_atmosphere_exposure(delta: float) -> void:
 
 
 func _update_oxygen_supply(delta: float) -> void:
-	var hypoxic := _last_oxygen_partial_pressure_kpa < oxygen_partial_pressure_threshold_kpa
-	if not hypoxic:
-		_oxygen_reserve_seconds = minf(_oxygen_reserve_seconds, oxygen_canister_duration_seconds)
-		return
-	if _oxygen_reserve_seconds <= 0.0 and inventory != null and inventory.count(&"oxygen_canister") > 0:
-		if inventory.remove_item(&"oxygen_canister", 1):
-			_oxygen_reserve_seconds = oxygen_canister_duration_seconds
-			_notify("Oxygen canister engaged")
-	if _oxygen_reserve_seconds > 0.0:
-		_oxygen_reserve_seconds = maxf(_oxygen_reserve_seconds - maxf(delta, 0.0), 0.0)
-		if _oxygen_reserve_seconds <= 0.0:
-			_notify("Oxygen supply depleted")
+    var hypoxic := _last_oxygen_partial_pressure_kpa < oxygen_partial_pressure_threshold_kpa
+    if not hypoxic:
+        _oxygen_reserve_seconds = minf(_oxygen_reserve_seconds, oxygen_canister_duration_seconds)
+        return
+    if _oxygen_reserve_seconds <= 0.0 and inventory != null and inventory.count(&"oxygen_canister") > 0:
+        if inventory.remove_item(&"oxygen_canister", 1):
+            _oxygen_reserve_seconds = oxygen_canister_duration_seconds
+            _notify("Oxygen canister engaged")
+    if _oxygen_reserve_seconds > 0.0:
+        _oxygen_reserve_seconds = maxf(_oxygen_reserve_seconds - maxf(delta, 0.0), 0.0)
+        if _oxygen_reserve_seconds <= 0.0:
+            _notify("Oxygen supply depleted")
 
 func _get_hypoxia_mobility_factor() -> float:
     if _last_oxygen_partial_pressure_kpa >= oxygen_partial_pressure_threshold_kpa or has_active_oxygen_supply():
