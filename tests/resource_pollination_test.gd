@@ -49,6 +49,7 @@ func _run() -> void:
 	resource_a.call("restore_persistence_state", {"charges": 1, "max_charges": 2, "depleted": false, "nectar_reserve": 2.0})
 	var flora_after_repeat_restore := int(region_simulation.call("get_flora_population", region_key, species_id))
 	_check(flora_restored == flora_depleted + 1 and flora_after_repeat_restore == flora_restored, "resource_restore_registration_idempotent", "Repeated active-state restoration duplicated regional flora registration")
+	resource_a.call("graze", 100)
 	resource_a.call("_regrow")
 	_check(int(resource_a.get("charges")) == 2 and is_equal_approx(float(resource_a.get("nectar_reserve")), 5.0), "resource_regrowth_restores_local_stocks", "Regrowth did not restore configured charge and nectar capacities")
 	_check(int(region_simulation.call("get_flora_population", region_key, species_id)) == flora_restored, "resource_regrowth_does_not_duplicate_identity", "Regrowth registered an already-active resource a second time")
@@ -83,6 +84,7 @@ func _run() -> void:
 	var other_seed_before := float(region_simulation.call("get_seed_bank", pollen_region, &"silver_reed"))
 	moth.call("_pollinate_from_resource", other_species)
 	_check(is_equal_approx(float(region_simulation.call("get_seed_bank", pollen_region, &"silver_reed")), other_seed_before), "species_change_reloads_pollen_without_seed", "Changing plant species incorrectly deposited seed before a same-species follow-up")
+	moth.set("_pollination_cooldown", 0.0)
 	moth.call("_pollinate_from_resource", other_species)
 	_check(float(region_simulation.call("get_seed_bank", pollen_region, &"silver_reed")) > other_seed_before, "new_species_requires_followup_visit", "A new pollen species was not carried into the subsequent visit")
 
@@ -92,7 +94,7 @@ func _run() -> void:
 	moth_clone.call("restore_persistence_state", pollen_state)
 	var restored_pollen: Dictionary = moth_clone.call("get_persistence_state")
 	_check(StringName(restored_pollen.get("pollen_species_id", "")) == &"silver_reed", "pollen_species_persists", "Moth pollen species did not survive persistence restoration")
-	_check(float(restored_pollen.get("pollination_cooldown", -1.0)) >= 0.0, "pollination_cooldown_persists", "Moth pollination cooldown was not represented in persisted state")
+	_check(is_equal_approx(float(restored_pollen.get("pollination_cooldown", -1.0)), float(pollen_state.get("pollination_cooldown", -2.0))), "pollination_cooldown_persists", "Moth pollination cooldown changed during persistence restoration")
 
 	for node in [resource_a, donor_a, donor_b, other_species, moth, moth_clone]:
 		if is_instance_valid(node):
