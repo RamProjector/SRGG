@@ -330,16 +330,16 @@ func _advance_vertical_profiles(region_key: String, state: Dictionary, surface_g
 				concentration += (neighbor_mean - concentration) * DIFFUSION_RATE * 0.7
 			var upstream_value := float(upstream.get(species_key, concentration))
 			concentration += (upstream_value - concentration) * ADVECTION_RATE * 0.55 * clampf(wind.length() / 5.0, 0.0, 1.0)
-		var exchange_rate := 0.035 if layer_index == 0 else 0.012
-		concentration += (float(previous_layer.get(species_key, concentration)) - concentration) * exchange_rate
-		var biome := String(state.get("biome", "bloomfields"))
-		var biome_offset := float(BIOME_GAS.get(biome, {}).get(species_key, 0.0))
-		var attenuation := 0.35 if layer_index == 0 else 0.08
-		var target := clampf(float(BASE_AIR.get(species_key, 0.0)) + biome_offset * attenuation, 0.0, 0.95)
-		concentration = move_toward(concentration, target, 0.00045)
-		if species == &"spores":
-			concentration *= 0.997
-		current[species_key] = clampf(concentration, 0.0, 0.95)
+			var exchange_rate := 0.035 if layer_index == 0 else 0.012
+			concentration += (float(previous_layer.get(species_key, concentration)) - concentration) * exchange_rate
+			var biome := String(state.get("biome", "bloomfields"))
+			var biome_offset := float(BIOME_GAS.get(biome, {}).get(species_key, 0.0))
+			var attenuation := 0.35 if layer_index == 0 else 0.08
+			var target := clampf(float(BASE_AIR.get(species_key, 0.0)) + biome_offset * attenuation, 0.0, 0.95)
+			concentration = move_toward(concentration, target, 0.00045)
+			if species == &"spores":
+				concentration *= 0.997
+			current[species_key] = clampf(concentration, 0.0, 0.95)
 		next_layers.append(current)
 		previous_layer = current
 	return next_layers
@@ -555,8 +555,8 @@ func _neighbor_keys(key: String) -> Array[String]:
 	if _world != null:
 		count = maxi(ceili(float(_world.get("world_half_extent") * 2.0) / 8.0), 1)
 	for offset in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
-		var nx := x + offset.x
-		var nz := z + offset.y
+		var nx: int = x + int(offset.x)
+		var nz: int = z + int(offset.y)
 		if count > 0:
 			nx = posmod(nx, count)
 			nz = posmod(nz, count)
