@@ -134,44 +134,57 @@ func snapshot() -> Dictionary:
 
 ## Restore is transactional: invalid input leaves the current journal untouched.
 func restore(data: Dictionary) -> bool:
-	if int(data.get("schema_version", -1)) != SCHEMA_VERSION:
+	if typeof(data.get("schema_version", null)) != TYPE_INT or int(data.get("schema_version", -1)) != SCHEMA_VERSION:
 		return false
 	var incoming: Variant = data.get("records", null)
-	if not incoming is Array or incoming.size() > MAX_OPERATIONS:
+	if typeof(incoming) != TYPE_ARRAY or incoming.size() > MAX_OPERATIONS:
 		return false
-	var revision := int(data.get("revision", -1))
-	var next_sequence := int(data.get("next_sequence", -1))
-	if revision < 0 or next_sequence < incoming.size():
+	var revision_value: Variant = data.get("revision", null)
+	var next_sequence_value: Variant = data.get("next_sequence", null)
+	if typeof(revision_value) != TYPE_INT or typeof(next_sequence_value) != TYPE_INT:
+		return false
+	var revision := int(revision_value)
+	var next_sequence := int(next_sequence_value)
+	if revision < incoming.size() or next_sequence != incoming.size():
 		return false
 	var candidate := SeedriftTerrainEditJournal.new()
-	var previous_sequence := -1
-	for item in incoming:
-		if not item is Dictionary:
+	for record_index in range(incoming.size()):
+		var item: Variant = incoming[record_index]
+		if typeof(item) != TYPE_DICTIONARY:
 			return false
 		var record: Dictionary = item
-		var sequence := int(record.get("sequence", -1))
-		var center_data: Variant = record.get("center", null)
-		if not center_data is Array or center_data.size() != 3 or sequence <= previous_sequence:
+		var required_keys := ["id", "kind", "center", "support_radius", "strength", "falloff_exponent", "sequence", "active"]
+		for key in required_keys:
+			if not record.has(key):
+				return false
+		if typeof(record["id"]) != TYPE_STRING or typeof(record["kind"]) != TYPE_INT:
+			return false
+		if typeof(record["sequence"]) != TYPE_INT or int(record["sequence"]) != record_index:
+			return false
+		if typeof(record["active"]) != TYPE_BOOL:
+			return false
+		var center_data: Variant = record["center"]
+		if typeof(center_data) != TYPE_ARRAY or center_data.size() != 3:
+			return false
+		if not _is_numeric(center_data[0]) or not _is_numeric(center_data[1]) or not _is_numeric(center_data[2]):
+			return false
+		if not _is_numeric(record["support_radius"]) or not _is_numeric(record["strength"]) or not _is_numeric(record["falloff_exponent"]):
 			return false
 		var center := Vector3(float(center_data[0]), float(center_data[1]), float(center_data[2]))
-		var edit_id := StringName(String(record.get("id", "")))
+		var edit_id := StringName(record["id"])
 		if not candidate.add_edit(
 			edit_id,
-			int(record.get("kind", -1)),
+			int(record["kind"]),
 			center,
-			float(record.get("support_radius", NAN)),
-			float(record.get("strength", NAN)),
-			float(record.get("falloff_exponent", NAN))
+			float(record["support_radius"]),
+			float(record["strength"]),
+			float(record["falloff_exponent"])
 		):
 			return false
 		var candidate_index := candidate._records.size() - 1
 		var candidate_record: Dictionary = candidate._records[candidate_index]
-		candidate_record["sequence"] = sequence
-		candidate_record["active"] = bool(record.get("active", false))
+		candidate_record["active"] = bool(record["active"])
 		candidate._records[candidate_index] = candidate_record
-		previous_sequence = sequence
-	if next_sequence <= previous_sequence or revision < incoming.size():
-		return false
 	candidate._next_sequence = next_sequence
 	candidate._revision = revision
 	_records = candidate._records
@@ -179,6 +192,9 @@ func restore(data: Dictionary) -> bool:
 	_revision = candidate._revision
 	_next_sequence = candidate._next_sequence
 	return true
+
+func _is_numeric(value: Variant) -> bool:
+	return typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT
 
 func _is_finite_vector(value: Vector3) -> bool:
 	return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
