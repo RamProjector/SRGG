@@ -802,6 +802,12 @@ func _test_terrain_edit_journal() -> void:
     var malformed_sequence: Dictionary = saved.duplicate(true)
     malformed_sequence["records"][1]["sequence"] = 8
     _check(not restored.restore(malformed_sequence), "terrain_journal_rejects_noncanonical_sequence", "Non-contiguous journal sequence was accepted")
+    var fractional_sequence: Dictionary = saved.duplicate(true)
+    fractional_sequence["records"][0]["sequence"] = 0.5
+    _check(not restored.restore(fractional_sequence), "terrain_journal_rejects_fractional_sequence", "Fractional sequence number was accepted during restore")
+    var fractional_revision: Dictionary = saved.duplicate(true)
+    fractional_revision["revision"] = 1.5
+    _check(not restored.restore(fractional_revision), "terrain_journal_rejects_fractional_revision", "Fractional revision was accepted during restore")
     _check(not restored.add_edit(&"nan_strength", SeedriftTerrainEditJournal.OperationKind.DISPLACE, Vector3.ZERO, 1.0, NAN), "terrain_journal_rejects_non_finite_strength", "Non-finite edit strength was accepted")
     var field_script = load("res://scripts/world/implicit_planet_field.gd")
     var field = field_script.new(918273, 2, 6.2, 0.32)
