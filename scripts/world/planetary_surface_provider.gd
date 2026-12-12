@@ -44,3 +44,17 @@ func set_playable_extent(value: float) -> bool:
 func _wrap_surface_coordinate(value: float) -> float:
     var span := playable_extent * 2.0
     return fposmod(value + playable_extent, span) - playable_extent
+
+
+## Converts the legacy wrapped planar coordinates to the unit-sphere direction
+## used by SeedriftPlanetSampler and SeedriftImplicitPlanetField. This maps
+## sample coordinates only; it does not turn the clipmap's planar mesh into a sphere.
+func surface_direction_from_world_xz(x: float, z: float) -> Vector3:
+    if not is_finite(x) or not is_finite(z):
+        return Vector3.ZERO
+    var wrapped_x := _wrap_surface_coordinate(x)
+    var wrapped_z := _wrap_surface_coordinate(z)
+    var longitude: float = wrapped_x / max(playable_extent, 0.001) * PI
+    var latitude: float = wrapped_z / max(playable_extent, 0.001) * (PI * 0.5)
+    var latitude_cosine := cos(latitude)
+    return Vector3(latitude_cosine * cos(longitude), sin(latitude), latitude_cosine * sin(longitude))
