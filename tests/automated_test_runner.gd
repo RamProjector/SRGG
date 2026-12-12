@@ -1047,6 +1047,16 @@ func _test_planetary_surface_provider() -> void:
         radial_surface_mapping_passed = radial_surface_mapping_passed and absf(float(surface_result.get("field_value", INF))) <= 0.00001
     _check(direction_mapping_passed, "planetary_provider_radial_direction_mapping", "Wrapped planar samples did not map to the implicit field's unit-sphere directions")
 
+    # The legacy rectangular wrap is not a valid spherical latitude topology:
+    # approaching +extent reaches the north pole, while the wrapped endpoint
+    # jumps to the south pole. Keep this limitation explicit until a new domain
+    # replaces the compatibility mapping.
+    var near_north_pole: Vector3 = provider.surface_direction_from_world_xz(0.0, 17.999)
+    var wrapped_latitude_endpoint: Vector3 = provider.surface_direction_from_world_xz(0.0, 18.0)
+    var alternate_pole_longitude: Vector3 = provider.surface_direction_from_world_xz(6.0, -18.0)
+    _check(near_north_pole.distance_to(wrapped_latitude_endpoint) > 1.99, "planetary_provider_documents_latitude_wrap_discontinuity", "Legacy wrapped latitude unexpectedly appeared continuous across the north-to-south endpoint")
+    _check(wrapped_latitude_endpoint.distance_to(alternate_pole_longitude) < 0.00001, "planetary_provider_pole_longitude_collapse", "Longitude coordinates at the south pole did not collapse to the same unit direction")
+
     var derivative_positions: Array[Vector2] = [Vector2(2.0, 3.0), Vector2(-7.0, 5.0), Vector2(11.0, -8.0)]
     var derivative_mapping_passed := true
     var derivative_step := 0.001
