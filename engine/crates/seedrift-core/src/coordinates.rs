@@ -58,10 +58,7 @@ impl Position3d {
         if self.frame != origin.frame {
             return Err(CoordinateError::FrameMismatch);
         }
-        Ok(Displacement3d {
-            frame: self.frame,
-            meters: self.meters - origin.meters,
-        })
+        Displacement3d::from_meters(self.frame, self.meters - origin.meters)
     }
 
     pub fn translated(
@@ -95,12 +92,10 @@ impl Displacement3d {
     }
 
     pub fn direction(self) -> Result<Direction3d, CoordinateError> {
-        let unit_vector = self.meters.normalized().ok_or_else(|| {
-            if self.meters.is_finite() {
-                CoordinateError::ZeroDirection
-            } else {
-                CoordinateError::NonFinite
-            }
+        let unit_vector = self.meters.normalized().ok_or(if self.meters.is_finite() {
+            CoordinateError::ZeroDirection
+        } else {
+            CoordinateError::NonFinite
         })?;
         Ok(Direction3d { frame: self.frame, unit_vector })
     }
@@ -111,12 +106,10 @@ impl Direction3d {
         frame: CoordinateFrameId,
         vector: Vec3d,
     ) -> Result<Self, CoordinateError> {
-        let unit_vector = vector.normalized().ok_or_else(|| {
-            if vector.is_finite() {
-                CoordinateError::ZeroDirection
-            } else {
-                CoordinateError::NonFinite
-            }
+        let unit_vector = vector.normalized().ok_or(if vector.is_finite() {
+            CoordinateError::ZeroDirection
+        } else {
+            CoordinateError::NonFinite
         })?;
         Ok(Self { frame, unit_vector })
     }
