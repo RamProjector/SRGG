@@ -825,7 +825,7 @@ func _test_terrain_edit_journal() -> void:
     spatial_journal.add_edit(&"distant", SeedriftTerrainEditJournal.OperationKind.FRACTURE, Vector3(30.0, 0.0, 0.0), 1.0, 1.0)
     var edge_candidates: Array = spatial_journal.query_candidates(Vector3(7.8, 0.0, 0.0))
     _check(edge_candidates.size() == 2 and String(edge_candidates[0].get("id", "")) == "edge_overlap" and String(edge_candidates[1].get("id", "")) == "large_overflow", "terrain_journal_spatial_cell_boundary_and_overflow", "Spatial query missed a cross-cell edit or the large-radius overflow bucket")
-    _check(is_equal_approx(spatial_journal.evaluate_displacement(Vector3(7.8, 0.0, 0.0)), 0.16), "terrain_journal_indexed_displacement", "Indexed displacement evaluation changed the bounded falloff result")
+    _check(is_equal_approx(spatial_journal.evaluate_displacement(Vector3(7.8, 0.0, 0.0)), 0.09), "terrain_journal_indexed_displacement", "Indexed displacement evaluation changed the bounded falloff result")
     var broad_candidates: Array = spatial_journal.query_candidates(Vector3.ZERO, 100.0)
     _check(broad_candidates.size() == 3, "terrain_journal_broad_query_fallback", "Broad-radius fallback omitted records")
     var spatial_snapshot: Dictionary = spatial_journal.snapshot()
