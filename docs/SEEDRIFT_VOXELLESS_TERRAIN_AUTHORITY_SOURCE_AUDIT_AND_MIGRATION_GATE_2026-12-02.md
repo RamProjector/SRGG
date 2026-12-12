@@ -175,3 +175,20 @@ Required CARVE gates before runtime activation:
 6. Measure extraction, collision rebuild, memory, stale-job rejection and frame spikes on the low-end reference profile. Headless CI is correctness evidence only.
 
 No CARVE behavior, topology extractor, or live clipmap integration is claimed by this audit. The next implementation step remains the provider/parity seam, followed by a narrowly scoped local edit prototype.
+
+
+## 2026-12-12 — first provider-boundary integration
+
+The clipmap no longer performs its X/Z-to-angular conversion inline. A new `SeedriftPlanetarySurfaceProvider` now owns the legacy wrapped planar sampling contract and its `SeedriftPlanetSampler` instance. `SeedriftPlanetaryClipmap._sample_world()` delegates to this provider, including when the playable extent changes at runtime. Seed/generation updates replace the provider's sampler through the same explicit boundary.
+
+The provider intentionally preserves the existing wrap function and longitude/latitude mapping exactly. It rejects non-finite X/Z coordinates and invalid extent updates. It does not consume `SeedriftImplicitPlanetField`, the terrain edit journal, or any topology-changing edit kind. The clipmap still builds its visible mesh and trimesh collision from the same legacy surface sample; this commit changes ownership of the sampling contract, not terrain shape or rendering representation.
+
+Regression coverage now compares provider outputs with direct sampler outputs over deterministic positions including wrapped seams and coordinates outside the base extent; checks finite-input handling, extent changes, generation replacement, and confirms the live `PlayableTerrain` clipmap delegates through its provider. Godot 4.7.2 CI passed the full playable-slice and terrain grounding suites, Linux export, shader/VFX/LOD validation, and Compatibility visual capture on the provider integration head.
+
+### Remaining integration gates
+
+1. Establish an explicit mapping between the planar playable surface and the radial field's world-local coordinates before using the radial field as a clipmap provider. The current clipmap is a wrapped X/Z height surface; the radial adapter is a separate spherical representation. They are not interchangeable by naming alone.
+2. Define a provider contract for baseline sample, edited sample, generation identity, and edit revision without forcing field semantics into callers that only need biome/material data.
+3. Add independent field-vs-provider parity probes only after the coordinate mapping is mathematically specified. Do not claim radial-field/clipmap parity from the current sampler parity test.
+4. Keep mesh and collision generation on the same immutable sample revision when edit integration begins; publish replacement products together or retain the last valid pair.
+5. Prototype only supported DISPLACE behavior first. CARVE remains a separate volumetric/topology feature and requires its own metric field and extraction path.
