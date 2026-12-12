@@ -90,6 +90,8 @@ func query_candidates(position: Vector3, query_radius: float = 0.0) -> Array[Dic
 	var result: Array[Dictionary] = []
 	if not _is_finite_vector(position) or not is_finite(query_radius) or query_radius < 0.0:
 		return result
+	if query_radius > SPATIAL_CELL_SIZE * 8.0 or maxf(absf(position.x), maxf(absf(position.y), absf(position.z))) > 100000000.0:
+		return _query_candidates_linear(position, query_radius)
 	var minimum_cell := _cell_for_position(position - Vector3.ONE * query_radius)
 	var maximum_cell := _cell_for_position(position + Vector3.ONE * query_radius)
 	var query_cell_count := _cell_count(minimum_cell, maximum_cell)
@@ -255,6 +257,8 @@ func restore(data: Dictionary) -> bool:
 	candidate._revision = revision
 	_records = candidate._records
 	_id_to_index = candidate._id_to_index
+	_spatial_cells = candidate._spatial_cells
+	_overflow_indices = candidate._overflow_indices
 	_revision = candidate._revision
 	_next_sequence = candidate._next_sequence
 	return true
