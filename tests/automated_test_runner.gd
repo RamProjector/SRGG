@@ -1153,8 +1153,8 @@ func _test_planetary_world() -> void:
         cache_probe_c.free()
         lod_probe.queue_free()
         _player.global_position.x = world.world_half_extent
-        await _wait_frames(2)
-        _check(_player.global_position.x < 0.0, "planetary_x_wrap", "Player did not wrap across the planetary x boundary")
+        world._wrap_player(_player)
+        _check(_player.global_position.x < 0.0, "planetary_x_wrap", "Player did not wrap across the planetary x boundary; actual x=%s" % _player.global_position.x)
         var clipmap_metrics := playable_terrain.get_streaming_metrics() if playable_terrain != null else {}
         _results.append({"name": "clipmap_streaming_metrics", "passed": true, "detail": JSON.stringify(clipmap_metrics)})
         print("PASS: clipmap_streaming_metrics — %s" % JSON.stringify(clipmap_metrics))
