@@ -192,3 +192,10 @@ Regression coverage now compares provider outputs with direct sampler outputs ov
 3. Add independent field-vs-provider parity probes only after the coordinate mapping is mathematically specified. Do not claim radial-field/clipmap parity from the current sampler parity test.
 4. Keep mesh and collision generation on the same immutable sample revision when edit integration begins; publish replacement products together or retain the last valid pair.
 5. Prototype only supported DISPLACE behavior first. CARVE remains a separate volumetric/topology feature and requires its own metric field and extraction path.
+
+
+### 2026-12-12 — provider parity tightened
+
+The clipmap's former private X/Z wrapping helper was unused after provider extraction and has been removed. The provider is now the single owner of that wrapped coordinate conversion for the clipmap path; this does not alter the separate clamped coordinate mapping in `SeedriftPlanetaryWorld`.
+
+The provider regression now compares the complete returned sample dictionary against the direct sampler result at each deterministic probe, in addition to the existing named-field checks. This covers biome scores, tectonic detail, cave/moisture/climate values, and resolved surface-material data rather than only elevation and a few climate fields. The test remains a wrapped-planar-to-angular sampler parity check; it is not radial-field parity and does not validate edited terrain integration.
