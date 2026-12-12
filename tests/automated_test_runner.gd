@@ -846,9 +846,9 @@ func _test_terrain_edit_journal() -> void:
         Vector3.ZERO,
     ]
     var restore_parity_failures := 0
-    for probe_position in restore_probe_positions:
-        var original_candidates: Array = spatial_journal.query_candidates(probe_position)
-        var round_trip_candidates: Array = restored_spatial.query_candidates(probe_position)
+    for restore_probe_position in restore_restore_probe_positions:
+        var original_candidates: Array = spatial_journal.query_candidates(restore_probe_position)
+        var round_trip_candidates: Array = restored_spatial.query_candidates(restore_probe_position)
         var original_ids: Array[String] = []
         var round_trip_ids: Array[String] = []
         for candidate in original_candidates:
@@ -858,8 +858,8 @@ func _test_terrain_edit_journal() -> void:
         if original_ids != round_trip_ids:
             restore_parity_failures += 1
         if not is_equal_approx(
-            float(spatial_journal.evaluate_displacement(probe_position)),
-            float(restored_spatial.evaluate_displacement(probe_position))
+            float(spatial_journal.evaluate_displacement(restore_probe_position)),
+            float(restored_spatial.evaluate_displacement(restore_probe_position))
         ):
             restore_parity_failures += 1
     _check(restore_parity_failures == 0, "terrain_journal_restore_query_and_field_parity", "Restored index changed ordered candidates or displacement at %d probe comparisons" % restore_parity_failures)
