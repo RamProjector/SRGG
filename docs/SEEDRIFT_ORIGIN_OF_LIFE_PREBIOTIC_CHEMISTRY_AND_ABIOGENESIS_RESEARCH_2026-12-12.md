@@ -450,3 +450,98 @@ Validation should include heritable trait persistence; selection and drift behav
 7. “Origin of life: Drawing the big picture” (2023), *Progress in Biophysics and Molecular Biology*. https://doi.org/10.1016/j.pbiomolbio.2023.04.005 — a proposed stepwise scenario, not consensus.
 8. Cámara, M. et al. (2026), “Microbial quorum sensing signals, symbiosis, secrets and sabotage,” *Microbiology*, 172(7). https://doi.org/10.1099/mic.0.001752 — microbial signaling, collective behavior and ecological context.
 
+
+## 16. How early cells acquired integrated biological machinery
+
+The next question after evolving protocells is how cellular lineages acquired genetic information processing, membranes, energy conservation, metabolism, transport, sensing and movement. These systems have ancient shared features, but their exact order of origin is not directly observed. Reconstructions must distinguish conserved evidence from hypotheses about the pre-LUCA interval.
+
+### 16.1 Genetic information and translation co-evolved
+
+Modern cells use DNA genomes, RNA intermediates and ribosomes to synthesize proteins. It is unsafe to project this complete arrangement onto the first evolving systems. RNA can both store sequence information and catalyze reactions, making RNA-centered stages plausible, but the transition to protein-assisted translation and DNA-based long-term genomes remains unresolved.
+
+The translation system is itself a complex evolutionary product. Transfer RNAs connect nucleotide sequences to amino acids; aminoacyl-tRNA synthetases attach amino acids to corresponding tRNAs; ribosomal RNA forms the catalytic core of the ribosome; and translation factors regulate initiation, elongation, termination and recycling. The genetic code maps nucleotide triplets to amino acids, but its historical assembly and expansion remain debated.
+
+A 2025 review highlights the antiquity of translation factors and the substantial innovation that occurred before LUCA. A 2026 review treats tRNAs, synthetases, ribosomes, proteins and the genetic code as co-evolving systems. These are reconstructions from modern molecular evidence, not direct observation of the first translation apparatus.
+
+**Seedrift implication:** do not represent heredity as an instant switch from a simple gene string to a modern DNA/protein cell. Model information storage, copying, catalysis and translation as separable capabilities that can become coupled. Keep molecular implementation abstract until the simulation can justify energetic, kinetic and fidelity costs.
+
+### 16.2 Membranes: boundaries that also create constraints
+
+A membrane provides a persistent boundary, controls molecular exchange and allows cells to maintain internal conditions distinct from their surroundings. But a boundary also creates a problem: useful nutrients must enter, waste must leave, and charged molecules often cannot cross a lipid membrane freely.
+
+Primitive compartments could have been more permeable and chemically different from modern membranes. As internal chemistry became more organized, selection could favor membranes and transport mechanisms that balance retention with exchange. Improved compartment integrity increases the need for controlled transport and energy-dependent maintenance.
+
+Bacteria and Archaea have distinct membrane lipid architectures and biosynthetic pathways. The history of this lipid divide, and what the membranes of their common ancestors looked like, remain debated. Current organisms should not be treated as unchanged snapshots of the earliest cell.
+
+**Seedrift implication:** membrane properties should be functional parameters: permeability by molecule class, stability across temperature and pH, surface charge, flexibility, growth and division behavior, and energetic cost of maintaining gradients. Do not hard-code all alien life to use Earth's fatty-acid phospholipid bilayer; treat that as one experimentally grounded solution.
+
+### 16.3 Energy conservation and electrochemical gradients
+
+Living systems must remain far from chemical equilibrium. They need usable energy to build and repair structures, maintain concentration differences, copy information, transport materials and reproduce.
+
+Modern cells conserve energy through multiple mechanisms, including substrate-level phosphorylation and membrane-associated ion gradients. Chemiosmosis uses an electrochemical gradient across a membrane to drive work, including ATP synthesis. Proton gradients are widespread, but other ions can also be important in particular organisms.
+
+One influential origin hypothesis connects alkaline hydrothermal vent geochemistry, natural pH gradients, hydrogen and carbon dioxide chemistry with early energy conservation. It is a hypothesis, not proof that life originated in alkaline vents. The transition from a naturally maintained environmental gradient to a cell-maintained gradient across a membrane is a major unresolved systems problem.
+
+**Seedrift implication:** energy must be modeled as a flow and constraint, not an unlimited organism statistic. Track energy sources, electron donors and acceptors, reaction free-energy limits, conversion efficiency, gradient leakage, maintenance costs and allocation to growth or reproduction. A habitat with chemical disequilibrium is a potential energy opportunity, not automatic evidence of life.
+
+### 16.4 Metabolism diversified through evolution and gene exchange
+
+Metabolism is not one universal pathway. Organisms use different electron donors, acceptors, carbon sources and energy-conservation strategies. Some build biomass from inorganic carbon; others consume organic compounds; many use mixtures depending on environmental conditions.
+
+A 2025 comparative phylogenomic study reconstructed microbial metabolism from LUCA to extant organisms. It found that pathways accumulated at different rates, with methanogenesis and acetogenesis among the early energy metabolisms in its reconstruction. It also identified widespread horizontal exchange of metabolic genes. These results depend on phylogenetic models, gene histories and calibration; they are not a direct census of the earliest cells.
+
+A 2025 review of glycolytic pathway evolution proposes an autotrophic origin for central carbon metabolism before later diversification of glucose breakdown and storage pathways. This cautions against assuming modern glucose-centered metabolism is the ancestral default.
+
+**Seedrift implication:** generate metabolic strategies from available redox couples, substrates, environmental gradients and inherited biochemical capabilities. Treat pathways as evolvable reaction networks with costs and dependencies. Avoid assigning every organism a human-like diet or a single generic energy meter.
+
+### 16.5 Transport, sensing and movement are distinct capabilities
+
+Cells interact with surroundings through transporters, receptors, regulatory networks and sometimes movement. These functions should not be collapsed into a single "awareness" attribute.
+
+- **Transport** moves materials across boundaries, passively or through energy-coupled mechanisms.
+- **Sensing** detects environmental variables or chemical signals through molecular interactions.
+- **Signal processing** changes internal activity in response to detected conditions.
+- **Chemotaxis** biases movement according to chemical gradients; it is not conscious choice.
+- **Motility** is physical movement generated through a mechanism compatible with the organism's envelope, environment and energy supply.
+- **Communication** can alter neighboring cells' behavior, but signaling is costly and can be exploited by non-cooperators.
+
+Known motility systems are structurally diverse and include bacterial flagella, pili-based movement, archaeal archaella and multiple eukaryotic mechanisms. A proposed comparative history identifies many independent movement architectures. Motility is therefore not one universal organ or mechanism, and it need not evolve in every lineage.
+
+Chemotaxis can influence nutrient acquisition, spatial segregation, colony expansion and localization of hosts or symbiotic partners. Its ecological value depends on the environment and energetic cost of sensing and movement.
+
+**Seedrift implication:** a lineage may sense without moving, move without centralized control, or remain sessile. Movement must be mechanically coupled to cell or body structure and yield enough ecological benefit to offset its costs.
+
+### 16.6 A coupled-cell model, not a checklist of upgrades
+
+The cellular systems above are interdependent. A more selective membrane increases the need for transport. Transport and ion gradients require energy. Energy conversion depends on available substrates and compatible reactions. Genetic information requires copying, maintenance and expression. Translation depends on coordinated RNA, protein and energy systems. Growth requires material and energy throughput. Reproduction must transmit enough of the system for descendants to remain viable.
+
+This coupling is the central challenge. A simulation that independently rolls a membrane, genome, metabolism and motility system can produce combinations that are chemically or energetically incompatible.
+
+For every modeled lineage, define dependency contracts: what materials it requires, what reactions it can perform, what energy sources it can use, what boundary properties it needs, what information it inherits, and what minimum functions must be maintained for reproduction.
+
+### 16.7 Proposed Seedrift research prototype
+
+The first useful prototype should not attempt to simulate molecular biology in full. It should be an inspectable abstract cellular model with:
+1. A finite set of environmental substrates and electron donors/acceptors.
+2. A small reaction network with element and energy accounting.
+3. A compartment with permeability and leakage parameters.
+4. A heritable representation of reaction capabilities and regulatory response.
+5. Replication with mutation and explicit fidelity cost.
+6. Resource-limited population growth and death.
+7. Optional transport, sensing and movement modules with measurable energetic costs.
+8. Multiple lineages competing or exchanging metabolites in a spatially structured environment.
+
+Compare lineages under changed gradients, substrate availability, membrane leakage, mutation rate and transport cost. Test whether different strategies emerge without preassigning a hierarchy from simple to complex. This is a model of selected cellular capabilities, not a claim to recreate the actual first cell.
+
+### 16.8 New sources
+
+1. Fer, E. et al. (2025), “The origins and evolution of translation factors,” *Trends in Genetics*, 41(7), 590–600. https://doi.org/10.1016/j.tig.2025.02.004 — ancient translation factors and molecular evolution before LUCA.
+2. Lei, L., de Farias, S. T. & Burton, Z. F. (2026), “The Evolution of the First Code,” *Genes*, 17(5), 544. https://doi.org/10.3390/genes17050544 — co-evolutionary reconstruction of tRNAs, synthetases, ribosomes, proteins and genetic code. Proposed historical details remain hypotheses.
+3. Moody, E. R. R. et al. (2025), “The emergence of metabolisms through Earth history and implications for biospheric evolution,” *Philosophical Transactions of the Royal Society B*, 380, 20240097. https://doi.org/10.1098/rstb.2024.0097 — comparative phylogenomic reconstruction of metabolic pathway histories.
+4. “The early evolution of the glycolytic pathway from autotrophic origins to glycogen and back” (2025), *FEMS Microbiology Reviews*, 49, fuaf049. https://doi.org/10.1093/femsre/fuaf049 — proposed early carbon metabolism history.
+5. Lane, N. & Martin, W. (2012), “The origin of membrane bioenergetics,” *Cell*, 151(7), 1406–1416. https://doi.org/10.1016/j.cell.2012.11.050 — geochemical and evolutionary hypothesis for chemiosmotic coupling.
+6. “Hydrogen, metals, bifurcating electrons, and proton gradients: The early evolution of biological energy conservation” (2012), *FEBS Letters*, 586(5), 485–493. https://doi.org/10.1016/j.febslet.2011.09.031 — energy conservation in anaerobic microbial systems and possible early analogues.
+7. Lombard, J., López-García, P. & Moreira, D. (2012), “The early evolution of lipid membranes and the three domains of life,” *Nature Reviews Microbiology*, 10, 507–515. https://doi.org/10.1038/nrmicro2815 — bacterial/archaeal membrane divergence and ancestral membrane debate.
+8. “Tree of motility – A proposed history of motility systems in the tree of life” (2020). https://pmc.ncbi.nlm.nih.gov/articles/PMC7004002/ — diversity and independent evolution of movement mechanisms.
+9. Keegstra, J. M., Carrara, F. & Stocker, R. (2022), “The ecological roles of bacterial chemotaxis,” *Nature Reviews Microbiology*, 20, 491–504. https://doi.org/10.1038/s41579-022-00709-w — ecological benefits and costs of sensing-directed movement.
