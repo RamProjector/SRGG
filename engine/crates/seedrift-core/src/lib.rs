@@ -3,6 +3,7 @@
 //! This crate intentionally has no third-party runtime dependencies. It does
 //! not own rendering, operating-system integration, or gameplay policy.
 
+pub mod coordinates;
 pub mod identity;
 pub mod math;
 pub mod random;
@@ -10,7 +11,8 @@ pub mod runtime;
 pub mod time;
 pub mod units;
 
-pub use identity::{EntityId, WorldId};
+pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d};
+pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use math::Vec3d;
 pub use random::{SeededRng, RNG_ALGORITHM_VERSION};
 pub use runtime::{EngineConfig, EngineRuntime, TickBatch};
