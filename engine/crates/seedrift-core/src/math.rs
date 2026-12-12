@@ -15,7 +15,9 @@ impl Vec3d {
     pub const Y: Self = Self::new(0.0, 1.0, 0.0);
     pub const Z: Self = Self::new(0.0, 0.0, 1.0);
 
-    pub const fn new(x: f64, y: f64, z: f64) -> Self { Self { x, y, z } }
+    pub const fn new(x: f64, y: f64, z: f64) -> Self {
+        Self { x, y, z }
+    }
     pub fn is_finite(self) -> bool {
         self.x.is_finite() && self.y.is_finite() && self.z.is_finite()
     }
@@ -29,7 +31,9 @@ impl Vec3d {
             self.x * rhs.y - self.y * rhs.x,
         )
     }
-    pub fn length_squared(self) -> f64 { self.dot(self) }
+    pub fn length_squared(self) -> f64 {
+        self.dot(self)
+    }
 
     /// Computes the Euclidean length without intermediate square overflow where possible.
     pub fn length(self) -> f64 {
@@ -65,7 +69,9 @@ impl Add for Vec3d {
     }
 }
 impl AddAssign for Vec3d {
-    fn add_assign(&mut self, rhs: Self) { *self = *self + rhs; }
+    fn add_assign(&mut self, rhs: Self) {
+        *self = *self + rhs;
+    }
 }
 impl Sub for Vec3d {
     type Output = Self;
@@ -74,7 +80,9 @@ impl Sub for Vec3d {
     }
 }
 impl SubAssign for Vec3d {
-    fn sub_assign(&mut self, rhs: Self) { *self = *self - rhs; }
+    fn sub_assign(&mut self, rhs: Self) {
+        *self = *self - rhs;
+    }
 }
 impl Mul<f64> for Vec3d {
     type Output = Self;
