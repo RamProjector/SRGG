@@ -5,12 +5,14 @@
 
 pub mod identity;
 pub mod math;
+pub mod random;
 pub mod runtime;
 pub mod time;
 pub mod units;
 
 pub use identity::{EntityId, WorldId};
 pub use math::Vec3d;
+pub use random::{SeededRng, RNG_ALGORITHM_VERSION};
 pub use runtime::{EngineConfig, EngineRuntime, TickBatch};
 pub use time::{FixedStepAdvance, FixedStepClock};
 pub use units::{Length, Mass, Pressure, Temperature, UnitError, Velocity};
@@ -44,6 +46,20 @@ mod tests {
         assert_eq!(second.steps, 1);
         assert_eq!(runtime.tick_index(), 3);
         assert_eq!(second.remaining_debt, std::time::Duration::from_millis(5));
+    }
+
+    #[test]
+    fn deterministic_rng_replays_and_respects_half_open_float_range() {
+        let mut rng = SeededRng::new(123);
+        let first = rng.next_u64();
+        let state = rng.state();
+        let next = rng.next_u64();
+        let mut restored = SeededRng::from_state(state);
+        assert_eq!(restored.next_u64(), next);
+        assert_ne!(first, next);
+
+        let sample = rng.next_f64();
+        assert!((0.0..1.0).contains(&sample));
     }
 
     #[test]
