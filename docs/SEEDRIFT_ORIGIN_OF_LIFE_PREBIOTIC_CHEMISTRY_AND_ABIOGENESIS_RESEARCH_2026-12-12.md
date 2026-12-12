@@ -1009,3 +1009,108 @@ Seedrift must not treat favorable planetary conditions as evidence that life ori
 7. Acetyl phosphate study (2018), “Acetyl Phosphate as a Primordial Energy Currency at the Origin of Life.” https://pmc.ncbi.nlm.nih.gov/articles/PMC6061221/ — experimentally tested prebiotic phosphorylation chemistry and limitations.
 8. Vulpius et al. (2026), “Formation and redox evolution of Earth's early atmosphere and hydrosphere,” *Nature Reviews Earth & Environment*, 7, 412–426. https://doi.org/10.1038/s43017-026-00803-0 — early Earth atmospheric and hydrospheric redox context.
 9. Tutolo (2026), “Rethinking the origin of life at seafloor hydrothermal vents,” *PNAS*. https://doi.org/10.1073/pnas.2613108123 — reassessment of ancient alkaline-vent assumptions.
+
+
+## 21. Comparing complete environmental pathways and connected chemical landscapes
+
+A central weakness in many origin-of-life discussions is treating an environment as if it must independently solve every prebiotic problem. A single site may provide redox energy but dilute organics; another may concentrate feedstocks and promote condensation but expose polymers to degradation. A plausible origin pathway could involve transport among environments, provided that intermediates survive and continuity can be demonstrated. This is a hypothesis to test, not an established history.
+
+### 21.1 Early Earth was chemically dynamic, not a single uniform reactor
+
+A 2026 review of early-Earth redox chemistry discusses multiple environments—deep-ocean hydrothermal systems, volcanic lakes, terrestrial hot springs and geysers—and emphasizes changing redox conditions, mineral availability and environmental cycles. It proposes that hydrothermal systems could support organic synthesis, that organics could move between environments, and that life may have emerged in multiple local settings. These are scenario-level interpretations, not direct observations of the origin process.
+
+A separate 2026 review of early atmosphere and hydrosphere evolution combines meteorite evidence, ancient rocks and numerical models. It places possible early hydrosphere formation as early as approximately 4.4 Ga, while noting episodic vaporization during late accretion; it places the earliest robust evidence of subaqueous environments around 3.7 Ga. These constraints matter because any proposed Hadean surface pathway must be compatible with uncertain ocean persistence, impact history, atmosphere composition and redox evolution.
+
+### 21.2 Candidate environment comparison
+
+| Setting | Potential strengths | Major unresolved constraints |
+|---|---|---|
+| Alkaline seafloor hydrothermal systems | H2, CO2, mineral catalysts, redox disequilibria, porous structures | Ancient fluid chemistry, gradient magnitude and persistence, dilution, phosphate chemistry, polymer formation |
+| Terrestrial hot-spring fields | Wet-dry cycling, evaporation, diverse pH and temperature, mineral surfaces, concentration and mixing | Excess heat, UV damage, feedstock supply, persistence of pools, transport between pools |
+| Volcanic lakes and geothermal ponds | Atmospheric/mineral/water interfaces, thermal and chemical gradients, possible concentration | Composition changes, dilution, toxic side reactions, uncertain continuity |
+| Shallow coastal or tidal environments | Wet-dry cycles, mineral interfaces, mixing and transport | Salinity, tides, dilution, UV exposure and uncertain early geography |
+| Glacial and ice-associated deposits | Concentration in freeze-concentrated brines or sedimentary cryoconite; possible protection and feedstock accumulation | Early-Earth glacial extent and timing, low-temperature kinetics, meltwater transport, evidence for complete reaction pathways |
+| Mineral pores and subsurface systems | Confinement, adsorption, catalytic surfaces, protection from some surface stressors | Feedstock access, energy replenishment, pore connectivity, product escape and limited concentration mechanisms |
+| Impact-generated hydrothermal systems | Heat, fresh reactive rock, transient hydrothermal circulation and new interfaces | Short duration, destructive impact conditions, uncertain recurrence and chemical survival |
+
+No row should be scored as a winner without testing an entire pathway. The same setting can be favorable for one reaction and destructive for another.
+
+### 21.3 Terrestrial hot-spring fields as networks of reactors
+
+A 2026 Astrobiology study argues that terrestrial hot-spring fields should not be reduced to one static warm pond. Its Taupo Volcanic Zone comparison describes tens to thousands of nearby pools with different physicochemical properties, wet-dry cycling, fluid mixing and mineral precipitation. This supports treating a geothermal field as a heterogeneous landscape of connected microenvironments.
+
+This does not prove that early Earth's hot springs hosted abiogenesis. The modern Taupo field is an analogue for geochemical diversity, not a direct replica of Hadean conditions. The early-Earth temperature, atmosphere, mineralogy, water chemistry and hydrology must be independently constrained.
+
+### 21.4 Cosmic dust and glacial feedstock concentration
+
+A 2024 Nature Astronomy study combined empirical dust-sedimentation constraints with dynamical simulations of early cosmic dust delivery. It proposed that localized deposits could accumulate in arid and glacial settings, including cryoconite-like sediments, enriching them in reactive forms of phosphorus, sulfur, nitrogen and carbon. Its model suggests early dust fluxes could have exceeded modern fluxes substantially, but the authors emphasize uncertainty about whether suitable glacial environments were common on early Earth.
+
+This expands the feedstock question beyond endogenous geology. Meteorites and fine cosmic dust may have supplied or concentrated some ingredients, but delivery is not equivalent to chemical availability: molecules must survive atmospheric entry, become mobilized into suitable solvents, avoid destructive reactions and enter a productive pathway.
+
+### 21.5 A multi-environment pathway must solve transport
+
+If chemistry occurs across multiple sites, transport becomes a required mechanism rather than a narrative convenience. A complete model must identify:
+- where each intermediate forms;
+- its lifetime under local conditions;
+- how it is released from mineral or compartment surfaces;
+- the transport process (fluid flow, runoff, aerosols, sediment movement, freeze-thaw, diffusion);
+- dilution and degradation during transport;
+- where it accumulates next;
+- whether it remains chemically compatible with downstream reactions;
+- whether cycles recur often enough for cumulative chemistry.
+
+A pathway that requires a fragile intermediate to survive a long, dilute journey without a demonstrated protection or concentration mechanism is not yet credible.
+
+### 21.6 Scenario families to test, not declare
+
+**A. Local hydrothermal synthesis followed by surface concentration.** Reduced gases and mineral catalysts generate some organics in subsurface or vent settings; fluids transport products to shallow pools or mineral interfaces where concentration and polymerization become more favorable. The unresolved issues include product yields, transport survival, and compatibility between vent and surface chemistries.
+
+**B. Surface-field chemistry with distributed reactors.** Atmospheric, volcanic, mineral and aqueous processes supply different compounds to a geothermal field. Pools with different temperatures, pH and water activity support different reactions; mixing and hydrologic transport connect them. The unresolved issues include whether the needed compounds form in sufficient yields and whether a connected pathway survives repeated environmental cycles.
+
+**C. Exogenous feedstock concentration followed by aqueous chemistry.** Cosmic dust or meteoritic material contributes reactive elements and organics; sedimentary or glacial processes concentrate them; meltwater or brines mobilize them into mineral-associated reaction environments. The unresolved issues include early climate, delivery chemistry, activation and subsequent polymer/protocell formation.
+
+**D. Mineral-pore protometabolism.** Mineral interfaces and fluid gradients support catalytic networks that convert inorganic carbon and other feedstocks into organic intermediates. Compartments or surface-bound domains may retain products. The unresolved issues include network closure, energy coupling, product release, hereditary organization and the transition to reproducing units.
+
+These families may overlap. A real pathway could combine elements of several, but each combination adds transport and compatibility requirements that must be tested.
+
+### 21.7 Seedrift environmental-pathway model
+
+Represent each candidate environment as a local chemical reactor with:
+- temperature, pressure, pH, salinity and water activity;
+- solvent phase and water availability;
+- mineral species, surface area and catalytic state;
+- redox couples and available energy flux;
+- dissolved and particulate feedstocks with chemical speciation;
+- reaction rates, yields, activation barriers and side reactions;
+- degradation, adsorption, precipitation and dilution;
+- hydrologic or geological exchange with neighboring reactors.
+
+Represent transport explicitly. Compounds should move between reactor nodes only through modeled flows or geological events. Preserve mass and charge accounting where the chemical representation supports it. A pathway is successful only if intermediates survive, accumulate and enter subsequent reactions at adequate rates.
+
+Do not simulate every atom and every solvent molecule to achieve scientific credibility. Use a hierarchy: detailed reaction kinetics for small, consequential chemical networks; calibrated aggregate fluxes for large environmental reservoirs; and explicit uncertainty ranges where the chemistry is not known.
+
+### 21.8 Evidence and falsifiability requirements
+
+For each pathway, record:
+1. Geological plausibility of the environment at the relevant time.
+2. Availability and chemical form of feedstocks.
+3. Experimentally demonstrated reactions and conditions.
+4. Quantitative rates, yields and competing losses.
+5. Energy source and thermodynamic coupling.
+6. Concentration and polymerization mechanisms.
+7. Product stability and transport continuity.
+8. A plausible route to compartments and heredity.
+9. A route to coupled reproduction and cumulative selection.
+10. Observations or experiments that could falsify the scenario.
+
+A favorable setting is not evidence of life. A successful synthesis of one biomolecule is not evidence of a complete pathway. A pathway that cannot specify how its intermediates connect is incomplete.
+
+### 21.9 Sources
+
+1. Moldogazieva et al. (2026), “Redox chemistry of early Earth and the origin of life,” *Communications Chemistry*, 9, 143. https://doi.org/10.1038/s42004-026-01969-w — comparison of environmental and chemical scenarios and early-Earth redox context.
+2. Vulpius et al. (2026), “Formation and redox evolution of Earth's early atmosphere and hydrosphere,” *Nature Reviews Earth & Environment*, 7, 412–426. https://doi.org/10.1038/s43017-026-00803-0 — synthesis of early atmosphere/hydrosphere evidence and models.
+3. Van Kranendonk et al. (2026), “Geochemical Complexity in Terrestrial Hot Spring Fields: Implications for the Origin of Life,” *Astrobiology*, 26(3–4), 170–195. https://doi.org/10.1177/15311074261433305 — modern hot-spring-field heterogeneity as a geochemical analogue.
+4. “Cosmic dust fertilization of glacial prebiotic chemistry on early Earth” (2024), *Nature Astronomy*, 8, 556–566. https://doi.org/10.1038/s41550-024-02212-z — modeled exogenous feedstock accumulation in glacial deposits.
+5. Jackson (2016), “Natural pH Gradients in Hydrothermal Alkali Vents Were Unlikely to Have Played a Role in the Origin of Life,” *Journal of Molecular Evolution*, 83, 1–11. https://doi.org/10.1007/s00239-016-9756-6 — critical analysis of a commonly proposed vent energy mechanism.
+6. Sojo et al. (2016), “The Origin of Life in Alkaline Hydrothermal Vents,” *Astrobiology*. https://doi.org/10.1089/ast.2015.1406 — foundational statement of the alkaline-vent electrochemical reactor hypothesis.
+7. “Planetary sources of bio-essential nutrients on a prebiotic world” (2025), *Philosophical Transactions of the Royal Society A*. https://pubmed.ncbi.nlm.nih.gov/41035321/ — nitrogen, phosphorus and transition-metal availability across candidate environments.
