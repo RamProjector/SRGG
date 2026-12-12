@@ -205,3 +205,10 @@ The next prototype layer is now represented by `scripts/world/terrain_edit_journ
 - Regression coverage exercises identity uniqueness, invalid/non-finite input rejection, overlap composition, falloff, candidate filtering, inactive records, topology-kind isolation, snapshot round-trip and transactional rejection of an unknown schema.
 
 This milestone does **not** yet add edit persistence to the game's SaveManager, undo history UI, spatial hierarchy, region/chunk ownership, field-to-mesh extraction, collision updates, or gameplay terrain mutation. The journal is currently an isolated deterministic data structure; the existing terrain renderer and collision remain unchanged. The next gate is to validate journal replay and edit composition against a field adapter without allowing unimplemented operation kinds to affect the surface.
+
+
+### Field integration follow-up — 2026-12-12
+
+The read-only field adapter now exposes `evaluate_with_journal(position, journal)`. It evaluates the unchanged procedural baseline, applies the supported displacement sum to the sampled surface radius, subtracts that displacement from the radial residual, and stamps the result with the journal revision. Regression checks verify the expected sign and magnitude at an edit center and confirm the revision stamp.
+
+Only DISPLACE currently changes the field. Other operation kinds remain retained-but-inert; there is still no renderer/collision publication, SaveManager integration, edit streaming, or topology-changing carve/fill behavior. The old clipmap and cube-sphere mesh paths remain authoritative for gameplay presentation and collision.
