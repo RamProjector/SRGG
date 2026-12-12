@@ -1674,3 +1674,8 @@ The origin-of-life research now covers evo-devo: gene regulatory networks, posit
 ### Research correction — unresolved origin-of-life transition (2026-12-12)
 
 The origin-of-life research now explicitly separates abiogenesis, pre-LUCA cellular evolution and later biological diversification. It identifies the missing transitions from geochemical feedstocks through organized reaction networks, compartments, heredity, cumulative Darwinian evolution and integrated cellular systems. It also documents competing RNA-world, metabolism-first, compartment-first and hybrid scenarios, plus evidence requirements and uncertainty. The Master Plan must not imply that research on modern cellular machinery or evo-devo has solved life's origin. A transition-map research artifact is the next priority. No runtime life-generation implementation is claimed.
+
+
+### Research update — autocatalysis, molecular heredity and protocell reproduction (2026-12-12)
+
+The origin-of-life research now compares three distinct candidate mechanisms and identifies their integration as the central unresolved bridge. Autocatalytic networks can amplify chemistry but have not demonstrated spontaneous emergence and canonical Darwinian evolvability under prebiotic conditions; template replication has important experimental sub-processes but lacks a complete autonomous prebiotic system; model fatty-acid vesicles can grow and divide while distributing encapsulated RNA, but this does not demonstrate replication of that RNA or a complete living protocell. The research defines a coupled-system experimental test matrix and explicitly distinguishes demonstrated sub-processes from a historically validated origin pathway. No runtime abiogenesis implementation is claimed.
