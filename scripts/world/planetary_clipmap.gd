@@ -33,7 +33,7 @@ const BIOME_COLORS := [
     Color(0.03, 0.12, 0.24), Color(0.07, 0.09, 0.12), Color(0.18, 0.10, 0.28),
 ]
 
-var sampler: SeedriftPlanetSampler
+var surface_provider: SeedriftPlanetarySurfaceProvider
 var _ring_nodes: Array[MeshInstance3D] = []
 var _collision_proxy: Node3D
 var _collision_shapes: Array[CollisionShape3D] = []
@@ -63,7 +63,7 @@ var _last_ring_build_ms := 0.0
 
 func _ready() -> void:
     _sanitize_configuration()
-    sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
+    surface_provider = SeedriftPlanetarySurfaceProvider.new(planet_seed, generation_version, playable_extent)
     _create_collision_proxy()
     _create_liquid_surface_nodes()
     # The player adds itself to its group in _ready(). Defer initialization so
@@ -522,11 +522,11 @@ func _build_ring_mesh(inner: float, outer: float, cells: int) -> ArrayMesh:
     return mesh
 
 func _sample_world(x: float, z: float) -> Dictionary:
-    var wrapped_x := _wrap_surface_coordinate(x)
-    var wrapped_z := _wrap_surface_coordinate(z)
-    var longitude: float = wrapped_x / max(playable_extent, 0.001) * PI
-    var latitude: float = wrapped_z / max(playable_extent, 0.001) * (PI * 0.5)
-    return sampler.sample(longitude, latitude)
+    if surface_provider == null:
+        surface_provider = SeedriftPlanetarySurfaceProvider.new(planet_seed, generation_version, playable_extent)
+    elif not is_equal_approx(surface_provider.playable_extent, playable_extent):
+        surface_provider.set_playable_extent(playable_extent)
+    return surface_provider.sample_world_xz(x, z)
 
 func _is_finite_vector(value: Vector3) -> bool:
     return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
@@ -538,8 +538,6 @@ func _wrap_surface_coordinate(value: float) -> float:
 ## Returns the sampled clipmap surface height in this node's local X/Z space.
 ## Collision meshes are generated from the same sampled ring geometry.
 func get_visual_surface_height_at(x: float, z: float) -> float:
-    if sampler == null:
-        sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     var sample := _sample_world(x, z)
     return float(sample["elevation"]) * elevation_scale - 0.12
 
@@ -547,11 +545,14 @@ func get_visual_surface_height_at(x: float, z: float) -> float:
 ## Deferred rebuilding lets save restoration finish placing the player first.
 func set_planet_seed(value: int, world_generation_version: int = SeedriftPlanetSampler.CURRENT_GENERATION_VERSION) -> void:
     var next_version := clampi(world_generation_version, 1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION)
-    if planet_seed == value and generation_version == next_version and sampler != null:
+    if planet_seed == value and generation_version == next_version and surface_provider != null:
         return
     planet_seed = value
     generation_version = next_version
-    sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
+    if surface_provider == null:
+        surface_provider = SeedriftPlanetarySurfaceProvider.new(planet_seed, generation_version, playable_extent)
+    else:
+        surface_provider.set_generation(planet_seed, generation_version)
     var player := get_tree().get_first_node_in_group("player") as Node3D
     if player != null:
         call_deferred("_rebuild", player.global_position)
