@@ -1278,6 +1278,12 @@ func _test_save_and_load() -> void:
     _player.velocity = Vector3.ZERO
     var second_save: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(second_save, "save_backup_generation", "Second save did not create a recoverable backup")
+    var backup_payload_preflight: Dictionary = save_manager.call("_read_save_payload", "user://seedrift_save.backup.json")
+    var backup_world_preflight: Dictionary = backup_payload_preflight.get("world", {})
+    var backup_terrain_preflight: Dictionary = backup_world_preflight.get("terrain_edits", {})
+    var backup_validation_result: bool = bool(save_manager.call("_validate_world_snapshot", backup_world_preflight))
+    print("TERRAIN BACKUP PREFLIGHT valid=%s journal=%s" % [str(backup_validation_result), JSON.stringify(backup_terrain_preflight)])
+    _check(backup_validation_result, "save_backup_snapshot_valid_after_readback", "Serialized backup world snapshot failed validation after JSON readback")
     var corrupt_primary := FileAccess.open("user://seedrift_save.json", FileAccess.WRITE)
     if corrupt_primary != null:
         corrupt_primary.store_string("{ invalid save data")
