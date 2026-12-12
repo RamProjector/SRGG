@@ -68,21 +68,21 @@ func surface_direction_derivatives_from_world_xz(x: float, z: float) -> Dictiona
         return {}
     var wrapped_x := _wrap_surface_coordinate(x)
     var wrapped_z := _wrap_surface_coordinate(z)
-    var extent := max(playable_extent, 0.001)
+    var extent: float = maxf(playable_extent, 0.001)
     var longitude: float = wrapped_x / extent * PI
     var latitude: float = wrapped_z / extent * (PI * 0.5)
-    var longitude_scale := PI / extent
-    var latitude_scale := PI / (2.0 * extent)
+    var longitude_scale: float = PI / extent
+    var latitude_scale: float = PI / (2.0 * extent)
     var latitude_cosine := cos(latitude)
     var latitude_sine := sin(latitude)
     var longitude_cosine := cos(longitude)
     var longitude_sine := sin(longitude)
-    var direction_dx := Vector3(
+    var direction_dx: Vector3 = Vector3(
         -latitude_cosine * longitude_sine,
         0.0,
         latitude_cosine * longitude_cosine
     ) * longitude_scale
-    var direction_dz := Vector3(
+    var direction_dz: Vector3 = Vector3(
         -latitude_sine * longitude_cosine,
         latitude_cosine,
         -latitude_sine * longitude_sine
