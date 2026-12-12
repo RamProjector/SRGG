@@ -2,6 +2,7 @@ extends Node
 ## Minimal versioned save service for the first playable slice.
 
 const PlanetSampler = preload("res://scripts/world/planet_sampler.gd")
+const TerrainEditJournal = preload("res://scripts/world/terrain_edit_journal.gd")
 const SAVE_VERSION := 4
 const WORLD_GENERATION_VERSION := PlanetSampler.CURRENT_GENERATION_VERSION
 const SAVE_PATH := "user://seedrift_save.json"
@@ -262,6 +263,10 @@ func _world_snapshot(world: Dictionary) -> Dictionary:
             "world_half_extent": float(planetary_world.get("world_half_extent")),
             "wrap_margin": float(planetary_world.get("wrap_margin")),
         }
+    if planetary_world != null:
+        var terrain_journal: Variant = planetary_world.get("terrain_edit_journal")
+        if terrain_journal != null and terrain_journal.has_method("snapshot"):
+            snapshot["terrain_edits"] = terrain_journal.call("snapshot")
     var weather_controller := get_node_or_null("/root/WeatherController")
     if weather_controller != null and weather_controller.has_method("get_snapshot"):
         snapshot["weather"] = weather_controller.call("get_snapshot")
@@ -281,6 +286,16 @@ func _validate_world_snapshot(world: Dictionary) -> bool:
         if not bool(planetary_world.call("validate_world_definition", world_definition, WORLD_GENERATION_VERSION)):
             return false
 
+    if world.has("terrain_edits"):
+        var terrain_snapshot: Variant = world.get("terrain_edits")
+        if typeof(terrain_snapshot) != TYPE_DICTIONARY:
+            return false
+        var terrain_probe: RefCounted = TerrainEditJournal.new()
+        if not bool(terrain_probe.call("restore", terrain_snapshot)):
+            return false
+        var terrain_world := get_tree().get_first_node_in_group("planetary_world")
+        if terrain_world == null or terrain_world.get("terrain_edit_journal") == null:
+            return false
     var region_snapshot: Variant = world.get("region_simulation", {})
     if typeof(region_snapshot) != TYPE_DICTIONARY:
         return false
@@ -348,6 +363,14 @@ func _restore_world_snapshot(world: Dictionary) -> bool:
         var planetary_world := get_tree().get_first_node_in_group("planetary_world")
         if planetary_world == null or not bool(planetary_world.call("apply_world_definition", world_definition)):
             return false
+
+    var planetary_world_for_edits := get_tree().get_first_node_in_group("planetary_world")
+    if planetary_world_for_edits != null:
+        var terrain_journal: Variant = planetary_world_for_edits.get("terrain_edit_journal")
+        if terrain_journal != null and terrain_journal.has_method("restore"):
+            var terrain_snapshot: Dictionary = world.get("terrain_edits", TerrainEditJournal.new().call("snapshot"))
+            if not bool(terrain_journal.call("restore", terrain_snapshot)):
+                return false
 
     var region_snapshot: Dictionary = world.get("region_simulation", {})
     if not region_snapshot.is_empty():
