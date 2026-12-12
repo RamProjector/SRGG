@@ -281,3 +281,18 @@ The Linux release-publication step was skipped because this is a pull-request bu
 5. Keep `CARVE` inert until the field's boolean sign/topology contract is separately tested. The current radial residual is not a Euclidean SDF, so smooth-min/smooth-max blend widths must not be interpreted as world-space distances without a calibrated metric.
 
 The existing terrain mesh renderer and collision path remain unchanged. No topology-changing edit, adaptive extractor, or independent collision implementation is claimed by this checkpoint.
+
+## 2026-12-12 continuation — spatial-index diagnostics and benchmark harness
+
+The journal now exposes `get_spatial_index_stats()` with logical structural counters: canonical record count, active record count, occupied cell count, total record-to-cell references, overflow record count, configured cell size and per-edit cell cap. It deliberately does not invent a byte-accurate memory estimate: Godot container and allocator overhead varies by engine build and platform.
+
+The automated runner now benchmarks deterministic fixtures at 100, 1,000 and 10,000 records, with 96 local point queries per size. It reports indexed and canonical-linear elapsed time, average microseconds per query, candidate-count parity and index structural counters in the test report/log.
+
+**Interpretation limits:**
+- Timings are informational and are not CI pass/fail thresholds.
+- Hosted CI measurements are not evidence of low-end-PC performance.
+- The benchmark currently measures candidate query cost, not displacement evaluation, world-frame cost, save/restore time, or end-to-end terrain extraction.
+- Candidate-count parity is checked for each deterministic fixture. The separate seeded regression continues to compare exact ordered candidate identities.
+- Logical cell/reference counts are suitable for comparing index amplification; they are not allocator-accurate memory usage.
+
+Next, capture the benchmark output from the PR's Godot 4.7.2 workflow, compare index amplification across edit counts, and add save/restore plus region-order determinism tests. Do not choose a BVH/loose octree or retune cell dimensions from hosted timing alone.
