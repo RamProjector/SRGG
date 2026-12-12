@@ -4,6 +4,9 @@ extends RefCounted
 
 const SCHEMA_VERSION := 1
 const MAX_OPERATIONS := 10000
+const SPATIAL_CELL_SIZE := 8.0
+const MAX_CELLS_PER_EDIT := 64
+const MAX_QUERY_CELLS := 4096
 const MIN_SUPPORT_RADIUS := 0.001
 const MAX_SUPPORT_RADIUS := 4096.0
 const MAX_ABS_STRENGTH := 4096.0
@@ -23,6 +26,8 @@ var _records: Array[Dictionary] = []
 var _id_to_index: Dictionary = {}
 var _revision := 0
 var _next_sequence := 0
+var _spatial_cells: Dictionary = {}
+var _overflow_indices: Array[int] = []
 
 func get_revision() -> int:
 	return _revision
@@ -60,6 +65,7 @@ func add_edit(
 	}
 	_id_to_index[edit_id] = _records.size()
 	_records.append(record)
+	_index_record(_records.size() - 1)
 	_next_sequence += 1
 	_revision += 1
 	return true
@@ -84,6 +90,37 @@ func query_candidates(position: Vector3, query_radius: float = 0.0) -> Array[Dic
 	var result: Array[Dictionary] = []
 	if not _is_finite_vector(position) or not is_finite(query_radius) or query_radius < 0.0:
 		return result
+	var minimum_cell := _cell_for_position(position - Vector3.ONE * query_radius)
+	var maximum_cell := _cell_for_position(position + Vector3.ONE * query_radius)
+	var query_cell_count := _cell_count(minimum_cell, maximum_cell)
+	if query_cell_count > MAX_QUERY_CELLS:
+		return _query_candidates_linear(position, query_radius)
+	var candidate_indices: Dictionary = {}
+	for index in _overflow_indices:
+		candidate_indices[index] = true
+	for x in range(minimum_cell.x, maximum_cell.x + 1):
+		for y in range(minimum_cell.y, maximum_cell.y + 1):
+			for z in range(minimum_cell.z, maximum_cell.z + 1):
+				var cell_key := Vector3i(x, y, z)
+				var cell_indices: Array = _spatial_cells.get(cell_key, [])
+				for index in cell_indices:
+					candidate_indices[int(index)] = true
+	var ordered_indices: Array[int] = []
+	for index in candidate_indices:
+		ordered_indices.append(int(index))
+	ordered_indices.sort()
+	for index in ordered_indices:
+		var record: Dictionary = _records[index]
+		if not bool(record.get("active", false)):
+			continue
+		var center: Vector3 = record["center"]
+		var combined_radius := float(record["support_radius"]) + query_radius
+		if center.distance_squared_to(position) <= combined_radius * combined_radius:
+			result.append(record.duplicate(true))
+	return result
+
+func _query_candidates_linear(position: Vector3, query_radius: float) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
 	for record in _records:
 		if not bool(record.get("active", false)):
 			continue
@@ -93,14 +130,43 @@ func query_candidates(position: Vector3, query_radius: float = 0.0) -> Array[Dic
 			result.append(record.duplicate(true))
 	return result
 
+func _cell_for_position(position: Vector3) -> Vector3i:
+	return Vector3i(
+		floori(position.x / SPATIAL_CELL_SIZE),
+		floori(position.y / SPATIAL_CELL_SIZE),
+		floori(position.z / SPATIAL_CELL_SIZE)
+	)
+
+func _cell_count(minimum_cell: Vector3i, maximum_cell: Vector3i) -> int:
+	return (maximum_cell.x - minimum_cell.x + 1) * (maximum_cell.y - minimum_cell.y + 1) * (maximum_cell.z - minimum_cell.z + 1)
+
+func _index_record(index: int) -> void:
+	var record: Dictionary = _records[index]
+	var center: Vector3 = record["center"]
+	var radius := float(record["support_radius"])
+	var minimum_cell := _cell_for_position(center - Vector3.ONE * radius)
+	var maximum_cell := _cell_for_position(center + Vector3.ONE * radius)
+	if _cell_count(minimum_cell, maximum_cell) > MAX_CELLS_PER_EDIT:
+		_overflow_indices.append(index)
+		return
+	for x in range(minimum_cell.x, maximum_cell.x + 1):
+		for y in range(minimum_cell.y, maximum_cell.y + 1):
+			for z in range(minimum_cell.z, maximum_cell.z + 1):
+				var cell_key := Vector3i(x, y, z)
+				if not _spatial_cells.has(cell_key):
+					_spatial_cells[cell_key] = []
+				var cell_indices: Array = _spatial_cells[cell_key]
+				cell_indices.append(index)
+
+
 ## Evaluates only DISPLACE records. CARVE/FILL/FLATTEN/ FRACTURE semantics
 ## are intentionally deferred until the field's topology contract is validated.
 func evaluate_displacement(position: Vector3) -> float:
 	if not _is_finite_vector(position):
 		return 0.0
 	var displacement := 0.0
-	for record in _records:
-		if not bool(record.get("active", false)) or int(record.get("kind", -1)) != OperationKind.DISPLACE:
+	for record in query_candidates(position):
+		if int(record.get("kind", -1)) != OperationKind.DISPLACE:
 			continue
 		var center: Vector3 = record["center"]
 		var radius := float(record["support_radius"])
