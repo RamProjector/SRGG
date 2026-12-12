@@ -1090,12 +1090,17 @@ func _test_planetary_surface_provider() -> void:
         var actual_position_dx: Vector3 = metric.get("position_dx", Vector3.ZERO)
         var actual_position_dz: Vector3 = metric.get("position_dz", Vector3.ZERO)
         radial_metric_passed = radial_metric_passed and not metric.is_empty()
-        radial_metric_passed = radial_metric_passed and actual_position_dx.distance_to(expected_position_dx) < 0.0001
-        radial_metric_passed = radial_metric_passed and actual_position_dz.distance_to(expected_position_dz) < 0.0001
+        var dx_error := actual_position_dx.distance_to(expected_position_dx)
+        var dz_error := actual_position_dz.distance_to(expected_position_dz)
+        if metric.is_empty() or dx_error >= 0.0001 or dz_error >= 0.0001:
+            print("Radial metric diagnostic at ", metric_position, ": empty=", metric.is_empty(), " dx_error=", dx_error, " dz_error=", dz_error, " area=", metric.get("area_scale", -1.0))
+        radial_metric_passed = radial_metric_passed and not metric.is_empty()
+        radial_metric_passed = radial_metric_passed and dx_error < 0.0001
+        radial_metric_passed = radial_metric_passed and dz_error < 0.0001
         radial_metric_passed = radial_metric_passed and float(metric.get("area_scale", 0.0)) > 0.0
         radial_metric_passed = radial_metric_passed and float(metric.get("metric_xx", 0.0)) > 0.0 and float(metric.get("metric_zz", 0.0)) > 0.0
     _check(radial_metric_passed, "planetary_provider_radial_surface_metric", "Radial terrain metric derivatives diverged from finite differences or produced a degenerate metric")
-    _check(provider.radial_surface_metric_from_world_xz(0.0, 17.9995, 18.0, 0.18, 0.001).is_empty(), "planetary_provider_metric_rejects_latitude_seam", "Radial metric crossed the discontinuous wrapped latitude seam")
+    _check(provider.radial_surface_metric_from_world_xz(0.0, 23.9995, 18.0, 0.18, 0.001).is_empty(), "planetary_provider_metric_rejects_latitude_seam", "Radial metric crossed the discontinuous wrapped latitude seam")
     _check(provider.radial_surface_metric_from_world_xz(0.0, 0.0, NAN, 0.18).is_empty(), "planetary_provider_metric_rejects_invalid_radius", "Radial metric accepted a non-finite planet radius")
     _check(radial_surface_mapping_passed, "planetary_provider_radial_surface_mapping", "Mapped radial surface points did not evaluate to zero in the implicit field")
     _check(provider.surface_direction_from_world_xz(NAN, 0.0) == Vector3.ZERO, "planetary_provider_direction_rejects_non_finite", "Direction mapping accepted a non-finite coordinate")
