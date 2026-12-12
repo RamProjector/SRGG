@@ -793,6 +793,16 @@ func _test_terrain_edit_journal() -> void:
     _check(not restored.restore(invalid_snapshot), "terrain_journal_rejects_unknown_schema", "Unknown journal schema version was accepted")
     _check(restored.get_revision() == revision_before_invalid_restore, "terrain_journal_invalid_restore_atomic", "Rejected snapshot partially mutated the active journal")
     _check(not restored.add_edit(&"nan_strength", SeedriftTerrainEditJournal.OperationKind.DISPLACE, Vector3.ZERO, 1.0, NAN), "terrain_journal_rejects_non_finite_strength", "Non-finite edit strength was accepted")
+    var field_script = load("res://scripts/world/implicit_planet_field.gd")
+    var field = field_script.new(918273, 2, 6.2, 0.32)
+    var probe_position := Vector3(6.2, 0.0, 0.0)
+    var base_field: Dictionary = field.evaluate(probe_position)
+    var integrated_journal = journal_script.new()
+    integrated_journal.add_edit(&"field_raise", SeedriftTerrainEditJournal.OperationKind.DISPLACE, probe_position, 1.0, 0.5)
+    var edited_field: Dictionary = field.evaluate_with_journal(probe_position, integrated_journal)
+    _check(is_equal_approx(float(edited_field.get("surface_radius", 0.0)) - float(base_field.get("surface_radius", 0.0)), 0.5), "terrain_journal_field_surface_displacement", "Journal displacement did not raise the implicit surface radius")
+    _check(is_equal_approx(float(edited_field.get("field_value", 0.0)) - float(base_field.get("field_value", 0.0)), -0.5), "terrain_journal_field_residual_displacement", "Journal displacement did not shift the radial residual consistently")
+    _check(int(edited_field.get("journal_revision", -1)) == integrated_journal.get_revision(), "terrain_journal_field_revision_stamp", "Field sample did not report the source journal revision")
     journal = null
     restored = null
 
