@@ -20,7 +20,7 @@ From this directory, run:
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets -- -D warnings
 
-These commands are instructions; they are not claimed as executed until run in a Rust-enabled environment.
+Pull requests that modify `engine/` run the `Seedrift Rust Core` workflow, which installs the stable Rust toolchain and enforces all three checks above. A green workflow is the validation evidence for its exact commit; do not infer validation from this README alone.
 
 ## Architecture boundaries
 
