@@ -834,6 +834,36 @@ func _test_terrain_edit_journal() -> void:
     _check(restored_spatial.restore(spatial_snapshot), "terrain_journal_spatial_snapshot_restore", "Spatial journal snapshot could not be restored")
     var restored_edge_candidates: Array = restored_spatial.query_candidates(Vector3(7.8, 0.0, 0.0))
     _check(restored_edge_candidates.size() == 2, "terrain_journal_spatial_index_rebuilt_on_restore", "Spatial buckets were not rebuilt after journal restoration")
+
+    # A restored journal must reproduce both ordered candidate identities and
+    # field displacement across cell boundaries, overflow records, and empty
+    # regions. This verifies derived-index reconstruction, not just JSON parity.
+    var restore_probe_positions: Array[Vector3] = [
+        Vector3(7.8, 0.0, 0.0),
+        Vector3(100.0, 0.0, 0.0),
+        Vector3(30.0, 0.0, 0.0),
+        Vector3(-16.0, 8.0, 24.0),
+        Vector3.ZERO,
+    ]
+    var restore_parity_failures := 0
+    for probe_position in restore_probe_positions:
+        var original_candidates: Array = spatial_journal.query_candidates(probe_position)
+        var round_trip_candidates: Array = restored_spatial.query_candidates(probe_position)
+        var original_ids: Array[String] = []
+        var round_trip_ids: Array[String] = []
+        for candidate in original_candidates:
+            original_ids.append(String(candidate.get("id", "")))
+        for candidate in round_trip_candidates:
+            round_trip_ids.append(String(candidate.get("id", "")))
+        if original_ids != round_trip_ids:
+            restore_parity_failures += 1
+        if not is_equal_approx(
+            float(spatial_journal.evaluate_displacement(probe_position)),
+            float(restored_spatial.evaluate_displacement(probe_position))
+        ):
+            restore_parity_failures += 1
+    _check(restore_parity_failures == 0, "terrain_journal_restore_query_and_field_parity", "Restored index changed ordered candidates or displacement at %d probe comparisons" % restore_parity_failures)
+
     _check(restored_spatial.set_edit_active(&"edge_overlap", false), "terrain_journal_spatial_deactivate", "Indexed edit could not be deactivated")
     _check(restored_spatial.query_candidates(Vector3(7.8, 0.0, 0.0)).size() == 1, "terrain_journal_spatial_inactive_filtered", "Inactive indexed edit remained a query candidate")
 
