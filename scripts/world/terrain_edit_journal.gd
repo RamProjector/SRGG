@@ -196,11 +196,11 @@ func restore(data: Dictionary) -> bool:
 ## JSON.parse_string may decode integral JSON tokens as floats. Accept only
 ## finite, exactly integral values within the IEEE-754 exact integer range.
 func _is_integral_number(value: Variant) -> bool:
-    if typeof(value) == TYPE_INT:
-        return true
-    if typeof(value) != TYPE_FLOAT or not is_finite(value):
-        return false
-    return absf(value) <= 9007199254740991.0 and is_equal_approx(value, roundf(value))
+	if typeof(value) == TYPE_INT:
+		return true
+	if typeof(value) != TYPE_FLOAT or not is_finite(value):
+		return false
+	return absf(value) <= 9007199254740991.0 and is_equal_approx(value, roundf(value))
 
 func _is_numeric(value: Variant) -> bool:
 	return typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT
