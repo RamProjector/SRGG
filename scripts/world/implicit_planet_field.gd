@@ -56,5 +56,22 @@ func evaluate(position: Vector3) -> Dictionary:
 	result["field_value"] = radial_distance - surface_radius
 	return result
 
+
+## Applies the currently supported displacement journal to the radial field.
+## Topology-changing record kinds remain inert until their field semantics are validated.
+func evaluate_with_journal(position: Vector3, edit_journal: SeedriftTerrainEditJournal) -> Dictionary:
+	if edit_journal == null:
+		return {}
+	var result := evaluate(position)
+	if result.is_empty():
+		return result
+	var displacement := edit_journal.evaluate_displacement(position)
+	result["edit_displacement"] = displacement
+	result["surface_radius"] = float(result["surface_radius"]) + displacement
+	result["field_value"] = float(result["field_value"]) - displacement
+	result["journal_revision"] = edit_journal.get_revision()
+	return result
+
+
 func _is_finite_vector(value: Vector3) -> bool:
 	return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
