@@ -1031,6 +1031,23 @@ func _test_planetary_surface_provider() -> void:
     var next_expected: Dictionary = next_reference.sample((6.0 / 24.0) * PI, (-9.0 / 24.0) * (PI * 0.5))
     var next_actual: Dictionary = provider.sample_world_xz(6.0, -9.0)
     _check(is_equal_approx(float(next_actual.get("elevation", NAN)), float(next_expected.get("elevation", 0.0))), "planetary_surface_provider_generation_refresh", "Provider did not replace its sampler after a generation change")
+    var implicit_field_script = load("res://scripts/world/implicit_planet_field.gd")
+    var mapped_field: SeedriftImplicitPlanetField = implicit_field_script.new(445566, 2)
+    var mapping_positions: Array[Vector2] = [Vector2.ZERO, Vector2(6.0, -9.0), Vector2(-24.0, 12.0), Vector2(31.5, -40.0)]
+    var direction_mapping_passed := true
+    var radial_surface_mapping_passed := true
+    for mapping_position in mapping_positions:
+        var direction: Vector3 = provider.surface_direction_from_world_xz(mapping_position.x, mapping_position.y)
+        var mapped_sample: Dictionary = mapped_field.sample_surface_direction(direction)
+        var provider_sample: Dictionary = provider.sample_world_xz(mapping_position.x, mapping_position.y)
+        direction_mapping_passed = direction_mapping_passed and is_equal_approx(direction.length(), 1.0)
+        direction_mapping_passed = direction_mapping_passed and is_equal_approx(float(mapped_sample.get("elevation", NAN)), float(provider_sample.get("elevation", 0.0)))
+        var radial_surface := mapped_field.planet_radius + float(mapped_sample.get("elevation", 0.0)) * mapped_field.elevation_scale
+        var surface_result: Dictionary = mapped_field.evaluate(direction * radial_surface)
+        radial_surface_mapping_passed = radial_surface_mapping_passed and absf(float(surface_result.get("field_value", INF))) <= 0.00001
+    _check(direction_mapping_passed, "planetary_provider_radial_direction_mapping", "Wrapped planar samples did not map to the implicit field's unit-sphere directions")
+    _check(radial_surface_mapping_passed, "planetary_provider_radial_surface_mapping", "Mapped radial surface points did not evaluate to zero in the implicit field")
+    _check(provider.surface_direction_from_world_xz(NAN, 0.0) == Vector3.ZERO, "planetary_provider_direction_rejects_non_finite", "Direction mapping accepted a non-finite coordinate")
     var clipmap := _main.get_node_or_null("PlayableTerrain")
     var clipmap_provider: SeedriftPlanetarySurfaceProvider = clipmap.get("surface_provider") if clipmap != null else null
     var clipmap_sample: Dictionary = clipmap.call("_sample_world", 3.25, -7.5) if clipmap != null else {}
