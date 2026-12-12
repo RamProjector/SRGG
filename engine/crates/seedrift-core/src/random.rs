@@ -107,10 +107,21 @@ mod tests {
         let mut original = SeededRng::new(0x1234_5678);
         let _ = original.next_u64();
         let saved_state = original.state();
-        let expected = [original.next_u64(), original.next_u64(), original.next_u64()];
+        let expected = [
+            original.next_u64(),
+            original.next_u64(),
+            original.next_u64(),
+        ];
 
         let mut restored = SeededRng::from_state(saved_state);
-        assert_eq!(expected, [restored.next_u64(), restored.next_u64(), restored.next_u64()]);
+        assert_eq!(
+            expected,
+            [
+                restored.next_u64(),
+                restored.next_u64(),
+                restored.next_u64()
+            ]
+        );
     }
 
     #[test]
