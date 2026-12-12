@@ -10,7 +10,9 @@ pub struct FixedStepAdvance {
 }
 
 impl FixedStepAdvance {
-    pub fn has_backlog(self) -> bool { self.remaining_debt >= self.step }
+    pub fn has_backlog(self) -> bool {
+        self.remaining_debt >= self.step
+    }
 
     /// Interpolation is meaningful only when no whole simulation step is behind.
     pub fn interpolation_alpha(self) -> f64 {
@@ -37,7 +39,11 @@ impl FixedStepClock {
         if max_steps_per_advance == 0 {
             return Err("maximum catch-up steps must be greater than zero");
         }
-        Ok(Self { step, max_steps_per_advance, accumulator: Duration::ZERO })
+        Ok(Self {
+            step,
+            max_steps_per_advance,
+            accumulator: Duration::ZERO,
+        })
     }
 
     /// Adds elapsed wall time and consumes at most the configured number of steps.
@@ -53,9 +59,18 @@ impl FixedStepClock {
         );
         self.accumulator = self.accumulator.saturating_sub(consumed);
 
-        FixedStepAdvance { steps, step: self.step, remaining_debt: self.accumulator }
+        FixedStepAdvance {
+            steps,
+            step: self.step,
+            remaining_debt: self.accumulator,
+        }
     }
 
-    pub fn step(&self) -> Duration { self.step }
-    pub fn remaining_debt(&self) -> Duration { self.accumulator }
+    pub fn step(&self) -> Duration {
+        self.step
+    }
+
+    pub fn remaining_debt(&self) -> Duration {
+        self.accumulator
+    }
 }
