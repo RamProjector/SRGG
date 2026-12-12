@@ -1068,6 +1068,35 @@ func _test_planetary_surface_provider() -> void:
         derivative_mapping_passed = derivative_mapping_passed and absf(analytic_dx.dot(analytic_dz)) < 0.00001
     _check(derivative_mapping_passed, "planetary_provider_direction_jacobian", "Analytic X/Z direction derivatives diverged from finite differences or violated sphere tangent orthogonality")
     _check(provider.surface_direction_derivatives_from_world_xz(NAN, 0.0).is_empty(), "planetary_provider_derivatives_reject_non_finite", "Direction derivative mapping accepted a non-finite coordinate")
+
+    var radial_metric_passed := true
+    var radial_metric_step := 0.002
+    for metric_position in derivative_positions:
+        var metric: Dictionary = provider.radial_surface_metric_from_world_xz(metric_position.x, metric_position.y, 18.0, 0.18, radial_metric_step)
+        var metric_x_plus_sample: Dictionary = provider.sample_world_xz(metric_position.x + radial_metric_step, metric_position.y)
+        var metric_x_minus_sample: Dictionary = provider.sample_world_xz(metric_position.x - radial_metric_step, metric_position.y)
+        var metric_z_plus_sample: Dictionary = provider.sample_world_xz(metric_position.x, metric_position.y + radial_metric_step)
+        var metric_z_minus_sample: Dictionary = provider.sample_world_xz(metric_position.x, metric_position.y - radial_metric_step)
+        var metric_x_plus_direction: Vector3 = provider.surface_direction_from_world_xz(metric_position.x + radial_metric_step, metric_position.y)
+        var metric_x_minus_direction: Vector3 = provider.surface_direction_from_world_xz(metric_position.x - radial_metric_step, metric_position.y)
+        var metric_z_plus_direction: Vector3 = provider.surface_direction_from_world_xz(metric_position.x, metric_position.y + radial_metric_step)
+        var metric_z_minus_direction: Vector3 = provider.surface_direction_from_world_xz(metric_position.x, metric_position.y - radial_metric_step)
+        var radial_x_plus := metric_x_plus_direction * (18.0 + float(metric_x_plus_sample["elevation"]) * 0.18)
+        var radial_x_minus := metric_x_minus_direction * (18.0 + float(metric_x_minus_sample["elevation"]) * 0.18)
+        var radial_z_plus := metric_z_plus_direction * (18.0 + float(metric_z_plus_sample["elevation"]) * 0.18)
+        var radial_z_minus := metric_z_minus_direction * (18.0 + float(metric_z_minus_sample["elevation"]) * 0.18)
+        var expected_position_dx := (radial_x_plus - radial_x_minus) / (2.0 * radial_metric_step)
+        var expected_position_dz := (radial_z_plus - radial_z_minus) / (2.0 * radial_metric_step)
+        var actual_position_dx: Vector3 = metric.get("position_dx", Vector3.ZERO)
+        var actual_position_dz: Vector3 = metric.get("position_dz", Vector3.ZERO)
+        radial_metric_passed = radial_metric_passed and not metric.is_empty()
+        radial_metric_passed = radial_metric_passed and actual_position_dx.distance_to(expected_position_dx) < 0.0001
+        radial_metric_passed = radial_metric_passed and actual_position_dz.distance_to(expected_position_dz) < 0.0001
+        radial_metric_passed = radial_metric_passed and float(metric.get("area_scale", 0.0)) > 0.0
+        radial_metric_passed = radial_metric_passed and float(metric.get("metric_xx", 0.0)) > 0.0 and float(metric.get("metric_zz", 0.0)) > 0.0
+    _check(radial_metric_passed, "planetary_provider_radial_surface_metric", "Radial terrain metric derivatives diverged from finite differences or produced a degenerate metric")
+    _check(provider.radial_surface_metric_from_world_xz(0.0, 17.9995, 18.0, 0.18, 0.001).is_empty(), "planetary_provider_metric_rejects_latitude_seam", "Radial metric crossed the discontinuous wrapped latitude seam")
+    _check(provider.radial_surface_metric_from_world_xz(0.0, 0.0, NAN, 0.18).is_empty(), "planetary_provider_metric_rejects_invalid_radius", "Radial metric accepted a non-finite planet radius")
     _check(radial_surface_mapping_passed, "planetary_provider_radial_surface_mapping", "Mapped radial surface points did not evaluate to zero in the implicit field")
     _check(provider.surface_direction_from_world_xz(NAN, 0.0) == Vector3.ZERO, "planetary_provider_direction_rejects_non_finite", "Direction mapping accepted a non-finite coordinate")
     var clipmap := _main.get_node_or_null("PlayableTerrain")
