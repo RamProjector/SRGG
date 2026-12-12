@@ -86,7 +86,7 @@ The initial core has the right narrow scope: typed IDs, SI wrappers, double-prec
 
 ### Added in this tranche: deterministic random streams
 
-The core now adds a Seedrift-owned, standard-library-only SplitMix64 stream with:
+The core now adds a Seedrift-owned, standard-library-only SplitMix64 stream and frame-tagged spatial primitives with:
 - explicit algorithm version;
 - explicit state read/restore;
 - deterministic entity stream derivation from world ID, entity ID and caller-defined stream ID;
@@ -114,7 +114,7 @@ The core now adds a Seedrift-owned, standard-library-only SplitMix64 stream with
 The recommended order for the Rust core is:
 
 1. **Deterministic foundations:** keep RNG versioned and independently streamed; add numeric and tick-boundary regression tests.
-2. **Coordinate contracts:** introduce explicit frame-aware positions/directions and local-origin conversion; do not overload `Vec3d` with planetary semantics.
+2. **Coordinate contracts (partially implemented):** frame-tagged positions, displacements and directions now reject non-finite values and mismatched frames. Explicit frame transforms, local-origin rebasing and planetary coordinate systems remain unimplemented; do not overload `Vec3d` with planetary semantics.
 3. **World identity and persistence primitives:** define stable ID allocation, schema/version policy and canonical serialization before storing long-lived random streams or simulation state.
 4. **Bounded scheduler contracts:** declare system read/write sets, deterministic ordering, work budgets, backlog telemetry and overload behavior before adding parallel execution.
 5. **Resource accounting:** bounded arenas/pools/queues and observable capacity/overflow policy before large populations or terrain caches.
@@ -145,4 +145,4 @@ For each document, the next review should check:
 - It does not claim independent scientific peer review of all citations.
 - The new RNG implementation has authored regression tests, but those tests have not been executed in this environment.
 - No benchmark, cross-platform determinism test, save compatibility test or representative hardware profile is claimed.
-- Existing Godot gameplay remains untouched by this Rust core update.
+- Frame-tagged positions/displacements/directions have regression tests for finite values, frame mismatch and normalized direction.\n- Existing Godot gameplay remains untouched by this Rust core update.
