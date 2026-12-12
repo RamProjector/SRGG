@@ -1,22 +1,28 @@
 //! Minimal tick coordinator. Systems are added in later milestones.
 
 use std::time::Duration;
+
 use crate::time::FixedStepClock;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct EngineConfig {
-    pub fixed_step: Duration,
-    pub max_catch_up_steps: usize,
+    fixed_step: Duration,
+    max_catch_up_steps: usize,
 }
 
 impl EngineConfig {
     pub fn new(fixed_step: Duration, max_catch_up_steps: usize) -> Result<Self, &'static str> {
-        if fixed_step.is_zero() { return Err("fixed simulation step must be greater than zero"); }
+        if fixed_step.is_zero() {
+            return Err("fixed simulation step must be greater than zero");
+        }
         if max_catch_up_steps == 0 {
             return Err("maximum catch-up steps must be greater than zero");
         }
         Ok(Self { fixed_step, max_catch_up_steps })
     }
+
+    pub const fn fixed_step(self) -> Duration { self.fixed_step }
+    pub const fn max_catch_up_steps(self) -> usize { self.max_catch_up_steps }
 }
 
 impl Default for EngineConfig {
@@ -46,7 +52,7 @@ pub struct EngineRuntime {
 impl EngineRuntime {
     pub fn new(config: EngineConfig) -> Self {
         let clock = FixedStepClock::new(config.fixed_step, config.max_catch_up_steps)
-            .expect("EngineConfig must be valid");
+            .expect("EngineConfig can only be constructed with valid values");
         Self { config, clock, tick_index: 0 }
     }
 
