@@ -58,3 +58,40 @@ func surface_direction_from_world_xz(x: float, z: float) -> Vector3:
     var latitude: float = wrapped_z / max(playable_extent, 0.001) * (PI * 0.5)
     var latitude_cosine := cos(latitude)
     return Vector3(latitude_cosine * cos(longitude), sin(latitude), latitude_cosine * sin(longitude))
+
+
+## Returns the analytic derivatives of the unit direction with respect to the
+## wrapped planar X/Z coordinates. These are coordinate-map derivatives only;
+## terrain elevation gradients and the radial surface metric are not included.
+func surface_direction_derivatives_from_world_xz(x: float, z: float) -> Dictionary:
+    if not is_finite(x) or not is_finite(z):
+        return {}
+    var wrapped_x := _wrap_surface_coordinate(x)
+    var wrapped_z := _wrap_surface_coordinate(z)
+    var extent := max(playable_extent, 0.001)
+    var longitude: float = wrapped_x / extent * PI
+    var latitude: float = wrapped_z / extent * (PI * 0.5)
+    var longitude_scale := PI / extent
+    var latitude_scale := PI / (2.0 * extent)
+    var latitude_cosine := cos(latitude)
+    var latitude_sine := sin(latitude)
+    var longitude_cosine := cos(longitude)
+    var longitude_sine := sin(longitude)
+    var direction_dx := Vector3(
+        -latitude_cosine * longitude_sine,
+        0.0,
+        latitude_cosine * longitude_cosine
+    ) * longitude_scale
+    var direction_dz := Vector3(
+        -latitude_sine * longitude_cosine,
+        latitude_cosine,
+        -latitude_sine * longitude_sine
+    ) * latitude_scale
+    return {
+        "direction_dx": direction_dx,
+        "direction_dz": direction_dz,
+        "longitude_scale": longitude_scale,
+        "latitude_scale": latitude_scale,
+        "longitude": longitude,
+        "latitude": latitude,
+    }
