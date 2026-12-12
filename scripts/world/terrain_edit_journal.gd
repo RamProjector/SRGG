@@ -134,14 +134,14 @@ func snapshot() -> Dictionary:
 
 ## Restore is transactional: invalid input leaves the current journal untouched.
 func restore(data: Dictionary) -> bool:
-	if typeof(data.get("schema_version", null)) != TYPE_INT or int(data.get("schema_version", -1)) != SCHEMA_VERSION:
+	if not _is_integral_number(data.get("schema_version", null)) or int(data.get("schema_version", -1)) != SCHEMA_VERSION:
 		return false
 	var incoming: Variant = data.get("records", null)
 	if typeof(incoming) != TYPE_ARRAY or incoming.size() > MAX_OPERATIONS:
 		return false
 	var revision_value: Variant = data.get("revision", null)
 	var next_sequence_value: Variant = data.get("next_sequence", null)
-	if typeof(revision_value) != TYPE_INT or typeof(next_sequence_value) != TYPE_INT:
+	if not _is_integral_number(revision_value) or not _is_integral_number(next_sequence_value):
 		return false
 	var revision := int(revision_value)
 	var next_sequence := int(next_sequence_value)
@@ -157,9 +157,9 @@ func restore(data: Dictionary) -> bool:
 		for key in required_keys:
 			if not record.has(key):
 				return false
-		if typeof(record["id"]) != TYPE_STRING or typeof(record["kind"]) != TYPE_INT:
+		if typeof(record["id"]) != TYPE_STRING or not _is_integral_number(record["kind"]):
 			return false
-		if typeof(record["sequence"]) != TYPE_INT or int(record["sequence"]) != record_index:
+		if not _is_integral_number(record["sequence"]) or int(record["sequence"]) != record_index:
 			return false
 		if typeof(record["active"]) != TYPE_BOOL:
 			return false
@@ -192,6 +192,15 @@ func restore(data: Dictionary) -> bool:
 	_revision = candidate._revision
 	_next_sequence = candidate._next_sequence
 	return true
+
+## JSON.parse_string may decode integral JSON tokens as floats. Accept only
+## finite, exactly integral values within the IEEE-754 exact integer range.
+func _is_integral_number(value: Variant) -> bool:
+    if typeof(value) == TYPE_INT:
+        return true
+    if typeof(value) != TYPE_FLOAT or not is_finite(value):
+        return false
+    return absf(value) <= 9007199254740991.0 and is_equal_approx(value, roundf(value))
 
 func _is_numeric(value: Variant) -> bool:
 	return typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT
