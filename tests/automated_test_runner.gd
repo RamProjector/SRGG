@@ -1279,7 +1279,12 @@ func _test_save_and_load() -> void:
     var loaded: Dictionary = save_manager.call("load_game")
     _check(bool(save_manager.get("last_load_used_backup")), "save_backup_recovery", "Corrupt primary save did not recover from its backup")
     if terrain_journal != null:
-        var restored_edit: Dictionary = terrain_journal.call("query_candidates", saved_position).filter(func(record: Dictionary) -> bool: return String(record.get("id", "")) == "save_round_trip_raise")[0] if not terrain_journal.call("query_candidates", saved_position).is_empty() else {}
+        var restored_candidates: Array = terrain_journal.call("query_candidates", saved_position)
+        var restored_edit: Dictionary = {}
+        for candidate_value in restored_candidates:
+            if String(candidate_value.get("id", "")) == "save_round_trip_raise":
+                restored_edit = candidate_value
+                break
         _check(not restored_edit.is_empty() and bool(restored_edit.get("active", false)), "save_restores_terrain_edit_from_backup", "Backup recovery did not restore the original active terrain edit")
         _check(is_equal_approx(float(terrain_journal.call("evaluate_displacement", saved_position)), 0.75), "save_restores_terrain_displacement", "Restored terrain journal did not reproduce its saved displacement")
     if ecosystem != null and saved_entity_id != "":
