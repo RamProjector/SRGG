@@ -63,6 +63,7 @@ func _run_suite() -> void:
     _test_map_progression()
     _test_planetary_world()
     _test_implicit_planet_field()
+    _test_terrain_edit_journal()
     await _test_hud_presentation()
     await _test_movement_and_sprint()
     await _test_jump_and_camera()
@@ -763,6 +764,38 @@ func _test_map_progression() -> void:
     _check(int(expedition_status.get("rank", 0)) >= 1, "expedition_rank_available", "Expedition rank was not available")
     _check(int(expedition_status.get("biomes", 0)) >= 1, "expedition_biome_tracking", "Initial biome was not tracked")
     _check(float(expedition_status.get("distance", 0.0)) >= 10.0, "expedition_route_tracking", "Traversal distance was not tracked")
+
+
+func _test_terrain_edit_journal() -> void:
+    var journal_script = load("res://scripts/world/terrain_edit_journal.gd")
+    var journal = journal_script.new()
+    _check(journal.add_edit(&"raise_a", SeedriftTerrainEditJournal.OperationKind.DISPLACE, Vector3.ZERO, 2.0, 4.0, 2.0), "terrain_journal_add_displacement", "Valid displacement edit was rejected")
+    _check(journal.add_edit(&"raise_b", SeedriftTerrainEditJournal.OperationKind.DISPLACE, Vector3.ZERO, 4.0, 2.0, 1.0), "terrain_journal_add_overlap", "Overlapping displacement edit was rejected")
+    _check(journal.add_edit(&"future_carve", SeedriftTerrainEditJournal.OperationKind.CARVE, Vector3(1.0, 0.0, 0.0), 1.0, 1.0), "terrain_journal_records_topology_kind", "A validated carve record could not be retained")
+    _check(not journal.add_edit(&"raise_a", SeedriftTerrainEditJournal.OperationKind.DISPLACE, Vector3.ZERO, 1.0, 1.0), "terrain_journal_rejects_duplicate_identity", "Duplicate edit identity was accepted")
+    _check(not journal.add_edit(&"invalid_radius", SeedriftTerrainEditJournal.OperationKind.DISPLACE, Vector3.ZERO, NAN, 1.0), "terrain_journal_rejects_invalid_radius", "Non-finite support radius was accepted")
+    _check(not journal.add_edit(&"invalid_center", SeedriftTerrainEditJournal.OperationKind.DISPLACE, Vector3(INF, 0.0, 0.0), 1.0, 1.0), "terrain_journal_rejects_invalid_center", "Non-finite edit center was accepted")
+    _check(is_equal_approx(journal.evaluate_displacement(Vector3.ZERO), 6.0), "terrain_journal_composes_in_sequence", "Overlapping displacement records did not compose deterministically")
+    _check(is_equal_approx(journal.evaluate_displacement(Vector3(1.0, 0.0, 0.0)), 2.5), "terrain_journal_bounded_falloff", "Displacement falloff did not match the bounded radial influence")
+    _check(journal.query_candidates(Vector3.ZERO).size() == 3, "terrain_journal_spatial_candidate_filter", "Local candidate query did not return the three intersecting records")
+    _check(journal.query_candidates(Vector3(20.0, 0.0, 0.0)).is_empty(), "terrain_journal_excludes_distant_edits", "Distant edit records leaked into a local query")
+    _check(is_equal_approx(journal.evaluate_displacement(Vector3.ZERO), 6.0), "terrain_journal_topology_kind_not_misinterpreted", "Unimplemented carve semantics changed displacement evaluation")
+    _check(journal.set_edit_active(&"raise_a", false), "terrain_journal_deactivate_edit", "Existing edit could not be deactivated")
+    _check(is_equal_approx(journal.evaluate_displacement(Vector3.ZERO), 2.0), "terrain_journal_inactive_edit_ignored", "Deactivated edit still affected the displacement field")
+    _check(not journal.set_edit_active(&"raise_a", false), "terrain_journal_noop_revision_guard", "Repeated deactivation unexpectedly changed the journal")
+    var saved: Dictionary = journal.snapshot()
+    var restored = journal_script.new()
+    _check(restored.restore(saved), "terrain_journal_snapshot_restore", "Valid versioned journal snapshot could not be restored")
+    _check(restored.snapshot() == saved, "terrain_journal_round_trip_deterministic", "Journal snapshot changed after a save/restore round trip")
+    var invalid_snapshot: Dictionary = saved.duplicate(true)
+    invalid_snapshot["schema_version"] = 999
+    var revision_before_invalid_restore := restored.get_revision()
+    _check(not restored.restore(invalid_snapshot), "terrain_journal_rejects_unknown_schema", "Unknown journal schema version was accepted")
+    _check(restored.get_revision() == revision_before_invalid_restore, "terrain_journal_invalid_restore_atomic", "Rejected snapshot partially mutated the active journal")
+    _check(not restored.add_edit(&"nan_strength", SeedriftTerrainEditJournal.OperationKind.DISPLACE, Vector3.ZERO, 1.0, NAN), "terrain_journal_rejects_non_finite_strength", "Non-finite edit strength was accepted")
+    journal = null
+    restored = null
+
 
 func _test_implicit_planet_field() -> void:
     var sampler_script = load("res://scripts/world/planet_sampler.gd")
