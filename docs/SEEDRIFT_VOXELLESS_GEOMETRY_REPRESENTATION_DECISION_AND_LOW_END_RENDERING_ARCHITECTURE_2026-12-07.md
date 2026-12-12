@@ -217,3 +217,12 @@ Only DISPLACE currently changes the field. Other operation kinds remain retained
 ### Journal restore hardening — 2026-12-12
 
 Version-1 journal restore now requires the complete typed record shape, numeric finite-compatible vector/scalar inputs, boolean active flags, and contiguous append-order sequence numbers. It rejects malformed JSON-shaped values rather than relying on permissive casts. All records are validated in a temporary journal before the live journal is replaced, and regression tests confirm malformed flags, coordinates, sequence numbers and unknown schemas leave the current revision unchanged.
+
+
+### World ownership and save integration — 2026-12-12
+
+The journal is now owned by the active `SeedriftPlanetaryWorld` as a single canonical `terrain_edit_journal` instance. This is data ownership only: the clipmap/cube-sphere renderer and gameplay collision are not yet consuming journal changes.
+
+The existing SaveManager world snapshot now includes the journal's versioned snapshot under `terrain_edits`. Save preflight validates it by restoring into a temporary journal before any live world state is mutated. Loading restores it transactionally into the world's existing journal; older saves without the optional field reset the journal to an empty schema-1 state. Because the field is additive and older saves remain readable, the outer save schema version is unchanged. Backup recovery uses the same validation/restore path as primary saves.
+
+Automated coverage now checks journal inclusion in the world snapshot, rejection of malformed sequence data without mutating live state, and recovery of the original active edit and displacement from the valid backup after the primary save is corrupted. This is persistence of edit records only; it does not yet persist generated mesh/collision caches, region extraction state, or visual terrain mutations.
