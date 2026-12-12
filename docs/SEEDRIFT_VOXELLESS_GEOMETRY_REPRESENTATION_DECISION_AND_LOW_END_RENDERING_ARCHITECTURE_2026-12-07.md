@@ -226,3 +226,8 @@ The journal is now owned by the active `SeedriftPlanetaryWorld` as a single cano
 The existing SaveManager world snapshot now includes the journal's versioned snapshot under `terrain_edits`. Save preflight validates it by restoring into a temporary journal before any live world state is mutated. Loading restores it transactionally into the world's existing journal; older saves without the optional field reset the journal to an empty schema-1 state. Because the field is additive and older saves remain readable, the outer save schema version is unchanged. Backup recovery uses the same validation/restore path as primary saves.
 
 Automated coverage now checks journal inclusion in the world snapshot, rejection of malformed sequence data without mutating live state, and recovery of the original active edit and displacement from the valid backup after the primary save is corrupted. This is persistence of edit records only; it does not yet persist generated mesh/collision caches, region extraction state, or visual terrain mutations.
+
+
+### Persistence interoperability correction — 2026-12-12
+
+Godot's JSON decoding can surface integral JSON number tokens as floating-point Variants. The journal restore validator therefore accepts integer Variants or finite, exactly integral floating-point values within the IEEE-754 safe-integer range for schema, revision, sequence and operation-kind fields. Fractional, non-finite and out-of-range counters remain rejected. This preserves strict deterministic ordering while allowing a save → JSON → load round trip.
