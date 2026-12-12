@@ -1251,6 +1251,12 @@ func _test_save_and_load() -> void:
         region_simulation.set_population(saved_region_key, &"grazer", 17)
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
+    var primary_payload_after_save: Dictionary = save_manager.call("_read_save_payload", "user://seedrift_save.json")
+    var primary_world_after_save: Dictionary = primary_payload_after_save.get("world", {})
+    var primary_terrain_after_save: Dictionary = primary_world_after_save.get("terrain_edits", {})
+    var primary_validation_after_save: bool = bool(save_manager.call("_validate_world_snapshot", primary_world_after_save))
+    print("TERRAIN PRIMARY READBACK valid=%s journal=%s" % [str(primary_validation_after_save), JSON.stringify(primary_terrain_after_save)])
+    _check(primary_validation_after_save, "save_primary_snapshot_valid_after_readback", "Serialized primary world snapshot failed validation after JSON readback")
     if terrain_journal != null:
         _check(terrain_journal.call("set_edit_active", &"save_round_trip_raise", false), "save_terrain_journal_mutate_after_save", "Could not change the journal after writing the primary save")
     if scene_grazer != null:
