@@ -296,3 +296,12 @@ The automated runner now benchmarks deterministic fixtures at 100, 1,000 and 10,
 - Logical cell/reference counts are suitable for comparing index amplification; they are not allocator-accurate memory usage.
 
 Next, capture the benchmark output from the PR's Godot 4.7.2 workflow, compare index amplification across edit counts, and add save/restore plus region-order determinism tests. Do not choose a BVH/loose octree or retune cell dimensions from hosted timing alone.
+
+
+## 2026-12-12 — restore-time spatial-index parity gate
+
+The deterministic terrain journal restore test now checks more than snapshot dictionary equality. After restoring a versioned journal, it compares ordered candidate identities and evaluated displacement at five probes: a cell boundary, an overflow-record center, a distant indexed record, an empty region, and the origin. This exercises reconstruction of the derived uniform-cell index from canonical records without persisting implementation-specific buckets.
+
+This is a correctness gate, not a region-streaming or low-end performance result. The current world owns one canonical journal and exposes a monotonically increasing journal revision; region-local revision stamps, cache invalidation, and load-order-independent region activation are not yet implemented or claimed. Before adding those systems, identify the actual terrain region lifecycle and its cache ownership in the current runtime. Any future region cache key must include both the relevant region identity and the source journal revision, and stale asynchronous results must be rejected before publication.
+
+The test intentionally compares candidate order as well as membership because edit composition is sequence-sensitive. It also compares the resulting displacement values, so an index rebuild that returns the same count but a different edit subset/order cannot pass silently.
