@@ -1613,3 +1613,12 @@ Defines the intended experience as a believable world that exists independently 
 The architecture combines adaptive simulation fidelity with consistent authoritative rules, compact causal provenance for meaningful changes, procedural baselines plus sparse persistent deviations, reusable and selectively authored assets, bounded procedural geometry/material/audio generation, and independent accounting for installed content, save data, RAM, CPU, I/O and GPU. It explicitly treats procedural generation as a trade between storage and runtime cost, not a free optimization. Player-facing presentation should communicate natural outcomes rather than expose internal simulation machinery by default.
 
 This is an architecture target, not a claim of Rust implementation or hardware validation. Existing Godot-side procedural placement, material/audio integration, regional ecology and sparse persistence are identified as foundations to audit and reuse. The Rust core remains foundational and does not yet run the game.
+
+
+## Rendering and procedural content pipeline research (2026-12-12)
+
+Research document: [Seedrift Rendering and Procedural Content Pipeline Research](SEEDRIFT_RENDERING_AND_PROCEDURAL_CONTENT_PIPELINE_RESEARCH_2026-12-12.md).
+
+The research separates compact texture distribution from GPU-native runtime representation, reviews GPU-generated indirect draw submission and frustum culling, and treats mesh/amplification shaders as optional high-end paths rather than baseline requirements. It proposes a renderer-independent presentation boundary, deterministic and bounded geometry generation, screen-space-driven LOD, reusable material and vegetation archetypes, mip-aware texture residency, CPU fallback rendering, and GPU acceleration where capability and profiling justify it.
+
+The recommended first implementation is a repeatable benchmark scene and renderer-independent presentation records—not an immediate production renderer or a mandatory graphics API choice. Measure source/install bytes, generated output, CPU/RAM, upload cost, GPU/VRAM, generation latency and frame time independently. The document is research guidance only; no Rust renderer, asset pipeline or performance improvement is claimed.
