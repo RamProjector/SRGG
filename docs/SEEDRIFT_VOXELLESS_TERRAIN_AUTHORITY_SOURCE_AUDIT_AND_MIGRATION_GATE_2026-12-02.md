@@ -144,3 +144,34 @@ The previously discussed 4-core / 8 GB / integrated-GPU / 720p profile and provi
 ## Decision
 
 **Do not claim voxelless editable terrain is implemented.** The current code is a deterministic sampler feeding triangle-mesh cube-sphere and clipmap geometry, with clipmap collision derived from mesh products. The sparse hierarchical implicit-field design remains the target architecture. The next engineering step is a parity-tested field contract and source-of-truth prototype, not a wholesale replacement of the current terrain pipeline.
+
+
+## 2026-12-12 — runtime source-of-truth audit and topology-edit gate
+
+A source-level inspection of the current Godot 4.7.2 runtime found an important integration boundary that must remain explicit during the voxelless migration:
+
+- `SeedriftPlanetaryClipmap._build_ring_mesh()` samples `_sample_world()`, which wraps X/Z coordinates and calls the clipmap's `SeedriftPlanetSampler.sample(longitude, latitude)`. Its visible ring vertices and `_update_collision_shape()` products are therefore still generated from the deterministic sampler and triangle meshes.
+- `SeedriftImplicitPlanetField` is a separate read-only radial adapter over the same sampler. Its residual is `radial_distance - surface_radius` (negative inside, positive outside); it is not a Euclidean SDF. `evaluate_with_journal()` currently applies only the journal's supported DISPLACE result.
+- `SeedriftTerrainEditJournal` stores DISPLACE, CARVE, FILL, FLATTEN, FRACTURE and MATERIAL_OVERRIDE record kinds, but `evaluate_displacement()` deliberately evaluates only DISPLACE. The other kinds are canonical stored records, not active geometric effects.
+- The clipmap rebuild scheduler replaces one ring per scheduled step after player movement, while the full rebuild path replaces all rings synchronously. Collision shapes are recreated from each generated mesh via `create_trimesh_shape()`. This means rendering, collision and terrain sampling are still coupled to the legacy sampled height path; the implicit adapter and journal are not yet the live terrain authority.
+
+### Consequence for migration
+
+Do not describe the current edit journal as already carving terrain, and do not assume the clipmap is consuming its revision. Before adding local field caches or region revision stamps, introduce an explicit terrain-surface provider boundary and prove that the clipmap's sampler, the field adapter, and collision sampling agree at deterministic probes. The migration must make the provider/revision dependency visible rather than adding invalidation metadata to a cache that does not yet consume the field.
+
+### CARVE topology contract — research gate, not implementation
+
+The current scalar is a radial residual, not a distance field. Therefore the usual exact-distance assumptions behind smooth CSG operators do not hold globally, especially away from the surface and near the planet center. A CARVE operation must not be implemented by blindly applying a smooth maximum to this radial residual and a spherical brush SDF.
+
+A safe first prototype should be restricted to a declared local patch where the baseline field is converted to a locally calibrated distance approximation, or should define the carve as an explicit radial-surface displacement with a clearly limited class of edits. These are different semantics: a radial depression changes the surface radius along rays; a true volumetric carve can create overhangs, tunnels, disconnected components and topology changes. The latter requires a genuine locally metric field and a 3D extraction/collision path.
+
+Required CARVE gates before runtime activation:
+
+1. Specify whether the operation is a surface depression or a volumetric subtraction; do not overload one enum kind with ambiguous behavior.
+2. Define brush coordinates, support, falloff, composition order, sign convention, and behavior for overlapping/undo/deactivated edits.
+3. Demonstrate local metric error bounds for the field representation over the complete brush support, not only at the zero surface.
+4. Add analytic fixtures for a shallow depression, deep cut, intersecting cuts, thin wall, tunnel, and a cut that separates a connected component; check expected inside/outside signs and topology.
+5. Ensure render and collision consume the same immutable journal revision, and retain the last valid products until both replacements are ready.
+6. Measure extraction, collision rebuild, memory, stale-job rejection and frame spikes on the low-end reference profile. Headless CI is correctness evidence only.
+
+No CARVE behavior, topology extractor, or live clipmap integration is claimed by this audit. The next implementation step remains the provider/parity seam, followed by a narrowly scoped local edit prototype.
