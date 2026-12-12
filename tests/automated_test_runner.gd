@@ -1046,6 +1046,28 @@ func _test_planetary_surface_provider() -> void:
         var surface_result: Dictionary = mapped_field.evaluate(direction * radial_surface)
         radial_surface_mapping_passed = radial_surface_mapping_passed and absf(float(surface_result.get("field_value", INF))) <= 0.00001
     _check(direction_mapping_passed, "planetary_provider_radial_direction_mapping", "Wrapped planar samples did not map to the implicit field's unit-sphere directions")
+
+    var derivative_positions: Array[Vector2] = [Vector2(2.0, 3.0), Vector2(-7.0, 5.0), Vector2(11.0, -8.0)]
+    var derivative_mapping_passed := true
+    var derivative_step := 0.001
+    for derivative_position in derivative_positions:
+        var derivatives: Dictionary = provider.surface_direction_derivatives_from_world_xz(derivative_position.x, derivative_position.y)
+        var direction_center: Vector3 = provider.surface_direction_from_world_xz(derivative_position.x, derivative_position.y)
+        var direction_x_plus: Vector3 = provider.surface_direction_from_world_xz(derivative_position.x + derivative_step, derivative_position.y)
+        var direction_x_minus: Vector3 = provider.surface_direction_from_world_xz(derivative_position.x - derivative_step, derivative_position.y)
+        var direction_z_plus: Vector3 = provider.surface_direction_from_world_xz(derivative_position.x, derivative_position.y + derivative_step)
+        var direction_z_minus: Vector3 = provider.surface_direction_from_world_xz(derivative_position.x, derivative_position.y - derivative_step)
+        var finite_difference_dx := (direction_x_plus - direction_x_minus) / (2.0 * derivative_step)
+        var finite_difference_dz := (direction_z_plus - direction_z_minus) / (2.0 * derivative_step)
+        var analytic_dx: Vector3 = derivatives.get("direction_dx", Vector3.ZERO)
+        var analytic_dz: Vector3 = derivatives.get("direction_dz", Vector3.ZERO)
+        derivative_mapping_passed = derivative_mapping_passed and analytic_dx.distance_to(finite_difference_dx) < 0.0001
+        derivative_mapping_passed = derivative_mapping_passed and analytic_dz.distance_to(finite_difference_dz) < 0.0001
+        derivative_mapping_passed = derivative_mapping_passed and absf(direction_center.dot(analytic_dx)) < 0.00001
+        derivative_mapping_passed = derivative_mapping_passed and absf(direction_center.dot(analytic_dz)) < 0.00001
+        derivative_mapping_passed = derivative_mapping_passed and absf(analytic_dx.dot(analytic_dz)) < 0.00001
+    _check(derivative_mapping_passed, "planetary_provider_direction_jacobian", "Analytic X/Z direction derivatives diverged from finite differences or violated sphere tangent orthogonality")
+    _check(provider.surface_direction_derivatives_from_world_xz(NAN, 0.0).is_empty(), "planetary_provider_derivatives_reject_non_finite", "Direction derivative mapping accepted a non-finite coordinate")
     _check(radial_surface_mapping_passed, "planetary_provider_radial_surface_mapping", "Mapped radial surface points did not evaluate to zero in the implicit field")
     _check(provider.surface_direction_from_world_xz(NAN, 0.0) == Vector3.ZERO, "planetary_provider_direction_rejects_non_finite", "Direction mapping accepted a non-finite coordinate")
     var clipmap := _main.get_node_or_null("PlayableTerrain")
