@@ -1,0 +1,74 @@
+//! Foundational, platform-independent primitives for Seedrift Engine.
+//!
+//! This crate intentionally has no third-party runtime dependencies. It does
+//! not own rendering, operating-system integration, or gameplay policy.
+
+pub mod identity;
+pub mod math;
+pub mod runtime;
+pub mod time;
+pub mod units;
+
+pub use identity::{EntityId, WorldId};
+pub use math::Vec3d;
+pub use runtime::{EngineConfig, EngineRuntime, TickBatch};
+pub use time::{FixedStepAdvance, FixedStepClock};
+pub use units::{Length, Mass, Pressure, Temperature, UnitError, Velocity};
+
+/// Current public API version. This is not the save-file schema version.
+pub const ENGINE_CORE_API_VERSION: u32 = 1;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn core_api_version_is_nonzero() {
+        assert!(ENGINE_CORE_API_VERSION > 0);
+    }
+
+    #[test]
+    fn engine_advances_in_fixed_steps_and_retains_backlog() {
+        let config = EngineConfig::new(
+            std::time::Duration::from_millis(10),
+            2,
+        ).expect("valid configuration");
+        let mut runtime = EngineRuntime::new(config);
+
+        let first = runtime.advance(std::time::Duration::from_millis(35));
+        assert_eq!(first.steps, 2);
+        assert_eq!(runtime.tick_index(), 2);
+        assert!(first.remaining_debt >= std::time::Duration::from_millis(10));
+
+        let second = runtime.advance(std::time::Duration::ZERO);
+        assert_eq!(second.steps, 1);
+        assert_eq!(runtime.tick_index(), 3);
+        assert_eq!(second.remaining_debt, std::time::Duration::from_millis(5));
+    }
+
+    #[test]
+    fn typed_units_reject_invalid_values() {
+        assert!(Length::from_meters(-1.0).is_err());
+        assert!(Mass::from_kilograms(f64::NAN).is_err());
+        assert!(Pressure::from_pascals(0.0).is_ok());
+        assert!(Temperature::from_kelvin(0.0).is_ok());
+        assert!(Velocity::from_meters_per_second(f64::INFINITY).is_err());
+    }
+
+    #[test]
+    fn vector_math_handles_normalization_safely() {
+        let vector = Vec3d::new(3.0, 0.0, 4.0);
+        assert!((vector.length() - 5.0).abs() < 1.0e-12);
+        let unit = vector.normalized().expect("non-zero vector");
+        assert!((unit.length() - 1.0).abs() < 1.0e-12);
+        assert!(Vec3d::ZERO.normalized().is_none());
+    }
+
+    #[test]
+    fn identifiers_are_typed_and_stable_values() {
+        let world = WorldId::new(42);
+        let entity = EntityId::new(7);
+        assert_eq!(world.get(), 42);
+        assert_eq!(entity.get(), 7);
+    }
+}

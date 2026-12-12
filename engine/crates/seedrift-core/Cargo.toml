@@ -1,0 +1,11 @@
+[package]
+name = "seedrift-core"
+version = "0.1.0"
+edition = "2021"
+description = "Dependency-free foundational runtime primitives for the Seedrift engine"
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]

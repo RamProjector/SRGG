@@ -1,0 +1,39 @@
+# Seedrift Engine
+
+Seedrift Engine is an independent Rust engine initiative developed alongside the existing Godot game. The current game remains on Godot 4.7.2; this workspace does not replace it or alter its runtime.
+
+## Current milestone: engine core
+
+The initial workspace contains seedrift-core, a standard-library-only Rust crate providing:
+
+- Explicit SI quantity types with finite/range validation.
+- Double-precision Vec3d math for authoritative world-space calculations.
+- Strongly typed stable world and entity identifiers.
+- A bounded fixed-step clock that retains simulation debt instead of silently dropping elapsed simulation time.
+- A minimal runtime tick coordinator and unit tests.
+
+## Build and test
+
+From this directory, run:
+
+    cargo test --workspace
+    cargo fmt --all -- --check
+    cargo clippy --workspace --all-targets -- -D warnings
+
+These commands are instructions; they are not claimed as executed until run in a Rust-enabled environment.
+
+## Architecture boundaries
+
+- The Rust core is platform-independent and has no third-party crate dependencies.
+- OS, windowing, filesystem, and graphics hardware access will be isolated behind later platform interfaces. The engine does not attempt to replace operating-system services, compilers, or GPU drivers.
+- Rendering, physics, planetary simulation, biological simulation, persistence formats, and editor tooling are not implemented in this milestone.
+- The existing Godot project remains the playable game and reference implementation while the Rust core matures.
+- No Godot dependency is introduced into the Rust crate.
+
+## Design constraints
+
+- Fixed-step simulation is independent of rendering cadence.
+- Catch-up work is bounded per advance, but unprocessed time remains visible as simulation debt.
+- Physical quantities use explicit SI units at API boundaries.
+- Authoritative spatial math uses f64; later rendering adapters may convert local camera-relative values to f32.
+- Identifiers are stable value types; allocation and save identity policy will be designed with world persistence.
