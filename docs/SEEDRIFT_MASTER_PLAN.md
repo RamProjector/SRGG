@@ -1664,3 +1664,8 @@ The origin-of-life research now extends beyond prebiotic chemistry into the firs
 ### Research update — early cellular machinery (2026-12-12)
 
 The origin-of-life research now examines how early evolving lineages could acquire and integrate information storage and translation, selective membranes, energy conservation, metabolic pathways, transport, sensing and movement. It emphasizes unresolved pre-LUCA history, bacterial/archaeal membrane differences, metabolic gene exchange, energetic and material constraints, and dependency contracts between cellular subsystems. A proposed abstract cellular prototype is documented; no runtime biology implementation is claimed.
+
+
+### Research update — evolutionary development and morphogenesis (2026-12-12)
+
+The origin-of-life research now covers evo-devo: gene regulatory networks, positional signaling, cell behaviors, tissue mechanics, morphogenesis, body axes, organ integration, convergence and developmental constraints. The Seedrift direction is a physically and physiologically constrained developmental model with hierarchical fidelity, not random assembly of creature parts or a universal Earth-animal body plan. A small cell-like developmental prototype is proposed for future validation; no runtime biology implementation is claimed.
