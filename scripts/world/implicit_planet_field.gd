@@ -4,6 +4,10 @@ extends RefCounted
 ## The scalar is a radial surface residual, not a Euclidean signed-distance field.
 
 const PlanetSampler := preload("res://scripts/world/planet_sampler.gd")
+const DEFAULT_PLANET_RADIUS := 18.0
+const DEFAULT_ELEVATION_SCALE := 0.18
+const MIN_PLANET_RADIUS := 0.001
+const MAX_ELEVATION_SCALE := 10.0
 
 var sampler: SeedriftPlanetSampler
 var planet_radius: float
@@ -12,11 +16,11 @@ var elevation_scale: float
 func _init(
 	world_seed: int = SeedriftPlanetSampler.DEFAULT_SEED,
 	world_generation_version: int = SeedriftPlanetSampler.CURRENT_GENERATION_VERSION,
-	world_radius: float = 6.2,
-	world_elevation_scale: float = 0.32
+	world_radius: float = DEFAULT_PLANET_RADIUS,
+	world_elevation_scale: float = DEFAULT_ELEVATION_SCALE
 ) -> void:
-	planet_radius = maxf(world_radius, 0.001)
-	elevation_scale = world_elevation_scale
+	planet_radius = world_radius if is_finite(world_radius) and world_radius >= MIN_PLANET_RADIUS else DEFAULT_PLANET_RADIUS
+	elevation_scale = clampf(world_elevation_scale, 0.0, MAX_ELEVATION_SCALE) if is_finite(world_elevation_scale) else DEFAULT_ELEVATION_SCALE
 	sampler = PlanetSampler.new(world_seed, world_generation_version)
 
 ## Samples the immutable procedural baseline using the same angular convention as
