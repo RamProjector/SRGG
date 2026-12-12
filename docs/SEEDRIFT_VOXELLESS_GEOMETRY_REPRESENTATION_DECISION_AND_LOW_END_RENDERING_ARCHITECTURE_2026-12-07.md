@@ -212,3 +212,8 @@ This milestone does **not** yet add edit persistence to the game's SaveManager, 
 The read-only field adapter now exposes `evaluate_with_journal(position, journal)`. It evaluates the unchanged procedural baseline, applies the supported displacement sum to the sampled surface radius, subtracts that displacement from the radial residual, and stamps the result with the journal revision. Regression checks verify the expected sign and magnitude at an edit center and confirm the revision stamp.
 
 Only DISPLACE currently changes the field. Other operation kinds remain retained-but-inert; there is still no renderer/collision publication, SaveManager integration, edit streaming, or topology-changing carve/fill behavior. The old clipmap and cube-sphere mesh paths remain authoritative for gameplay presentation and collision.
+
+
+### Journal restore hardening — 2026-12-12
+
+Version-1 journal restore now requires the complete typed record shape, numeric finite-compatible vector/scalar inputs, boolean active flags, and contiguous append-order sequence numbers. It rejects malformed JSON-shaped values rather than relying on permissive casts. All records are validated in a temporary journal before the live journal is replaced, and regression tests confirm malformed flags, coordinates, sequence numbers and unknown schemas leave the current revision unchanged.
