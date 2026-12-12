@@ -95,3 +95,68 @@ func surface_direction_derivatives_from_world_xz(x: float, z: float) -> Dictiona
         "longitude": longitude,
         "latitude": latitude,
     }
+
+
+## Estimates the radial terrain surface's local first fundamental form.
+## Elevation derivatives use central differences in planar coordinates. The
+## method rejects the wrapped latitude seam, where the current mapping is
+## discontinuous; it does not make that legacy topology suitable for geometry.
+func radial_surface_metric_from_world_xz(
+    x: float,
+    z: float,
+    planet_radius: float,
+    elevation_scale: float,
+    finite_difference_step: float = 0.001
+) -> Dictionary:
+    if not is_finite(x) or not is_finite(z):
+        return {}
+    if not is_finite(planet_radius) or planet_radius <= 0.0:
+        return {}
+    if not is_finite(elevation_scale) or not is_finite(finite_difference_step):
+        return {}
+    if elevation_scale < 0.0 or finite_difference_step <= 0.0:
+        return {}
+    var wrapped_z := _wrap_surface_coordinate(z)
+    if absf(wrapped_z) + finite_difference_step >= playable_extent:
+        return {}
+    var sample_x_plus := sample_world_xz(x + finite_difference_step, z)
+    var sample_x_minus := sample_world_xz(x - finite_difference_step, z)
+    var sample_z_plus := sample_world_xz(x, z + finite_difference_step)
+    var sample_z_minus := sample_world_xz(x, z - finite_difference_step)
+    if sample_x_plus.is_empty() or sample_x_minus.is_empty() or sample_z_plus.is_empty() or sample_z_minus.is_empty():
+        return {}
+    var inverse_step := 1.0 / (2.0 * finite_difference_step)
+    var elevation_dx := (float(sample_x_plus["elevation"]) - float(sample_x_minus["elevation"])) * inverse_step
+    var elevation_dz := (float(sample_z_plus["elevation"]) - float(sample_z_minus["elevation"])) * inverse_step
+    var directions := surface_direction_derivatives_from_world_xz(x, z)
+    if directions.is_empty():
+        return {}
+    var direction: Vector3 = surface_direction_from_world_xz(x, z)
+    var direction_dx: Vector3 = directions["direction_dx"]
+    var direction_dz: Vector3 = directions["direction_dz"]
+    var center_sample := sample_world_xz(x, z)
+    if center_sample.is_empty():
+        return {}
+    var radial_distance := planet_radius + float(center_sample["elevation"]) * elevation_scale
+    if not is_finite(radial_distance) or radial_distance <= 0.0:
+        return {}
+    var radius_dx := elevation_scale * elevation_dx
+    var radius_dz := elevation_scale * elevation_dz
+    var position_dx: Vector3 = direction * radius_dx + direction_dx * radial_distance
+    var position_dz: Vector3 = direction * radius_dz + direction_dz * radial_distance
+    var metric_xx := position_dx.dot(position_dx)
+    var metric_xz := position_dx.dot(position_dz)
+    var metric_zz := position_dz.dot(position_dz)
+    var determinant := maxf(metric_xx * metric_zz - metric_xz * metric_xz, 0.0)
+    return {
+        "position": direction * radial_distance,
+        "position_dx": position_dx,
+        "position_dz": position_dz,
+        "elevation_dx": elevation_dx,
+        "elevation_dz": elevation_dz,
+        "metric_xx": metric_xx,
+        "metric_xz": metric_xz,
+        "metric_zz": metric_zz,
+        "area_scale": sqrt(determinant),
+        "finite_difference_step": finite_difference_step,
+    }
