@@ -1011,6 +1011,7 @@ func _test_planetary_surface_provider() -> void:
         var latitude := wrapped_z / 18.0 * (PI * 0.5)
         var expected: Dictionary = reference.sample(longitude, latitude)
         var actual: Dictionary = provider.sample_world_xz(position.x, position.y)
+        sampler_parity = sampler_parity and actual == expected
         sampler_parity = sampler_parity and is_equal_approx(float(actual.get("elevation", NAN)), float(expected.get("elevation", 0.0)))
         sampler_parity = sampler_parity and int(actual.get("biome_index", -1)) == int(expected.get("biome_index", -2))
         sampler_parity = sampler_parity and is_equal_approx(float(actual.get("temperature", NAN)), float(expected.get("temperature", 0.0)))
