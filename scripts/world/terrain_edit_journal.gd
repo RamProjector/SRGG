@@ -1,0 +1,184 @@
+class_name SeedriftTerrainEditJournal
+extends RefCounted
+## Canonical, deterministic edit records. Geometry interpretation remains a separate field concern.
+
+const SCHEMA_VERSION := 1
+const MAX_OPERATIONS := 10000
+const MIN_SUPPORT_RADIUS := 0.001
+const MAX_SUPPORT_RADIUS := 4096.0
+const MAX_ABS_STRENGTH := 4096.0
+const MIN_FALLOFF_EXPONENT := 0.25
+const MAX_FALLOFF_EXPONENT := 8.0
+
+enum OperationKind {
+	DISPLACE,
+	CARVE,
+	FILL,
+	FLATTEN,
+	FRACTURE,
+	MATERIAL_OVERRIDE,
+}
+
+var _records: Array[Dictionary] = []
+var _id_to_index: Dictionary = {}
+var _revision := 0
+var _next_sequence := 0
+
+func get_revision() -> int:
+	return _revision
+
+func get_edit_count() -> int:
+	return _records.size()
+
+func add_edit(
+	edit_id: StringName,
+	kind: int,
+	center: Vector3,
+	support_radius: float,
+	strength: float,
+	falloff_exponent: float = 2.0
+) -> bool:
+	if _records.size() >= MAX_OPERATIONS or edit_id == &"" or _id_to_index.has(edit_id):
+		return false
+	if kind < OperationKind.DISPLACE or kind > OperationKind.MATERIAL_OVERRIDE:
+		return false
+	if not _is_finite_vector(center) or not is_finite(support_radius) or not is_finite(strength) or not is_finite(falloff_exponent):
+		return false
+	if support_radius < MIN_SUPPORT_RADIUS or support_radius > MAX_SUPPORT_RADIUS:
+		return false
+	if absf(strength) > MAX_ABS_STRENGTH or falloff_exponent < MIN_FALLOFF_EXPONENT or falloff_exponent > MAX_FALLOFF_EXPONENT:
+		return false
+	var record := {
+		"id": edit_id,
+		"kind": kind,
+		"center": center,
+		"support_radius": support_radius,
+		"strength": strength,
+		"falloff_exponent": falloff_exponent,
+		"sequence": _next_sequence,
+		"active": true,
+	}
+	_id_to_index[edit_id] = _records.size()
+	_records.append(record)
+	_next_sequence += 1
+	_revision += 1
+	return true
+
+## Retains the canonical record so undo never reuses an identity or sequence number.
+func set_edit_active(edit_id: StringName, active: bool) -> bool:
+	if not _id_to_index.has(edit_id):
+		return false
+	var index := int(_id_to_index[edit_id])
+	var record: Dictionary = _records[index]
+	if bool(record.get("active", false)) == active:
+		return false
+	record["active"] = active
+	_records[index] = record
+	_revision += 1
+	return true
+
+func has_edit(edit_id: StringName) -> bool:
+	return _id_to_index.has(edit_id)
+
+func query_candidates(position: Vector3, query_radius: float = 0.0) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not _is_finite_vector(position) or not is_finite(query_radius) or query_radius < 0.0:
+		return result
+	for record in _records:
+		if not bool(record.get("active", false)):
+			continue
+		var center: Vector3 = record["center"]
+		var combined_radius := float(record["support_radius"]) + query_radius
+		if center.distance_squared_to(position) <= combined_radius * combined_radius:
+			result.append(record.duplicate(true))
+	return result
+
+## Evaluates only DISPLACE records. CARVE/FILL/FLATTEN/ FRACTURE semantics
+## are intentionally deferred until the field's topology contract is validated.
+func evaluate_displacement(position: Vector3) -> float:
+	if not _is_finite_vector(position):
+		return 0.0
+	var displacement := 0.0
+	for record in _records:
+		if not bool(record.get("active", false)) or int(record.get("kind", -1)) != OperationKind.DISPLACE:
+			continue
+		var center: Vector3 = record["center"]
+		var radius := float(record["support_radius"])
+		var normalized_distance := center.distance_to(position) / radius
+		if normalized_distance >= 1.0:
+			continue
+		var influence := pow(1.0 - normalized_distance, float(record["falloff_exponent"]))
+		displacement += float(record["strength"]) * influence
+	return displacement
+
+func snapshot() -> Dictionary:
+	var serialized_records: Array[Dictionary] = []
+	for record in _records:
+		var center: Vector3 = record["center"]
+		serialized_records.append({
+			"id": String(record["id"]),
+			"kind": int(record["kind"]),
+			"center": [center.x, center.y, center.z],
+			"support_radius": float(record["support_radius"]),
+			"strength": float(record["strength"]),
+			"falloff_exponent": float(record["falloff_exponent"]),
+			"sequence": int(record["sequence"]),
+			"active": bool(record["active"]),
+		})
+	return {
+		"schema_version": SCHEMA_VERSION,
+		"revision": _revision,
+		"next_sequence": _next_sequence,
+		"records": serialized_records,
+	}
+
+## Restore is transactional: invalid input leaves the current journal untouched.
+func restore(data: Dictionary) -> bool:
+	if int(data.get("schema_version", -1)) != SCHEMA_VERSION:
+		return false
+	var incoming: Variant = data.get("records", null)
+	if not incoming is Array or incoming.size() > MAX_OPERATIONS:
+		return false
+	var revision := int(data.get("revision", -1))
+	var next_sequence := int(data.get("next_sequence", -1))
+	if revision < 0 or next_sequence < incoming.size():
+		return false
+	var candidate := SeedriftTerrainEditJournal.new()
+	var previous_sequence := -1
+	for item in incoming:
+		if not item is Dictionary:
+			return false
+		var record: Dictionary = item
+		var sequence := int(record.get("sequence", -1))
+		var center_data: Variant = record.get("center", null)
+		if not center_data is Array or center_data.size() != 3 or sequence <= previous_sequence:
+			return false
+		var center := Vector3(float(center_data[0]), float(center_data[1]), float(center_data[2]))
+		var edit_id := StringName(String(record.get("id", "")))
+		if not candidate.add_edit(
+			edit_id,
+			int(record.get("kind", -1)),
+			center,
+			float(record.get("support_radius", NAN)),
+			float(record.get("strength", NAN)),
+			float(record.get("falloff_exponent", NAN))
+		):
+			return false
+		var candidate_index := candidate._records.size() - 1
+		var candidate_record: Dictionary = candidate._records[candidate_index]
+		candidate_record["sequence"] = sequence
+		candidate_record["active"] = bool(record.get("active", false))
+		candidate._records[candidate_index] = candidate_record
+		previous_sequence = sequence
+	if next_sequence <= previous_sequence or revision < incoming.size():
+		return false
+	candidate._next_sequence = next_sequence
+	candidate._revision = revision
+	_records = candidate._records
+	_id_to_index = candidate._id_to_index
+	_revision = candidate._revision
+	_next_sequence = candidate._next_sequence
+	return true
+
+func _is_finite_vector(value: Vector3) -> bool:
+	return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
