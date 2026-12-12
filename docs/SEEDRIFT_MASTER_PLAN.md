@@ -1622,3 +1622,12 @@ Research document: [Seedrift Rendering and Procedural Content Pipeline Research]
 The research separates compact texture distribution from GPU-native runtime representation, reviews GPU-generated indirect draw submission and frustum culling, and treats mesh/amplification shaders as optional high-end paths rather than baseline requirements. It proposes a renderer-independent presentation boundary, deterministic and bounded geometry generation, screen-space-driven LOD, reusable material and vegetation archetypes, mip-aware texture residency, CPU fallback rendering, and GPU acceleration where capability and profiling justify it.
 
 The recommended first implementation is a repeatable benchmark scene and renderer-independent presentation records—not an immediate production renderer or a mandatory graphics API choice. Measure source/install bytes, generated output, CPU/RAM, upload cost, GPU/VRAM, generation latency and frame time independently. The document is research guidance only; no Rust renderer, asset pipeline or performance improvement is claimed.
+
+
+## Planetary geometry, topology and streaming research (2026-12-12)
+
+Research document: [Seedrift Planetary Geometry, Topology and Streaming Research](SEEDRIFT_PLANETARY_GEOMETRY_TOPOLOGY_AND_STREAMING_RESEARCH_2026-12-12.md).
+
+Compares six-face cube-sphere quadtree, planetary/ellipsoidal clipmaps, icosphere hierarchy and a possible global-patch/local-clipmap hybrid. It records the current prototype gaps: face-neighbor topology, 2:1 LOD balancing, crack-free transitions, screen-space error, displaced-surface normals, collision parity and bounded asynchronous builds. It also specifies canonical spherical coordinates, stable patch keys, local tangent frames, camera-relative rendering, origin-shift invariants, and a comparative benchmark across polar, equatorial, seam, corner, high-relief and edited terrain.
+
+No planetary topology is selected. The research recommends a comparative prototype with common surface inputs and measured position/normal error, patch seams, CPU time, RAM, GPU cost, collision deviation, persistence size and deterministic rebuild behavior. The current playable planar clipmap remains unchanged; the Rust core has no production planetary geometry implementation yet.
