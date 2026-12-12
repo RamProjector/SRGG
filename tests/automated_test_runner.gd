@@ -780,6 +780,12 @@ func _test_implicit_planet_field() -> void:
         Vector3(-0.3, 0.8, 0.5).normalized(),
         Vector3(0.001, -0.999, 0.002).normalized(),
     ]
+    # Add deterministic quasi-uniform directions to exercise more of the sphere.
+    for sample_index in range(48):
+        var y := 1.0 - 2.0 * (float(sample_index) + 0.5) / 48.0
+        var radial := sqrt(maxf(0.0, 1.0 - y * y))
+        var angle := float(sample_index) * 2.399963229728653
+        directions.append(Vector3(cos(angle) * radial, y, sin(angle) * radial))
     var parity_passed := true
     var zero_surface_passed := true
     var sign_passed := true
@@ -806,8 +812,26 @@ func _test_implicit_planet_field() -> void:
     _check(sign_passed, "implicit_field_inside_outside_sign", "The radial implicit field sign was inconsistent inside and outside the terrain")
     _check(field.sample_surface_direction(Vector3.ZERO).size() > 0, "implicit_field_zero_direction_fallback", "Zero direction did not use the documented stable fallback")
     _check(field.evaluate(Vector3(NAN, 0.0, 0.0)).is_empty(), "implicit_field_rejects_non_finite_position", "Non-finite positions were not rejected")
+    var default_field = field_script.new()
+    _check(is_equal_approx(default_field.planet_radius, SeedriftImplicitPlanetField.DEFAULT_PLANET_RADIUS), "implicit_field_default_planet_radius", "Default field radius did not match the planetary world radius")
+    _check(is_equal_approx(default_field.elevation_scale, SeedriftImplicitPlanetField.DEFAULT_ELEVATION_SCALE), "implicit_field_default_elevation_scale", "Default field elevation scale was not stable")
+    var invalid_config_field = field_script.new(918273, 2, NAN, NAN)
+    _check(is_equal_approx(invalid_config_field.planet_radius, SeedriftImplicitPlanetField.DEFAULT_PLANET_RADIUS), "implicit_field_invalid_radius_fallback", "Non-finite radius did not fall back to the safe default")
+    _check(is_equal_approx(invalid_config_field.elevation_scale, SeedriftImplicitPlanetField.DEFAULT_ELEVATION_SCALE), "implicit_field_invalid_scale_fallback", "Non-finite elevation scale did not fall back to the safe default")
+    var legacy_sampler: SeedriftPlanetSampler = sampler_script.new(918273, 1)
+    var legacy_field: SeedriftImplicitPlanetField = field_script.new(918273, 1, 6.2, 0.32)
+    var legacy_direction := Vector3(0.31, -0.72, 0.61).normalized()
+    var legacy_longitude := atan2(legacy_direction.z, legacy_direction.x)
+    var legacy_latitude := asin(clampf(legacy_direction.y, -1.0, 1.0))
+    var legacy_expected: Dictionary = legacy_sampler.sample(legacy_longitude, legacy_latitude)
+    var legacy_actual: Dictionary = legacy_field.sample_surface_direction(legacy_direction)
+    _check(is_equal_approx(float(legacy_actual.get("elevation", NAN)), float(legacy_expected.get("elevation", 0.0))), "implicit_field_legacy_generation_parity", "Generation version 1 sampler parity changed")
     sampler = null
     field = null
+    default_field = null
+    invalid_config_field = null
+    legacy_sampler = null
+    legacy_field = null
 
 func _test_planetary_world() -> void:
     var world := _main as SeedriftPlanetaryWorld
