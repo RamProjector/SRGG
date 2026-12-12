@@ -173,3 +173,21 @@ Do not add these subtotals blindly to the existing 320–544 MB terrain working-
 ## Status
 
 Research and architecture decision only. No runtime implementation, benchmark, platform certification or performance improvement is claimed by this document. The existing triangle-based terrain remains the current runtime path until the staged prototype proves a safe replacement authority.
+
+## 2026-12-12 implementation checkpoint — read-only field adapter
+
+The first code milestone now exists on PR #97:
+
+- `scripts/world/implicit_planet_field.gd` wraps the existing `SeedriftPlanetSampler` without changing the sampler or current terrain render/collision path.
+- Its scalar contract is explicitly a **radial surface residual**: `field_value = radial_distance - surface_radius`. Negative is inside, positive is outside, and zero is the sampled surface. It is not claimed to be a Euclidean signed-distance field.
+- The adapter exposes the original environmental sample alongside radial distance, surface radius and field value.
+- Invalid/non-finite positions are rejected. Zero direction uses a stable `Vector3.UP` fallback.
+- Default radius follows `SeedriftPlanetaryWorld.planet_radius` (18.0). The default elevation scale is 0.18, matching the clipmap script's exported default; scenes may pass their own explicit scale. The current playable scene overrides its clipmap scale to 0.32, so that scene override must not be silently treated as a universal planetary constant.
+- Regression coverage compares elevation, biome index, temperature and moisture against the baseline sampler across cardinal/polar and 48 deterministic quasi-uniform spherical directions. It also checks zero-surface and inside/outside signs, invalid inputs, default/fallback configuration and generation-version-1 compatibility.
+
+The adapter is still read-only. It does not yet implement edit operations, edit persistence, a sparse operation hierarchy, adaptive surface extraction, independent collision generation, or a no-triangle renderer. The existing triangle terrain remains the active visual/collision implementation. The new field is a parallel reference API only until parity and migration gates are met.
+
+### Validation checkpoint
+
+On commit `b123c41`, the Art Pipeline Validation, Seedrift Build and Release, and Seedrift Terrain Grounding and Visual Tests workflows all passed. The expanded 2026-12-12 regression additions were committed afterward; their own CI run is the required validation gate before treating this expanded coverage as passed.
+
