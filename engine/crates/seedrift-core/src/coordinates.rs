@@ -149,6 +149,23 @@ mod tests {
     }
 
     #[test]
+    fn coordinate_arithmetic_rejects_finite_input_overflow() {
+        let frame = CoordinateFrameId::new(4);
+        let positive = Position3d::from_meters(frame, Vec3d::new(f64::MAX, 0.0, 0.0)).unwrap();
+        let negative = Position3d::from_meters(frame, Vec3d::new(-f64::MAX, 0.0, 0.0)).unwrap();
+        assert_eq!(
+            positive.displacement_from(negative),
+            Err(CoordinateError::NonFinite)
+        );
+
+        let large_delta = Displacement3d::from_meters(frame, Vec3d::new(f64::MAX, 0.0, 0.0)).unwrap();
+        assert_eq!(
+            positive.translated(large_delta),
+            Err(CoordinateError::NonFinite)
+        );
+    }
+
+    #[test]
     fn directions_are_normalized_and_reject_zero_or_non_finite_inputs() {
         let frame = CoordinateFrameId::new(3);
         let direction = Direction3d::from_vector(frame, Vec3d::new(3.0, 0.0, 4.0)).unwrap();
