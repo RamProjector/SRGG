@@ -17,8 +17,13 @@ impl WorldId {
 pub struct EntityId(u128);
 
 impl EntityId {
-    pub const fn new(value: u128) -> Self { Self(value) }
-    pub const fn get(self) -> u128 { self.0 }
+    pub const fn new(value: u128) -> Self {
+        Self(value)
+    }
+
+    pub const fn get(self) -> u128 {
+        self.0
+    }
 }
 
 /// Identifies a coordinate reference frame. Transform ownership is defined by
