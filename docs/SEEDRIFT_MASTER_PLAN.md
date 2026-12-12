@@ -1669,3 +1669,8 @@ The origin-of-life research now examines how early evolving lineages could acqui
 ### Research update — evolutionary development and morphogenesis (2026-12-12)
 
 The origin-of-life research now covers evo-devo: gene regulatory networks, positional signaling, cell behaviors, tissue mechanics, morphogenesis, body axes, organ integration, convergence and developmental constraints. The Seedrift direction is a physically and physiologically constrained developmental model with hierarchical fidelity, not random assembly of creature parts or a universal Earth-animal body plan. A small cell-like developmental prototype is proposed for future validation; no runtime biology implementation is claimed.
+
+
+### Research correction — unresolved origin-of-life transition (2026-12-12)
+
+The origin-of-life research now explicitly separates abiogenesis, pre-LUCA cellular evolution and later biological diversification. It identifies the missing transitions from geochemical feedstocks through organized reaction networks, compartments, heredity, cumulative Darwinian evolution and integrated cellular systems. It also documents competing RNA-world, metabolism-first, compartment-first and hybrid scenarios, plus evidence requirements and uncertainty. The Master Plan must not imply that research on modern cellular machinery or evo-devo has solved life's origin. A transition-map research artifact is the next priority. No runtime life-generation implementation is claimed.
