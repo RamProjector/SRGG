@@ -31,10 +31,8 @@ mod tests {
 
     #[test]
     fn engine_advances_in_fixed_steps_and_retains_backlog() {
-        let config = EngineConfig::new(
-            std::time::Duration::from_millis(10),
-            2,
-        ).expect("valid configuration");
+        let config = EngineConfig::new(std::time::Duration::from_millis(10), 2)
+            .expect("valid configuration");
         let mut runtime = EngineRuntime::new(config);
 
         let first = runtime.advance(std::time::Duration::from_millis(35));
