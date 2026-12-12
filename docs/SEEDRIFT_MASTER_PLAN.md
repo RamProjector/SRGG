@@ -1631,3 +1631,12 @@ Research document: [Seedrift Planetary Geometry, Topology and Streaming Research
 Compares six-face cube-sphere quadtree, planetary/ellipsoidal clipmaps, icosphere hierarchy and a possible global-patch/local-clipmap hybrid. It records the current prototype gaps: face-neighbor topology, 2:1 LOD balancing, crack-free transitions, screen-space error, displaced-surface normals, collision parity and bounded asynchronous builds. It also specifies canonical spherical coordinates, stable patch keys, local tangent frames, camera-relative rendering, origin-shift invariants, and a comparative benchmark across polar, equatorial, seam, corner, high-relief and edited terrain.
 
 No planetary topology is selected. The research recommends a comparative prototype with common surface inputs and measured position/normal error, patch seams, CPU time, RAM, GPU cost, collision deviation, persistence size and deterministic rebuild behavior. The current playable planar clipmap remains unchanged; the Rust core has no production planetary geometry implementation yet.
+
+
+## Emergent Biospheres, Planetary History and Non-Predefined Life (2026-12-12)
+
+Research document: `docs/SEEDRIFT_EMERGENT_BIOSPHERES_PLANETARY_HISTORY_AND_NON_PREDEFINED_LIFE_RESEARCH_2026-12-12.md`
+
+Establishes a history-dependent biological world-generation direction: stellar/system history and planetary evolution constrain environmental and geochemical histories; habitat opportunities do not guarantee life; candidate prebiotic chemistry must remain hypothesis-based; lineages require defensible inheritance, variation, development and selection; organisms must emerge from lineage-specific functional constraints rather than generic creature templates; and biome names should be derived descriptions of continuous environmental and ecological state rather than primary species-placement switches. Covers lineage/phenotype/plasticity separation, evolutionary contingency, community assembly, ecosystem engineering, observation uncertainty, deterministic streams, compact persistence, validation scenarios and a staged implementation sequence.
+
+Current Grazer, Rift Stalker and Lumen Moth systems remain useful authored prototypes and regression fixtures, not universal species templates or mandatory inhabitants of every generated world. Existing ecology is not a complete origin-of-life, alien body-plan generation, or cosmological-to-biosphere pipeline. Research/design proposal only; no runtime behavior changed and no abiogenesis or extraterrestrial biology is claimed solved.
