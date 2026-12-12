@@ -64,6 +64,7 @@ func _run_suite() -> void:
     _test_planetary_world()
     _test_implicit_planet_field()
     _test_terrain_edit_journal()
+    _test_terrain_journal_benchmark()
     await _test_hud_presentation()
     await _test_movement_and_sprint()
     await _test_jump_and_camera()
@@ -884,6 +885,78 @@ func _test_terrain_edit_journal() -> void:
     restored = null
     spatial_journal = null
     restored_spatial = null
+
+
+
+func _test_terrain_journal_benchmark() -> void:
+    var journal_script = load("res://scripts/world/terrain_edit_journal.gd")
+    var sizes: Array[int] = [100, 1000, 10000]
+    var report_rows: Array[Dictionary] = []
+    var benchmark_failed := false
+    for record_target in sizes:
+        var journal = journal_script.new()
+        var rng := RandomNumberGenerator.new()
+        rng.seed = 0x71A1 + record_target
+        for edit_index in range(record_target):
+            var center := Vector3(
+                rng.randf_range(-512.0, 512.0),
+                rng.randf_range(-128.0, 128.0),
+                rng.randf_range(-512.0, 512.0)
+            )
+            var radius: float = rng.randf_range(0.5, 3.5)
+            var added: bool = journal.add_edit(
+                StringName("bench_%05d" % edit_index),
+                SeedriftTerrainEditJournal.OperationKind.DISPLACE,
+                center,
+                radius,
+                rng.randf_range(-1.0, 1.0),
+                rng.randf_range(0.75, 3.0)
+            )
+            if not added:
+                benchmark_failed = true
+        var queries: Array[Dictionary] = []
+        for query_index in range(96):
+            queries.append({
+                "position": Vector3(
+                    rng.randf_range(-512.0, 512.0),
+                    rng.randf_range(-128.0, 128.0),
+                    rng.randf_range(-512.0, 512.0)
+                ),
+                "radius": 0.0,
+            })
+        var indexed_started := Time.get_ticks_usec()
+        var indexed_counts: Array[int] = []
+        for query in queries:
+            indexed_counts.append(journal.query_candidates(query["position"], float(query["radius"])).size())
+        var indexed_elapsed_usec := Time.get_ticks_usec() - indexed_started
+        var linear_started := Time.get_ticks_usec()
+        var linear_counts: Array[int] = []
+        for query in queries:
+            linear_counts.append(journal.call("_query_candidates_linear", query["position"], float(query["radius"])).size())
+        var linear_elapsed_usec := Time.get_ticks_usec() - linear_started
+        var parity_ok := indexed_counts == linear_counts
+        benchmark_failed = benchmark_failed or not parity_ok
+        var index_stats: Dictionary = journal.get_spatial_index_stats()
+        var row := {
+            "records": record_target,
+            "queries": queries.size(),
+            "indexed_total_ms": float(indexed_elapsed_usec) / 1000.0,
+            "linear_total_ms": float(linear_elapsed_usec) / 1000.0,
+            "indexed_average_us": float(indexed_elapsed_usec) / float(queries.size()),
+            "linear_average_us": float(linear_elapsed_usec) / float(queries.size()),
+            "candidate_count_parity": parity_ok,
+            "index_stats": index_stats,
+        }
+        report_rows.append(row)
+        print("TERRAIN_JOURNAL_BENCHMARK: %s" % JSON.stringify(row))
+    _check(not benchmark_failed, "terrain_journal_benchmark_candidate_count_parity", "Indexed candidate counts differed from the linear reference or benchmark fixture insertion failed")
+    _results.append({
+        "name": "terrain_journal_spatial_benchmark",
+        "passed": not benchmark_failed,
+        "timing_is_informational": true,
+        "hardware_classification": "hosted_runner_not_low_end_pc",
+        "results": report_rows,
+    })
 
 
 func _test_implicit_planet_field() -> void:
