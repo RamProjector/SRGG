@@ -83,7 +83,9 @@ impl WorldDefinition {
 
         let format_version = u16::from_le_bytes([bytes[4], bytes[5]]);
         if format_version != WORLD_DEFINITION_FORMAT_VERSION {
-            return Err(WorldDefinitionError::UnsupportedFormatVersion(format_version));
+            return Err(WorldDefinitionError::UnsupportedFormatVersion(
+                format_version,
+            ));
         }
 
         let flags = u16::from_le_bytes([bytes[6], bytes[7]]);
@@ -91,14 +93,12 @@ impl WorldDefinition {
             return Err(WorldDefinitionError::UnsupportedFlags(flags));
         }
 
-        let world_id = u128::from_le_bytes(
-            bytes[8..24].try_into().expect("fixed world ID byte range"),
-        );
-        let seed = u64::from_le_bytes(
-            bytes[24..32].try_into().expect("fixed seed byte range"),
-        );
-        let generator_version = u32::from_le_bytes(
-            bytes[32..36].try_into().expect("fixed generator version byte range"),
+        let world_id =
+            u128::from_le_bytes(bytes[8..24].try_into().expect("fixed world ID byte range"));
+        let seed = u64::from_le_bytes(bytes[24..32].try_into().expect("fixed seed byte range"));
+            bytes[32..36]
+                .try_into()
+                .expect("fixed generator version byte range"),
         );
 
         Self::new(WorldId::new(world_id), seed, generator_version)
