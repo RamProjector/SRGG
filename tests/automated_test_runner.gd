@@ -789,7 +789,7 @@ func _test_terrain_edit_journal() -> void:
     _check(restored.snapshot() == saved, "terrain_journal_round_trip_deterministic", "Journal snapshot changed after a save/restore round trip")
     var invalid_snapshot: Dictionary = saved.duplicate(true)
     invalid_snapshot["schema_version"] = 999
-    var revision_before_invalid_restore := restored.get_revision()
+    var revision_before_invalid_restore: int = restored.get_revision()
     _check(not restored.restore(invalid_snapshot), "terrain_journal_rejects_unknown_schema", "Unknown journal schema version was accepted")
     _check(restored.get_revision() == revision_before_invalid_restore, "terrain_journal_invalid_restore_atomic", "Rejected snapshot partially mutated the active journal")
     _check(not restored.add_edit(&"nan_strength", SeedriftTerrainEditJournal.OperationKind.DISPLACE, Vector3.ZERO, 1.0, NAN), "terrain_journal_rejects_non_finite_strength", "Non-finite edit strength was accepted")
