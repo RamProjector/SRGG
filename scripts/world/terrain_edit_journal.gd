@@ -146,6 +146,9 @@ func _index_record(index: int) -> void:
 	var record: Dictionary = _records[index]
 	var center: Vector3 = record["center"]
 	var radius := float(record["support_radius"])
+	if maxf(absf(center.x), maxf(absf(center.y), absf(center.z))) > 100000000.0:
+		_overflow_indices.append(index)
+		return
 	var minimum_cell := _cell_for_position(center - Vector3.ONE * radius)
 	var maximum_cell := _cell_for_position(center + Vector3.ONE * radius)
 	if _cell_count(minimum_cell, maximum_cell) > MAX_CELLS_PER_EDIT:
