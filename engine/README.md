@@ -37,3 +37,7 @@ Pull requests that modify `engine/` run the `Seedrift Rust Core` workflow, which
 - Physical quantities use explicit SI units at API boundaries.
 - Authoritative spatial math uses f64; later rendering adapters may convert local camera-relative values to f32.
 - Identifiers are stable value types; allocation and save identity policy will be designed with world persistence.
+
+## Research review
+
+The first cross-document engine review is recorded in `docs/SEEDRIFT_RESEARCH_REVIEW_2026-12-12.md`. It reviews the integrated simulation, portability, player-centered residency, planetary gravity, Rust core architecture and master-plan baseline. It is a staged engineering consistency review, not a claim that every domain study or scientific reference has been independently verified.
