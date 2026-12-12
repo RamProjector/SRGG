@@ -1261,7 +1261,6 @@ func _test_save_and_load() -> void:
     var primary_world_after_save: Dictionary = primary_payload_after_save.get("world", {})
     var primary_terrain_after_save: Dictionary = primary_world_after_save.get("terrain_edits", {})
     var primary_validation_after_save: bool = bool(save_manager.call("_validate_world_snapshot", primary_world_after_save))
-    print("TERRAIN PRIMARY READBACK valid=%s journal=%s" % [str(primary_validation_after_save), JSON.stringify(primary_terrain_after_save)])
     _check(primary_validation_after_save, "save_primary_snapshot_valid_after_readback", "Serialized primary world snapshot failed validation after JSON readback")
     if terrain_journal != null:
         _check(terrain_journal.call("set_edit_active", &"save_round_trip_raise", false), "save_terrain_journal_mutate_after_save", "Could not change the journal after writing the primary save")
@@ -1294,7 +1293,6 @@ func _test_save_and_load() -> void:
     var backup_world_preflight: Dictionary = backup_payload_preflight.get("world", {})
     var backup_terrain_preflight: Dictionary = backup_world_preflight.get("terrain_edits", {})
     var backup_validation_result: bool = bool(save_manager.call("_validate_world_snapshot", backup_world_preflight))
-    print("TERRAIN BACKUP PREFLIGHT valid=%s journal=%s" % [str(backup_validation_result), JSON.stringify(backup_terrain_preflight)])
     _check(backup_validation_result, "save_backup_snapshot_valid_after_readback", "Serialized backup world snapshot failed validation after JSON readback")
     var corrupt_primary := FileAccess.open("user://seedrift_save.json", FileAccess.WRITE)
     if corrupt_primary != null:
