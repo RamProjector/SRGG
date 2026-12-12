@@ -30,15 +30,30 @@ impl Vec3d {
         )
     }
     pub fn length_squared(self) -> f64 { self.dot(self) }
-    pub fn length(self) -> f64 { self.length_squared().sqrt() }
+
+    /// Computes the Euclidean length without intermediate square overflow where possible.
+    pub fn length(self) -> f64 {
+        self.x.hypot(self.y).hypot(self.z)
+    }
 
     /// Returns None for zero-length or non-finite vectors.
+    ///
+    /// Scaling by the largest component avoids overflow for very large finite
+    /// vectors and underflow for subnormal vectors.
     pub fn normalized(self) -> Option<Self> {
-        let length = self.length();
-        if !length.is_finite() || length == 0.0 {
+        if !self.is_finite() {
+            return None;
+        }
+        let scale = self.x.abs().max(self.y.abs()).max(self.z.abs());
+        if scale == 0.0 {
+            return None;
+        }
+        let scaled = self / scale;
+        let scaled_length = scaled.length();
+        if !scaled_length.is_finite() || scaled_length == 0.0 {
             None
         } else {
-            Some(self / length)
+            Some(scaled / scaled_length)
         }
     }
 }
@@ -77,5 +92,35 @@ impl Neg for Vec3d {
     type Output = Self;
     fn neg(self) -> Self::Output {
         Self::new(-self.x, -self.y, -self.z)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Vec3d;
+
+    #[test]
+    fn normalization_handles_extreme_finite_magnitudes() {
+        let huge = Vec3d::new(f64::MAX / 4.0, f64::MAX / 4.0, 0.0)
+            .normalized()
+            .expect("large finite vector should normalize");
+        let expected = std::f64::consts::FRAC_1_SQRT_2;
+        assert!((huge.x - expected).abs() < 1.0e-15);
+        assert!((huge.y - expected).abs() < 1.0e-15);
+        assert!(huge.is_finite());
+
+        let smallest_subnormal = f64::from_bits(1);
+        let tiny = Vec3d::new(smallest_subnormal, smallest_subnormal, 0.0)
+            .normalized()
+            .expect("non-zero subnormal vector should normalize");
+        assert!((tiny.x - expected).abs() < 1.0e-15);
+        assert!((tiny.y - expected).abs() < 1.0e-15);
+    }
+
+    #[test]
+    fn normalization_rejects_zero_and_non_finite_vectors() {
+        assert!(Vec3d::ZERO.normalized().is_none());
+        assert!(Vec3d::new(f64::INFINITY, 0.0, 0.0).normalized().is_none());
+        assert!(Vec3d::new(f64::NAN, 1.0, 0.0).normalized().is_none());
     }
 }
