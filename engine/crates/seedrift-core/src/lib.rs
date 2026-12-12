@@ -10,6 +10,7 @@ pub mod random;
 pub mod runtime;
 pub mod time;
 pub mod units;
+pub mod world;
 
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d};
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
@@ -18,6 +19,10 @@ pub use random::{SeededRng, RNG_ALGORITHM_VERSION};
 pub use runtime::{EngineConfig, EngineRuntime, TickBatch};
 pub use time::{FixedStepAdvance, FixedStepClock};
 pub use units::{Length, Mass, Pressure, Temperature, UnitError, Velocity};
+pub use world::{
+    WorldDefinition, WorldDefinitionError, WORLD_DEFINITION_ENCODED_LEN,
+    WORLD_DEFINITION_FORMAT_VERSION,
+};
 
 /// Current public API version. This is not the save-file schema version.
 pub const ENGINE_CORE_API_VERSION: u32 = 1;
