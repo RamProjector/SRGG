@@ -11,6 +11,8 @@ signal biome_changed(name: StringName, blend: float)
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
 @export_range(1, 2, 1) var generation_version := SeedriftPlanetSampler.CURRENT_GENERATION_VERSION
 
+const TerrainEditJournal = preload("res://scripts/world/terrain_edit_journal.gd")
+
 const BIOME_NAMES: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge", &"crystal_canopy", &"ember_mire", &"saltwind_dunes", &"aurora_tundra", &"tidewater_expanse", &"deepsea_shelf", &"hollowroot_caverns", &"crystal_grotto"]
 const BIOME_COLORS := [
     Color(0.08, 0.22, 0.20),
@@ -45,6 +47,9 @@ var _last_biome: StringName = &""
 var _floor_material: StandardMaterial3D
 var _environment: Environment
 var _sampler: SeedriftPlanetSampler
+
+## Canonical editable-terrain ledger. Render and collision remain derived/unchanged.
+var terrain_edit_journal: RefCounted = TerrainEditJournal.new()
 
 func _ready() -> void:
     add_to_group("planetary_world")
