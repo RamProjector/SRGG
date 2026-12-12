@@ -846,7 +846,7 @@ func _test_terrain_edit_journal() -> void:
         Vector3.ZERO,
     ]
     var restore_parity_failures := 0
-    for restore_probe_position in restore_restore_probe_positions:
+    for restore_probe_position in restore_probe_positions:
         var original_candidates: Array = spatial_journal.query_candidates(restore_probe_position)
         var round_trip_candidates: Array = restored_spatial.query_candidates(restore_probe_position)
         var original_ids: Array[String] = []
