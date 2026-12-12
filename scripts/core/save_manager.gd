@@ -368,7 +368,8 @@ func _restore_world_snapshot(world: Dictionary) -> bool:
     if planetary_world_for_edits != null:
         var terrain_journal: Variant = planetary_world_for_edits.get("terrain_edit_journal")
         if terrain_journal != null and terrain_journal.has_method("restore"):
-            var terrain_snapshot: Dictionary = world.get("terrain_edits", TerrainEditJournal.new().call("snapshot"))
+            var empty_terrain_journal: RefCounted = TerrainEditJournal.new()
+            var terrain_snapshot: Dictionary = world.get("terrain_edits", empty_terrain_journal.call("snapshot"))
             if not bool(terrain_journal.call("restore", terrain_snapshot)):
                 return false
 
