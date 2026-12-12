@@ -74,3 +74,24 @@ Run from engine/:
     cargo clippy --workspace --all-targets -- -D warnings
 
 No Rust toolchain was available during initial repository authoring, so these checks remain pending and must be run before treating the crate as validated.
+
+
+## Natural-world architecture direction
+
+The detailed target is documented in `docs/SEEDRIFT_NATURAL_WORLD_GENERATION_CAUSAL_SIMULATION_AND_COMPACT_CONTENT_ARCHITECTURE_2026-12-12.md`.
+
+The Rust engine must keep three concerns independent:
+
+- **World intelligence:** domain-owned models determine authoritative physical, geological, atmospheric, hydrological, biological and ecological state.
+- **World presentation:** rendering, geometry, materials, animation, particles and audio express that state but do not own physical truth.
+- **World persistence:** versioned world definitions plus sparse authoritative deviations reconstruct meaningful state without saving disposable presentation products or every intermediate calculation.
+
+Causal coupling must use domain-specific typed exchanges and conservation/stability contracts. Do not create a universal scalar graph that erases units, stocks, fluxes, uncertainty or solver-specific constraints. Retain compact causal provenance for meaningful changes, not a log of every arithmetic operation. Adaptive fidelity must preserve required identities, history, totals and uncertainty when entities move between individual, cohort, regional and unloaded representations.
+
+Procedural content is hybrid: use deterministic reusable generation and shared assets for high-volume variation, while retaining authored assets where they provide clear perceptual value. Procedural audio/material/geometry generation must have bounded work and caches; it is not automatically cheaper than authored content. Installed size, save size, RAM, CPU, I/O and GPU budgets are measured separately.
+
+The player should normally experience natural outcomes rather than simulation controls or telemetry. Scientific tools may expose evidence and uncertainty when the player chooses to investigate. Rendering quality may scale independently; graphics settings must not silently alter authoritative world behavior.
+
+### Current implementation boundary
+
+This is the architecture direction, not an implementation claim. Existing Godot systems are to be audited for reuse before parallel Rust implementations are added. The Rust core still lacks domain solvers, causal provenance, persistence, scheduler, renderer and asset pipeline. Add these only through validated milestones; do not build a universal graph executor or ECS without a demonstrated requirement.
