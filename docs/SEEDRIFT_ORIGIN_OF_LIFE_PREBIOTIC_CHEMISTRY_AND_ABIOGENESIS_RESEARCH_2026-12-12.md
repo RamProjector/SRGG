@@ -272,3 +272,112 @@ Do not implement a detailed abiogenesis simulator as the next gameplay feature. 
 The most defensible current explanation is a family of possible gradual pathways in which planetary chemistry, environmental energy and cycling, molecular organization, compartments, catalysis and heredity became increasingly coupled until Darwinian evolution could operate. We do not know the exact sequence, setting or first replicating system.
 
 Seedrift should therefore simulate **conditions and mechanisms that make candidate transitions possible**, not pretend to know the historical recipe. Its generated worlds should be allowed to remain sterile, host unfamiliar simple life, develop complex ecosystems, or lose their biospheres. That uncertainty is not a defect in the world generator; it is part of an honest scientific model.
+
+
+## 14. Can we trace life's origins through chemistry?
+
+**Yes, partially and scientifically.** Chemistry gives us a way to reconstruct candidate pathways, test whether each reaction is possible under specified conditions, compare products with geological evidence, and reject pathways that fail mass balance, kinetics, thermodynamics or environmental plausibility. It does not currently let us identify one proven historical sequence from early Earth to the first living system.
+
+The correct research target is a constrained network of candidate chemical histories, not a single linear recipe.
+
+### 14.1 Build a reaction-provenance graph
+
+Represent a candidate pathway as a directed, condition-dependent reaction graph:
+
+- Nodes represent chemical species or explicitly defined pools, including minerals, dissolved ions, gases, organic intermediates, polymers and compartments.
+- Edges represent reactions, transport, adsorption/desorption, phase changes, degradation and catalytic effects.
+- Every reaction edge carries a balanced stoichiometric equation where known, kinetic law or rate range, temperature/pH/pressure/salinity constraints, solvent assumptions, catalysts, energy coupling, competing pathways, and evidence class.
+- Spatial compartments and environmental cycles connect local networks through bounded transport and exchange.
+- Unknown reactions are not silently filled in. They are marked as hypotheses with ranges or left as missing edges.
+
+A graph path from simple feedstocks to an amino acid is not equivalent to a path to life. The graph must eventually explain sustained reaction-network behavior, compartment reproduction, heredity, variation and selection.
+
+### 14.2 Test every proposed step against five filters
+
+1. **Thermodynamics:** Is the reaction energetically allowed under the specified chemical activities and environmental conditions? If not, what coupled process supplies free energy?
+2. **Kinetics:** Does it proceed fast enough to matter before reactants are diluted, transported away or destroyed?
+3. **Selectivity and competition:** What else forms? Do side reactions consume the same feedstocks or catalysts? Are useful products enriched or merely detectable?
+4. **Environmental continuity:** Can the proposed sequence occur in the same setting, or is transport between settings required? Are intermediates stable during that transport?
+5. **Geological plausibility:** Is there evidence that the minerals, gases, pH, temperature, wet-dry cycles, redox gradients and concentrations could have existed at the relevant place and time?
+
+A reaction that works only in a highly purified laboratory mixture at an implausible concentration is an interesting chemical result, but weak evidence for a historical early-Earth pathway.
+
+### 14.3 Use isotope and molecular fingerprints carefully
+
+Stable isotope ratios (for example, carbon, sulfur, nitrogen and hydrogen isotopes), mineral associations, molecular distributions, chirality and reaction-product patterns can constrain candidate histories. They can sometimes distinguish biological from abiotic processes or identify likely sources and transformations.
+
+However, no single isotope signature is a universal proof of life. Abiotic processes can produce fractionations and molecular patterns that resemble biological ones. Interpretation requires geological context, multiple independent lines of evidence, contamination control and explicit alternative abiotic explanations.
+
+### 14.4 Compare candidate environments as chemical reactors
+
+Do not assume one global primordial ocean was one well-mixed reaction vessel. Model candidate microenvironments separately:
+
+- atmosphere/lightning/volcanic aerosol chemistry;
+- evaporating ponds and wet-dry mineral surfaces;
+- alkaline hydrothermal pores with H2/CO2 gradients;
+- other hydrothermal settings with thermal and redox gradients;
+- ice and freeze-concentrated brines;
+- sediment/mineral micropores;
+- impact-generated transient environments.
+
+For each, compare feedstock supply, energy flux, concentration mechanisms, catalyst availability, reaction rates, product stability, transport and persistence. The same chemistry may work in one environment and fail in another.
+
+### 14.5 Experimental anchors and current limits
+
+- Miller-Urey-style spark-discharge experiments demonstrated that amino acids and other organic products can form abiotically from simple feedstocks under selected reducing-atmosphere conditions. The result does not establish that the entire early atmosphere had those conditions or that this was life's actual origin.
+- Modern prebiotic chemistry has identified laboratory routes to multiple classes of biomolecular building blocks, but yields, feedstock compatibility, side reactions and environmental realism remain important constraints.
+- Experimental protometabolic studies investigate enzyme-free reaction sequences and networks related to central metabolism. These are chemical analogues and candidate precursors, not proof that modern metabolism existed before life.
+- Non-enzymatic template-directed copying has been demonstrated with activated nucleotides under controlled conditions. Activation chemistry, copying fidelity, sequence length, strand separation, inhibition, ionic conditions and compatibility with compartments remain major challenges.
+- Condensation/polymerization research investigates how chemical energy in plausible precursors can support peptide or nucleic-acid bond formation in water. This addresses a major difficulty: water both enables chemistry and can hydrolyze condensation products.
+
+The research literature therefore supports many individual reaction capabilities while leaving the complete transition to an evolving system unresolved.
+
+### 14.6 Proposed chemical-tracing workflow
+
+For each candidate origin pathway:
+
+1. Declare the planetary epoch and environmental setting.
+2. Specify initial feedstocks, mineral phases, fluid composition and energy sources.
+3. Construct a balanced reaction network with documented evidence grades.
+4. Estimate reaction rates and competing degradation/side-reaction rates over plausible condition ranges.
+5. Track material and energy flows through each compartment and between compartments.
+6. Perform sensitivity analysis across uncertain parameters rather than selecting a single convenient value.
+7. Compare predicted molecular/isotopic/mineral signatures with geological and experimental observations.
+8. Identify the weakest unsupported transition and design a discriminating experiment or observation.
+9. Test whether the network can persist, regenerate catalysts, avoid exhausting feedstocks, and create conditions for compartmentalization and heredity.
+10. Only then evaluate whether the pathway can approach a system capable of Darwinian evolution.
+
+### 14.7 A crucial distinction: reconstructing history versus simulating possibility
+
+There are two different scientific questions:
+
+- **Historical inference:** Which pathways actually occurred on Earth? This relies on ancient geological evidence, geochemistry, isotope analysis, molecular relics and constrained inference. The record is incomplete.
+- **Mechanistic possibility:** Which pathways could work under plausible planetary conditions? This can be tested in laboratories and computational models, even if it was not the pathway Earth used.
+
+Seedrift can explore mechanistic possibility across many generated planets. It must not present one generated pathway as a reconstruction of Earth's actual history unless supported by independent evidence.
+
+### 14.8 Seedrift's first useful chemistry prototype
+
+The first prototype should not attempt to create life. It should be a small, inspectable reaction-network experiment:
+
+- choose one candidate environment, such as a mineral pore with a redox gradient or a wet-dry surface cycle;
+- choose a small set of documented feedstocks and reactions from experimental literature;
+- enforce stoichiometric conservation for tracked elements;
+- model reaction rates, transport, dilution and degradation;
+- vary environmental cycles and uncertain parameters;
+- record product distributions and causal provenance;
+- compare the results against published laboratory outcomes;
+- measure numerical stability, CPU cost, state size and sensitivity.
+
+Success means reproducing the selected chemical behavior within its documented experimental domain and exposing the limits of the model. It does not mean producing life.
+
+### 14.9 Additional sources for chemical tracing
+
+1. McCollom, T. M. (2013), “Miller-Urey and Beyond: What Have We Learned About Prebiotic Organic Synthesis Reactions in the Past 60 Years?”, *Annual Review of Earth and Planetary Sciences*, 41:207–229. https://doi.org/10.1146/annurev-earth-040610-133457 — laboratory organic synthesis and the challenge of matching experiments to early-Earth conditions.
+2. “The protometabolic nature of prebiotic chemistry” (2023), *Chemical Society Reviews*. https://doi.org/10.1039/D3CS00594A — experimentally investigated enzyme-free analogues of central metabolic chemistry and self-organizing networks.
+3. “On the aqueous origins of the condensation polymers of life” (2024), *Nature Reviews Chemistry*. https://doi.org/10.1038/s41570-024-00648-5 — energy-bearing precursors and polymer formation in water.
+4. “Physical non-equilibria for prebiotic nucleic acid chemistry” (2022), *Nature Reviews Physics*. https://doi.org/10.1038/s42254-022-00550-3 — temperature, concentration, ionic and environmental cycling effects on nucleic-acid chemistry.
+5. “Complex and Messy Prebiotic Chemistry: Obstacles and Opportunities for an RNA World” (2026). https://pmc.ncbi.nlm.nih.gov/articles/PMC12942124/ — heterogeneous mixtures, side reactions, convergent pathways and unresolved replication challenges.
+6. “Approaching life in a test tube with prebiotic chemistry” (2026), *Communications Chemistry*. https://doi.org/10.1038/s42004-026-02257-3 — recent review of experimental approaches to reconstructing prebiotic chemistry and the transition toward life.
+7. “Rethinking ‘Prebiotic Chemistry’” (2025). https://doi.org/10.1029/2025CN000275 — cautions against assuming that all abiotic chemistry is necessarily directed toward life and argues for physical, informational and computational perspectives alongside chemistry.
+
