@@ -1602,3 +1602,14 @@ The current compatibility provider wraps both X and Z, but only X wrapping corre
 ### Cube-sphere terrain prototype audit — 2026-12-12
 
 The existing six-face cube-sphere script is an isolated geometry prototype, not the playable terrain path. The main scene continues to reference the planar clipmap. Source inspection found no 2:1 neighbor LOD balancing, edge stitching/geomorphing, screen-space error policy, collision product, relief-aware normals, edit-journal authority, or bounded asynchronous tile-build pipeline. The face basis and triangle index order also require a six-face rendered winding/culling gate before reuse. The audit keeps the cube-sphere as a candidate for square adaptive patches, not a selected final architecture; icosphere hierarchy remains a comparison if face transitions prove costly. See [cube-sphere prototype source audit](SEEDRIFT_CUBE_SPHERE_TERRAIN_PROTOTYPE_SOURCE_AUDIT_2026-12-12.md).
+
+
+## Natural-world generation, causal simulation and compact content architecture (2026-12-12)
+
+Architecture document: [Seedrift Natural-World Generation, Causal Simulation and Compact Content Architecture](SEEDRIFT_NATURAL_WORLD_GENERATION_CAUSAL_SIMULATION_AND_COMPACT_CONTENT_ARCHITECTURE_2026-12-12.md).
+
+Defines the intended experience as a believable world that exists independently of the player, with world intelligence, presentation and persistence kept separate. Domain-owned physical, geological, atmospheric, hydrological, biological and ecological models exchange typed quantities and causal effects; the engine does not attempt brute-force microscopic simulation or use one generic scalar cause/effect graph. Each model must declare state ownership, units, stocks/transfers, assumptions, scale, uncertainty, conservation/stability tolerances and CPU/memory/storage/update budgets.
+
+The architecture combines adaptive simulation fidelity with consistent authoritative rules, compact causal provenance for meaningful changes, procedural baselines plus sparse persistent deviations, reusable and selectively authored assets, bounded procedural geometry/material/audio generation, and independent accounting for installed content, save data, RAM, CPU, I/O and GPU. It explicitly treats procedural generation as a trade between storage and runtime cost, not a free optimization. Player-facing presentation should communicate natural outcomes rather than expose internal simulation machinery by default.
+
+This is an architecture target, not a claim of Rust implementation or hardware validation. Existing Godot-side procedural placement, material/audio integration, regional ecology and sparse persistence are identified as foundations to audit and reuse. The Rust core remains foundational and does not yet run the game.
