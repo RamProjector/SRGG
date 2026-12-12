@@ -95,6 +95,7 @@ impl WorldDefinition {
 
         let world_id =
             u128::from_le_bytes(bytes[8..24].try_into().expect("fixed world ID byte range"));
+        let generator_version = u32::from_le_bytes(
         let seed = u64::from_le_bytes(bytes[24..32].try_into().expect("fixed seed byte range"));
             bytes[32..36]
                 .try_into()
