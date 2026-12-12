@@ -10,7 +10,7 @@ The initial workspace contains seedrift-core, a standard-library-only Rust crate
 - Double-precision Vec3d math for authoritative world-space calculations.
 - Strongly typed stable world and entity identifiers.
 - A bounded fixed-step clock that retains simulation debt instead of silently dropping elapsed simulation time.
-- A minimal runtime tick coordinator and unit tests.
+- A minimal runtime tick coordinator and unit tests.\n- A compact, versioned 36-byte procedural world-definition header (world ID, seed and generator version) with strict decoding tests.
 
 ## Build and test
 
@@ -26,7 +26,7 @@ Pull requests that modify `engine/` run the `Seedrift Rust Core` workflow, which
 
 - The Rust core is platform-independent and has no third-party crate dependencies.
 - OS, windowing, filesystem, and graphics hardware access will be isolated behind later platform interfaces. The engine does not attempt to replace operating-system services, compilers, or GPU drivers.
-- Rendering, physics, planetary simulation, biological simulation, persistence formats, and editor tooling are not implemented in this milestone.
+- Rendering, physics, planetary simulation, biological simulation, full save containers/delta journals, and editor tooling are not implemented in this milestone.
 - The existing Godot project remains the playable game and reference implementation while the Rust core matures.
 - No Godot dependency is introduced into the Rust crate.
 
