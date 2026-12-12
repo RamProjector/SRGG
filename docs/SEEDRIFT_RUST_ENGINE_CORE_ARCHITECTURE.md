@@ -21,10 +21,13 @@ Establish a small, testable, platform-independent core that can eventually host 
           src/
             lib.rs
             identity.rs
+            coordinates.rs
             math.rs
+            random.rs
             runtime.rs
             time.rs
             units.rs
+            world.rs
 
 ## Core contracts
 
