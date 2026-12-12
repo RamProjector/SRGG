@@ -63,6 +63,7 @@ func _run_suite() -> void:
     _test_map_progression()
     _test_planetary_world()
     _test_implicit_planet_field()
+    _test_planetary_surface_provider()
     _test_terrain_edit_journal()
     _test_terrain_journal_benchmark()
     await _test_hud_presentation()
@@ -987,6 +988,56 @@ func _test_terrain_journal_benchmark() -> void:
         "hardware_classification": "hosted_runner_not_low_end_pc",
         "results": report_rows,
     })
+
+
+func _test_planetary_surface_provider() -> void:
+    var provider_script = load("res://scripts/world/planetary_surface_provider.gd")
+    var sampler_script = load("res://scripts/world/planet_sampler.gd")
+    var provider: SeedriftPlanetarySurfaceProvider = provider_script.new(918273, 2, 18.0)
+    var reference: SeedriftPlanetSampler = sampler_script.new(918273, 2)
+    var positions: Array[Vector2] = [
+        Vector2.ZERO,
+        Vector2(4.25, -7.5),
+        Vector2(-18.0, 18.0),
+        Vector2(18.0, -18.0),
+        Vector2(53.75, -41.25),
+        Vector2(-71.0, 64.0),
+    ]
+    var sampler_parity := true
+    for position in positions:
+        var wrapped_x := fposmod(position.x + 18.0, 36.0) - 18.0
+        var wrapped_z := fposmod(position.y + 18.0, 36.0) - 18.0
+        var longitude := wrapped_x / 18.0 * PI
+        var latitude := wrapped_z / 18.0 * (PI * 0.5)
+        var expected: Dictionary = reference.sample(longitude, latitude)
+        var actual: Dictionary = provider.sample_world_xz(position.x, position.y)
+        sampler_parity = sampler_parity and is_equal_approx(float(actual.get("elevation", NAN)), float(expected.get("elevation", 0.0)))
+        sampler_parity = sampler_parity and int(actual.get("biome_index", -1)) == int(expected.get("biome_index", -2))
+        sampler_parity = sampler_parity and is_equal_approx(float(actual.get("temperature", NAN)), float(expected.get("temperature", 0.0)))
+        sampler_parity = sampler_parity and is_equal_approx(float(actual.get("moisture", NAN)), float(expected.get("moisture", 0.0)))
+    _check(sampler_parity, "planetary_surface_provider_sampler_parity", "Provider changed legacy wrapped X/Z sampler outputs")
+    var seam_left: Dictionary = provider.sample_world_xz(-18.0, 3.0)
+    var seam_right: Dictionary = provider.sample_world_xz(18.0, 3.0)
+    _check(is_equal_approx(float(seam_left.get("elevation", NAN)), float(seam_right.get("elevation", 0.0))), "planetary_surface_provider_wrap_seam", "Provider returned different samples at equivalent wrapped seam coordinates")
+    _check(provider.sample_world_xz(NAN, 0.0).is_empty(), "planetary_surface_provider_rejects_non_finite", "Provider accepted a non-finite world coordinate")
+    _check(not provider.set_playable_extent(NAN), "planetary_surface_provider_rejects_invalid_extent", "Provider accepted a non-finite playable extent")
+    _check(provider.set_playable_extent(24.0), "planetary_surface_provider_updates_extent", "Provider rejected a valid playable extent")
+    var extent_sample: Dictionary = provider.sample_world_xz(6.0, -9.0)
+    var extent_expected: Dictionary = reference.sample((6.0 / 24.0) * PI, (-9.0 / 24.0) * (PI * 0.5))
+    _check(is_equal_approx(float(extent_sample.get("elevation", NAN)), float(extent_expected.get("elevation", 0.0))), "planetary_surface_provider_extent_mapping", "Updated extent did not preserve the legacy angular mapping")
+    provider.set_generation(445566, 2)
+    var next_reference: SeedriftPlanetSampler = sampler_script.new(445566, 2)
+    var next_expected: Dictionary = next_reference.sample((6.0 / 24.0) * PI, (-9.0 / 24.0) * (PI * 0.5))
+    var next_actual: Dictionary = provider.sample_world_xz(6.0, -9.0)
+    _check(is_equal_approx(float(next_actual.get("elevation", NAN)), float(next_expected.get("elevation", 0.0))), "planetary_surface_provider_generation_refresh", "Provider did not replace its sampler after a generation change")
+    var clipmap := _main.get_node_or_null("PlayableTerrain")
+    var clipmap_provider: SeedriftPlanetarySurfaceProvider = clipmap.get("surface_provider") if clipmap != null else null
+    var clipmap_sample: Dictionary = clipmap.call("_sample_world", 3.25, -7.5) if clipmap != null else {}
+    var clipmap_expected: Dictionary = clipmap_provider.sample_world_xz(3.25, -7.5) if clipmap_provider != null else {}
+    _check(clipmap_provider != null and not clipmap_sample.is_empty() and is_equal_approx(float(clipmap_sample.get("elevation", NAN)), float(clipmap_expected.get("elevation", 0.0))), "planetary_clipmap_uses_surface_provider", "Live clipmap did not route surface samples through its provider")
+    provider = null
+    reference = null
+    next_reference = null
 
 
 func _test_implicit_planet_field() -> void:
