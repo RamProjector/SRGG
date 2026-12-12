@@ -835,6 +835,51 @@ func _test_terrain_edit_journal() -> void:
     _check(restored_edge_candidates.size() == 2, "terrain_journal_spatial_index_rebuilt_on_restore", "Spatial buckets were not rebuilt after journal restoration")
     _check(restored_spatial.set_edit_active(&"edge_overlap", false), "terrain_journal_spatial_deactivate", "Indexed edit could not be deactivated")
     _check(restored_spatial.query_candidates(Vector3(7.8, 0.0, 0.0)).size() == 1, "terrain_journal_spatial_inactive_filtered", "Inactive indexed edit remained a query candidate")
+
+    # Deterministic property-style parity: the accelerator must match the
+    # canonical linear scan for both membership and stable sequence ordering.
+    var parity_journal = journal_script.new()
+    var parity_rng := RandomNumberGenerator.new()
+    parity_rng.seed = 0x5EED71
+    var parity_fixture_failures := 0
+    for edit_index in range(160):
+        var edit_center := Vector3(
+            parity_rng.randf_range(-48.0, 48.0),
+            parity_rng.randf_range(-48.0, 48.0),
+            parity_rng.randf_range(-48.0, 48.0)
+        )
+        var edit_radius: float = parity_rng.randf_range(0.1, 18.0)
+        var edit_id := StringName("parity_%03d" % edit_index)
+        var added: bool = parity_journal.add_edit(
+            edit_id,
+            SeedriftTerrainEditJournal.OperationKind.DISPLACE,
+            edit_center,
+            edit_radius,
+            parity_rng.randf_range(-2.0, 2.0),
+            parity_rng.randf_range(0.5, 3.0)
+        )
+        if not added:
+            parity_fixture_failures += 1
+        if edit_index % 7 == 0:
+            parity_journal.set_edit_active(edit_id, false)
+    var parity_mismatches := parity_fixture_failures
+    for query_index in range(96):
+        var query_position := Vector3(
+            parity_rng.randf_range(-56.0, 56.0),
+            parity_rng.randf_range(-56.0, 56.0),
+            parity_rng.randf_range(-56.0, 56.0)
+        )
+        var query_radius: float = parity_rng.randf_range(0.0, 20.0)
+        var indexed_results: Array = parity_journal.query_candidates(query_position, query_radius)
+        var linear_results: Array = parity_journal.call("_query_candidates_linear", query_position, query_radius)
+        if indexed_results.size() != linear_results.size():
+            parity_mismatches += 1
+            continue
+        for candidate_index in range(indexed_results.size()):
+            if String(indexed_results[candidate_index].get("id", "")) != String(linear_results[candidate_index].get("id", "")):
+                parity_mismatches += 1
+                break
+    _check(parity_mismatches == 0, "terrain_journal_spatial_matches_linear_reference", "Spatial index differed from the canonical linear scan or failed to seed fixtures in %d cases" % parity_mismatches)
     journal = null
     restored = null
     spatial_journal = null
