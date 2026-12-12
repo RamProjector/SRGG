@@ -545,3 +545,134 @@ Compare lineages under changed gradients, substrate availability, membrane leaka
 7. Lombard, J., López-García, P. & Moreira, D. (2012), “The early evolution of lipid membranes and the three domains of life,” *Nature Reviews Microbiology*, 10, 507–515. https://doi.org/10.1038/nrmicro2815 — bacterial/archaeal membrane divergence and ancestral membrane debate.
 8. “Tree of motility – A proposed history of motility systems in the tree of life” (2020). https://pmc.ncbi.nlm.nih.gov/articles/PMC7004002/ — diversity and independent evolution of movement mechanisms.
 9. Keegstra, J. M., Carrara, F. & Stocker, R. (2022), “The ecological roles of bacterial chemotaxis,” *Nature Reviews Microbiology*, 20, 491–504. https://doi.org/10.1038/s41579-022-00709-w — ecological benefits and costs of sensing-directed movement.
+
+
+## 17. Evolutionary development: how lineages produce physical forms
+
+Evolutionary developmental biology (evo-devo) studies how changes in development contribute to evolutionary changes in organismal form. It provides a bridge between heredity, cell behavior, physical self-organization, morphology and ecological function. It does not provide a recipe for predicting every possible alien body plan. Most detailed mechanisms are known from Earth life, and extrapolation beyond Earth's biochemistry remains speculative.
+
+### 17.1 Form emerges from interacting causes
+
+An organism's shape is not read directly from a list of genes. It emerges through interactions among:
+- inherited regulatory information;
+- timing and location of gene expression;
+- cell division, growth, death and differentiation;
+- cell adhesion and changes in cell shape;
+- tissue movement, folding, branching and fusion;
+- chemical signaling and morphogen gradients;
+- mechanical forces, material properties and boundary conditions;
+- nutrient, oxygen or alternative resource supply during development;
+- environmental influences and phenotypic plasticity.
+
+Genetic regulatory networks and physical self-organization are complementary causal levels. Genes regulate cell behaviors and material properties; cell collectives generate forces and spatial patterns that feed back into signaling and gene expression. A 2025 review argues that this interplay is important for understanding how morphogenesis itself can evolve.
+
+### 17.2 Developmental patterning and positional information
+
+Cells can acquire different fates depending on their location, history and signals from neighboring cells. In well-studied animal systems, morphogens and signaling pathways can create spatially varying signals; cells interpret signal concentration, duration and combinations through regulatory networks. Changes in the timing, location, strength or interpretation of these signals can alter tissue boundaries, proportions and organ patterning.
+
+This does not mean every organism uses the same morphogens or developmental genes. Even among animals, conserved pathways can be deployed in different contexts. For alien biology, positional information is a general modeling concept, not a claim that the same molecules must exist.
+
+### 17.3 Gene regulatory networks and evolvability
+
+A gene regulatory network (GRN) describes how genes and regulatory elements influence one another and respond to signals. Evolution can alter network wiring, expression timing, thresholds, feedback, modularity and connections to cell behavior. Changes may be buffered by redundant or robust network structure, or may cause substantial developmental disruption.
+
+The same inherited components can produce different morphologies when deployed at different times and places. Conversely, similar shapes can arise through different developmental mechanisms. Therefore, appearance alone does not reveal ancestry or underlying genetic architecture.
+
+Seedrift should distinguish genotype, regulatory architecture, developmental process and phenotype. They are related but not interchangeable.
+
+### 17.4 Physical morphogenesis: cells are active materials
+
+Tissues are physical materials made of active, energy-consuming cells. Shape changes can arise from:
+- cell contraction and relaxation;
+- differential growth between neighboring regions;
+- cell rearrangement and migration;
+- adhesion changes;
+- tissue bending, buckling and folding;
+- fluid pressure and swelling;
+- extracellular matrix deposition and remodeling;
+- cell division orientation and localized cell death.
+
+These mechanisms can generate structures without an explicit instruction for every point in the final geometry. However, self-organization is not unconstrained: material properties, forces, energy, geometry and boundary conditions delimit possible outcomes.
+
+Recent reviews emphasize measuring and manipulating mechanical forces during development and connecting tissue mechanics with genetic regulation. This supports a multiscale approach rather than a purely gene-to-mesh pipeline.
+
+### 17.5 Body axes, symmetry and repeated structures
+
+Many Earth animals develop recognizable axes and repeated structures, but those patterns are not universal laws of life. Bilateral symmetry, radial symmetry, segmentation, appendages and centralized heads are products of particular evolutionary histories and functional contexts.
+
+Within vertebrates, conserved regulatory networks help establish head, trunk and tail regions, while transitions between these regions involve coordinated changes in developmental regulation. That is evidence for conserved patterning within a lineage, not proof that all alien organisms must have a head-tail axis.
+
+Repeated structures may evolve through serial patterning and changes in developmental regulation. Their number, spacing, size and identity can vary. Segmentation should not be used as a default creature-generation feature.
+
+### 17.6 From tissues to organs and integrated bodies
+
+An organ is not merely a visually distinct part. It is a coordinated structure whose cells, materials, transport and geometry perform a function within the organism. Integration imposes constraints:
+- exchange surfaces need adequate transport and fluid access;
+- support structures must resist expected loads;
+- contractile structures require energy and attachment;
+- sensory structures need a way to transmit and process signals;
+- internal transport networks must connect sources, sinks and tissues;
+- growth and repair must preserve system continuity;
+- reproduction must transmit a viable developmental system.
+
+A complex-looking body assembled from disconnected parts is not a viable organism. Morphology must be validated against physiology, mechanics, resource flow and development.
+
+### 17.7 Convergent form does not imply identical ancestry
+
+Similar environmental or functional problems can favor similar solutions in unrelated lineages. Streamlined bodies can reduce drag; support structures can resist gravity; light-sensitive surfaces can detect illumination. These are broad physical principles, not guarantees of identical organs.
+
+Convergence can produce similar function with different anatomy, materials or developmental routes. Divergent histories can also yield different forms under similar present-day conditions. Seedrift must preserve lineage history rather than regenerate every species from current biome conditions alone.
+
+### 17.8 A physically constrained developmental model for Seedrift
+
+A useful architecture separates:
+1. **Heritable developmental program:** compact inherited parameters, regulatory logic and variation operators.
+2. **Cell behaviors:** division, adhesion, migration, contraction, differentiation, secretion and death, as supported by the modeled organism.
+3. **Signals and positional fields:** local chemical or physical cues with finite propagation, decay and response thresholds.
+4. **Tissue mechanics:** material properties, forces, growth, pressure, deformation and structural constraints.
+5. **Physiological supply:** energy, nutrients, gases or alternative reactants, transport and waste removal.
+6. **Phenotype:** the resulting morphology and functional organization.
+7. **Selection and lineage history:** effects on survival, reproduction, dispersal and ecological interactions.
+
+Do not simulate every cell for every organism at all times. Use a hierarchy of fidelity: detailed development for representative organisms or active events; compact developmental rules and derived phenotype descriptors for distant populations; stable lineage and trait records for persistence. Detail can be expanded when the player approaches or observes an organism, provided the higher-fidelity reconstruction remains consistent with its stored history and state.
+
+### 17.9 Morphology validation gates
+
+A generated organism should pass checks appropriate to its modeled complexity:
+- development is reproducible from its inherited rules and initial conditions, within declared stochastic variation;
+- cell and tissue behaviors obey the chosen mechanical and chemical limits;
+- support and movement structures can withstand modeled loads;
+- energy and material flows can sustain maintenance and growth;
+- exchange surfaces and transport systems are connected to the tissues they serve;
+- sensory and control systems have plausible input-output pathways;
+- reproduction preserves a viable developmental program;
+- mutations can be neutral, harmful or beneficial, not automatically improvements;
+- environmental change can produce plastic responses, selection, migration, decline or extinction;
+- no predefined progression toward bilateral, segmented, limbed, intelligent or human-like forms is imposed.
+
+### 17.10 First practical prototype
+
+Begin with a deliberately small developmental system rather than a full animal simulator:
+- a 2D or 3D field containing a limited number of interacting cell-like agents;
+- inherited parameters for adhesion, division, migration, contraction and signal response;
+- one or two diffusible signals with explicit production, diffusion and decay;
+- simple tissue mechanics with bounded forces and material properties;
+- resource-limited growth and reproduction;
+- mutation of developmental parameters across generations;
+- selection based on explicit environmental tasks, such as maintaining integrity, acquiring resources or resisting flow.
+
+Measure morphology, developmental stability, energy/material costs, reproductive success and sensitivity to perturbations. Compare repeated runs and distinct lineages. Only after this produces interpretable and robust outcomes should the model expand toward specialized tissues or organs.
+
+This prototype is an evo-devo research instrument, not a claim that all life can be represented by the same cell rules.
+
+### 17.11 New research sources
+
+1. Drost, H.-G. (2024), “How ancient genes form animal body plans,” *Nature Reviews Genetics*, 25, 458. https://doi.org/10.1038/s41576-024-00717-x — review/commentary on evolutionary constraints and ancient genes contributing to animal body plans.
+2. “Morphogens in the evolution of size, shape and patterning” (2024). https://pubmed.ncbi.nlm.nih.gov/39302048/ — how conserved morphogen mechanisms can diversify tissue and organ form.
+3. “The interplay of tissue mechanics and gene regulatory networks in the evolution of morphogenesis” (2025), *Seminars in Cell & Developmental Biology*, 175, 103654. https://doi.org/10.1016/j.semcdb.2025.103654 — genetic regulatory networks and physical self-organization as complementary causes.
+4. “Mechanical mechanisms of morphogenesis as potential substrates for evolutionary change” (2025), *Seminars in Cell & Developmental Biology*, 175, 103645. https://doi.org/10.1016/j.semcdb.2025.103645 — mechanical processes as potential targets and substrates of evolution.
+5. Villeneuve, C. et al. (2025), “Measuring and manipulating mechanical forces during development,” *Nature Cell Biology*, 27, 575–590. https://doi.org/10.1038/s41556-025-01632-x — measurement of tissue forces and their roles in development.
+6. Loffet, E. A., Durel, J. F. & Nerurkar, N. L. (2023), “Evo-Devo Mechanobiology: The Missing Link,” *Integrative and Comparative Biology*, 63(6), 1455–1473. https://doi.org/10.1093/icb/icad033 — mechanics as an intermediary between genetic change and morphology.
+7. Liu, Y. et al. (2024), “Morphogenesis beyond in vivo,” *Nature Reviews Physics*, 6, 28–44. https://doi.org/10.1038/s42254-023-00669-x — experimental and theoretical models for studying morphogenesis.
+8. Lozovska, A. et al. (2024), “The control of transitions along the main body axis,” *Current Topics in Developmental Biology*, 159, 272–308. https://doi.org/10.1016/bs.ctdb.2023.11.002 — vertebrate axial patterning and its lineage-specific regulatory mechanisms.
+
