@@ -31,7 +31,9 @@ pub struct FixedStepClock {
 
 impl FixedStepClock {
     pub fn new(step: Duration, max_steps_per_advance: usize) -> Result<Self, &'static str> {
-        if step.is_zero() { return Err("fixed simulation step must be greater than zero"); }
+        if step.is_zero() {
+            return Err("fixed simulation step must be greater than zero");
+        }
         if max_steps_per_advance == 0 {
             return Err("maximum catch-up steps must be greater than zero");
         }
@@ -45,7 +47,10 @@ impl FixedStepClock {
         let available = self.accumulator.as_nanos() / self.step.as_nanos();
         let steps = available.min(self.max_steps_per_advance as u128) as usize;
         let consumed_nanos = self.step.as_nanos().saturating_mul(steps as u128);
-        let consumed = Duration::from_nanos(consumed_nanos.min(u64::MAX as u128) as u64);
+        let consumed = Duration::new(
+            (consumed_nanos / 1_000_000_000) as u64,
+            (consumed_nanos % 1_000_000_000) as u32,
+        );
         self.accumulator = self.accumulator.saturating_sub(consumed);
 
         FixedStepAdvance { steps, step: self.step, remaining_debt: self.accumulator }
