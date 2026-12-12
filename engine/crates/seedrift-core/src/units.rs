@@ -7,13 +7,21 @@ pub enum UnitError {
 }
 
 fn validate_non_negative(value: f64) -> Result<f64, UnitError> {
-    if !value.is_finite() { return Err(UnitError::NonFinite); }
-    if value < 0.0 { return Err(UnitError::Negative); }
+    if !value.is_finite() {
+        return Err(UnitError::NonFinite);
+    }
+    if value < 0.0 {
+        return Err(UnitError::Negative);
+    }
     Ok(value)
 }
 
 fn validate_finite(value: f64) -> Result<f64, UnitError> {
-    if value.is_finite() { Ok(value) } else { Err(UnitError::NonFinite) }
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(UnitError::NonFinite)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
@@ -22,7 +30,9 @@ impl Length {
     pub fn from_meters(value: f64) -> Result<Self, UnitError> {
         validate_non_negative(value).map(Self)
     }
-    pub const fn meters(self) -> f64 { self.0 }
+    pub const fn meters(self) -> f64 {
+        self.0
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
@@ -31,7 +41,9 @@ impl Mass {
     pub fn from_kilograms(value: f64) -> Result<Self, UnitError> {
         validate_non_negative(value).map(Self)
     }
-    pub const fn kilograms(self) -> f64 { self.0 }
+    pub const fn kilograms(self) -> f64 {
+        self.0
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
@@ -40,7 +52,9 @@ impl Pressure {
     pub fn from_pascals(value: f64) -> Result<Self, UnitError> {
         validate_non_negative(value).map(Self)
     }
-    pub const fn pascals(self) -> f64 { self.0 }
+    pub const fn pascals(self) -> f64 {
+        self.0
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
@@ -50,7 +64,9 @@ impl Temperature {
     pub fn from_kelvin(value: f64) -> Result<Self, UnitError> {
         validate_non_negative(value).map(Self)
     }
-    pub const fn kelvin(self) -> f64 { self.0 }
+    pub const fn kelvin(self) -> f64 {
+        self.0
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
@@ -59,5 +75,7 @@ impl Velocity {
     pub fn from_meters_per_second(value: f64) -> Result<Self, UnitError> {
         validate_finite(value).map(Self)
     }
-    pub const fn meters_per_second(self) -> f64 { self.0 }
+    pub const fn meters_per_second(self) -> f64 {
+        self.0
+    }
 }
