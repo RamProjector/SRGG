@@ -381,3 +381,72 @@ Success means reproducing the selected chemical behavior within its documented e
 6. “Approaching life in a test tube with prebiotic chemistry” (2026), *Communications Chemistry*. https://doi.org/10.1038/s42004-026-02257-3 — recent review of experimental approaches to reconstructing prebiotic chemistry and the transition toward life.
 7. “Rethinking ‘Prebiotic Chemistry’” (2025). https://doi.org/10.1029/2025CN000275 — cautions against assuming that all abiotic chemistry is necessarily directed toward life and argues for physical, informational and computational perspectives alongside chemistry.
 
+
+## 15. Biological origins: from evolving protocells to diverse life
+
+Chemistry alone is not enough to explain life's history. Once systems have heritable reproduction and variation, population-level evolution becomes central. The transition should be studied as a continuum from pre-biological chemical populations through minimal cellular systems and early ecological communities, not as a jump from a first cell directly to modern organisms.
+
+### 15.1 The first evolving systems
+
+A candidate minimal evolving system needs coupled capabilities: a persistent boundary or unit; energy and material throughput; catalytic or reaction networks; heritable information or reproducible state; variation between descendants; and differential propagation. These properties may have emerged in stages. A protocell containing polymers is not automatically alive; the decisive question is whether it reproduces with heritable variation and undergoes cumulative selection.
+
+The 2024 protocell review describes laboratory work on incremental stages from organic mixtures through encapsulated polymers to candidate populations capable of growth, reproduction and selection. This is a research program, not a completed reconstruction of Earth's first life.
+
+### 15.2 LUCA is not life's beginning
+
+The last universal common ancestor (LUCA) is inferred from shared features of extant cellular life. It is not the first living system and should not be used as a template for the first cell. Reconstructions depend on gene-family selection, phylogenetic methods, calibration and assumptions about ancient gene transfer. Its complexity and ecological setting remain active research topics.
+
+A 2024 study proposed an early date and a comparatively complex, anaerobic LUCA, but those estimates and reconstructions are not settled consensus. Seedrift must not encode one LUCA reconstruction as definitive.
+
+### 15.3 Early life was microbial and ecologically embedded
+
+The earliest persistent biospheres need not have resembled visible modern ecosystems. Microbial populations can form structured communities through competition for electron donors, acceptors, nutrients and space; metabolic cross-feeding and syntrophy; parasitism; cooperation; biofilms; gene exchange; and environmental modification. These interactions mean early biospheres should not be modeled as isolated cells evolving independently.
+
+### 15.4 Major evolutionary transitions are contingent
+
+- **Cellular diversification:** bacteria and archaea represent deeply distinct cellular lineages. Their early histories are difficult to reconstruct because ancient genes were exchanged and many early lineages left no surviving descendants.
+- **Eukaryogenesis:** eukaryotic cells involved an archaeal host lineage and a bacterial endosymbiotic partner ancestral to mitochondria. The relative order and ecological circumstances of many innovations remain debated.
+- **Endosymbiosis:** formerly independent organisms can become integrated partners, with genes and functions transferred or reorganized. It is a mechanism, not a universal destiny.
+- **Multicellularity:** evolved independently in multiple eukaryotic lineages. It requires mechanisms for adhesion, communication, coordination, reproduction and often differentiation. Simple colonies are not automatically integrated multicellular organisms.
+- **Developmental specialization:** gene regulation, cell-cell signaling, physical forces and local environments can produce different cell states and body organization. There is no universal body-plan progression.
+- **Sensory and behavioral systems:** emerge through lineage-specific interactions among environmental challenges, sensory mechanisms, control, energy budgets and development. Intelligence is not an inevitable endpoint.
+
+### 15.5 Evolution is not a ladder toward complexity
+
+Natural selection does not plan ahead or maximize intelligence. Evolution changes populations under local conditions and constraints. It can favor simplification, dormancy, loss of unused functions, parasitism, rapid reproduction, cooperation or complexity. Genetic drift, mutation, recombination, horizontal gene transfer, developmental constraints, extinction and historical contingency all influence outcomes. Complexity can increase in some lineages, but simpler forms remain successful and abundant.
+
+### 15.6 Evolutionary development: how unfamiliar bodies can emerge
+
+For Seedrift's non-Earth-centric biology, distinguish heritable variation; developmental rules; phenotypic plasticity; physiology; and ecological function. A body plan should not be generated by randomly combining appendages, organs and textures. It should emerge from development constrained by material properties, geometry, energy, transport, support, reproduction and environmental demands. Alien body architectures are possible, but must be internally integrated and physically viable under declared assumptions.
+
+### 15.7 A biological model for Seedrift
+
+A staged simulation can represent:
+1. Lineage identity and inheritance: stable lineage IDs, inherited traits and versioned genetic/developmental representations.
+2. Population dynamics: births, deaths, mutation, drift, selection, dispersal, bottlenecks and extinction.
+3. Cellular physiology: resource uptake, energy transformation, maintenance, growth, repair and reproduction.
+4. Community ecology: competition, facilitation, cross-feeding, predation or analogous interactions, parasitism, symbiosis and spatial structure.
+5. Development and morphology: constrained phenotype construction from heritable rules and environmental inputs.
+6. Multicellular transitions: only when cell cooperation, adhesion, signaling, coordination and reproductive integration are supported.
+7. Behavior and sensing: evolved sensory and control systems tied to organismal energy and morphology, not arbitrary intelligence scores.
+8. Ecosystem feedback: organisms alter nutrients, gases, substrates, water, sediments and habitats, feeding back into selection.
+
+This is a hierarchy of research domains, not a mandatory timeline. Lineages may remain simple, specialize, diversify, become symbiotic, simplify or go extinct.
+
+### 15.8 Evidence classes and validation
+
+For each mechanism, record whether it is directly observed in living organisms; inferred from comparative genomics or phylogeny; supported by fossils or geochemical signatures; demonstrated in laboratory experimental evolution or synthetic systems; a plausible but unresolved reconstruction of early Earth; or a speculative extrapolation to unfamiliar life.
+
+Validation should include heritable trait persistence; selection and drift behaving distinctly; resource and energy budgets constraining growth; ecological material accounting; preservation of important lineage identities during aggregation; viable developmental outputs within declared limits; divergent outcomes under different histories; no forced complexity increase; and possible lineage and biosphere extinction.
+
+### 15.9 Biological research sources
+
+1. “The Emergence of Life in the Light of Evolution” (2026 preprint). https://pubmed.ncbi.nlm.nih.gov/42389247/ — connects origin-of-life research with population genetics, ecology, selection, drift, mutation, horizontal gene transfer, parasites and synthetic biology. Preprint perspective, not settled consensus.
+2. Deamer, D. (2024), “Perspective: Protocells and the Path to Minimal Life,” *Journal of Molecular Evolution*, 92:530–538. https://doi.org/10.1007/s00239-024-10197-6 — experimental protocell stages and remaining challenges.
+3. Donoghue, P. C. J. et al. (2024), “The nature of the last universal common ancestor and its impact on the early Earth system,” *Nature Ecology & Evolution*, 8:1654–1666. https://doi.org/10.1038/s41559-024-02461-1 — alternative LUCA reconstruction and uncertainty.
+4. Gabaldón, T. (2021), “Origin and Early Evolution of the Eukaryotic Cell,” *Annual Review of Microbiology*, 75:631–647. https://doi.org/10.1146/annurev-micro-090817-062213 — endosymbiosis and unresolved eukaryogenesis.
+5. Vosseberg, J. et al. (2024), “The emerging view on the origin and early evolution of eukaryotic cells,” *Nature*, 633:295–305. https://doi.org/10.1038/s41586-024-07677-6 — comparative genomic evidence and debates.
+6. Kailing, F. et al. (2024), “Evolution of Cellular Organization Along the First Branches of the Tree of Life,” *Journal of Molecular Evolution*, 92:618–623. https://doi.org/10.1007/s00239-024-10188-7 — inferred early cellular organization.
+7. “Origin of life: Drawing the big picture” (2023), *Progress in Biophysics and Molecular Biology*. https://doi.org/10.1016/j.pbiomolbio.2023.04.005 — a proposed stepwise scenario, not consensus.
+8. Cámara, M. et al. (2026), “Microbial quorum sensing signals, symbiosis, secrets and sabotage,” *Microbiology*, 172(7). https://doi.org/10.1099/mic.0.001752 — microbial signaling, collective behavior and ecological context.
+
