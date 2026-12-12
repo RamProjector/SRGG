@@ -1134,6 +1134,11 @@ func _test_save_and_load() -> void:
     var saved_position := Vector3(-1.5, 1.2, 4.0)
     _player.global_position = saved_position
     var save_manager: Node = root.get_node("SaveManager")
+    var planetary_world := _main.get_tree().get_first_node_in_group("planetary_world")
+    var terrain_journal: Variant = planetary_world.get("terrain_edit_journal") if planetary_world != null else null
+    _check(terrain_journal != null, "save_terrain_journal_owner", "Planetary world did not own a terrain edit journal")
+    if terrain_journal != null:
+        _check(terrain_journal.call("add_edit", &"save_round_trip_raise", SeedriftTerrainEditJournal.OperationKind.DISPLACE, saved_position, 1.5, 0.75), "save_terrain_journal_seed", "Could not seed a terrain edit for save/backup verification")
     var region_simulation := root.get_node_or_null("RegionSimulation")
     var saved_region_key := String(region_simulation.call("region_key_for_position", saved_position)) if region_simulation != null else ""
     if region_simulation != null:
@@ -1216,6 +1221,8 @@ func _test_save_and_load() -> void:
         scene_moth.health = 29.0
         scene_moth.age_seconds = 90.0
     var save_preflight_world: Dictionary = save_manager.call("_world_snapshot", {})
+    var terrain_preflight: Dictionary = save_preflight_world.get("terrain_edits", {})
+    _check(not terrain_preflight.is_empty() and int(terrain_preflight.get("schema_version", -1)) == SeedriftTerrainEditJournal.SCHEMA_VERSION, "save_captures_terrain_edits", "World snapshot omitted the versioned terrain edit journal")
     _check(
         bool(save_manager.call("_validate_world_snapshot", save_preflight_world)),
         "save_snapshot_preflight",
@@ -1238,6 +1245,8 @@ func _test_save_and_load() -> void:
         region_simulation.set_population(saved_region_key, &"grazer", 17)
     var saved: bool = save_manager.call("save_game", _player, _inventory, {"splices": _splice_manager.get_snapshot(), "map": _game_state.call("get_map_snapshot")}, {})
     _check(saved, "save_succeeds", "SaveManager.save_game returned false")
+    if terrain_journal != null:
+        _check(terrain_journal.call("set_edit_active", &"save_round_trip_raise", false), "save_terrain_journal_mutate_after_save", "Could not change the journal after writing the primary save")
     if scene_grazer != null:
         scene_grazer.energy = 1.0
         scene_grazer.health = 1.0
@@ -1269,6 +1278,10 @@ func _test_save_and_load() -> void:
         corrupt_primary.close()
     var loaded: Dictionary = save_manager.call("load_game")
     _check(bool(save_manager.get("last_load_used_backup")), "save_backup_recovery", "Corrupt primary save did not recover from its backup")
+    if terrain_journal != null:
+        var restored_edit: Dictionary = terrain_journal.call("query_candidates", saved_position).filter(func(record: Dictionary) -> bool: return String(record.get("id", "")) == "save_round_trip_raise")[0] if not terrain_journal.call("query_candidates", saved_position).is_empty() else {}
+        _check(not restored_edit.is_empty() and bool(restored_edit.get("active", false)), "save_restores_terrain_edit_from_backup", "Backup recovery did not restore the original active terrain edit")
+        _check(is_equal_approx(float(terrain_journal.call("evaluate_displacement", saved_position)), 0.75), "save_restores_terrain_displacement", "Restored terrain journal did not reproduce its saved displacement")
     if ecosystem != null and saved_entity_id != "":
         var restored_active := false
         for active_value in ecosystem.call("get_spawned_creatures"):
