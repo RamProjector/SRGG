@@ -199,3 +199,22 @@ Regression coverage now compares provider outputs with direct sampler outputs ov
 The clipmap's former private X/Z wrapping helper was unused after provider extraction and has been removed. The provider is now the single owner of that wrapped coordinate conversion for the clipmap path; this does not alter the separate clamped coordinate mapping in `SeedriftPlanetaryWorld`.
 
 The provider regression now compares the complete returned sample dictionary against the direct sampler result at each deterministic probe, in addition to the existing named-field checks. This covers biome scores, tectonic detail, cave/moisture/climate values, and resolved surface-material data rather than only elevation and a few climate fields. The test remains a wrapped-planar-to-angular sampler parity check; it is not radial-field parity and does not validate edited terrain integration.
+
+
+### 2026-12-12 — explicit planar sample to radial direction mapping
+
+The provider now exposes `surface_direction_from_world_xz(x, z)`. It applies the same wrapped planar coordinates and angular conversion as `sample_world_xz`, then constructs the sampler's unit-sphere direction:
+
+```
+longitude = wrapped_x / playable_extent * PI
+latitude  = wrapped_z / playable_extent * (PI / 2)
+direction = (
+    cos(latitude) * cos(longitude),
+    sin(latitude),
+    cos(latitude) * sin(longitude)
+)
+```
+
+This gives the two adapters an explicit common *sampling direction*. Regression tests compare the provider sample with `SeedriftImplicitPlanetField.sample_surface_direction()` for deterministic positions, including wrapped coordinates outside the playable extent. They also construct points on the implicit field's radial surface and verify the field residual is zero within tolerance.
+
+This is deliberately a coordinate/sampler contract only. The planar clipmap still emits vertices in planar X/Z space with elevation on Y, whereas the implicit field's surface point is `direction * (planet_radius + elevation * elevation_scale)` in radial 3D space. The new mapping does **not** make those vertex positions equal, preserve the current planar geometry under spherical projection, define a playable-surface projection, or connect journal edits to clipmap render/collision. A separate geometry/projection decision and visual/collision parity gate are still required before replacing the current clipmap surface.
