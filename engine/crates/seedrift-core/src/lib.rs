@@ -21,15 +21,11 @@ pub use units::{Length, Mass, Pressure, Temperature, UnitError, Velocity};
 
 /// Current public API version. This is not the save-file schema version.
 pub const ENGINE_CORE_API_VERSION: u32 = 1;
+const _: () = assert!(ENGINE_CORE_API_VERSION > 0);
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn core_api_version_is_nonzero() {
-        assert!(ENGINE_CORE_API_VERSION > 0);
-    }
 
     #[test]
     fn engine_advances_in_fixed_steps_and_retains_backlog() {
