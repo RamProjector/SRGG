@@ -95,3 +95,15 @@ The player should normally experience natural outcomes rather than simulation co
 ### Current implementation boundary
 
 This is the architecture direction, not an implementation claim. Existing Godot systems are to be audited for reuse before parallel Rust implementations are added. The Rust core still lacks domain solvers, causal provenance, persistence, scheduler, renderer and asset pipeline. Add these only through validated milestones; do not build a universal graph executor or ECS without a demonstrated requirement.
+
+
+## Implemented compact world-definition primitive
+
+The core now includes an immutable procedural world header with:
+- a stable world ID;
+- a 64-bit world seed;
+- an explicit nonzero generator version;
+- an independent binary format version;
+- a canonical 36-byte little-endian encoding.
+
+The decoder rejects wrong lengths, magic bytes, unknown format versions, unknown flags and invalid generator versions. This is a compact identity/header primitive only. It is not yet a save container, planet-parameter schema, content manifest, delta journal, checkpoint system, checksum scheme or migration framework. The generator version must remain distinct from the encoding version so a serialization update does not silently imply a change in world-generation rules.
