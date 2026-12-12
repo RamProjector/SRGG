@@ -1659,3 +1659,8 @@ The origin-of-life study now includes a reaction-provenance graph methodology: b
 ### Research update — biological origins and early evolution (2026-12-12)
 
 The origin-of-life research now extends beyond prebiotic chemistry into the first evolving populations, minimal cellular organization, LUCA uncertainty, microbial ecology, endosymbiosis, eukaryogenesis, multicellularity and evolutionary development. It explicitly rejects a complexity ladder: lineages may remain simple, specialize, simplify, diversify, become symbiotic or go extinct. Seedrift's candidate biology architecture separates inheritance, population dynamics, physiology, community ecology, development, morphology, sensing and ecosystem feedback. This remains research/design guidance; no new biological simulation is implemented.
+
+
+### Research update — early cellular machinery (2026-12-12)
+
+The origin-of-life research now examines how early evolving lineages could acquire and integrate information storage and translation, selective membranes, energy conservation, metabolic pathways, transport, sensing and movement. It emphasizes unresolved pre-LUCA history, bacterial/archaeal membrane differences, metabolic gene exchange, energetic and material constraints, and dependency contracts between cellular subsystems. A proposed abstract cellular prototype is documented; no runtime biology implementation is claimed.
