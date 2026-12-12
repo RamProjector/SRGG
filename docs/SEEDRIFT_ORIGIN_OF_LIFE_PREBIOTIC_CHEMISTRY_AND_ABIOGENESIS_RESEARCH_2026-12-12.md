@@ -933,3 +933,79 @@ A simulation should allow failure at every stage: networks can collapse, vesicle
 4. Deamer, D. (2024), “Perspective: Protocells and the Path to Minimal Life,” *Journal of Molecular Evolution*, 92, 530–538. https://doi.org/10.1007/s00239-024-10197-6 — incremental protocell research and outstanding gaps.
 5. “Coupled Growth and Division of Model Protocell Membranes” (2009), *Journal of the American Chemical Society*. https://doi.org/10.1021/ja900919c — experimental model membrane growth and division with encapsulated RNA; vesicle division does not itself prove genome replication.
 6. “Approaching life in a test tube with prebiotic chemistry” (2026), *Communications Chemistry*, 9, 337. https://doi.org/10.1038/s42004-026-02257-3 — current review of experimental prebiotic chemistry and the remaining gap to complete protocells.
+
+
+## 20. Additional unresolved requirements: energy, feedstocks, chirality, polymerization and planetary context
+
+The autocatalysis/heredity/compartment comparison still leaves several foundational questions. These are not optional details: each can prevent a proposed pathway from operating even when its component reactions are chemically possible.
+
+### 20.1 Energy coupling before modern metabolism
+
+Living cells maintain organization by coupling energetically favorable processes to unfavorable ones. Modern ATP-centered metabolism cannot simply be projected backward as the first energy system: ATP synthesis and use depend on evolved molecular machinery.
+
+Candidate prebiotic energy carriers and coupling mechanisms include thioesters, acetyl phosphate, activated nitriles, redox couples, mineral-mediated gradients and environmental cycling. A 2018 experiment showed that acetyl phosphate can form in water from thioacetate under ambient conditions and can phosphorylate some substrates, including ADP to ATP under tested conditions. The same study found limitations: yields were modest for some reactions and acetyl phosphate did not promote glycine or AMP polymerization. This is a useful example of why each proposed energy carrier must be evaluated reaction by reaction rather than treated as a universal primordial battery.
+
+The 2023 review of protometabolic chemistry emphasizes connecting abiotic synthetic pathways into dissipative networks that consume environmental energy to maintain organization away from equilibrium. The unresolved challenge is to identify a continuous, robust network that can replenish its intermediates and couple energy release to useful synthesis under realistic environmental conditions.
+
+### 20.2 The water paradox and polymer formation
+
+Water is essential as a solvent but can oppose condensation reactions that form peptides and nucleic-acid polymers. Hydrolysis competes with polymer formation. A credible pathway must explain both activation and kinetic protection: how reactive precursors are made, how they avoid immediate hydrolysis, and how polymer growth outcompetes competing reactions.
+
+Wet-dry cycles are one experimentally explored solution. A 2024 PNAS study reported that repeated wetting and drying can link nucleotide monomers into phosphodiester oligomers, with some uridine oligomers reaching tens of nucleotides. This is a significant polymerization result, but it does not establish a complete RNA replication cycle or an origin pathway by itself. It also raises environmental questions: how often did suitable cycles occur, how were polymers protected and transported, and how could these products enter compartments?
+
+### 20.3 Mineral surfaces and microenvironments
+
+Minerals may concentrate dilute feedstocks through adsorption, catalyze reactions, stabilize intermediates, and create pores or interfaces with distinct chemistry. Clay interlayers, metal sulfides, silica, iron-bearing minerals and other surfaces should be considered as candidate microreactors, not assumed universal catalysts.
+
+A mineral can also inhibit chemistry by binding reactants too strongly, catalyzing destructive side reactions, or precipitating essential elements. Mineral identity, surface state, pH, temperature, ionic strength and water activity all matter. The relevant question is not whether a mineral can catalyze a reaction in isolation, but whether it can support a productive sequence without trapping or destroying intermediates.
+
+### 20.4 Element availability and the phosphate problem
+
+Prebiotic pathways must account for carbon, hydrogen, oxygen, nitrogen, sulfur, phosphorus and relevant trace metals. Phosphorus is especially important because modern nucleic acids, membranes and energy metabolism depend heavily on it. Early Earth phosphate availability may have been limited by poorly soluble calcium phosphate minerals and geochemical sinks. Reduced phosphorus minerals, meteoritic delivery, volcanic settings and local geochemical processes are possible sources or activation routes, but no single supply route should be presumed universal.
+
+A simulation should track element conservation and chemical speciation. "Phosphorus present" is not equivalent to bioavailable reactive phosphate. The same applies to nitrogen, sulfur and transition metals: total abundance is not the same as usable chemical form.
+
+### 20.5 Homochirality: why biological molecules have consistent handedness
+
+Modern life uses predominantly L-amino acids in proteins and D-sugars in nucleic acids. Ordinary abiotic synthesis can produce mixtures of mirror-image forms. A proposed origin pathway must explain how a small initial imbalance could arise, become amplified, and spread across interacting molecular families without being erased by racemization or incompatible reactions.
+
+Candidate mechanisms include asymmetric mineral surfaces, circularly polarized radiation, crystallization and selective dissolution, autocatalytic amplification, kinetic resolution, and transfer of chiral preference between molecular systems. These mechanisms have varying degrees of experimental support and environmental constraints. A 2025 PNAS perspective emphasizes that homochirality must be explained across a connected prebiotic chemical network, not merely for one isolated compound. The origin and timing of biological homochirality remain unresolved.
+
+### 20.6 Planetary environment is part of the mechanism
+
+Candidate environments should be compared by their ability to support the entire sequence, not by one attractive feature. Hydrothermal systems can provide redox disequilibria, minerals, pores and gradients, but temperature, salinity, phosphate precipitation, fluid chemistry and gradient persistence can undermine proposed pathways. A 2026 reassessment of seafloor alkaline-vent hypotheses argues that some assumptions based on modern Lost City fluids may not hold for ancient vent conditions. This does not eliminate all hydrothermal scenarios; it demonstrates why ancient geological boundary conditions must be reconstructed rather than copied from modern analogues.
+
+Shallow volcanic ponds, geothermal fields, coastal margins, mineral pores, ice interfaces, impact-generated hydrothermal systems and subsurface aqueous environments should be evaluated as distinct settings. Wet-dry environments may favor condensation chemistry, while continuously submerged environments may better preserve gradients or dilute unstable products. Different stages might occur in different connected locations, but transport and continuity between them must be demonstrated.
+
+### 20.7 Genetic code and translation are later integration problems
+
+The genetic code and translation system are not prerequisites for every possible first evolving chemical system. They are later innovations that connect nucleic-acid sequence information to peptide/protein function. Their emergence requires explaining amino-acid activation, primitive adaptors, peptide-bond formation, codon assignment, translation accuracy and the evolution of a ribosome-like catalyst.
+
+Do not conflate the origin of life with the origin of the modern genetic code. The first evolving systems could have used simpler heredity and catalysis before sophisticated translation appeared. The code and translation machinery are a separate transition that should be constrained by comparative biology and plausible intermediate functions.
+
+### 20.8 Evidence classification and Seedrift modeling requirements
+
+For every candidate mechanism, record:
+- the exact reaction or physical process demonstrated;
+- reactants, products, catalysts and by-products;
+- temperature, pH, pressure, salinity, water activity and concentration;
+- energy source and thermodynamic driving force;
+- rates, yields, side reactions and degradation;
+- required mineral or environmental surface;
+- whether the result survives repeated environmental cycles;
+- whether intermediates can be transported into the next stage;
+- whether the pathway is experimentally demonstrated, model-supported, plausible but unproven, or speculative.
+
+Seedrift must not treat favorable planetary conditions as evidence that life originated. It should simulate local chemical opportunities, constraints, failed pathways and uncertainty. Abiogenesis should emerge only if a modeled pathway satisfies explicit persistence, heredity, coupling and evolutionary criteria; otherwise the planet remains sterile despite possible habitability.
+
+### 20.9 Sources
+
+1. Nogal et al. (2023), “The protometabolic nature of prebiotic chemistry,” *Chemical Society Reviews*, 52, 7359–7388. https://doi.org/10.1039/D3CS00594A — connected prebiotic pathways and dissipative protometabolic networks.
+2. Whitaker & Powner (2024), “On the aqueous origins of the condensation polymers of life,” *Nature Reviews Chemistry*, 8, 817–832. https://doi.org/10.1038/s41570-024-00648-5 — activation, hydrolysis and polymer formation in water.
+3. Song et al. (2024), “Wet–dry cycles cause nucleic acid monomers to polymerize into long chains,” *PNAS*. https://doi.org/10.1073/pnas.2418099121 — experimental nucleotide oligomerization under wet-dry cycling.
+4. Gull & Cruz (2026), “Various inorganic phosphorus species in prebiotic Earth and extraterrestrial settings,” *Discover Chemistry*. https://doi.org/10.1007/s44371-026-00835-x — phosphorus sources and the phosphate problem.
+5. Ozturk & Sasselov (2025), “Life's homochirality: Across a prebiotic network,” *PNAS*. https://doi.org/10.1073/pnas.2505126122 — network-level framing of homochirality.
+6. Chieffo et al. (2023), “The Origin and Early Evolution of Life: Homochirality Emergence in Prebiotic Environments,” *Astrobiology*, 23(12), 1368–1382. https://doi.org/10.1089/ast.2023.0007 — review of symmetry breaking and chiral amplification.
+7. Acetyl phosphate study (2018), “Acetyl Phosphate as a Primordial Energy Currency at the Origin of Life.” https://pmc.ncbi.nlm.nih.gov/articles/PMC6061221/ — experimentally tested prebiotic phosphorylation chemistry and limitations.
+8. Vulpius et al. (2026), “Formation and redox evolution of Earth's early atmosphere and hydrosphere,” *Nature Reviews Earth & Environment*, 7, 412–426. https://doi.org/10.1038/s43017-026-00803-0 — early Earth atmospheric and hydrospheric redox context.
+9. Tutolo (2026), “Rethinking the origin of life at seafloor hydrothermal vents,” *PNAS*. https://doi.org/10.1073/pnas.2613108123 — reassessment of ancient alkaline-vent assumptions.
