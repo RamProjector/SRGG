@@ -32,10 +32,7 @@ pub struct Direction3d {
 }
 
 impl Position3d {
-    pub fn from_meters(
-        frame: CoordinateFrameId,
-        meters: Vec3d,
-    ) -> Result<Self, CoordinateError> {
+    pub fn from_meters(frame: CoordinateFrameId, meters: Vec3d) -> Result<Self, CoordinateError> {
         if !meters.is_finite() {
             return Err(CoordinateError::NonFinite);
         }
@@ -51,20 +48,14 @@ impl Position3d {
     }
 
     /// Computes the displacement from origin to this position.
-    pub fn displacement_from(
-        self,
-        origin: Self,
-    ) -> Result<Displacement3d, CoordinateError> {
+    pub fn displacement_from(self, origin: Self) -> Result<Displacement3d, CoordinateError> {
         if self.frame != origin.frame {
             return Err(CoordinateError::FrameMismatch);
         }
         Displacement3d::from_meters(self.frame, self.meters - origin.meters)
     }
 
-    pub fn translated(
-        self,
-        displacement: Displacement3d,
-    ) -> Result<Self, CoordinateError> {
+    pub fn translated(self, displacement: Displacement3d) -> Result<Self, CoordinateError> {
         if self.frame != displacement.frame {
             return Err(CoordinateError::FrameMismatch);
         }
@@ -73,10 +64,7 @@ impl Position3d {
 }
 
 impl Displacement3d {
-    pub fn from_meters(
-        frame: CoordinateFrameId,
-        meters: Vec3d,
-    ) -> Result<Self, CoordinateError> {
+    pub fn from_meters(frame: CoordinateFrameId, meters: Vec3d) -> Result<Self, CoordinateError> {
         if !meters.is_finite() {
             return Err(CoordinateError::NonFinite);
         }
@@ -97,15 +85,15 @@ impl Displacement3d {
         } else {
             CoordinateError::NonFinite
         })?;
-        Ok(Direction3d { frame: self.frame, unit_vector })
+        Ok(Direction3d {
+            frame: self.frame,
+            unit_vector,
+        })
     }
 }
 
 impl Direction3d {
-    pub fn from_vector(
-        frame: CoordinateFrameId,
-        vector: Vec3d,
-    ) -> Result<Self, CoordinateError> {
+    pub fn from_vector(frame: CoordinateFrameId, vector: Vec3d) -> Result<Self, CoordinateError> {
         let unit_vector = vector.normalized().ok_or(if vector.is_finite() {
             CoordinateError::ZeroDirection
         } else {
