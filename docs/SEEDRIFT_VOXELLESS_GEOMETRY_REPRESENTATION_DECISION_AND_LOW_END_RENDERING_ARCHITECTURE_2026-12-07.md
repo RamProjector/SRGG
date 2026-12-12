@@ -245,3 +245,39 @@ The edit journal now maintains a derived 3D uniform-cell index (8 world units pe
 - Tests cover cell-boundary overlap, large-radius overflow, broad-query fallback, indexed displacement, stable candidate order, inactive filtering, and index reconstruction after save/restore.
 
 This is not yet a BVH, loose octree, or region-streaming partition. The 8-unit cell size and 64-cell overflow threshold are provisional engineering defaults, not measured optimums. The next performance gate should benchmark edit counts and query distributions on low-end CPUs before changing these limits or adding a deeper hierarchy.
+
+## 2026-12-12 continuation — spatial-index correctness gate
+
+The terrain edit journal's uniform-cell accelerator now has a deterministic reference-parity regression in `tests/automated_test_runner.gd`.
+
+- Seed: `0x5EED71`.
+- Fixture: 160 bounded displacement records with varied centers, radii, strengths, falloff exponents, and regularly deactivated records.
+- Queries: 96 deterministic positions and query radii.
+- Oracle: the journal's canonical linear candidate scan.
+- Assertions: exact candidate count and stable edit-sequence identity order for every query.
+
+This is a correctness gate, not a performance benchmark. It establishes that the accelerator preserves the reference result for the sampled distribution; it does not establish a speedup, worst-case bound, or low-end memory advantage. The existing overflow bucket and broad-query fallback remain part of the tested implementation.
+
+### Validation record
+
+The PR-head commit `f2f2cebe5eed2f78dd970e067bdc08a0062a01ab` passed:
+
+- Full playable-slice regression, including the new terrain-journal parity test.
+- Organism genome/inheritance and life-history regressions.
+- Finite resource/pollination and regional fungal ecology regressions.
+- Terrain grounding regression.
+- Rendered Godot Compatibility review.
+- Art pipeline validation.
+- Linux export/build.
+
+The Linux release-publication step was skipped because this is a pull-request build, not a main-branch release. No release was published.
+
+### Next gates
+
+1. Add a benchmark harness that reports indexed versus linear query time at 100, 1,000, and 10,000 records, including broad queries and overflow-heavy distributions. Record runtime and hardware; do not turn a single hosted-runner timing into a low-end-PC claim.
+2. Track index cell count, total record-to-cell references, overflow count, and estimated allocation size. This is necessary because the cell index duplicates references across occupied cells.
+3. Validate deterministic results across save/restore and region load order.
+4. Only then select a hierarchical alternative if measured query or memory behavior justifies it.
+5. Keep `CARVE` inert until the field's boolean sign/topology contract is separately tested. The current radial residual is not a Euclidean SDF, so smooth-min/smooth-max blend widths must not be interpreted as world-space distances without a calibrated metric.
+
+The existing terrain mesh renderer and collision path remain unchanged. No topology-changing edit, adaptive extractor, or independent collision implementation is claimed by this checkpoint.
