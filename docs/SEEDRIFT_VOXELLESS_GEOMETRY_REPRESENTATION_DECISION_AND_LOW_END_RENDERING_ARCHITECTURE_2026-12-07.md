@@ -231,3 +231,17 @@ Automated coverage now checks journal inclusion in the world snapshot, rejection
 ### Persistence interoperability correction — 2026-12-12
 
 Godot's JSON decoding can surface integral JSON number tokens as floating-point Variants. The journal restore validator therefore accepts integer Variants or finite, exactly integral floating-point values within the IEEE-754 safe-integer range for schema, revision, sequence and operation-kind fields. Fractional, non-finite and out-of-range counters remain rejected. This preserves strict deterministic ordering while allowing a save → JSON → load round trip.
+
+
+### Bounded candidate acceleration — 2026-12-12
+
+The edit journal now maintains a derived 3D uniform-cell index (8 world units per cell) for conservative support-sphere AABB coverage. It is an acceleration structure only; canonical edit records and their sequence order remain in the journal.
+
+- Ordinary local queries visit intersecting cells, merge candidate indices without duplicates, sort by append sequence, and perform an exact support-sphere test before returning records.
+- Edits whose support bounds would occupy more than 64 cells use a small overflow list instead of exploding index memory. Extreme finite centers also use that path.
+- Queries wider than eight cells in radius or outside the safe cell-coordinate range fall back to the deterministic linear scan rather than iterating an unbounded grid.
+- Displacement evaluation now uses the local candidate query, so a point sample no longer scans every ordinary edit record.
+- Restore rebuilds the derived buckets from canonical records; the index is not serialized and cannot become stale independently of the journal.
+- Tests cover cell-boundary overlap, large-radius overflow, broad-query fallback, indexed displacement, stable candidate order, inactive filtering, and index reconstruction after save/restore.
+
+This is not yet a BVH, loose octree, or region-streaming partition. The 8-unit cell size and 64-cell overflow threshold are provisional engineering defaults, not measured optimums. The next performance gate should benchmark edit counts and query distributions on low-end CPUs before changing these limits or adding a deeper hierarchy.
