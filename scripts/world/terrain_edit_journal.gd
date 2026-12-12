@@ -121,6 +121,30 @@ func query_candidates(position: Vector3, query_radius: float = 0.0) -> Array[Dic
 			result.append(record.duplicate(true))
 	return result
 
+## Returns structural counters for the derived index. Byte estimates are
+## intentionally omitted: Godot Dictionary/Array allocator overhead is runtime-
+## and platform-dependent, so counting logical references is more honest.
+func get_spatial_index_stats() -> Dictionary:
+	var reference_count := 0
+	for cell_indices in _spatial_cells.values():
+		reference_count += cell_indices.size()
+	return {
+		"record_count": _records.size(),
+		"cell_count": _spatial_cells.size(),
+		"cell_record_references": reference_count,
+		"overflow_record_count": _overflow_indices.size(),
+		"active_record_count": _count_active_records(),
+		"cell_size": SPATIAL_CELL_SIZE,
+		"max_cells_per_edit": MAX_CELLS_PER_EDIT,
+	}
+
+func _count_active_records() -> int:
+	var count := 0
+	for record in _records:
+		if bool(record.get("active", false)):
+			count += 1
+	return count
+
 func _query_candidates_linear(position: Vector3, query_radius: float) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for record in _records:
