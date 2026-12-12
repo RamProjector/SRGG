@@ -18,11 +18,19 @@ impl EngineConfig {
         if max_catch_up_steps == 0 {
             return Err("maximum catch-up steps must be greater than zero");
         }
-        Ok(Self { fixed_step, max_catch_up_steps })
+        Ok(Self {
+            fixed_step,
+            max_catch_up_steps,
+        })
     }
 
-    pub const fn fixed_step(self) -> Duration { self.fixed_step }
-    pub const fn max_catch_up_steps(self) -> usize { self.max_catch_up_steps }
+    pub const fn fixed_step(self) -> Duration {
+        self.fixed_step
+    }
+
+    pub const fn max_catch_up_steps(self) -> usize {
+        self.max_catch_up_steps
+    }
 }
 
 impl Default for EngineConfig {
@@ -53,7 +61,11 @@ impl EngineRuntime {
     pub fn new(config: EngineConfig) -> Self {
         let clock = FixedStepClock::new(config.fixed_step, config.max_catch_up_steps)
             .expect("EngineConfig can only be constructed with valid values");
-        Self { config, clock, tick_index: 0 }
+        Self {
+            config,
+            clock,
+            tick_index: 0,
+        }
     }
 
     pub fn advance(&mut self, elapsed: Duration) -> TickBatch {
@@ -73,6 +85,11 @@ impl EngineRuntime {
         }
     }
 
-    pub fn tick_index(&self) -> u64 { self.tick_index }
-    pub fn config(&self) -> EngineConfig { self.config }
+    pub fn tick_index(&self) -> u64 {
+        self.tick_index
+    }
+
+    pub fn config(&self) -> EngineConfig {
+        self.config
+    }
 }
