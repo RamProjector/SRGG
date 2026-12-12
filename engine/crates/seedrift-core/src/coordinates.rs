@@ -158,7 +158,8 @@ mod tests {
             Err(CoordinateError::NonFinite)
         );
 
-        let large_delta = Displacement3d::from_meters(frame, Vec3d::new(f64::MAX, 0.0, 0.0)).unwrap();
+        let large_delta =
+            Displacement3d::from_meters(frame, Vec3d::new(f64::MAX, 0.0, 0.0)).unwrap();
         assert_eq!(
             positive.translated(large_delta),
             Err(CoordinateError::NonFinite)
