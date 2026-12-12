@@ -9,31 +9,37 @@ var definitions := {
     &"glide_weave": {"display_name": "Glide Weave", "cost": 2, "source": &"bloomfields_grazer", "effect": "hold jump in air to slow fall"},
     &"spore_filter": {"display_name": "Spore Filter", "cost": 1, "source": &"low_cyan_fungus", "effect": "reduces fog exposure"},
     &"lumen_sense": {"display_name": "Lumen Sense", "cost": 1, "source": &"lumen_moth", "effect": "scans complete 30% faster"},
+    &"thermal_weave": {"display_name": "Thermal Weave", "cost": 2, "source": &"lumen_dust", "effect": "reduces extreme heat and cold exposure"},
+    &"pressure_shell": {"display_name": "Pressure Shell", "cost": 2, "source": &"signal_shard", "effect": "reduces low oxygen partial-pressure exposure"},
+    &"toxin_scrubber": {"display_name": "Toxin Scrubber", "cost": 2, "source": &"signal_shard", "effect": "reduces non-spore toxic-gas exposure"},
     &"resonance_map": {"display_name": "Resonance Map", "cost": 2, "source": &"resonant_signal_shard", "effect": "reveals relay signals at long range"},
 }
 
 func process_sample(item_id: StringName) -> StringName:
-    if item_id == &"organic_unit" and not unlocked.has(&"glide_weave"):
-        unlocked.append(&"glide_weave")
-        _notify("New splice processed: Glide Weave")
+    var newly_unlocked: Array[StringName] = []
+    match item_id:
+        &"organic_unit":
+            _unlock_if_new(&"glide_weave", newly_unlocked)
+        &"spore_cluster":
+            _unlock_if_new(&"spore_filter", newly_unlocked)
+        &"signal_shard":
+            _unlock_if_new(&"resonance_map", newly_unlocked)
+            _unlock_if_new(&"pressure_shell", newly_unlocked)
+            _unlock_if_new(&"toxin_scrubber", newly_unlocked)
+        &"lumen_dust":
+            _unlock_if_new(&"lumen_sense", newly_unlocked)
+            _unlock_if_new(&"thermal_weave", newly_unlocked)
+    for splice_id in newly_unlocked:
+        _notify("New splice processed: %s" % definitions[splice_id]["display_name"])
+    if not newly_unlocked.is_empty():
         changed.emit(unlocked, equipped)
-        return &"glide_weave"
-    if item_id == &"spore_cluster" and not unlocked.has(&"spore_filter"):
-        unlocked.append(&"spore_filter")
-        _notify("New splice processed: Spore Filter")
-        changed.emit(unlocked, equipped)
-        return &"spore_filter"
-    if item_id == &"signal_shard" and not unlocked.has(&"resonance_map"):
-        unlocked.append(&"resonance_map")
-        _notify("New splice processed: Resonance Map")
-        changed.emit(unlocked, equipped)
-        return &"resonance_map"
-    if item_id == &"lumen_dust" and not unlocked.has(&"lumen_sense"):
-        unlocked.append(&"lumen_sense")
-        _notify("New splice processed: Lumen Sense")
-        changed.emit(unlocked, equipped)
-        return &"lumen_sense"
+        return newly_unlocked[0]
     return &"none"
+
+func _unlock_if_new(splice_id: StringName, newly_unlocked: Array[StringName]) -> void:
+    if definitions.has(splice_id) and not unlocked.has(splice_id):
+        unlocked.append(splice_id)
+        newly_unlocked.append(splice_id)
 
 func equip(splice_id: StringName) -> bool:
     if not unlocked.has(splice_id) or equipped.has(splice_id):
@@ -64,9 +70,26 @@ func get_snapshot() -> Dictionary:
     return {"unlocked": unlocked, "equipped": equipped, "capacity": capacity}
 
 func restore(snapshot: Dictionary) -> void:
-    unlocked.assign(snapshot.get("unlocked", []))
-    equipped.assign(snapshot.get("equipped", []))
-    capacity = int(snapshot.get("capacity", capacity))
+    # Saves are untrusted input: discard unknown IDs and duplicates, then
+    # rebuild the equipped set under the current capacity rules.
+    capacity = clampi(int(snapshot.get("capacity", capacity)), 1, 12)
+    unlocked.clear()
+    var saved_unlocked: Variant = snapshot.get("unlocked", [])
+    if saved_unlocked is Array:
+        for raw_id in saved_unlocked:
+            var splice_id := StringName(str(raw_id))
+            if definitions.has(splice_id) and not unlocked.has(splice_id):
+                unlocked.append(splice_id)
+    equipped.clear()
+    var saved_equipped: Variant = snapshot.get("equipped", [])
+    if saved_equipped is Array:
+        for raw_id in saved_equipped:
+            var splice_id := StringName(str(raw_id))
+            if not unlocked.has(splice_id) or equipped.has(splice_id):
+                continue
+            var cost := int(definitions.get(splice_id, {}).get("cost", 99))
+            if get_equipped_capacity() + cost <= capacity:
+                equipped.append(splice_id)
     changed.emit(unlocked, equipped)
 
 func _notify(message: String, severity: StringName = &"info") -> void:

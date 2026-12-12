@@ -26,7 +26,7 @@ jobs:
       - name: Set up Godot 4
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.3.0
+          version: 4.7.2
           use-dotnet: false
 
       - name: Verify Godot installation
@@ -62,6 +62,19 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Run resource and pollination regression
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p test-results/resource-pollination
+          godot --headless --path . --script res://tests/resource_pollination_test.gd 2>&1 | tee test-results/resource-pollination/console.log
+          test_status=${PIPESTATUS[0]}
+          if grep -Eq "SCRIPT ERROR:|Parse Error:" test-results/resource-pollination/console.log; then
+            echo "Godot emitted a script or parser error during resource/pollination regression." >&2
+            exit 1
+          fi
+          exit "$test_status"
+
       - name: Update pull-request status comment
         if: always() && github.event_name == 'pull_request'
         continue-on-error: true
@@ -87,7 +100,7 @@ jobs:
       - name: Set up Godot 4
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.3.0
+          version: 4.7.2
           use-dotnet: false
 
       - name: Verify Godot installation

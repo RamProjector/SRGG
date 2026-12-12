@@ -205,3 +205,50 @@ The player-bubble architecture is supported by the general open-world streaming 
 [7]: https://docs.godotengine.org/en/stable/tutorials/scripting/idle_and_physics_processing.html "Godot idle and physics processing"
 [8]: https://docs.godotengine.org/en/stable/classes/class_navigationserver3d.html "Godot NavigationServer3D documentation"
 [9]: https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine "Unreal Engine World Partition documentation"
+
+
+## Implementation addendum — 2026-12-01
+
+The active branch now has bounded round-robin AI/visual scheduling, event-driven creature/resource spatial indexes, dormant-identity and region spatial indexes, and a finite player-following terrain collision clipmap. These are incremental building blocks, not a complete player-view residency system: creature physics/collision still run while distant AI and decorative updates are throttled; LOD remains visual-only; navigation and audio residency are not independently streamed. Do not disable distant CharacterBody3D actors wholesale without a state handoff for velocity, gravity/floor contact, collision participation, and safe reactivation.
+
+Regional hydrology now records routed runoff at both ends of an accepted transfer: source-side `hydrology_routed_mm` and receiver-side `hydrology_routed_in_mm`. The regional metrics expose both totals separately. They are diagnostic transfer ledgers, not independent water inputs: summing source and receiver values together double-counts the same transferred water. The system remains coarse regional routing with bounded surface-water storage, not a continuous river network or hydrodynamic solver.
+
+The next implementation gate remains a deliberate residency manager with separate visual, AI, physics/collision, navigation, and persistence policies, plus boundary-crossing save/reactivation coverage and representative hardware profiling. Existing scheduler budgets must remain bounded; a residency transition must not silently delete an actor when dormant persistence capacity is exhausted.
+
+
+### Dormant population bucket maintenance — 2026-12-01
+
+Dormant identity membership buckets now use dictionaries as sets keyed by stable entity ID instead of arrays. Insert, membership checks, and removal therefore avoid scanning and shifting a potentially large per-region/species array. Operations that need a deterministic bounded promotion/migration order materialize the keys and sort them before processing. This reduces mutation cost but does not eliminate the cost of sorting a bucket when a full ordered traversal is required; those traversals must remain bounded by their caller's work budget.
+
+
+The data-structure choice follows Godot's documented container guidance: `Dictionary` is a key-value associative container implemented as a hash map, while `Array` is a sequential container. Dictionary key enumeration returns an array, so the implementation explicitly sorts copied keys at deterministic traversal boundaries rather than relying on insertion order. See the [Godot Dictionary reference](https://docs.godotengine.org/en/4.3/classes/class_dictionary.html) and [Godot data-structure performance guidance](https://docs.godotengine.org/en/stable/tutorials/best_practices/data_preferences.html). This is a source-level complexity improvement; it has not yet been measured in a running Seedrift workload.
+
+
+### Regional water-stock and transfer observability — 2026-12-01
+
+The regional simulation metrics now expose `hydrology_storage_total_mm`, the sum of current soil, surface, and groundwater stores across tracked regions, and `hydrology_net_routed_mm`, calculated as recorded receiver-side routed inflow minus source-side routed outflow. The latter is a boundary-transfer diagnostic for the currently tracked region set; transfers between two tracked regions should cancel in the aggregate, while transfers into newly created or otherwise tracked downstream regions change the net according to which regions are included. These metrics improve observability but do not constitute a proven water-balance residual: precipitation, evapotranspiration, exported runoff, initial stores, terrain-capacity changes, and regional-set changes still need a controlled accounting baseline before claiming conservation.
+
+
+### Surface-water infiltration ledger correction — 2026-12-01
+
+Regional hydrology now records infiltration from standing surface water separately as `hydrology_surface_infiltration_mm`. The existing `hydrology_infiltration_mm` total now includes both accepted precipitation infiltration and surface-water infiltration, reflecting all water transferred into the soil store through infiltration. The new component is initialized for new regions, restored with finite non-negative ledger sanitization, and aggregated in regional metrics. Older snapshots remain compatible because the new field defaults to zero. This corrects a telemetry omission; it does not by itself establish a complete conservation residual.
+
+
+### Dormant aggregate promotion rollback — 2026-12-01
+
+When promotion of an anonymous regional population proxy fails to spawn an active creature, the rollback now increments the population in the claim's original `region_key`. Previously the generic dormant-store path derived a region again from the fallback spawn position, which can differ from the source region when a nearby proxy is promoted near a region boundary. The reactivation query also prefers the proxy's stored region key and only derives one from position for legacy candidates without that field. Persistent-identity rollback continues to restore the saved individual record. This preserves regional population ownership across a failed promotion attempt.
+
+
+### Live hydrology input sanitization — 2026-12-01
+
+The live regional hydrology step now rejects non-finite or non-positive elapsed time and sanitizes precipitation rate, sunlight, temperature, biomass, soil porosity, slope proxy, and all three water stores before calculations. This protects cumulative flux ledgers and downstream region stores from malformed runtime values, not just malformed save snapshots. Elapsed time is not silently truncated by this guard; normal simulation time-debt and update-budget controls remain responsible for scheduling. No runtime validation or performance measurement is implied by this source change.
+
+
+### Persistent dormant-identity rollback ownership — 2026-12-01
+
+A failed reactivation spawn now returns a persistent dormant identity to the exact region recorded in its claimed record. `store_dormant_entity` accepts an optional validated region-key override for transactional rollback; ordinary despawn/storage calls continue deriving ownership from the actor's current position. This prevents a temporary fallback spawn position at a region boundary from silently moving the population count and identity bucket during rollback. Invalid explicit region overrides are rejected rather than trusted. This is a source-level correction; no runtime validation is implied.
+
+
+### Restored fauna regional ownership — 2026-12-01
+
+Fauna registration now prefers the region key carried by a supplied dormant/restoration record instead of deriving ownership from the temporary scene-construction position. When the registration path claims a dormant record itself, it adopts that claim's region key as well. This keeps the actor's regional metadata and genome accounting aligned with the persisted owner even when reactivation constructs the node at a nearby fallback coordinate before restoring its saved position. Ordinary new spawns without a restoration record continue deriving their region from their spawn position.
