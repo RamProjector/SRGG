@@ -35,7 +35,7 @@ impl Vec3d {
     /// Returns None for zero-length or non-finite vectors.
     pub fn normalized(self) -> Option<Self> {
         let length = self.length();
-        if !length.is_finite() || length <= f64::EPSILON {
+        if !length.is_finite() || length == 0.0 {
             None
         } else {
             Some(self / length)
