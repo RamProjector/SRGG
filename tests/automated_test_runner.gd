@@ -819,8 +819,26 @@ func _test_terrain_edit_journal() -> void:
     _check(is_equal_approx(float(edited_field.get("surface_radius", 0.0)) - float(base_field.get("surface_radius", 0.0)), 0.5), "terrain_journal_field_surface_displacement", "Journal displacement did not raise the implicit surface radius")
     _check(is_equal_approx(float(edited_field.get("field_value", 0.0)) - float(base_field.get("field_value", 0.0)), -0.5), "terrain_journal_field_residual_displacement", "Journal displacement did not shift the radial residual consistently")
     _check(int(edited_field.get("journal_revision", -1)) == integrated_journal.get_revision(), "terrain_journal_field_revision_stamp", "Field sample did not report the source journal revision")
+    var spatial_journal = journal_script.new()
+    spatial_journal.add_edit(&"edge_overlap", SeedriftTerrainEditJournal.OperationKind.DISPLACE, Vector3(8.2, 0.0, 0.0), 1.0, 0.25)
+    spatial_journal.add_edit(&"large_overflow", SeedriftTerrainEditJournal.OperationKind.CARVE, Vector3(100.0, 0.0, 0.0), 100.0, 1.0)
+    spatial_journal.add_edit(&"distant", SeedriftTerrainEditJournal.OperationKind.FRACTURE, Vector3(30.0, 0.0, 0.0), 1.0, 1.0)
+    var edge_candidates: Array = spatial_journal.query_candidates(Vector3(7.8, 0.0, 0.0))
+    _check(edge_candidates.size() == 2 and String(edge_candidates[0].get("id", "")) == "edge_overlap" and String(edge_candidates[1].get("id", "")) == "large_overflow", "terrain_journal_spatial_cell_boundary_and_overflow", "Spatial query missed a cross-cell edit or the large-radius overflow bucket")
+    _check(is_equal_approx(spatial_journal.evaluate_displacement(Vector3(7.8, 0.0, 0.0)), 0.16), "terrain_journal_indexed_displacement", "Indexed displacement evaluation changed the bounded falloff result")
+    var broad_candidates: Array = spatial_journal.query_candidates(Vector3.ZERO, 100.0)
+    _check(broad_candidates.size() == 3, "terrain_journal_broad_query_fallback", "Broad-radius fallback omitted records")
+    var spatial_snapshot: Dictionary = spatial_journal.snapshot()
+    var restored_spatial = journal_script.new()
+    _check(restored_spatial.restore(spatial_snapshot), "terrain_journal_spatial_snapshot_restore", "Spatial journal snapshot could not be restored")
+    var restored_edge_candidates: Array = restored_spatial.query_candidates(Vector3(7.8, 0.0, 0.0))
+    _check(restored_edge_candidates.size() == 2, "terrain_journal_spatial_index_rebuilt_on_restore", "Spatial buckets were not rebuilt after journal restoration")
+    _check(restored_spatial.set_edit_active(&"edge_overlap", false), "terrain_journal_spatial_deactivate", "Indexed edit could not be deactivated")
+    _check(restored_spatial.query_candidates(Vector3(7.8, 0.0, 0.0)).size() == 1, "terrain_journal_spatial_inactive_filtered", "Inactive indexed edit remained a query candidate")
     journal = null
     restored = null
+    spatial_journal = null
+    restored_spatial = null
 
 
 func _test_implicit_planet_field() -> void:
