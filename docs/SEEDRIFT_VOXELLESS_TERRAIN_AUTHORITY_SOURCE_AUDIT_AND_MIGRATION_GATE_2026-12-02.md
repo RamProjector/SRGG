@@ -218,3 +218,30 @@ direction = (
 This gives the two adapters an explicit common *sampling direction*. Regression tests compare the provider sample with `SeedriftImplicitPlanetField.sample_surface_direction()` for deterministic positions, including wrapped coordinates outside the playable extent. They also construct points on the implicit field's radial surface and verify the field residual is zero within tolerance.
 
 This is deliberately a coordinate/sampler contract only. The planar clipmap still emits vertices in planar X/Z space with elevation on Y, whereas the implicit field's surface point is `direction * (planet_radius + elevation * elevation_scale)` in radial 3D space. The new mapping does **not** make those vertex positions equal, preserve the current planar geometry under spherical projection, define a playable-surface projection, or connect journal edits to clipmap render/collision. A separate geometry/projection decision and visual/collision parity gate are still required before replacing the current clipmap surface.
+
+### 2026-12-12 — analytic direction-map derivatives and projection warning
+
+SeedriftPlanetarySurfaceProvider.surface_direction_derivatives_from_world_xz() now exposes the analytic Jacobian of the unit-direction map. Let E be the playable half-extent, lambda = pi*x/E, and phi = pi*z/(2E). Then:
+
+```
+d       = (cos(phi) cos(lambda), sin(phi), cos(phi) sin(lambda))
+d_x     = (pi/E)   (-cos(phi) sin(lambda), 0, cos(phi) cos(lambda))
+d_z     = (pi/2E)  (-sin(phi) cos(lambda), cos(phi), -sin(phi) sin(lambda))
+```
+
+The deterministic regression compares the analytic derivatives with central finite differences and checks that both derivatives are tangent to the unit sphere and mutually orthogonal. This validates only the coordinate map at interior points; it is not a complete terrain-surface Jacobian.
+
+For the radial terrain surface p(x,z) = r(x,z) d(x,z), where r = planet_radius + elevation(lambda,phi) * elevation_scale, the actual derivatives must include the sampler's elevation gradient:
+
+```
+p_x = r_x d + r d_x
+p_z = r_z d + r d_z
+r_x = elevation_scale * elevation_lambda * (pi/E)
+r_z = elevation_scale * elevation_phi * (pi/(2E))
+```
+
+The induced local metric is g_ij = p_i dot p_j. Omitting r_x and r_z discards terrain slope and mis-estimates local distances and areas. The angular-coordinate contribution alone has |d_x| = (pi/E)|cos(phi)| and |d_z| = pi/(2E); longitude loses rank at the poles. Any future metric implementation must define stable finite-difference stencils for elevation, handle polar conditioning, and measure error against analytic fixtures before it is used for brush radii, falloff, collision, or edit bounds.
+
+**Important inherited topology limitation:** the current legacy provider wraps both X and Z with fposmod, but its latitude mapping spans [-pi/2, +pi/2] rather than a periodic latitude coordinate. Consequently, the wrapped Z boundary joins opposite poles, not a continuous spherical seam. The existing planar clipmap may retain this legacy toroidal wrap behavior for compatibility, but the radial direction mapping is not a globally continuous torus-to-sphere projection. Do not use the current Z wrap as a valid spherical neighbor relation or build cross-boundary brush metrics/geometry from it. A proper spherical topology/projection contract must resolve pole neighborhoods and longitude convergence before live radial projection.
+
+No live mesh, collision, player movement, or edit semantics were changed in this step.
