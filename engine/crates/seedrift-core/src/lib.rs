@@ -9,6 +9,7 @@ pub mod math;
 pub mod random;
 pub mod runtime;
 pub mod time;
+pub mod transform;
 pub mod units;
 pub mod world;
 
@@ -18,6 +19,7 @@ pub use math::Vec3d;
 pub use random::{SeededRng, RNG_ALGORITHM_VERSION};
 pub use runtime::{EngineConfig, EngineRuntime, TickBatch};
 pub use time::{FixedStepAdvance, FixedStepClock};
+pub use transform::{FrameTransform3d, TransformError};
 pub use units::{Length, Mass, Pressure, Temperature, UnitError, Velocity};
 pub use world::{
     WorldDefinition, WorldDefinitionError, WORLD_DEFINITION_ENCODED_LEN,
