@@ -191,3 +191,17 @@ The adapter is still read-only. It does not yet implement edit operations, edit 
 
 On commit `b123c41`, the Art Pipeline Validation, Seedrift Build and Release, and Seedrift Terrain Grounding and Visual Tests workflows all passed. The expanded 2026-12-12 regression additions were committed afterward; their own CI run is the required validation gate before treating this expanded coverage as passed.
 
+
+## 2026-12-12 implementation checkpoint — deterministic edit journal
+
+The next prototype layer is now represented by `scripts/world/terrain_edit_journal.gd`. It is a canonical operation ledger, not a terrain renderer or a claim that topology-changing edits are already solved.
+
+- Records carry a caller-supplied stable ID, operation kind, local-space center, bounded support radius, strength, falloff exponent, monotonic sequence and active flag.
+- IDs cannot be reused within a journal. Deactivation retains the original record and sequence, so undo does not recycle identity or silently rewrite history.
+- The journal revision increments for each accepted append or actual active-state transition. Repeating the same state transition is rejected as a no-op.
+- Local candidate queries use conservative support-sphere overlap and preserve canonical sequence order. This is intentionally a flat scan at the current 10,000-record ceiling; a BVH is deferred until profiling proves it necessary.
+- The first evaluator applies only bounded radial DISPLACE contributions, in append/sequence order. CARVE, FILL, FLATTEN, FRACTURE and MATERIAL_OVERRIDE can be retained as typed records but are not yet interpreted as geometry. In particular, carve/fill are not approximated with invalid min/max operations on the current radial residual, which is not a Euclidean SDF.
+- Schema version 1 snapshots store compact scalar/vector data, sequence, active state, revision and next sequence. Restore validates into a temporary journal and swaps state only after the complete snapshot passes validation.
+- Regression coverage exercises identity uniqueness, invalid/non-finite input rejection, overlap composition, falloff, candidate filtering, inactive records, topology-kind isolation, snapshot round-trip and transactional rejection of an unknown schema.
+
+This milestone does **not** yet add edit persistence to the game's SaveManager, undo history UI, spatial hierarchy, region/chunk ownership, field-to-mesh extraction, collision updates, or gameplay terrain mutation. The journal is currently an isolated deterministic data structure; the existing terrain renderer and collision remain unchanged. The next gate is to validate journal replay and edit composition against a field adapter without allowing unimplemented operation kinds to affect the surface.
