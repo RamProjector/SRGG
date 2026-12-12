@@ -1587,3 +1587,10 @@ The live planetary clipmap now routes its wrapped X/Z surface samples through `S
 ### Planetary direction-map Jacobian — 2026-12-12
 
 `SeedriftPlanetarySurfaceProvider` now exposes analytic derivatives of its unit-sphere direction mapping with respect to wrapped planar X/Z coordinates. With longitude `λ = πx/E` and latitude `φ = πz/(2E)`, the direction is `d = (cosφ cosλ, sinφ, cosφ sinλ)`. The coordinate derivatives are `∂d/∂x = (π/E)(-cosφ sinλ, 0, cosφ cosλ)` and `∂d/∂z = (π/(2E))(-sinφ cosλ, cosφ, -sinφ sinλ)`. Regression tests compare both analytic derivatives with central finite differences at deterministic interior points and verify tangent orthogonality. These are derivatives of the coordinate map only: they do not include sampler elevation gradients, radial surface-radius variation, or a complete terrain metric. They do not authorize replacing the planar clipmap mesh or collision yet.
+
+
+### Radial terrain metric diagnostic — 2026-12-12
+
+`SeedriftPlanetarySurfaceProvider.radial_surface_metric_from_world_xz()` is an opt-in diagnostic that estimates sampler elevation partials with symmetric planar finite differences, then constructs radial surface tangents `p_x = r_x d + r d_x` and `p_z = r_z d + r d_z`. It returns the local first fundamental form (`g_xx`, `g_xz`, `g_zz`) and area scale `sqrt(g_xx*g_zz - g_xz^2)`, plus the radial point and tangent vectors. Deterministic tests compare those tangents against independent central differences of fully sampled radial points.
+
+This is a local finite-difference estimate, not an exact global metric and not an SDF. It rejects stencils crossing the wrapped latitude boundary; longitude wrapping remains valid for the current angular sampler, while latitude wrapping is not spherical adjacency. The diagnostic is not wired into brush distances, terrain extraction, gameplay movement, rendering, or collision. Sample cost and error under varying step sizes still require profiling and convergence tests before runtime use.
