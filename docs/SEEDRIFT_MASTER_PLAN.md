@@ -1654,3 +1654,8 @@ For Seedrift, proposes bounded, versioned prebiotic reaction networks, planetary
 ### Research update — chemical tracing of life's origins (2026-12-12)
 
 The origin-of-life study now includes a reaction-provenance graph methodology: balanced stoichiometry, thermodynamics, kinetics, side reactions, environmental continuity, geological plausibility, isotope/molecular fingerprints, and comparisons among candidate microenvironments. It distinguishes historical inference about what happened on Earth from mechanistic exploration of what could happen on other planets. The recommended first prototype is a small, evidence-graded, experimentally anchored reaction network with explicit transport, degradation, conservation and uncertainty—not an attempt to generate life. Experimental sources show multiple abiotic synthesis, protometabolic, polymerization and non-enzymatic copying capabilities, but no complete demonstrated transition to Darwinian life.
+
+
+### Research update — biological origins and early evolution (2026-12-12)
+
+The origin-of-life research now extends beyond prebiotic chemistry into the first evolving populations, minimal cellular organization, LUCA uncertainty, microbial ecology, endosymbiosis, eukaryogenesis, multicellularity and evolutionary development. It explicitly rejects a complexity ladder: lineages may remain simple, specialize, simplify, diversify, become symbiotic or go extinct. Seedrift's candidate biology architecture separates inheritance, population dynamics, physiology, community ecology, development, morphology, sensing and ecosystem feedback. This remains research/design guidance; no new biological simulation is implemented.
