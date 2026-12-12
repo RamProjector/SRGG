@@ -1223,6 +1223,12 @@ func _test_save_and_load() -> void:
     var save_preflight_world: Dictionary = save_manager.call("_world_snapshot", {})
     var terrain_preflight: Dictionary = save_preflight_world.get("terrain_edits", {})
     _check(not terrain_preflight.is_empty() and int(terrain_preflight.get("schema_version", -1)) == SeedriftTerrainEditJournal.SCHEMA_VERSION, "save_captures_terrain_edits", "World snapshot omitted the versioned terrain edit journal")
+    var malformed_terrain_world: Dictionary = save_preflight_world.duplicate(true)
+    var malformed_terrain_snapshot: Dictionary = malformed_terrain_world.get("terrain_edits", {}).duplicate(true)
+    malformed_terrain_snapshot["records"][0]["sequence"] = 77
+    malformed_terrain_world["terrain_edits"] = malformed_terrain_snapshot
+    _check(not bool(save_manager.call("_validate_world_snapshot", malformed_terrain_world)), "save_rejects_invalid_terrain_edits", "Save validation accepted a malformed terrain journal sequence")
+    _check(bool(terrain_journal.call("query_candidates", saved_position).size() > 0), "save_invalid_terrain_snapshot_preserves_journal", "Rejected terrain snapshot changed the live journal")
     _check(
         bool(save_manager.call("_validate_world_snapshot", save_preflight_world)),
         "save_snapshot_preflight",
