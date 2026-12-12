@@ -62,6 +62,7 @@ func _run_suite() -> void:
     _test_signal_shard_content()
     _test_map_progression()
     _test_planetary_world()
+    _test_implicit_planet_field()
     await _test_hud_presentation()
     await _test_movement_and_sprint()
     await _test_jump_and_camera()
@@ -762,6 +763,51 @@ func _test_map_progression() -> void:
     _check(int(expedition_status.get("rank", 0)) >= 1, "expedition_rank_available", "Expedition rank was not available")
     _check(int(expedition_status.get("biomes", 0)) >= 1, "expedition_biome_tracking", "Initial biome was not tracked")
     _check(float(expedition_status.get("distance", 0.0)) >= 10.0, "expedition_route_tracking", "Traversal distance was not tracked")
+
+func _test_implicit_planet_field() -> void:
+    var sampler_script = load("res://scripts/world/planet_sampler.gd")
+    var field_script = load("res://scripts/world/implicit_planet_field.gd")
+    var sampler: SeedriftPlanetSampler = sampler_script.new(918273, 2)
+    var field: SeedriftImplicitPlanetField = field_script.new(918273, 2, 6.2, 0.32)
+    var directions: Array[Vector3] = [
+        Vector3.UP,
+        Vector3.DOWN,
+        Vector3.RIGHT,
+        Vector3.LEFT,
+        Vector3.FORWARD,
+        Vector3.BACK,
+        Vector3(1.0, 0.4, -0.7).normalized(),
+        Vector3(-0.3, 0.8, 0.5).normalized(),
+        Vector3(0.001, -0.999, 0.002).normalized(),
+    ]
+    var parity_passed := true
+    var zero_surface_passed := true
+    var sign_passed := true
+    for direction in directions:
+        var normalized_direction := direction.normalized()
+        var longitude := atan2(normalized_direction.z, normalized_direction.x)
+        var latitude := asin(clampf(normalized_direction.y, -1.0, 1.0))
+        var expected: Dictionary = sampler.sample(longitude, latitude)
+        var actual: Dictionary = field.sample_surface_direction(direction)
+        parity_passed = parity_passed and is_equal_approx(float(actual.get("elevation", NAN)), float(expected.get("elevation", 0.0)))
+        parity_passed = parity_passed and int(actual.get("biome_index", -1)) == int(expected.get("biome_index", -2))
+        parity_passed = parity_passed and is_equal_approx(float(actual.get("temperature", NAN)), float(expected.get("temperature", 0.0)))
+        parity_passed = parity_passed and is_equal_approx(float(actual.get("moisture", NAN)), float(expected.get("moisture", 0.0)))
+        var surface_radius := 6.2 + float(expected.get("elevation", 0.0)) * 0.32
+        var surface_position := normalized_direction * surface_radius
+        var surface_result: Dictionary = field.evaluate(surface_position)
+        zero_surface_passed = zero_surface_passed and absf(float(surface_result.get("field_value", INF))) <= 0.00001
+        var outside_result: Dictionary = field.evaluate(surface_position + normalized_direction * 0.25)
+        var inside_result: Dictionary = field.evaluate(surface_position - normalized_direction * 0.25)
+        sign_passed = sign_passed and float(outside_result.get("field_value", -INF)) > 0.0
+        sign_passed = sign_passed and float(inside_result.get("field_value", INF)) < 0.0
+    _check(parity_passed, "implicit_field_sampler_parity", "Read-only implicit field changed the baseline sampler outputs")
+    _check(zero_surface_passed, "implicit_field_zero_surface", "The radial implicit field did not evaluate to zero on the sampled terrain surface")
+    _check(sign_passed, "implicit_field_inside_outside_sign", "The radial implicit field sign was inconsistent inside and outside the terrain")
+    _check(field.sample_surface_direction(Vector3.ZERO).size() > 0, "implicit_field_zero_direction_fallback", "Zero direction did not use the documented stable fallback")
+    _check(field.evaluate(Vector3(NAN, 0.0, 0.0)).is_empty(), "implicit_field_rejects_non_finite_position", "Non-finite positions were not rejected")
+    sampler = null
+    field = null
 
 func _test_planetary_world() -> void:
     var world := _main as SeedriftPlanetaryWorld
