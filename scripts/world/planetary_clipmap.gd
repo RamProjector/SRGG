@@ -531,9 +531,6 @@ func _sample_world(x: float, z: float) -> Dictionary:
 func _is_finite_vector(value: Vector3) -> bool:
     return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
 
-func _wrap_surface_coordinate(value: float) -> float:
-    var span := playable_extent * 2.0
-    return fposmod(value + playable_extent, span) - playable_extent
 
 ## Returns the sampled clipmap surface height in this node's local X/Z space.
 ## Collision meshes are generated from the same sampled ring geometry.
