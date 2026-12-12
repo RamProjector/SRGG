@@ -1051,9 +1051,9 @@ func _test_planetary_surface_provider() -> void:
     # approaching +extent reaches the north pole, while the wrapped endpoint
     # jumps to the south pole. Keep this limitation explicit until a new domain
     # replaces the compatibility mapping.
-    var near_north_pole: Vector3 = provider.surface_direction_from_world_xz(0.0, 17.999)
-    var wrapped_latitude_endpoint: Vector3 = provider.surface_direction_from_world_xz(0.0, 18.0)
-    var alternate_pole_longitude: Vector3 = provider.surface_direction_from_world_xz(6.0, -18.0)
+    var near_north_pole: Vector3 = provider.surface_direction_from_world_xz(0.0, 23.999)
+    var wrapped_latitude_endpoint: Vector3 = provider.surface_direction_from_world_xz(0.0, 24.0)
+    var alternate_pole_longitude: Vector3 = provider.surface_direction_from_world_xz(6.0, -24.0)
     _check(near_north_pole.distance_to(wrapped_latitude_endpoint) > 1.99, "planetary_provider_documents_latitude_wrap_discontinuity", "Legacy wrapped latitude unexpectedly appeared continuous across the north-to-south endpoint")
     _check(wrapped_latitude_endpoint.distance_to(alternate_pole_longitude) < 0.00001, "planetary_provider_pole_longitude_collapse", "Longitude coordinates at the south pole did not collapse to the same unit direction")
 
