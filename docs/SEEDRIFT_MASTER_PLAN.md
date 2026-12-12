@@ -1577,3 +1577,8 @@ The Godot 4.7.2 baseline migration and the resource/pollination regression cover
 ### Voxelless terrain source-boundary audit and CARVE gate — 2026-12-12
 
 A runtime source audit confirmed that the planetary clipmap still samples `SeedriftPlanetSampler` directly and derives visible rings plus trimesh collision from that sampled surface. The implicit radial-field adapter and canonical edit journal remain a parallel prototype: only DISPLACE currently affects its field evaluation; CARVE/FILL/FLATTEN/FRACTURE/MATERIAL_OVERRIDE are stored but geometrically inert. The radial residual is not a Euclidean SDF, so standard smooth-CSG carve formulas cannot be assumed valid. The source audit records the missing provider/revision integration seam and the required local-metric, topology, render/collision revision and low-end profiling gates before CARVE activation. No runtime behavior was changed or claimed. See [Voxelless terrain authority source audit](SEEDRIFT_VOXELLESS_TERRAIN_AUTHORITY_SOURCE_AUDIT_AND_MIGRATION_GATE_2026-12-02.md).
+
+
+### Planetary surface provider boundary — 2026-12-12
+
+The live planetary clipmap now routes its wrapped X/Z surface samples through `SeedriftPlanetarySurfaceProvider`, preserving the previous angular mapping and sampler results. Deterministic regressions cover sampler parity, seams, extent and generation changes, invalid inputs, and live clipmap delegation. This is a provider seam only: the planar clipmap and radial implicit field remain distinct coordinate representations, and terrain edit operations are not yet consumed by rendering or collision. See [terrain authority source audit](SEEDRIFT_VOXELLESS_TERRAIN_AUTHORITY_SOURCE_AUDIT_AND_MIGRATION_GATE_2026-12-02.md).
