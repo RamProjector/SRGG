@@ -507,3 +507,20 @@ Verified complete-source audit — workflow \`49106647188\`, code commit \`9b6d9
 The machine-readable pin is \`engine/data/nuclear/ame2026-covariance-audit-manifest.json\`. The raw ZIP and extracted source are not committed.
 
 **Validation boundary:** this is a complete structural and parsing audit of the pinned covariance source. It checks finite values, code decoding, non-negative diagonal variances, lower-triangle orientation/order, uniqueness, complete triangular entry count, diagonal coverage, and the pairwise Cauchy-Schwarz bound for every off-diagonal entry. It does **not** yet perform a global positive-semidefinite/eigenvalue test of the full 1,491-by-1,491 matrix. The negative off-diagonal entries must remain signed; they must never be clipped to zero. The selected \(^{3}\mathrm H/^{3}\mathrm{He}\) correlated beta-Q regression validates one published covariance calculation, not every matrix block.
+
+
+## 13. Global covariance eigenvalue validation — implementation added
+
+A separate dense-matrix validation step is now implemented at \`engine/scripts/audit_ame2026_covariance_psd.py\`. It independently reads the pinned AME2026 covariance source, reconstructs the symmetric \(1491\times1491\) matrix from the complete lower triangle, checks record coverage and diagonal presence, and computes the full symmetric eigenvalue spectrum using NumPy's \`eigvalsh\`.
+
+The test reports:
+- Minimum and maximum eigenvalues in \(\nu^2\).
+- Spectral scale and an explicitly reported floating-point eigensolver tolerance.
+- Total negative eigenvalues, eigenvalues within the roundoff tolerance, and materially negative eigenvalues.
+- A pass only when no eigenvalue is below the stated floating-point tolerance.
+
+A two-matrix self-test checks that the numerical routine distinguishes a positive-semidefinite example from a matrix with a negative eigenvalue.
+
+**Important limitation:** the AME file contains rounded published decimal covariance values. A positive-semidefinite result for this rounded matrix is evidence about this pinned numerical representation, not proof that the unrounded fitted covariance estimates are exactly PSD. Conversely, a small negative eigenvalue may reflect source rounding as well as numerical conditioning; the script only excuses the explicitly computed floating-point eigensolver tolerance and does not silently broaden it to absorb source-rounding effects.
+
+The workflow integration was committed in \`76b252c1788f7c040cce3c3f7ca99fe91506af22\`. Its full-source eigenvalue result is pending CI; no global PSD conclusion is claimed until that run completes.
