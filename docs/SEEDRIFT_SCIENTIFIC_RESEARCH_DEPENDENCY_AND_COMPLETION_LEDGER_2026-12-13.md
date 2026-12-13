@@ -544,7 +544,7 @@ Research findings:
 - The research establishes neutral-atomic versus bare-nuclear mass conventions; beta-minus, beta-plus, electron-capture, alpha, neutron-separation and proton-separation Q-value formulas; isomer excitation treatment; and covariance-aware uncertainty propagation.
 - The research specification explicitly rejects silent zero-covariance assumptions and unrestricted generic mass sums with incompatible electron bookkeeping.
 
-**Implementation status:** no AME/NUBASE importer, covariance parser, mass-convention conversion API, or Q-value engine is implemented yet. The next code milestone is a provenance-bearing mass record and formula-specific Q-value API, validated against the AME2026 reaction-energy tables when the release/publication metadata is settled.
+**Historical implementation status at the time of this section:** the mass-record and formula-specific Q-value APIs had not yet been implemented. This status was superseded by sections 18 and 25 below. The AME/NUBASE source importer and full covariance archive parser remain unimplemented.
 
 
 ## 18. Neutral-atomic beta-decay Q-value kernels — 2026-12-13
@@ -562,7 +562,7 @@ The first mass-energy laboratory API now provides:
 
 **Verification:** Rust Core workflow run `49094987149` passed on source commit `a9a85fc79eb8469940f9a70410c9c701096edb00`: formatting passed, 96 workspace tests passed, and Clippy passed with warnings denied.
 
-**Remaining:** fixed-width AME2026/NUBASE2026 importers, full covariance archive parser, state-code extension for NUBASE levels/resonances/IAS, atomic-to-nuclear conversion, alpha/separation Q-values, CODATA constant uncertainty propagation, and external data comparison tests.
+**Historical remaining list:** alpha/separation Q-value kernels were subsequently added and verified in section 25. Fixed-width source import, full covariance archive parsing, atomic-to-nuclear conversion, CODATA constant uncertainty propagation, and external evaluated-data comparison remain open.
 
 
 ## 19. AME2026 fixed-width atomic-mass parser — 2026-12-13
@@ -573,7 +573,7 @@ The parser is explicitly tied to the AME2026 file layout. It reconstructs neutra
 
 **Verification:** Rust Core workflow run `49095355593` passed on source commit `d0ed0b6027ba480eaf499d18b05d8478ed528198`: formatting passed, 99 tests passed, and Clippy passed with warnings denied.
 
-**Next:** add a versioned NUBASE raw-state parser that preserves ground/isomer/level/resonance/IAS codes and branch-intensity provenance; then parse AME covariance coverage before calculating complete Q uncertainties.
+**Historical next step:** the versioned NUBASE raw-state parser was subsequently implemented and expanded in sections 20, 22, 23, and 24. Full-table audit and source-pinned importer work remain open.
 
 
 ## 20. NUBASE2026 evaluated-state metadata parser — 2026-12-13
@@ -584,7 +584,7 @@ The parser preserves A/Z/state index and symbol, explicit m/n isomer identity, a
 
 **Verification:** Rust Core workflow run `49095665253` passed on source commit `10af0ee72892e496ab432586b8da48503db4aaeb`: formatting passed, 103 tests passed, and Clippy passed with warnings denied.
 
-**Remaining:** normalize half-life units with explicit time-unit semantics; parse decay-mode/intensity grammar while preserving inferred-versus-explicit branch provenance; map each channel to a product inventory; and validate branch probability sets against the network contracts.
+**Historical remaining list:** half-life normalization and conservative decay-field grammar were subsequently implemented in sections 22–24. Full-table audit, authoritative direct-versus-inferred provenance, and evidence-backed decay-mode-to-product mapping remain open.
 
 
 ## 21. Legacy Godot prototype visual review — 2026-12-13
@@ -656,3 +656,19 @@ Updated the AME/NUBASE research document with the observed grammar, source citat
 **Verification:** Rust Core run `49098251924` passed on final source commit `e3e1bb1cd85b92d6ecc7a8ca899f0c56181122c3`: `cargo fmt --all -- --check` passed; `cargo test --workspace` passed **120 tests, 0 failed**; and `cargo clippy --workspace --all-targets -- -D warnings` passed. This run includes the grammar tests introduced in `b5d4fcb14e7100af7381fb50e2a003b51f7044a1` and the subsequent formatting-only corrections.
 
 **Remaining:** perform a reproducible complete-row audit against the exact official source bytes, record a SHA-256-pinned source manifest, then map evaluated modes to product/state inventories. The current online source inspection confirms the header and representative notation but does not yet constitute a full programmatic audit of every data row.
+
+
+## 25. Alpha-decay and nucleon-separation mass kernels — 2026-12-13
+
+Added formula-specific Rust kernels in `engine/crates/seedrift-core/src/mass.rs` and exported them from the crate:
+- `alpha_decay_q_value`: neutral parent, daughter, and helium-4 atomic masses;
+- `neutron_separation_energy`: neutral parent/daughter masses plus a free-neutron mass;
+- `proton_separation_energy`: neutral parent/residual masses plus a neutral hydrogen-1 atom;
+- explicit ground-state and (Z,A) transition validation;
+- three-input covariance propagation using all three pairwise covariance terms, rejecting invalid covariance matrices and leaving uncertainty unavailable when any required input is missing.
+
+The initial test suite includes formula, particle identity, mass convention, covariance, incomplete uncertainty, and non-positive-semidefinite matrix cases. The three illustrative relation tests currently use exact mass differences that produce zero; nonzero evaluated-mass benchmark fixtures and signed negative-separation regression cases are still needed before scientific validation is complete.
+
+**Verification:** Rust Core workflow run `49102047607` passed on source commit `ed6b7a4f7f7bb65d1d029dfaf2286af7697a6472`: `cargo fmt --all -- --check` passed; `cargo test --workspace` passed **126 tests, 0 failed**; and `cargo clippy --workspace --all-targets -- -D warnings` passed.
+
+**Remaining:** benchmark alpha/Q and separation energies against pinned AME2026 evaluated reaction-energy data; pin source files and covariance data with hashes and retrieval metadata; improve numerical conditioning and boundary tests for covariance validation; add explicit nonzero and negative-result test oracles; and separately model excitation corrections, atomic rearrangement/recoil, and CODATA conversion-constant uncertainty. No complete AME/NUBASE importer, covariance archive parser, or general nuclear network solver is claimed.
