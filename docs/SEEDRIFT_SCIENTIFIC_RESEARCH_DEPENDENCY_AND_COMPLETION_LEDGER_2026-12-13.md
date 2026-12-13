@@ -345,3 +345,29 @@ The Rust Core workflow for commit `c96bf7f89704c373107146458bf7d55978fe12ed` com
 - `cargo clippy --workspace --all-targets -- -D warnings`: passed.
 
 The preceding CI attempts exposed formatting and two Clippy `needless_range_loop` warnings; both were corrected in subsequent direct commits to `main`. The successful run verifies formatting, compilation/tests, and linting for the covariance contract. It does not validate the covariance algorithm against an independent numerical library, establish the accuracy of a full uncertainty-propagation pipeline, or close Gate 0.
+
+
+## 8. Follow-up foundation research — 2026-12-13
+
+Two additional upstream studies have now been committed directly to `main`:
+
+- `SEEDRIFT_QUANTUM_MECHANICS_FIELD_THEORY_EFFECTIVE_THEORIES_AND_METAPHYSICS_BOUNDARY_RESEARCH_2026-12-13.md` consolidates quantum mechanics, quantum field theory, EFT validity, open quantum systems, quantum-cosmology proposals, and a strict separation between empirical physics and metaphysical argument.
+- `SEEDRIFT_NUCLEAR_PHYSICS_REACTION_NETWORKS_STELLAR_BURNING_AND_BIG_BANG_NUCLEOSYNTHESIS_RESEARCH_2026-12-13.md` consolidates nuclear binding and reaction Q-values, thermally averaged rates, stiff reaction networks, BBN, stellar burning, radioactive decay, data provenance and verification requirements.
+
+The nuclear study uses the Particle Data Group's 2025 BBN review and NIST CODATA 2022 constants. The Q-value example is explicitly a unit-conversion demonstration, not a fabricated measured reaction. BBN's overall agreement for several light-element abundances and the unresolved lithium problem are kept distinct.
+
+### Updated dependency status
+
+| Dependency | Status | Remaining work |
+|---|---|---|
+| Quantum mechanics and QFT foundations | Research synthesis committed | Independent source audit; benchmarked quantum solver |
+| EFT and regime validity | Research synthesis committed | Typed regime metadata and model matching |
+| Metaphysics boundary | Research distinction committed | Separate argument/evidence register; no empirical status inflation |
+| Nuclear reaction physics | Research synthesis committed | Versioned nuclide data, rate library, stoichiometric kernel |
+| BBN | Research synthesis committed | Validated cosmological background, weak rates, stiff network, PDG benchmark |
+| Stellar nucleosynthesis | Research synthesis committed | Stellar structure/transport coupling and yield benchmarks |
+| Gate 0 | Open | Executable benchmark harness, model/run manifest, domain acceptance evidence |
+
+These documents expand the research foundation; they do not close Gate 1, Gate 2 or Gate 0. The website's research build indexes Markdown files from `docs/` automatically. The PDG 2025 BBN review has also been added to the curated primary-literature section.
+
+**Next dependency:** implement and verify the smallest nuclear-network building block—nuclide identity, reaction stoichiometry, exact conservation accounting and analytic radioactive decay—before attempting a BBN or stellar network.
