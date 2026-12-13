@@ -1,4 +1,4 @@
-name: Publish Seed Rift scientific workbench
+name: Publish ISOVYRA scientific workbench
 
 on:
   push:
