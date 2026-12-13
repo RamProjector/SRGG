@@ -5,7 +5,7 @@ ISOVYRA is the working name for this evidence-first framework for reconstructing
 The repository currently contains three distinct layers:
 
 - **Scientific research and evidence library:** research documents, source references, assumptions, validity limits, and a dependency/completion ledger. The published workbench and in-site research readers are under [site/](site/).
-- **Rust scientific core:** platform-independent physical primitives and conservation contracts under [engine/](engine/). Recent work includes evaluated-decay branch accounting and a constant-rate decay-network generator operator. The latter is not yet a time integrator.
+- **Rust scientific core:** platform-independent physical primitives and conservation contracts under [engine/](engine/). Recent work includes evaluated-decay branch accounting, a constant-rate decay-network generator operator, neutral-atomic beta-decay Q-value kernels, and a fixed-width AME2026 atomic-mass parser. The decay-network operator is not yet a time integrator; the AME2026 parser does not yet import NUBASE2026 or covariance data.
 - **Godot exploration prototype:** the existing interactive 3D planetary experience is a visualization and exploration layer. It is not the authority that defines physical laws and is not a validated universe generator.
 
 The name ISOVYRA is coined for this project; it is not an established scientific term. Naming clearance is provisional, as recorded in [the project identity and name-clearance note](docs/ISOVYRA_PROJECT_IDENTITY_AND_NAME_CLEARANCE.md). The GitHub repository slug remains `SRGG` for now.
