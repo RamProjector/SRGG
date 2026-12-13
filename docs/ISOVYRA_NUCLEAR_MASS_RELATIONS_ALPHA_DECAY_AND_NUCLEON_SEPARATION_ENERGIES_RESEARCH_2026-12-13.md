@@ -1,11 +1,11 @@
 # ISOVYRA Nuclear Mass Relations: Alpha Decay and Nucleon Separation Energies
 
 Date: 2026-12-13  
-Status: Research specification; implementation not yet claimed.
+Status: Research specification plus initial Rust formula kernels; Rust Core CI verified on 2026-12-13.
 
 ## Scope
 
-This note extends the evaluated-mass laboratory beyond beta-decay energy differences. It establishes the mass-convention and state-identity contracts required before adding alpha-decay Q values and neutron/proton separation energies to the Rust core.
+This note extends the evaluated-mass laboratory beyond beta-decay energy differences. It establishes the mass-convention and state-identity contracts and documents the initial alpha-decay Q-value and neutron/proton separation-energy kernels in the Rust core.
 
 This is a formula and provenance specification. It is not a mass-table importer, a complete nuclear reaction network, or a validated solver for nuclear structure.
 
@@ -88,6 +88,6 @@ This mass-only uncertainty does not yet include uncertainty in the conversion co
 
 The Rust core now contains initial formula kernels for neutral-atomic-mass alpha-decay Q values, neutron separation energy, and proton separation energy. The functions enforce the stated atomic/free-particle conventions, ground-state identity, and Z/A transitions. Three-input mass uncertainty propagation accepts all three pairwise covariances, checks pairwise bounds and positive-semidefinite consistency, and leaves uncertainty unavailable when any required uncertainty or covariance is missing.
 
-Regression tests were added for each mass relation, convention/particle identity, independent-input uncertainty propagation, incomplete covariance, and a non-positive-semidefinite covariance matrix. These are implementation-level tests, not yet independently CI-verified as of this document update. Evaluated AME2026 benchmark comparisons, source-data pinning, excitation-energy corrections, atomic rearrangement/recoil corrections, and conversion-constant uncertainty remain open validation work.
+Regression tests were added for each mass relation, convention/particle identity, independent-input uncertainty propagation, incomplete covariance, and a non-positive-semidefinite covariance matrix. Rust Core workflow run `49102047607` on source commit `ed6b7a4f7f7bb65d1d029dfaf2286af7697a6472` passed `cargo fmt --all -- --check`, `cargo test --workspace` (126 passed, 0 failed), and `cargo clippy --workspace --all-targets -- -D warnings`. This verifies compilation and the current unit suite, but not agreement with evaluated AME2026 reference values. Evaluated-data benchmark comparisons, source-data pinning, excitation-energy corrections, atomic rearrangement/recoil corrections, and conversion-constant uncertainty remain open validation work.
 
 The Rust core also retains the earlier neutral-atomic-mass beta-minus, beta-plus, and electron-capture kernels. None of these formula kernels constitutes a complete mass-table importer, nuclear structure model, or general reaction-network solver.
