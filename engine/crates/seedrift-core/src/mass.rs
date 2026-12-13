@@ -156,8 +156,7 @@ pub fn beta_minus_q_value(
     validate_neutral_atomic_masses(parent, daughter)?;
     let parent_nuclide = parent.state.nuclide();
     let daughter_nuclide = daughter.state.nuclide();
-    if u32::from(daughter_nuclide.proton_number())
-        != u32::from(parent_nuclide.proton_number()) + 1
+    if u32::from(daughter_nuclide.proton_number()) != u32::from(parent_nuclide.proton_number()) + 1
         || daughter_nuclide.mass_number() != parent_nuclide.mass_number()
     {
         return Err(QValueError::WrongBetaMinusTransition);
@@ -182,8 +181,7 @@ pub fn beta_plus_q_value(
     validate_neutral_atomic_masses(parent, daughter)?;
     let parent_nuclide = parent.state.nuclide();
     let daughter_nuclide = daughter.state.nuclide();
-    if u32::from(parent_nuclide.proton_number())
-        != u32::from(daughter_nuclide.proton_number()) + 1
+    if u32::from(parent_nuclide.proton_number()) != u32::from(daughter_nuclide.proton_number()) + 1
         || daughter_nuclide.mass_number() != parent_nuclide.mass_number()
     {
         return Err(QValueError::WrongBetaPlusTransition);
