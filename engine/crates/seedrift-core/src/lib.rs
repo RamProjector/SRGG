@@ -13,6 +13,7 @@ pub mod decay_scheme;
 pub mod exchange;
 pub mod gravity;
 pub mod gravity_integrator;
+pub mod orbital_elements;
 pub mod identity;
 pub mod mass;
 pub mod math;
@@ -56,6 +57,10 @@ pub use gravity::{
 pub use gravity_integrator::{
     two_body_gravity_invariants, velocity_verlet_two_body_step, GravityIntegratorError,
     TwoBodyGravityState, TwoBodyInvariants, TwoBodyVerletStep,
+};
+pub use orbital_elements::{
+    osculating_orbital_elements, OrbitalElementsError, OrbitalRegime,
+    OsculatingOrbitalElements,
 };
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use mass::{

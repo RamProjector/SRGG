@@ -1957,3 +1957,20 @@ The verification suite adds an analytic circular binary benchmark with three tim
 The corrected pre-integrator commit edb2687404c7404ae031c6db9ee6fdde1408a367 passed formatting, workspace tests, Clippy with warnings denied, CLI smoke tests, release CLI build, Linux game export, GitHub release publication, and rendered visual review. The NIST Lennard-Jones release benchmark **failed** at reduced density \(0.900\): pressure \(2.2617\) versus reference \(2.544\), a deviation larger than the configured \(0.20\) screening tolerance. NUBASE2026, AME2026 reaction-table, and AME2026 covariance audits passed. The NIST discrepancy is a separate seedrift-particles matter-model issue and remains open; it must not be attributed to the gravity kernel.
 
 The new integrator remains pending CI validation. Gate 0 and the gravity dependency remain open.
+
+
+## 14. Classical osculating Keplerian elements and long-horizon Verlet checks (2026-12-14)
+
+Added engine/crates/seedrift-core/src/orbital_elements.rs, exported as osculating_orbital_elements. It derives the nominal Newtonian gravitational parameter, specific orbital energy, semi-major axis, eccentricity vector and magnitude, specific angular momentum, inclination, ascending-node longitude, periapsis argument, true anomaly, semi-latus rectum, periapsis and apoapsis distances, and elliptic period from an instantaneous immutable two-body state.
+
+Elliptic, parabolic, and hyperbolic conics are distinguished by specific orbital energy with an explicitly bounded floating-point parabolic tolerance. Semi-major axis is absent for parabolic motion; apoapsis and orbital period are absent for non-elliptic conics. Undefined orientation angles in circular/equatorial degeneracies are represented as absent option values. A radial state with zero angular momentum is rejected. The routine reuses the existing force kernel's mass, G metadata, frame, and separation validation; the nominal G value is used without uncertainty propagation.
+
+Analytic tests construct inclined eccentric conics at periapsis using the closed-form speed and centre-of-mass mass weighting. They check elliptic element recovery, circular/equatorial degeneracy, hyperbolic/parabolic classification, radial degeneracy, and invalid G metadata.
+
+The velocity-Verlet test suite is also extended with a forward/reverse trajectory check and a 100-orbit invariant-drift measurement at 128 fixed steps per orbit. The thresholds are declared in code and are not tuned from CI results.
+
+### Validation status from run 49128698160
+
+On commit 86b268a2d6ca589b962acf378081f7dd73408ccc, the workflow passed formatting, all 171 workspace tests, Clippy with warnings denied, scientific CLI smoke tests, release CLI build, and artifact staging. The three-seed NIST Lennard-Jones benchmark still failed at reduced density 0.900: pressure 2.2617 versus 2.544, while temperature and potential energy passed their screens. The later official NUBASE2026, AME2026 reaction-table, and covariance audits all passed. The final workflow gate failed because the unchanged NIST pressure criterion was not met. The separate Linux export/release, rendered visual review, and Pages deployment all succeeded. This particle-fluid discrepancy does not invalidate the gravity-specific fast tests but remains an open scientific validation issue.
+
+The new osculating-element, time-reversal, and 100-orbit tests remain pending CI validation on this commit. Gate 0, the gravity dependency, and universe-generation authorization remain open.

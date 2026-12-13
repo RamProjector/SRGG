@@ -479,6 +479,115 @@ mod tests {
     }
 
     #[test]
+    fn velocity_verlet_is_time_reversible_for_a_circular_binary() {
+        let (initial, period_seconds) = circular_orbit_state();
+        let timestep = period_seconds / 128.0;
+        let g = gravitational_constant();
+        let mut forward = initial;
+        for _ in 0..128 {
+            forward = velocity_verlet_two_body_step(&forward, timestep, &g)
+                .expect("forward step")
+                .state;
+        }
+
+        let reversed = TwoBodyGravityState::new(
+            forward.first_mass(),
+            forward.first_position(),
+            Velocity3d::from_meters_per_second(
+                forward.coordinate_frame(),
+                -forward.first_velocity().meters_per_second(),
+            )
+            .unwrap(),
+            forward.second_mass(),
+            forward.second_position(),
+            Velocity3d::from_meters_per_second(
+                forward.coordinate_frame(),
+                -forward.second_velocity().meters_per_second(),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        let mut returned = reversed;
+        for _ in 0..128 {
+            returned = velocity_verlet_two_body_step(&returned, timestep, &g)
+                .expect("reverse-time step")
+                .state;
+        }
+
+        let position_scale = ORBIT_RADIUS_M;
+        let velocity_scale =
+            (G_SI * (FIRST_MASS_KG + SECOND_MASS_KG) / ORBIT_RADIUS_M).sqrt();
+        assert!(
+            (returned.first_position().meters() - initial.first_position().meters()).length()
+                / position_scale
+                < 1.0e-12
+        );
+        assert!(
+            (returned.second_position().meters() - initial.second_position().meters()).length()
+                / position_scale
+                < 1.0e-12
+        );
+        assert!(
+            (returned.first_velocity().meters_per_second()
+                + initial.first_velocity().meters_per_second())
+                .length()
+                / velocity_scale
+                < 1.0e-12
+        );
+        assert!(
+            (returned.second_velocity().meters_per_second()
+                + initial.second_velocity().meters_per_second())
+                .length()
+                / velocity_scale
+                < 1.0e-12
+        );
+    }
+
+    #[test]
+    fn circular_binary_keeps_bounded_energy_and_angular_momentum_over_100_orbits() {
+        let (mut state, period_seconds) = circular_orbit_state();
+        let g = gravitational_constant();
+        let initial =
+            two_body_gravity_invariants(&state, &g).expect("initial circular state");
+        let initial_energy_scale = initial.total_energy_joules.abs();
+        let initial_angular_momentum =
+            initial.angular_momentum_about_center_of_mass_kg_m2_s;
+        let relative_speed =
+            (G_SI * (FIRST_MASS_KG + SECOND_MASS_KG) / ORBIT_RADIUS_M).sqrt();
+        let momentum_scale = (FIRST_MASS_KG + SECOND_MASS_KG) * relative_speed;
+        let timestep = period_seconds / 128.0;
+        let mut maximum_energy_drift = 0.0_f64;
+        let mut maximum_angular_momentum_drift = 0.0_f64;
+        let mut maximum_linear_momentum_drift = 0.0_f64;
+
+        for _ in 0..(100 * 128) {
+            let step = velocity_verlet_two_body_step(&state, timestep, &g)
+                .expect("valid long-duration orbit step");
+            state = step.state;
+            maximum_energy_drift = maximum_energy_drift.max(
+                (step.final_invariants.total_energy_joules - initial.total_energy_joules).abs()
+                    / initial_energy_scale,
+            );
+            maximum_angular_momentum_drift = maximum_angular_momentum_drift.max(
+                (step.final_invariants.angular_momentum_about_center_of_mass_kg_m2_s
+                    - initial_angular_momentum)
+                    .length()
+                    / initial_angular_momentum.length(),
+            );
+            maximum_linear_momentum_drift = maximum_linear_momentum_drift.max(
+                step.final_invariants.linear_momentum_kg_m_s.length() / momentum_scale,
+            );
+        }
+
+        println!(
+            "100-orbit VV: max relative energy drift={maximum_energy_drift:.6e}, angular-momentum drift={maximum_angular_momentum_drift:.6e}, linear-momentum drift={maximum_linear_momentum_drift:.6e}"
+        );
+        assert!(maximum_energy_drift < 2.0e-6, "energy drift {maximum_energy_drift}");
+        assert!(maximum_angular_momentum_drift < 5.0e-12);
+        assert!(maximum_linear_momentum_drift < 1.0e-13);
+    }
+
+    #[test]
     fn state_and_velocity_require_one_shared_coordinate_frame() {
         let frame_a = CoordinateFrameId::new(1);
         let frame_b = CoordinateFrameId::new(2);

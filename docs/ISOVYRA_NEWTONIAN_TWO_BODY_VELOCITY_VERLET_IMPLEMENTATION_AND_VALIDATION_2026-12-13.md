@@ -1,6 +1,6 @@
 # Newtonian two-body velocity-Verlet integrator: implementation and validation record
 
-**Status:** fixed-step propagator implemented; automated validation pending on main.  
+**Status:** fixed-step propagator implemented; formatting, workspace tests, Clippy, CLI, Linux export, release, and visual review passed. The complete Rust workflow remains gated by the separate NIST Lennard–Jones benchmark.  
 **Scope:** isolated two-body point-mass Newtonian dynamics in one shared inertial Cartesian frame.  
 **Separate layer:** this integrator consumes the analytic force kernel in gravity.rs; it does not modify or redefine the force law.
 
@@ -58,7 +58,7 @@ Fixed-step Verlet can step over a rapid close encounter or a point-mass singular
 
 The CI run before this addition (49126471362, commit edb2687404c7404ae031c6db9ee6fdde1408a367) passed Rust formatting, workspace tests, Clippy with warnings denied, CLI smoke tests, release CLI build, Linux game export, release publication, and rendered visual review. Its separate NIST Lennard-Jones benchmark failed at reduced density 0.900 (measured pressure 2.2617 versus reference 2.544, outside the configured 0.20 screening tolerance); the NUBASE2026, AME2026 reaction-table, and AME2026 covariance audits passed. This particle benchmark issue is independent of the two-body gravity kernel and must remain an open validation item.
 
-The velocity-Verlet tests and the full Rust workflow must complete successfully on the new commit before this integrator is marked validated. A green fast test suite alone does not close the long-run or independent-reference validation programme.
+On commit 86b268a2d6ca589b962acf378081f7dd73408ccc, formatting, all 171 workspace tests, Clippy with warnings denied, CLI smoke tests, release CLI build, Linux game export, GitHub release publication, rendered visual review, and scientific workbench deployment passed. The NIST Lennard–Jones benchmark still failed its high-density pressure screen at rho*=0.900 (2.2617 versus 2.544; residual -0.2823 against the unchanged 0.20 tolerance). The official NUBASE2026, AME2026 reaction-table, and AME2026 covariance audits passed. This is a separate particles-model validation issue. Long-duration and time-reversal tests are added in the subsequent orbital-elements increment and remain subject to CI validation.
 
 ## References
 
