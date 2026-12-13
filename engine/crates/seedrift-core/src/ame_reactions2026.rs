@@ -143,7 +143,7 @@ pub fn parse_ame2026_reaction_table(
                     line_number,
                     raw_line: line.to_owned(),
                 })
-            },
+            }
         };
         if mass_number < proton_number || element_field.len() > 3 {
             return Err(Ame2026ReactionParseError::InvalidIdentity {
