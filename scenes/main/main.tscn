@@ -1,0 +1,530 @@
+[gd_scene load_steps=57 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="2_camera"]
+[ext_resource type="Script" path="res://scripts/player/player_animation_state.gd" id="3_animation_state"]
+[ext_resource type="Script" path="res://scripts/player/player_animation_driver.gd" id="4_animation_driver"]
+[ext_resource type="Script" path="res://scripts/systems/inventory.gd" id="9_inventory"]
+[ext_resource type="Script" path="res://scripts/systems/expedition_controller.gd" id="10_expedition"]
+[ext_resource type="Script" path="res://scripts/systems/splice_manager.gd" id="11_splice"]
+[ext_resource type="Script" path="res://scripts/creatures/grazer.gd" id="12_grazer"]
+[ext_resource type="Script" path="res://scripts/systems/scannable.gd" id="13_scannable"]
+[ext_resource type="Script" path="res://scripts/structures/beacon.gd" id="14_beacon"]
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="15_hud"]
+[ext_resource type="Script" path="res://scripts/creatures/lumen_moth.gd" id="16_moth"]
+[ext_resource type="Script" path="res://scripts/world/planetary_world.gd" id="17_planet"]
+[ext_resource type="Script" path="res://scripts/world/planetary_clipmap.gd" id="18_planetary_clipmap"]
+[ext_resource type="Script" path="res://scripts/world/environment_prop_field.gd" id="19_environment_props"]
+[ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="20_player_visual"]
+[ext_resource type="Script" path="res://scripts/creatures/grazer_visual.gd" id="21_grazer_visual"]
+[ext_resource type="Script" path="res://scripts/systems/creature_simulation_manager.gd" id="22_creature_simulation"]
+[ext_resource type="Script" path="res://scripts/systems/ecosystem.gd" id="23_ecosystem"]
+[ext_resource type="Script" path="res://scripts/systems/fungal_colony.gd" id="24_fungal_colony"]
+[ext_resource type="Script" path="res://scripts/world/resource_node.gd" id="25_resource_node"]
+[ext_resource type="Script" path="res://scripts/world/atmospheric_emitter.gd" id="26_atmosphere_emitter"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
+sky_top_color = Color(0.025, 0.055, 0.12, 1)
+sky_horizon_color = Color(0.22, 0.39, 0.48, 1)
+sky_curve = 0.22
+sky_energy_multiplier = 0.82
+ground_bottom_color = Color(0.025, 0.045, 0.065, 1)
+ground_horizon_color = Color(0.12, 0.22, 0.25, 1)
+ground_curve = 0.18
+sun_angle_max = 18.0
+use_debanding = true
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("SkyMaterial_main")
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+background_energy_multiplier = 0.9
+background_color = Color(0.06, 0.11, 0.18, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.38, 0.58, 0.72, 1)
+ambient_light_energy = 1.15
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 1.25
+fog_enabled = true
+fog_light_color = Color(0.10, 0.22, 0.30, 1)
+fog_density = 0.006
+fog_sky_affect = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Material_floor"]
+albedo_color = Color(0.08, 0.16, 0.18, 1)
+metallic = 0.25
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="Material_wall"]
+albedo_color = Color(0.18, 0.25, 0.31, 1)
+metallic = 0.55
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Material_player"]
+albedo_color = Color(0.12, 0.75, 0.72, 1)
+metallic = 0.35
+roughness = 0.35
+
+[sub_resource type="BoxMesh" id="Mesh_floor"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="BoxShape3D" id="Shape_floor"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="BoxMesh" id="Mesh_wall"]
+size = Vector3(1, 3, 8)
+
+[sub_resource type="BoxShape3D" id="Shape_wall"]
+size = Vector3(1, 3, 8)
+
+[sub_resource type="CapsuleMesh" id="Mesh_player"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="CapsuleShape3D" id="Shape_player"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="BoxMesh" id="Mesh_first_person_arms"]
+size = Vector3(0.7, 0.45, 0.25)
+
+[sub_resource type="StandardMaterial3D" id="Material_first_person_arms"]
+albedo_color = Color(0.08, 0.35, 0.34, 1)
+emission_enabled = true
+emission = Color(0.02, 0.3, 0.28, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="SphereMesh" id="Mesh_grazer"]
+radius = 0.65
+height = 1.3
+
+[sub_resource type="SphereShape3D" id="Shape_grazer"]
+radius = 0.65
+
+[sub_resource type="StandardMaterial3D" id="Material_grazer"]
+albedo_color = Color(0.28, 0.72, 0.67, 1)
+emission_enabled = true
+emission = Color(0.02, 0.3, 0.28, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="BoxMesh" id="Mesh_beacon"]
+size = Vector3(0.45, 1.4, 0.45)
+
+[sub_resource type="BoxShape3D" id="Shape_beacon"]
+size = Vector3(0.45, 1.4, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="Material_beacon"]
+albedo_color = Color(0.82, 0.45, 0.08, 1)
+emission_enabled = true
+emission = Color(0.9, 0.28, 0.04, 1)
+emission_energy_multiplier = 1.7
+
+[sub_resource type="SphereMesh" id="Mesh_moth_body"]
+radius = 0.18
+height = 0.36
+
+[sub_resource type="BoxMesh" id="Mesh_moth_wing"]
+size = Vector3(0.5, 0.05, 0.22)
+
+[sub_resource type="SphereShape3D" id="Shape_moth"]
+radius = 0.3
+
+[sub_resource type="StandardMaterial3D" id="Material_moth_body"]
+albedo_color = Color(0.98, 0.82, 0.28, 1)
+emission_enabled = true
+emission = Color(1, 0.48, 0.08, 1)
+emission_energy_multiplier = 3.2
+
+[sub_resource type="StandardMaterial3D" id="Material_moth_wing"]
+albedo_color = Color(0.75, 0.3, 0.8, 0.78)
+transparency = 1
+emission_enabled = true
+emission = Color(0.45, 0.12, 0.72, 1)
+emission_energy_multiplier = 1.8
+
+[sub_resource type="CylinderMesh" id="Mesh_fungus"]
+top_radius = 0.42
+bottom_radius = 0.18
+height = 0.7
+radial_segments = 12
+
+[sub_resource type="SphereShape3D" id="Shape_fungus"]
+radius = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Material_fungus"]
+albedo_color = Color(0.2, 0.82, 0.95, 1)
+emission_enabled = true
+emission = Color(0.02, 0.55, 0.9, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="PrismMesh" id="Mesh_signal_shard"]
+size = Vector3(0.55, 1.2, 0.55)
+left_to_right = 0.7
+
+[sub_resource type="CylinderMesh" id="Mesh_oxygen_canister"]
+top_radius = 0.22
+bottom_radius = 0.22
+height = 0.62
+radial_segments = 12
+
+[sub_resource type="SphereShape3D" id="Shape_oxygen_canister"]
+radius = 0.42
+
+[sub_resource type="StandardMaterial3D" id="Material_oxygen_canister"]
+albedo_color = Color(0.12, 0.72, 0.68, 1)
+metallic = 0.48
+roughness = 0.32
+emission_enabled = true
+emission = Color(0.04, 0.62, 0.56, 1)
+emission_energy_multiplier = 1.8
+
+[sub_resource type="SphereShape3D" id="Shape_signal_shard"]
+radius = 0.48
+
+[sub_resource type="StandardMaterial3D" id="Material_signal_shard"]
+albedo_color = Color(0.28, 0.62, 1, 1)
+emission_enabled = true
+emission = Color(0.08, 0.3, 1, 1)
+emission_energy_multiplier = 3.0
+
+[node name="BloomfieldsCameraTest" type="Node3D"]
+script = ExtResource("17_planet")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -30, 0)
+light_color = Color(0.65, 0.9, 1, 1)
+light_energy = 2.0
+shadow_enabled = true
+
+[node name="FillLight" type="OmniLight3D" parent="."]
+position = Vector3(0, 3, 0)
+omni_range = 12.0
+light_color = Color(0.2, 0.8, 0.75, 1)
+light_energy = 3.5
+
+[node name="Floor" type="StaticBody3D" parent="."]
+visible = false
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("Mesh_floor")
+material_override = SubResource("Material_floor")
+
+[node name="Collision" type="CollisionShape3D" parent="Floor"]
+disabled = true
+shape = SubResource("Shape_floor")
+
+[node name="PlayableTerrain" type="Node3D" parent="."]
+script = ExtResource("18_planetary_clipmap")
+playable_extent = 18.0
+cell_size = 1.5
+elevation_scale = 0.32
+collision_enabled = true
+
+[node name="EnvironmentProps" type="Node3D" parent="."]
+script = ExtResource("19_environment_props")
+prop_count = 40
+area_radius = 22.0
+ground_y = -0.05
+
+[node name="WestWall" type="StaticBody3D" parent="."]
+position = Vector3(-10, 1.5, 0)
+metadata/acoustic_absorption = 0.86
+
+[node name="Mesh" type="MeshInstance3D" parent="WestWall"]
+mesh = SubResource("Mesh_wall")
+material_override = SubResource("Material_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="WestWall"]
+shape = SubResource("Shape_wall")
+
+[node name="EastWall" type="StaticBody3D" parent="."]
+position = Vector3(10, 1.5, 0)
+metadata/acoustic_absorption = 0.86
+
+[node name="Mesh" type="MeshInstance3D" parent="EastWall"]
+mesh = SubResource("Mesh_wall")
+material_override = SubResource("Material_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="EastWall"]
+shape = SubResource("Shape_wall")
+
+[node name="NorthPillar" type="StaticBody3D" parent="."]
+position = Vector3(0, 1.5, -8)
+metadata/acoustic_absorption = 0.64
+
+[node name="Mesh" type="MeshInstance3D" parent="NorthPillar"]
+mesh = SubResource("Mesh_wall")
+material_override = SubResource("Material_wall")
+
+[node name="Collision" type="CollisionShape3D" parent="NorthPillar"]
+shape = SubResource("Shape_wall")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(0, 1.2, 6)
+floor_snap_length = 0.6
+floor_max_angle = 0.872665
+script = ExtResource("1_player")
+
+[node name="Collision" type="CollisionShape3D" parent="Player"]
+shape = SubResource("Shape_player")
+
+[node name="Visual" type="Node3D" parent="Player"]
+script = ExtResource("20_player_visual")
+
+[node name="FirstPersonArms" type="MeshInstance3D" parent="Player"]
+visible = false
+position = Vector3(0, -0.25, -0.7)
+mesh = SubResource("Mesh_first_person_arms")
+material_override = SubResource("Material_first_person_arms")
+
+[node name="PlayerAnimationState" type="Node" parent="Player"]
+script = ExtResource("3_animation_state")
+
+[node name="PlayerAnimationDriver" type="Node" parent="Player"]
+script = ExtResource("4_animation_driver")
+third_person_tree_path = NodePath("../Visual/AnimationTree")
+first_person_tree_path = NodePath("../FirstPersonArms/AnimationTree")
+third_person_visual_path = NodePath("../Visual")
+first_person_arms_path = NodePath("../FirstPersonArms")
+
+[node name="Inventory" type="Node" parent="Player"]
+script = ExtResource("9_inventory")
+
+[node name="ExpeditionController" type="Node" parent="Player"]
+script = ExtResource("10_expedition")
+
+[node name="SpliceManager" type="Node" parent="Player"]
+script = ExtResource("11_splice")
+
+[node name="CameraRig" type="Node3D" parent="Player"]
+position = Vector3(0, 0.55, 0)
+script = ExtResource("2_camera")
+
+[node name="FirstPerson" type="Camera3D" parent="Player/CameraRig"]
+position = Vector3(0, 0.35, 0)
+fov = 75.0
+near = 0.05
+far = 120.0
+
+[node name="SpringArm3D" type="SpringArm3D" parent="Player/CameraRig"]
+position = Vector3(0, 0.25, 0)
+spring_length = 4.5
+collision_mask = 1
+margin = 0.2
+
+[node name="ThirdPerson" type="Camera3D" parent="Player/CameraRig/SpringArm3D"]
+position = Vector3(0, 0, 0)
+fov = 70.0
+near = 0.05
+far = 120.0
+
+[node name="Grazer" type="CharacterBody3D" parent="."]
+position = Vector3(2, 0.9, 1)
+script = ExtResource("12_grazer")
+
+[node name="Collision" type="CollisionShape3D" parent="Grazer"]
+shape = SubResource("Shape_grazer")
+
+[node name="Visual" type="Node3D" parent="Grazer"]
+script = ExtResource("21_grazer_visual")
+
+[node name="ScanTarget" type="StaticBody3D" parent="Grazer"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("13_scannable")
+discovery_id = &"bloomfields_grazer"
+display_name = "Bloomfields grazer"
+habitat = "Open flats"
+risk = "Peaceful unless crowded"
+sample_item_id = &"organic_unit"
+
+[node name="Collision" type="CollisionShape3D" parent="Grazer/ScanTarget"]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("Shape_grazer")
+
+[node name="FieldBeacon" type="StaticBody3D" parent="."]
+position = Vector3(-2, 0.7, 2)
+collision_layer = 4
+script = ExtResource("14_beacon")
+
+[node name="Collision" type="CollisionShape3D" parent="FieldBeacon"]
+shape = SubResource("Shape_beacon")
+
+[node name="Visual" type="MeshInstance3D" parent="FieldBeacon"]
+mesh = SubResource("Mesh_beacon")
+material_override = SubResource("Material_beacon")
+
+[node name="LumenMoth" type="Node3D" parent="."]
+position = Vector3(-2, 2.5, 2)
+script = ExtResource("16_moth")
+
+[node name="Body" type="MeshInstance3D" parent="LumenMoth"]
+mesh = SubResource("Mesh_moth_body")
+material_override = SubResource("Material_moth_body")
+
+[node name="LeftWing" type="MeshInstance3D" parent="LumenMoth"]
+position = Vector3(-0.18, 0.02, 0)
+rotation_degrees = Vector3(0, 0, -18)
+mesh = SubResource("Mesh_moth_wing")
+material_override = SubResource("Material_moth_wing")
+
+[node name="RightWing" type="MeshInstance3D" parent="LumenMoth"]
+position = Vector3(0.18, 0.02, 0)
+rotation_degrees = Vector3(0, 0, 18)
+mesh = SubResource("Mesh_moth_wing")
+material_override = SubResource("Material_moth_wing")
+
+[node name="Glow" type="OmniLight3D" parent="LumenMoth"]
+omni_range = 3.0
+light_color = Color(1, 0.42, 0.12, 1)
+light_energy = 1.4
+
+[node name="ScanTarget" type="StaticBody3D" parent="LumenMoth"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("13_scannable")
+discovery_id = &"lumen_moth"
+display_name = "Lumen moth"
+habitat = "Field beacon glow"
+risk = "Harmless, skittish pollinator"
+sample_item_id = &"lumen_dust"
+
+[node name="Collision" type="CollisionShape3D" parent="LumenMoth/ScanTarget"]
+shape = SubResource("Shape_moth")
+
+[node name="LowCyanFungus" type="StaticBody3D" parent="."]
+position = Vector3(-0.6, 0.35, 2.8)
+collision_layer = 4
+script = ExtResource("13_scannable")
+discovery_id = &"low_cyan_fungus"
+display_name = "Low-cyan fungus"
+habitat = "Beacon-shadow wetland"
+risk = "Spore cloud if disturbed"
+sample_item_id = &"spore_cluster"
+
+[node name="Visual" type="MeshInstance3D" parent="LowCyanFungus"]
+mesh = SubResource("Mesh_fungus")
+material_override = SubResource("Material_fungus")
+
+[node name="Glow" type="OmniLight3D" parent="LowCyanFungus"]
+omni_range = 2.0
+light_color = Color(0.05, 0.65, 1, 1)
+light_energy = 0.7
+
+[node name="Collision" type="CollisionShape3D" parent="LowCyanFungus"]
+shape = SubResource("Shape_fungus")
+
+[node name="ColonySimulation" type="Node" parent="LowCyanFungus"]
+script = ExtResource("24_fungal_colony")
+
+[node name="SignalShard" type="StaticBody3D" parent="."]
+position = Vector3(4.2, 0.6, -1.5)
+rotation_degrees = Vector3(0, 22, 0)
+collision_layer = 4
+script = ExtResource("13_scannable")
+discovery_id = &"resonant_signal_shard"
+display_name = "Resonant signal shard"
+habitat = "Collapsed relay edge"
+risk = "Unstable electromagnetic pulse"
+sample_item_id = &"signal_shard"
+
+[node name="Visual" type="MeshInstance3D" parent="SignalShard"]
+mesh = SubResource("Mesh_signal_shard")
+material_override = SubResource("Material_signal_shard")
+
+[node name="Glow" type="OmniLight3D" parent="SignalShard"]
+omni_range = 2.5
+light_color = Color(0.18, 0.42, 1, 1)
+light_energy = 1.0
+
+[node name="Collision" type="CollisionShape3D" parent="SignalShard"]
+shape = SubResource("Shape_signal_shard")
+
+[node name="OxygenCache" type="StaticBody3D" parent="."]
+position = Vector3(3.4, 0.42, 3.2)
+collision_layer = 4
+script = ExtResource("25_resource_node")
+discovery_id = &"field_oxygen_cache"
+display_name = "Field oxygen cache"
+habitat = "Abandoned survey marker"
+risk = "Stable emergency supply"
+sample_item_id = &"oxygen_canister"
+sample_quality = 1.0
+charges = 2
+regrow_seconds = 90.0
+
+[node name="Visual" type="MeshInstance3D" parent="OxygenCache"]
+mesh = SubResource("Mesh_oxygen_canister")
+material_override = SubResource("Material_oxygen_canister")
+
+[node name="Glow" type="OmniLight3D" parent="OxygenCache"]
+position = Vector3(0, 0.35, 0)
+omni_range = 2.4
+light_color = Color(0.12, 0.9, 0.78, 1)
+light_energy = 1.1
+
+[node name="Collision" type="CollisionShape3D" parent="OxygenCache"]
+shape = SubResource("Shape_oxygen_canister")
+
+[node name="SulfurVent" type="Node3D" parent="."]
+position = Vector3(8, 0, 8)
+script = ExtResource("26_atmosphere_emitter")
+emitter_id = &"demo_sulfur_vent"
+influence_radius = 9.0
+emissions = {"hydrogen_sulfide": 0.001, "sulfur_dioxide": 0.001}
+
+[node name="Glow" type="OmniLight3D" parent="SulfurVent"]
+position = Vector3(0, 0.65, 0)
+omni_range = 3.5
+light_color = Color(0.92, 0.38, 0.08, 1)
+light_energy = 1.6
+
+[node name="MethaneLeak" type="Node3D" parent="."]
+position = Vector3(-8, 0, 7)
+script = ExtResource("26_atmosphere_emitter")
+emitter_id = &"demo_methane_leak"
+influence_radius = 7.0
+emissions = {"methane": 0.004, "ammonia": 0.0004}
+
+[node name="Glow" type="OmniLight3D" parent="MethaneLeak"]
+position = Vector3(0, 0.4, 0)
+omni_range = 2.8
+light_color = Color(0.82, 0.72, 0.22, 1)
+light_energy = 1.0
+
+[node name="CombustionFlare" type="Node3D" parent="."]
+position = Vector3(0, 0, -9)
+script = ExtResource("26_atmosphere_emitter")
+emitter_id = &"demo_combustion_flare"
+influence_radius = 10.0
+emissions = {"carbon_dioxide": 0.0025, "oxygen": -0.0005, "water_vapor": 0.003}
+
+[node name="Glow" type="OmniLight3D" parent="CombustionFlare"]
+position = Vector3(0, 0.8, 0)
+omni_range = 4.0
+light_color = Color(1, 0.22, 0.035, 1)
+light_energy = 2.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("15_hud")
+
+[node name="Instructions" type="Label" parent="."]
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 700.0
+offset_bottom = 100.0
+theme_override_colors/font_color = Color(0.7, 0.95, 0.93, 1)
+theme_override_font_sizes/font_size = 18
+text = "SEEDRIFT BLOOMFIELDS SLICE\nWASD move   Mouse look   Space jump   Shift sprint   V camera   E scan/sample   F9 save   F10 load"
+
+[node name="CreatureSimulation" type="Node" parent="."]
+script = ExtResource("22_creature_simulation")
+
+[node name="Ecosystem" type="Node" parent="."]
+script = ExtResource("23_ecosystem")

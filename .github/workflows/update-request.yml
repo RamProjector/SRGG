@@ -1,0 +1,49 @@
+name: Seedrift Update Request
+
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        description: "Describe the game update to prepare"
+        required: true
+        type: string
+      priority:
+        description: "Priority for the update request"
+        required: true
+        default: normal
+        type: choice
+        options:
+          - low
+          - normal
+          - high
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  create-update-request:
+    name: Record update request
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create or record update issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUEST: ${{ inputs.request }}
+          PRIORITY: ${{ inputs.priority }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title="Automated game update request: ${REQUEST}"
+          body=$(cat <<EOF
+          ## Automated Seedrift update request
+
+          **Request:** ${REQUEST}
+          **Priority:** ${PRIORITY}
+          **Requested by:** @${{ github.actor }}
+          **Source commit:** ${{ github.sha }}
+
+          This issue is a tracked request for a scripted update. It does not modify `main` or merge code automatically. A future implementation should be made in a branch, tested by the build workflow, and reviewed before merge.
+          EOF
+          )
+          gh issue create --repo "$REPOSITORY" --title "$title" --body "$body" --label "automation" || gh issue create --repo "$REPOSITORY" --title "$title" --body "$body"

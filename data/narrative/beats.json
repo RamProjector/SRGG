@@ -1,0 +1,117 @@
+{
+  "beats": [
+    {
+      "id": "opening_briefing",
+      "trigger": {},
+      "once": true,
+      "priority": 100,
+      "action": {
+        "dialogue": "mira_opening",
+        "node": "start"
+      }
+    },
+    {
+      "id": "first_scan_chorus",
+      "trigger": { "event": "target_scan_completed", "count": 1 },
+      "once": true,
+      "priority": 50,
+      "action": {
+        "dialogue": "chorus",
+        "node": "first_scan",
+        "unlock_lore": "bloomfields_grazer"
+      }
+    },
+    {
+      "id": "first_sample_chorus",
+      "trigger": { "event": "sample_completed", "count": 1 },
+      "once": true,
+      "priority": 50,
+      "action": {
+        "dialogue": "chorus",
+        "node": "first_sample",
+        "unlock_lore": "samples_are_memory",
+        "set_flag": { "knows_samples_are_memory": true }
+      }
+    },
+    {
+      "id": "resonance_map_legible",
+      "trigger": { "resonance_map": true },
+      "once": true,
+      "priority": 40,
+      "action": {
+        "dialogue": "chorus",
+        "node": "relay_legible",
+        "objective": "Chart the biosphere — the Relay is legible now",
+        "notify": "The Relay becomes legible"
+      }
+    },
+    {
+      "id": "coverage_25",
+      "trigger": { "coverage_at_least": 25.0 },
+      "once": true,
+      "priority": 30,
+      "action": {
+        "dialogue": "chorus",
+        "node": "coverage_25",
+        "notify": "A quarter of Kharon charted"
+      }
+    },
+    {
+      "id": "beacon_registered",
+      "trigger": { "event": "structure_placed", "count": 1 },
+      "once": true,
+      "priority": 25,
+      "action": {
+        "dialogue": "chorus",
+        "node": "beacon",
+        "unlock_lore": "relay_scar"
+      }
+    },
+    {
+      "id": "night_falls",
+      "trigger": { "is_night": true },
+      "once": true,
+      "priority": 20,
+      "action": {
+        "dialogue": "chorus",
+        "node": "night",
+        "notify": "The bright phase ends"
+      }
+    },
+    {
+      "id": "fungal_wetland_reached",
+      "trigger": { "biome": "fungal_wetland" },
+      "once": true,
+      "priority": 15,
+      "action": {
+        "dialogue": "chorus",
+        "node": "fungal_wetland",
+        "unlock_lore": "fungal_wetland"
+      }
+    },
+    {
+      "id": "sable_encounter",
+      "trigger": { "discoveries_at_least": 4 },
+      "once": true,
+      "priority": 60,
+      "action": {
+        "dialogue": "sable_relay_scar",
+        "node": "start",
+        "objective": "Find SABLE at the Relay Scar",
+        "notify": "A signal at the Relay Scar"
+      }
+    },
+    {
+      "id": "final_choice_ready",
+      "trigger": { "flag": "sable_met", "resonance_map": true },
+      "once": true,
+      "priority": 70,
+      "action": {
+        "dialogue": "final_choice",
+        "node": "start",
+        "objective": "Decide what the Harvest means",
+        "notify": "The Harvest ship is overhead"
+      }
+    }
+  ]
+}

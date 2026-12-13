@@ -1,0 +1,11 @@
+{
+  "assets": [
+    {"name": "grazer", "type": "creature", "lod_tris": [8600, 4200, 1500, 480]},
+    {"name": "lumen_moth", "type": "creature", "lod_tris": [3200, 1500, 600, 200]},
+    {"name": "warden_player", "type": "character", "lod_tris": [12400, 6800, 2600, 720]},
+    {"name": "relay_obelisk", "type": "hero_prop", "lod_tris": [3600, 1300, 360]},
+    {"name": "giant_fungus", "type": "hero_prop", "lod_tris": [2800, 1100, 300]},
+    {"name": "tideglass_cluster", "type": "small_prop", "lod_tris": [420, 160]},
+    {"name": "veil_reed", "type": "foliage", "lod_tris": [900, 380, 120]}
+  ]
+}

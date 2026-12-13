@@ -1,0 +1,48 @@
+name: Seedrift Rust Core
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "engine/**"
+      - ".github/workflows/seedrift-rust-core.yml"
+  pull_request:
+    paths:
+      - "engine/**"
+      - ".github/workflows/seedrift-rust-core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seedrift-rust-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-core:
+    name: Test, format and lint Rust core
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+          rustc --version
+          cargo --version
+
+      - name: Check formatting
+        working-directory: engine
+        run: cargo fmt --all -- --check
+
+      - name: Run workspace tests
+        working-directory: engine
+        run: cargo test --workspace
+
+      - name: Run Clippy with warnings denied
+        working-directory: engine
+        run: cargo clippy --workspace --all-targets -- -D warnings
