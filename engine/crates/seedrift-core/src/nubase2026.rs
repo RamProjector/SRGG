@@ -847,4 +847,55 @@ mod tests {
         assert_eq!(data[1].mode(), "A");
         assert_eq!(data[1].intensity(), &NubaseDecayIntensity::Unspecified);
     }
+    #[test]
+    fn parses_official_nubase2026_very_short_and_geological_half_life_rows() {
+        // Verbatim fixed-width examples from the published NUBASE2026 ASCII table.
+        let rows = [
+            "004 0010   4H      24620        100                                   139     ys 10     2-            91               n=100",
+            "040 0190   40K    -33535.50       0.06                                  1.266 Gy 0.004  4-*           15               IS=0.0117 1;B-=89.59 5;EC=10.41 5",
+            "128 0520   128Te  -88993.8        0.7                                   2.17  Yy 0.20   0+            15               IS=31.74 8;2B-=100",
+        ];
+        let entries = parse_nubase2026_table(&rows.join("\\n")).expect("official NUBASE rows");
+        assert_eq!(entries.len(), 3);
+
+        let NubaseHalfLife::Finite { seconds, unit, .. } = entries[0].half_life() else {
+            panic!("expected a finite yoctosecond half-life");
+        };
+        assert_eq!(unit, NubaseTimeUnit::Yoctosecond);
+        assert!((seconds - 139.0e-24).abs() < 1.0e-34);
+
+        let NubaseHalfLife::Finite { seconds, unit, .. } = entries[1].half_life() else {
+            panic!("expected a finite gigayear half-life");
+        };
+        assert_eq!(unit, NubaseTimeUnit::ScaledYear { multiplier: 1.0e9 });
+        assert!((seconds - 1.266 * 1.0e9 * 31_557_600.0).abs() < 1.0);
+
+        let NubaseHalfLife::Finite { seconds, unit, .. } = entries[2].half_life() else {
+            panic!("expected a finite yottayear half-life");
+        };
+        assert_eq!(unit, NubaseTimeUnit::ScaledYear { multiplier: 1.0e24 });
+        assert!((seconds - 2.17 * 1.0e24 * 31_557_600.0).abs() < 1.0e20);
+        assert_eq!(entries[1].decay_data().len(), 3);
+        assert_eq!(entries[1].decay_data()[0].kind(), NubaseDecayDatumKind::IsotopicAbundance);
+        assert_eq!(entries[1].decay_data()[1].mode(), "B-");
+        assert_eq!(entries[1].decay_data()[2].mode(), "EC");
+    }
+
+    #[test]
+    fn parses_official_nubase2026_limit_and_approximate_branch_syntax() {
+        let row = "014 0040   14Be    39830         70                                     4.53  ms 0.27   0+            90               B-=100;B-n=86 6;B-2n=5 2;B-t=0.02 1;B-A<0.004";
+        let entries = parse_nubase2026_table(row).expect("official NUBASE branch row");
+        assert_eq!(entries.len(), 1);
+        let branches = entries[0].decay_data();
+        assert_eq!(branches.len(), 5);
+        assert_eq!(branches[4].mode(), "B-A");
+        assert_eq!(
+            branches[4].intensity(),
+            &NubaseDecayIntensity::LessThan {
+                limit_percent: 0.004,
+                uncertainty_raw: None,
+            }
+        );
+    }
+
 }
