@@ -245,4 +245,6 @@ This is a **network generator/operator**, not yet a time integrator. It does not
 
 The current branch-conservation vocabulary also limits accepted branch types. Electron capture needs explicit incoming electron and atomic/ionic-state treatment; neutrino oscillation, excitation-energy/Q-value thresholds, angular momentum, parity, and evaluated-data provenance remain outside this operator. Spontaneous-fission and other multi-nuclear-product branches can be represented only to the extent that every nuclear product is present as a tracked network state and the branch passes the current validator; this is not yet a complete fission-energy or particle-transport model.
 
+**Verification:** Rust Core workflow run `49094420631` passed on source commit `280808c89498e8e87d3259bd660103cbb29daf4f`: `cargo fmt --all -- --check`, `cargo test --workspace` (89 passed, 0 failed), and `cargo clippy --workspace --all-targets -- -D warnings`.
+
 **No general time integrator, evaluated nuclear-data importer, Q-value engine, or nucleosynthesis simulator is claimed.**
