@@ -18,6 +18,7 @@ const REFERENCE: [(f64, f64, f64); 3] = [
     (0.900, -6.234, 2.544),
 ];
 const SEEDS: [u64; 3] = [2024, 2025, 2026];
+const DIFFUSION_REFERENCE: [f64; 3] = [0.061, 0.042, 0.027];
 const T_REF: f64 = 0.851;
 const DT: f64 = 0.005;
 const PRODUCTION_STEPS: usize = 20_000; // 100 t*
@@ -45,7 +46,7 @@ fn mean_and_block_sd(values: &[f64]) -> (f64, f64) {
 #[test]
 #[ignore = "long reference comparison; CI runs this explicitly in release mode"]
 fn lj_md_matches_nist_reference_isotherm() {
-    for (rho, u_ref, p_ref) in REFERENCE {
+    for (state_index, (rho, u_ref, p_ref)) in REFERENCE.into_iter().enumerate() {
         let mut block_t = Vec::new();
         let mut block_u = Vec::new();
         let mut block_p = Vec::new();
@@ -136,9 +137,14 @@ fn lj_md_matches_nist_reference_isotherm() {
         let (temperature, temperature_sd) = mean_and_block_sd(&block_t);
         let (energy, energy_sd) = mean_and_block_sd(&block_u);
         let (pressure, pressure_sd) = mean_and_block_sd(&block_p);
+        let (diffusion, diffusion_sd) = mean_and_block_sd(&diffusion_estimates);
         println!(
             "rho {rho:.3}: T {temperature:.4} (block SD {temperature_sd:.4}; ref {T_REF:.3}),              U {energy:.4} (block SD {energy_sd:.4}; ref {u_ref:.3}),              p {pressure:.4} (block SD {pressure_sd:.4}; ref {p_ref:.3}),              seeds {}, blocks {expected_blocks}",
             SEEDS.len()
+        );
+        println!(
+            "rho {rho:.3}: finite-time MSD diffusion diagnostic {diffusion:.5} (seed SD {diffusion_sd:.5}; NIST D* {:.3})",
+            DIFFUSION_REFERENCE[state_index]
         );
 
         assert!(
