@@ -545,3 +545,21 @@ Research findings:
 - The research specification explicitly rejects silent zero-covariance assumptions and unrestricted generic mass sums with incompatible electron bookkeeping.
 
 **Implementation status:** no AME/NUBASE importer, covariance parser, mass-convention conversion API, or Q-value engine is implemented yet. The next code milestone is a provenance-bearing mass record and formula-specific Q-value API, validated against the AME2026 reaction-energy tables when the release/publication metadata is settled.
+
+
+## 18. Neutral-atomic beta-decay Q-value kernels — 2026-12-13
+
+Implemented `engine/crates/seedrift-core/src/mass.rs` and exported its API.
+
+The first mass-energy laboratory API now provides:
+- provenance-bearing mass records with explicit `NeutralAtom`, `BareNucleus`, and `FreeParticle` convention tags;
+- evaluation and data-status labels, including extrapolated estimates;
+- neutral-atomic beta-minus, beta-plus, and electron-capture Q-value calculations;
+- the mandatory beta-plus `2 m_e c^2` correction;
+- transition (Z,A) validation and rejection of incompatible mass conventions;
+- optional parent/daughter covariance propagation;
+- no uncertainty output when covariance or either mass uncertainty is missing, rather than silently assuming independent inputs.
+
+**Verification:** Rust Core workflow run `49094987149` passed on source commit `a9a85fc79eb8469940f9a70410c9c701096edb00`: formatting passed, 96 workspace tests passed, and Clippy passed with warnings denied.
+
+**Remaining:** fixed-width AME2026/NUBASE2026 importers, full covariance archive parser, state-code extension for NUBASE levels/resonances/IAS, atomic-to-nuclear conversion, alpha/separation Q-values, CODATA constant uncertainty propagation, and external data comparison tests.
