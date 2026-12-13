@@ -202,3 +202,47 @@ This remains a **branch validator**, not a complete nuclear reaction/decay netwo
 ## 14. Updated references
 
 - A. Pich and M. Ramsey-Musolf, Particle Data Group, *Tests of Conservation Laws*, Review of Particle Physics 2025, revised October 2025: https://pdgweb.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf
+
+
+## 15. Implemented constant-rate network operator — 2026-12-13
+
+The Rust core now includes `engine/crates/seedrift-core/src/decay_network.rs`, which assembles the linear expected-population operator for a constant-rate decay network.
+
+For a column population vector \(\mathbf{N}\), the module defines
+
+\[
+\frac{d\mathbf{N}}{dt}=A\mathbf{N},
+\]
+
+with the explicit convention that **rows are daughter states and columns are parent states**. For parent state \(i\) with total decay constant \(\lambda_i\), branch \(b\) with probability \(p_{ib}\), and product multiplicity \(m_{jib}\) for daughter state \(j\),
+
+\[
+A_{ji} = \lambda_i\sum_b p_{ib}m_{jib}\quad (j\ne i),
+\qquad
+A_{ii} \mathrel{-}= \lambda_i.
+\]
+
+The implementation stores a row-major matrix in s\(^{-1}\), while retaining the stated mathematical row/column convention. Each unstable state must have exactly one branch scheme; stable states must not have a decay scheme. Branches are checked with the current exact local baryon-number, electric-charge, and electron-flavor bookkeeping before their daughter-state contributions are assembled.
+
+### Incomplete evaluations
+
+An incomplete scheme's unaccounted probability is not renormalized into known branches. The parent still loses population at its full total decay rate, while only known branches contribute daughter production. The difference is an explicitly untracked sink in this reduced network. It is not evidence that physical baryon number or energy disappears; it means the omitted product channel is not represented in this state vector.
+
+### Executable coverage added
+
+The new module tests:
+- a one-step parent-to-stable-daughter derivative against the expected rate;
+- competing branches into distinct ground/isomer states;
+- explicit unaccounted probability as an untracked sink;
+- rejection of a scheme on a stable node;
+- rejection of an unstable node without a scheme;
+- population-vector shape and non-finite/negative population errors;
+- rejection of daughter states absent from the network.
+
+### Scope and remaining work
+
+This is a **network generator/operator**, not yet a time integrator. It does not claim numerical propagation, stiffness handling, positivity preservation over finite steps, or validated long-time solutions. A stiff solver must be selected only after exact small-network oracles, positivity and admissibility tests, conservation/accounting tests, and time-step or tolerance refinement benchmarks are in place.
+
+The current branch-conservation vocabulary also limits accepted branch types. Electron capture needs explicit incoming electron and atomic/ionic-state treatment; neutrino oscillation, excitation-energy/Q-value thresholds, angular momentum, parity, and evaluated-data provenance remain outside this operator. Spontaneous-fission and other multi-nuclear-product branches can be represented only to the extent that every nuclear product is present as a tracked network state and the branch passes the current validator; this is not yet a complete fission-energy or particle-transport model.
+
+**No general time integrator, evaluated nuclear-data importer, Q-value engine, or nucleosynthesis simulator is claimed.**
