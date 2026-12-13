@@ -5,6 +5,7 @@
 //! off-diagonal values, and refuses incomplete or duplicated selected pairs.
 
 use crate::ame_covariance2026::{Ame2026CovarianceCode, Ame2026CovarianceEntry};
+use crate::mass::MassCovariance3;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -14,12 +15,15 @@ pub enum Ame2026CovarianceBlockError {
     DuplicateCovariancePair { first: u32, second: u32 },
     MissingCovariancePair { first: u32, second: u32 },
     InvalidCovarianceValue { first: u32, second: u32 },
+    MissingSelectedCode { code: u32 },
+    InvalidThreeMassSelection,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ame2026CovarianceBlock {
     codes: Vec<Ame2026CovarianceCode>,
     covariance_nu2: Vec<Vec<f64>>,
+    source_line_numbers: Vec<Vec<usize>>,
 }
 
 impl Ame2026CovarianceBlock {
@@ -60,7 +64,7 @@ impl Ame2026CovarianceBlock {
             if !value.is_finite() || (first == second && value < 0.0) {
                 return Err(Ame2026CovarianceBlockError::InvalidCovarianceValue { first, second });
             }
-            if selected_pairs.insert(key, value).is_some() {
+            if selected_pairs.insert(key, (value, entry.source_line_number())).is_some() {
                 return Err(Ame2026CovarianceBlockError::DuplicateCovariancePair {
                     first: key.0,
                     second: key.1,
@@ -69,12 +73,13 @@ impl Ame2026CovarianceBlock {
         }
 
         let mut matrix = vec![vec![0.0; selected_codes.len()]; selected_codes.len()];
+        let mut line_numbers = vec![vec![0; selected_codes.len()]; selected_codes.len()];
         for i in 0..selected_codes.len() {
             for j in 0..=i {
                 let first = selected_codes[i].raw();
                 let second = selected_codes[j].raw();
                 let key = (first.max(second), first.min(second));
-                let value = selected_pairs.get(&key).copied().ok_or(
+                let (value, line_number) = selected_pairs.get(&key).copied().ok_or(
                     Ame2026CovarianceBlockError::MissingCovariancePair {
                         first: key.0,
                         second: key.1,
@@ -82,12 +87,15 @@ impl Ame2026CovarianceBlock {
                 )?;
                 matrix[i][j] = value;
                 matrix[j][i] = value;
+                line_numbers[i][j] = line_number;
+                line_numbers[j][i] = line_number;
             }
         }
 
         Ok(Self {
             codes: selected_codes.to_vec(),
             covariance_nu2: matrix,
+            source_line_numbers: line_numbers,
         })
     }
 
@@ -111,6 +119,39 @@ impl Ame2026CovarianceBlock {
 
     pub fn dimension(&self) -> usize {
         self.codes.len()
+    }
+
+    /// Returns the original AME2026 physical line for this covariance element.
+    /// Both symmetric positions report the same source line.
+    pub fn source_line_number(&self, row: usize, column: usize) -> Option<usize> {
+        self.source_line_numbers
+            .get(row)
+            .and_then(|values| values.get(column))
+            .copied()
+    }
+
+    /// Maps this block into the mass-calculation input order without assuming
+    /// independence. The requested codes must be present in the block.
+    pub fn mass_covariance3(
+        &self,
+        first: Ame2026CovarianceCode,
+        second: Ame2026CovarianceCode,
+        third: Ame2026CovarianceCode,
+    ) -> Result<MassCovariance3, Ame2026CovarianceBlockError> {
+        let requested = [first, second, third];
+        let mut indices = [0usize; 3];
+        for (slot, code) in requested.iter().enumerate() {
+            indices[slot] = self.codes.iter().position(|candidate| candidate == code)
+                .ok_or(Ame2026CovarianceBlockError::MissingSelectedCode { code: code.raw() })?;
+        }
+        if indices[0] == indices[1] || indices[0] == indices[2] || indices[1] == indices[2] {
+            return Err(Ame2026CovarianceBlockError::InvalidThreeMassSelection);
+        }
+        let c01 = self.covariance_u2(indices[0], indices[1]).expect("validated block index");
+        let c02 = self.covariance_u2(indices[0], indices[2]).expect("validated block index");
+        let c12 = self.covariance_u2(indices[1], indices[2]).expect("validated block index");
+        MassCovariance3::new(c01, c02, c12)
+            .map_err(|_| Ame2026CovarianceBlockError::InvalidThreeMassSelection)
     }
 
     /// Returns the complete matrix in u^2, preserving signed off-diagonal terms.
@@ -157,6 +198,33 @@ mod tests {
         assert!((block.covariance_u2(0, 1).unwrap() + 1.0e-22).abs() < 1.0e-37);
         assert!((block.covariance_u2(0, 0).unwrap() - 6.9260708e-22).abs() < 1.0e-36);
         assert_eq!(block.as_matrix_u2()[0][1], block.as_matrix_u2()[1][0]);
+        assert_eq!(block.source_line_number(0, 1), Some(2));
+        assert_eq!(block.source_line_number(1, 0), Some(2));
+    }
+
+    #[test]
+    fn maps_selected_covariance_to_mass_calculation_order() {
+        let codes = [
+            Ame2026CovarianceCode::from_raw(30020).unwrap(),
+            Ame2026CovarianceCode::from_raw(30010).unwrap(),
+            Ame2026CovarianceCode::from_raw(10000).unwrap(),
+        ];
+        let block = Ame2026CovarianceBlock::from_entries(
+            &codes,
+            [
+                entry(30020, 30020, 0.7, 1),
+                entry(30020, 30010, 0.4, 2),
+                entry(30020, 10000, -0.2, 3),
+                entry(30010, 30010, 0.6, 4),
+                entry(30010, 10000, 0.1, 5),
+                entry(10000, 10000, 0.2, 6),
+            ],
+        ).unwrap();
+
+        let mapped = block.mass_covariance3(codes[2], codes[0], codes[1]).unwrap();
+        assert!((mapped.first_second_u2() + 2.0e-19).abs() < 1.0e-34);
+        assert!((mapped.first_third_u2() - 1.0e-19).abs() < 1.0e-34);
+        assert!((mapped.second_third_u2() - 4.0e-19).abs() < 1.0e-34);
     }
 
     #[test]
