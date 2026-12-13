@@ -74,3 +74,24 @@ jobs:
             echo 'Parser audit:'
             cargo run -p seedrift-core --bin nubase-audit -- "$source"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Audit official AME2026 reaction tables
+        working-directory: engine
+        run: |
+          rct1="$RUNNER_TEMP/rct1.mas26"
+          rct2="$RUNNER_TEMP/rct2.mas26"
+          curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 120 \
+            https://amdc.impcas.ac.cn/masstables/Ame2026/rct1.mas26 --output "$rct1"
+          curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 120 \
+            https://amdc.impcas.ac.cn/masstables/Ame2026/rct2.mas26 --output "$rct2"
+          {
+            echo "### Official AME2026 reaction-table parser audit"
+            echo
+            echo "Sources: AMDC AME2026 rct1.mas26 and rct2.mas26"
+            echo
+            echo 'SHA-256:'
+            sha256sum "$rct1" "$rct2"
+            echo
+            echo 'Parser audit:'
+            cargo run -p seedrift-core --bin ame-reaction-audit -- "$rct1" "$rct2"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
