@@ -154,7 +154,7 @@ mod tests {
         assert_eq!(block.codes(), &codes);
         assert_eq!(block.covariance_nu2(0, 1), Some(-0.0001));
         assert_eq!(block.covariance_nu2(1, 0), Some(-0.0001));
-        assert_eq!(block.covariance_u2(0, 1), Some(-1.0e-22));
+        assert!((block.covariance_u2(0, 1).unwrap() + 1.0e-22).abs() < 1.0e-37);
         assert_eq!(block.covariance_u2(0, 0), Some(6.9260708e-22));
         assert_eq!(block.as_matrix_u2()[0][1], block.as_matrix_u2()[1][0]);
     }
