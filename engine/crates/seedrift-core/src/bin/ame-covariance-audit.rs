@@ -87,6 +87,9 @@ fn audit(path: &str) -> Result<(), String> {
     println!("special_particle_entries={special_particle_entries}");
     println!("minimum_covariance_nu2={minimum}");
     println!("maximum_covariance_nu2={maximum}");
+    let expected_lower_triangle_entries = referenced_codes.len() * (referenced_codes.len() + 1) / 2;
+
+    println!("expected_lower_triangle_entries={expected_lower_triangle_entries}");
     println!("codes_missing_diagonal={}", missing_diagonal.len());
     for code in missing_diagonal.iter().take(20) {
         println!("  missing_diagonal_code={code}");
@@ -99,6 +102,11 @@ fn audit(path: &str) -> Result<(), String> {
         return Err(format!(
             "{path}: {} referenced codes have no diagonal variance",
             missing_diagonal.len()
+        ));
+    }
+    if entries != expected_lower_triangle_entries {
+        return Err(format!(
+            "{path}: expected {expected_lower_triangle_entries} lower-triangle entries, found {entries}"
         ));
     }
     Ok(())
