@@ -460,3 +460,19 @@ This study extends the decay foundation from a single parent/daughter pair towar
 - The subsequent research-document commit `34e7fac` is documentation-only and does not establish a code verification result.
 
 **Next work:** obtain a completed Rust Core result for the corrected source, then independently verify the Bateman implementation's limiting behavior and add the smallest complete branch/product representation before attempting a general solver.
+
+
+## 14. Nuclear decay CI correction — 2026-12-13
+
+The first corrected-source CI run (`ec092df`) confirmed that formatting passed and all 67 workspace tests passed, but Clippy rejected one unnecessary `i32` cast in the integer-half-life test. The issue was fixed in `engine/crates/seedrift-core/src/nuclear.rs` by making the loop index explicitly `i32` and removing the redundant cast.
+
+Commit: `920494d55b231c97ca3054b8a1ec20474cf462c4` — `Fix decay test Clippy cast`.
+
+**Rust Core workflow run 113 passed** for this commit. This verifies:
+- `cargo fmt --all -- --check`;
+- `cargo test --workspace` (67 tests passed, 0 failed);
+- `cargo clippy --workspace --all-targets -- -D warnings`.
+
+The earlier run 112 must remain recorded as failed; it was not a successful verification. The new run 113 is the successful verification for the corrected source. Build and Release and Rendered Visual Review were still running at the time of this ledger update; their results are not inferred from Rust Core.
+
+This closes the immediate formatting/lint/test blocker for the single-state and two-member analytic decay kernels. It does not constitute independent scientific validation against an external reference implementation, nor does it implement a multi-branch network.
