@@ -36,14 +36,13 @@ jobs:
       - name: Assemble website
         run: |
           set -euo pipefail
-          mkdir -p _site/labs/orbital-mechanics _site/labs/molecular-dynamics _site/labs/scale-ladder _site/research/papers
+          mkdir -p _site/labs/orbital-mechanics _site/labs/molecular-dynamics _site/research/papers
           cp site/index.html _site/index.html
           cp site/research/index.html _site/research/index.html
           cp site/research/reader.html _site/research/reader.html
           cp site/research/pdf.html _site/research/pdf.html
           cp simulations/orbital-mechanics/index.html _site/labs/orbital-mechanics/index.html
           cp simulations/molecular-dynamics/index.html _site/labs/molecular-dynamics/index.html
-          cp simulations/scale-ladder/index.html _site/labs/scale-ladder/index.html
           python site/research/build_index.py
 
       - name: Upload website
