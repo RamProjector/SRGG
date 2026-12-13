@@ -276,10 +276,7 @@ impl PhysicalParameter {
         })
     }
 
-    pub fn multidimensional_domain_status(
-        &self,
-        state: &[StateCoordinate<'_>],
-    ) -> DomainStatus {
+    pub fn multidimensional_domain_status(&self, state: &[StateCoordinate<'_>]) -> DomainStatus {
         self.multidimensional_validity
             .as_ref()
             .map(|domain| domain.classify(state))
@@ -427,8 +424,6 @@ mod tests {
         .expect("valid parameter");
         assert_eq!(parameter.domain_status(1.0e30), DomainStatus::UnknownDomain);
     }
-
-
     #[test]
     fn multidimensional_domain_requires_every_axis_and_matching_units() {
         let temperature = DomainAxis::new(
@@ -443,29 +438,51 @@ mod tests {
             ValidityDomain::new(1.0e5, 5.0e5, 0.05).expect("pressure range"),
         )
         .expect("pressure axis");
-        let domain = MultiValidityDomain::new(vec![temperature, pressure])
-            .expect("multidimensional domain");
+        let domain =
+            MultiValidityDomain::new(vec![temperature, pressure]).expect("multidimensional domain");
 
         let interior = [
-            StateCoordinate { state_variable: "temperature", value: 300.0, si_unit: "K" },
-            StateCoordinate { state_variable: "pressure", value: 2.0e5, si_unit: "Pa" },
+            StateCoordinate {
+                state_variable: "temperature",
+                value: 300.0,
+                si_unit: "K",
+            },
+            StateCoordinate {
+                state_variable: "pressure",
+                value: 2.0e5,
+                si_unit: "Pa",
+            },
         ];
         assert_eq!(domain.classify(&interior), DomainStatus::InDomain);
 
         let missing_pressure = [interior[0]];
-        assert_eq!(domain.classify(&missing_pressure), DomainStatus::UnknownDomain);
+        assert_eq!(
+            domain.classify(&missing_pressure),
+            DomainStatus::UnknownDomain
+        );
 
         let wrong_unit = [
             interior[0],
-            StateCoordinate { state_variable: "pressure", value: 2.0, si_unit: "bar" },
+            StateCoordinate {
+                state_variable: "pressure",
+                value: 2.0,
+                si_unit: "bar",
+            },
         ];
         assert_eq!(domain.classify(&wrong_unit), DomainStatus::UnknownDomain);
 
         let pressure_outside = [
             interior[0],
-            StateCoordinate { state_variable: "pressure", value: 6.0e5, si_unit: "Pa" },
+            StateCoordinate {
+                state_variable: "pressure",
+                value: 6.0e5,
+                si_unit: "Pa",
+            },
         ];
-        assert_eq!(domain.classify(&pressure_outside), DomainStatus::OutOfDomain);
+        assert_eq!(
+            domain.classify(&pressure_outside),
+            DomainStatus::OutOfDomain
+        );
     }
 
     #[test]
@@ -504,8 +521,16 @@ mod tests {
         ])
         .expect("domain");
         let state = [
-            StateCoordinate { state_variable: "temperature", value: 105.0, si_unit: "K" },
-            StateCoordinate { state_variable: "density", value: 5.0, si_unit: "kg/m^3" },
+            StateCoordinate {
+                state_variable: "temperature",
+                value: 105.0,
+                si_unit: "K",
+            },
+            StateCoordinate {
+                state_variable: "density",
+                value: 5.0,
+                si_unit: "kg/m^3",
+            },
         ];
         assert_eq!(domain.classify(&state), DomainStatus::NearBoundary);
     }
