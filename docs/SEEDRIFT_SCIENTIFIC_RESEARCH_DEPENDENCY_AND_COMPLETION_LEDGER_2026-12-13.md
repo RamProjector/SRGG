@@ -724,3 +724,19 @@ The audit command is fail-closed on record-count drift and unparsed intensity sy
 **Verification:** Rust Core run `49103561680` passed on code commit `20a9e7941d35f0a4d39f78d01af7def29fed5d40`: 128 tests passed, 0 failed; formatting passed; Clippy passed with warnings denied; and the complete-source audit passed.
 
 **Remaining:** compare branch-intensity markers and ambiguous/asymmetric uncertainty conventions against the printed evaluation before assigning semantics; map decay modes to product inventories only with authoritative evidence; preserve unknown/unspecified branch sets without renormalization. This audit is parser-coverage evidence, not a validated nuclear decay-network importer.
+
+
+## 29. AME2026 reaction/separation-energy table parser — 2026-12-13
+
+Added `engine/crates/seedrift-core/src/ame_reactions2026.rs` with a version-specific parser for the official `rct1.mas26` and `rct2.mas26` fixed-width tables. It follows the documented `a1,i3,1x,a3,i3,1x,6(f12.4,f10.4)` layout and preserves the difference between evaluated values, `#`-marked extrapolated estimates, and `*` unavailable entries. It also preserves raw value/uncertainty text and does not turn missing uncertainties into zero.
+
+Added regression fixtures using published values:
+- deuterium (S_n=S_p=2224.57\,\mathrm{keV});
+- helium-4 (S_n=20577.62\,\mathrm{keV}), (S_p=19813.87\,\mathrm{keV});
+- helium-4 alpha reference (Q_\alpha=0.0\,\mathrm{keV}).
+
+Added `ame-reaction-audit` CLI and CI step to download the two official AMDC tables, compute SHA-256, and report record/value status totals. Research note documents source formats, marker semantics, references, and the boundary between parser fixtures and full mass-derived validation.
+
+**Status:** implementation and documentation committed to `main`; Rust Core CI and complete-source reaction-table audit are pending. No AME reaction-table whole-file parse count, digest, or mass-derived agreement is claimed until the workflow completes. The current benchmark fixtures validate selected published central values, not the covariance model or all reaction columns.
+
+**Next:** fix any CI/parser failures; capture exact source hashes and full-table parser statistics; then implement a benchmark runner that derives selected (Q_\alpha), (S_n), and (S_p) values from `mass.mas26` and compares them with the corresponding `rct1/rct2` entries while keeping estimated and unavailable data separate.
