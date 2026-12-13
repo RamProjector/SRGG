@@ -637,3 +637,22 @@ The first integration-test attempt exposed a test-fixture separator mistake (lit
 **Authoritative source semantics:** the official NUBASE2026 ASCII header documents the fixed-width columns, supported state-symbol classes, time units, and the fact that some final branch intensities are inferred by remainder subtraction in the ASCII file. The implementation preserves raw evaluated data and does not invent a per-branch direct/inferred flag that the ASCII representation does not carry. Cite the original evaluation paper, F. G. Kondev et al., *The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties*, Chinese Physics C 50 (2026) 120001, DOI 10.1088/1674-1137/aebced, when using the data.
 
 **Remaining:** audit all 6,197 source rows for unhandled decay-field grammar; obtain structured provenance for direct versus inferred intensities; add transition/product mapping and branch-completeness validation against evaluated schemes; then implement a source-pinned data importer. No complete NUBASE importer or general decay-network solver is claimed.
+
+
+## 24. NUBASE2026 decay-field grammar expansion — 2026-12-13
+
+Reviewed the official NUBASE2026 ASCII header and representative source rows for approximate intensities, unknown branches, upper/lower limits, scientific notation, asymmetric uncertainty annotations, state-specific bracket annotations, isotopic abundances, and multi-branch records.
+
+Added regression tests in `engine/crates/seedrift-core/src/nubase2026.rs` for:
+- `B+~100`, `B+p=?`, `p~0`, and `SF ?`;
+- `e+<5.7e-6` scientific-notation limit;
+- `B+3p=0.029 +38-19` raw asymmetric uncertainty;
+- `B-=100[gs=0,m=100]` state-specific annotation.
+
+Updated the AME/NUBASE research document with the observed grammar, source citations, and the distinction between ASCII remainder-derived branch intensities and direct measurements.
+
+**Source commit:** `b5d4fcb14e7100af7381fb50e2a003b51f7044a1` (tests); `c9cb7239d30af9c4383182df1b94133b60d3d7a9` (research documentation).
+
+**Verification pending for this increment:** no Rust Core workflow run has yet been observed for the test commit. The last confirmed baseline is run `49097797094` on `0ace570520c688c65db3e108ca7b381cc1c4c3d8`, with 117 workspace tests, formatting, and Clippy passing. Do not count the new regression tests as passing until a workflow for the current `main` revision completes.
+
+**Remaining:** perform a reproducible complete-row audit against the exact official source bytes, record a SHA-256-pinned source manifest, then map evaluated modes to product/state inventories. The current online source inspection confirms the header and representative notation but does not yet constitute a full programmatic audit of every data row.
