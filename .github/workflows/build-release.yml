@@ -40,16 +40,16 @@ jobs:
       - name: Export Linux build
         run: |
           mkdir -p build
-          godot --headless --path . --export-release "Linux/X11" build/Seedrift.x86_64
-          chmod +x build/Seedrift.x86_64
-          tar -C build -czf Seedrift-linux-${{ github.sha }}.tar.gz Seedrift.x86_64
+          godot --headless --path . --export-release "Linux/X11" build/ISOVYRA.x86_64
+          chmod +x build/ISOVYRA.x86_64
+          tar -C build -czf ISOVYRA-linux-${{ github.sha }}.tar.gz Seedrift.x86_64
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: seedrift-linux-${{ github.sha }}
+          name: isovyra-linux-${{ github.sha }}
           path: |
-            Seedrift-linux-${{ github.sha }}.tar.gz
+            ISOVYRA-linux-${{ github.sha }}.tar.gz
           retention-days: 30
 
       - name: Publish GitHub release for main
@@ -57,6 +57,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.${{ github.run_number }}
-          name: Seedrift v0.1.${{ github.run_number }}
+          name: ISOVYRA v0.1.${{ github.run_number }}
           generate_release_notes: true
-          files: Seedrift-linux-${{ github.sha }}.tar.gz
+          files: ISOVYRA-linux-${{ github.sha }}.tar.gz
