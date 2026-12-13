@@ -76,14 +76,14 @@ pub enum DecayBranchError {
 pub struct DecayQuantumNumbers {
     pub baryon_number: i64,
     pub electric_charge: i64,
-    pub electron_lepton_number: i64,
+    pub electron_flavor_lepton_number: i64,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DecayConservationError {
     BaryonNumberNotConserved { parent: i64, products: i64 },
     ElectricChargeNotConserved { parent: i64, products: i64 },
-    ElectronLeptonNumberNotConserved { parent: i64, products: i64 },
+    ElectronFlavorLeptonNumberNotConserved { parent: i64, products: i64 },
 }
 
 /// Whether the listed branch probabilities account for the full decay scheme.
@@ -136,7 +136,7 @@ impl DecayBranch {
 }
 
 /// Derives additive baryon number, electric charge (in units of e), and
-/// electron-family lepton number for the supported decay-product vocabulary.
+/// electron-flavor lepton number at the local decay vertex for the supported vocabulary.
 /// Nuclear-state contributions use integer Z and A; no atomic-electron
 /// bookkeeping is implied.
 pub fn decay_product_quantum_numbers(products: &[DecayProduct]) -> DecayQuantumNumbers {
@@ -144,7 +144,7 @@ pub fn decay_product_quantum_numbers(products: &[DecayProduct]) -> DecayQuantumN
         DecayQuantumNumbers {
             baryon_number: 0,
             electric_charge: 0,
-            electron_lepton_number: 0,
+            electron_flavor_lepton_number: 0,
         },
         |mut totals, product| {
             match product {
@@ -166,17 +166,17 @@ pub fn decay_product_quantum_numbers(products: &[DecayProduct]) -> DecayQuantumN
                     }
                     DecayParticle::Electron => {
                         totals.electric_charge -= 1;
-                        totals.electron_lepton_number += 1;
+                        totals.electron_flavor_lepton_number += 1;
                     }
                     DecayParticle::Positron => {
                         totals.electric_charge += 1;
-                        totals.electron_lepton_number -= 1;
+                        totals.electron_flavor_lepton_number -= 1;
                     }
                     DecayParticle::ElectronNeutrino => {
-                        totals.electron_lepton_number += 1;
+                        totals.electron_flavor_lepton_number += 1;
                     }
                     DecayParticle::ElectronAntineutrino => {
-                        totals.electron_lepton_number -= 1;
+                        totals.electron_flavor_lepton_number -= 1;
                     }
                     DecayParticle::Gamma => {}
                 },
@@ -187,8 +187,9 @@ pub fn decay_product_quantum_numbers(products: &[DecayProduct]) -> DecayQuantumN
 }
 
 impl DecayBranch {
-    /// Checks baryon number, electric charge, and electron-family lepton
-    /// number between one parent nuclear state and this branch's products.
+    /// Checks baryon number, electric charge, and electron-flavor lepton
+    /// number at the local decay vertex between parent and branch products.
+    /// Neutrino flavor oscillation during propagation is outside this check.
     /// This is nuclear charge bookkeeping, not neutral-atom bookkeeping;
     /// electron-capture records need their captured initial electron modeled
     /// explicitly and are not validated by this final-products-only method.
@@ -200,7 +201,7 @@ impl DecayBranch {
         let parent_totals = DecayQuantumNumbers {
             baryon_number: i64::from(parent_nuclide.mass_number()),
             electric_charge: i64::from(parent_nuclide.proton_number()),
-            electron_lepton_number: 0,
+            electron_flavor_lepton_number: 0,
         };
         let products = decay_product_quantum_numbers(&self.products);
 
@@ -216,10 +217,10 @@ impl DecayBranch {
                 products: products.electric_charge,
             });
         }
-        if parent_totals.electron_lepton_number != products.electron_lepton_number {
-            return Err(DecayConservationError::ElectronLeptonNumberNotConserved {
-                parent: parent_totals.electron_lepton_number,
-                products: products.electron_lepton_number,
+        if parent_totals.electron_flavor_lepton_number != products.electron_flavor_lepton_number {
+            return Err(DecayConservationError::ElectronFlavorLeptonNumberNotConserved {
+                parent: parent_totals.electron_flavor_lepton_number,
+                products: products.electron_flavor_lepton_number,
             });
         }
         Ok(())
@@ -522,7 +523,7 @@ mod tests {
         );
         assert_eq!(
             value.validate_conservation(parent),
-            Err(DecayConservationError::ElectronLeptonNumberNotConserved {
+            Err(DecayConservationError::ElectronFlavorLeptonNumberNotConserved {
                 parent: 0,
                 products: 1,
             })
