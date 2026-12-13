@@ -5,8 +5,9 @@
 //! Missing covariance is deliberately not replaced by independence.
 
 use crate::{
-    alpha_decay_q_value, beta_minus_q_value, neutron_separation_energy, parse_ame2026_mass_table,
-    proton_separation_energy, MassConvention, MassDataStatus, MassEvaluation, MassRecord,
+    alpha_decay_q_value, beta_minus_q_value, neutron_separation_energy,
+    parse_ame2026_covariance_line, parse_ame2026_mass_table, proton_separation_energy,
+    MassConvention, MassDataStatus, MassEvaluation, MassRecord,
 };
 
 fn mass_row(
@@ -128,12 +129,19 @@ fn ame2026_mass_derived_proton_separation_matches_rct2_helium_four() {
 
 #[test]
 fn ame2026_h3_to_he3_beta_q_matches_published_correlated_uncertainty() {
-    // AME2026 covariance.mas26 exact records for 3H and 3He.
-    // Values are in nu^2, with 1 nu = 1e-9 u. These agree with the
-    // rounded values published in Part II Table B, covariance matrix 2.
-    let parent_sigma_u = 0.00069260708_f64.sqrt() * 1e-9;
-    let daughter_sigma_u = 0.00055600220_f64.sqrt() * 1e-9;
-    let covariance_u2 = 0.00046663699e-18;
+    // Exact AME2026 covariance.mas26 records for 3H and 3He.
+    let parent_variance = parse_ame2026_covariance_line("30010 30010 0.69260708E-03", 1)
+        .expect("tritium variance row")
+        .expect("data record");
+    let daughter_variance = parse_ame2026_covariance_line("30020 30020 0.55600220E-03", 2)
+        .expect("helium-3 variance row")
+        .expect("data record");
+    let covariance = parse_ame2026_covariance_line("30020 30010 0.46663699E-03", 3)
+        .expect("tritium-helium covariance row")
+        .expect("data record");
+    let parent_sigma_u = parent_variance.covariance_u2().sqrt();
+    let daughter_sigma_u = daughter_variance.covariance_u2().sqrt();
+    let covariance_u2 = covariance.covariance_u2();
 
     let parent = mass_with_sigma(1, 3, parent_sigma_u);
     let daughter = mass_with_sigma(2, 3, daughter_sigma_u);
