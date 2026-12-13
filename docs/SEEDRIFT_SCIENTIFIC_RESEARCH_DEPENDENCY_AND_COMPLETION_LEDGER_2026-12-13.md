@@ -225,3 +225,37 @@ Added `docs/SEEDRIFT_HAMILTONIAN_MECHANICS_NOETHER_SYMMETRIES_FIELD_MOMENTUM_AND
 **Decision:** Gate 0 remains open. The next work must reconcile numerical error budgets, deterministic/stochastic semantics, constitutive-model provenance, and VVUQ with the new exchange contract. Do not proceed to a new independent domain topic or declare a universal solver.
 
 This is a research and architecture update only. No runtime physics solver, conservation API, or scientific benchmark was implemented or validated by this commit.
+
+
+## 10. Gate 0 numerical error, stability and convergence increment (2026-12-13)
+
+Added \`docs/SEEDRIFT_NUMERICAL_ERROR_BUDGETS_STABILITY_CONVERGENCE_AND_MULTIPHYSICS_SOLVER_CONTROL_RESEARCH_2026-12-13.md\` after reviewing the existing simulation architecture/fidelity budgets, geophysical uncertainty/reproducibility research, statistical-mechanics hierarchy, and mechanics/conservation contract.
+
+### Integrated findings
+
+- Numerical error is multidimensional: spatial, temporal, nonlinear/linear solve, coupling/splitting, stochastic sampling, roundoff, conservation residual, and admissibility errors must be separated from model-form and input uncertainty.
+- Local truncation error is not global error; adaptive local error control does not replace independent temporal refinement and validation.
+- Absolute and relative tolerances must be dimensional and variable-specific; tolerances must be related to physical quantities of interest.
+- Stability and accuracy are distinct. CFL bounds are method/system-specific and do not establish accuracy. Implicit stability does not permit arbitrary inaccurate timesteps.
+- Stiff chemistry/thermal/diffusion systems may require implicit, IMEX, stabilized, or exponential methods selected from the actual equations and regime.
+- Spatial convergence needs systematic mesh/particle refinement and monitored quantities of interest. Richardson extrapolation/GCI requires an asymptotic refinement regime and is not valid for every discontinuous/chaotic output.
+- Conservation, positivity, entropy admissibility, and accuracy are separate numerical properties. Arbitrary clipping must not conceal invalid states or conservation loss.
+- Multiphysics coupling introduces lag/splitting/subcycling error; exchange epochs, interpolation, flux residuals, and iteration convergence must be recorded.
+- Chaotic systems need declared reproducibility scope: bitwise, numerical, statistical, or scientific. Long-term exact trajectory equality is not always a meaningful validation criterion.
+- Scheduler work limits cannot silently discard physical elapsed time. Failed steps must rollback before retry; state transfers and stochastic draws must not duplicate.
+
+### Gate 0 status
+
+| Dependency | Status | Remaining work |
+|---|---|---|
+| Statistical/kinetic/continuum hierarchy | Researched | Cross-review model closures and validity boundaries |
+| Hamiltonian mechanics and conservation connection | Researched | Prototype/benchmark numerical behavior |
+| Cross-domain exchange semantics | Specified at research level | Data/API design and exactly-once persistence |
+| Numerical error taxonomy and solver control | Researched/specification | Implement selected benchmark prototypes and acceptance thresholds |
+| Deterministic/stochastic semantics | Incomplete | Event ordering, RNG ownership, retry semantics, platform scope |
+| Constitutive model/data provenance | Incomplete | Versioned registry, validity ranges, calibration, uncertainty |
+| Integrated VVUQ benchmark matrix | Incomplete | Cross-domain acceptance criteria and experimental/observational comparisons |
+
+**Decision:** Gate 0 remains open. The next work must define deterministic and stochastic execution semantics and connect them to transaction rollback, adaptive stepping, event ordering, random-stream ownership, save/restore, and platform reproducibility. Then reconcile constitutive model provenance and integrated VVUQ. Do not jump to another independent scientific domain.
+
+This is research and specification only. No runtime solver, deterministic event engine, benchmark implementation, or scientific validation was added by this commit.
