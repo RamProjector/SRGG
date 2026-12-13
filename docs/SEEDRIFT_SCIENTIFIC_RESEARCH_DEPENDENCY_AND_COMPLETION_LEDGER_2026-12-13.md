@@ -777,4 +777,6 @@ Manifest: `engine/data/nuclear/ame2026-covariance-audit-manifest.json`.
 
 **Verification:** Rust Core workflow `49106207017` passed on code commit `dca638dee329cad141ff540671d34acd5205a94e`: 145 tests passed, formatting passed, Clippy passed, NUBASE audit passed, both AME reaction table audits passed, and the covariance archive audit passed.
 
+**Additional exact covariance benchmark:** `Ame2026CovarianceEntry::covariance_u2()` now converts the parsed source unit ν² to u². The tritium-to-helium-3 beta-Q test parses the exact `covariance.mas26` diagonal and cross-covariance records, derives the standard uncertainties from the diagonal variances, and reproduces the published Q value and uncertainty. This connects source parsing, unit conversion, and the covariance-aware Q kernel in one regression test.
+
 **Remaining:** the streaming parser establishes complete source coverage and structural consistency, but global positive-semidefiniteness of the 1,491-by-1,491 matrix has not been evaluated. Build a controlled matrix extraction API for selected primary nuclides, compare more covariance blocks with the published Part II tables, and validate uncertainty propagation over additional multi-mass reactions. Do not treat parser coverage as a full global covariance validation.
