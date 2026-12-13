@@ -190,6 +190,53 @@ mod tests {
     }
 
     #[test]
+    fn pair_force_impulse_is_an_internal_momentum_exchange() {
+        use crate::exchange::{
+            ConservedQuantity, ConservationLedger, ReservoirId, TransferId, TransferRecord,
+            TransferValue,
+        };
+
+        let frame = CoordinateFrameId::new(9);
+        let interaction = newtonian_two_body_interaction(
+            Mass::from_kilograms(5.0).unwrap(),
+            position(frame, 0.0, 0.0, 0.0),
+            Mass::from_kilograms(7.0).unwrap(),
+            position(frame, 2.0, 0.0, 0.0),
+            &gravitational_constant(),
+        )
+        .unwrap();
+        let timestep_seconds = 0.25;
+        let impulse = interaction.force_on_first_newtons * timestep_seconds;
+        let first = ReservoirId::new("body-1").unwrap();
+        let second = ReservoirId::new("body-2").unwrap();
+        let transfer = TransferRecord::new(
+            TransferId::new("gravity-pair-impulse-1").unwrap(),
+            second.clone(),
+            first.clone(),
+            ConservedQuantity::LinearMomentum,
+            TransferValue::Vector { value_si: impulse },
+            Some(frame),
+            0,
+            1,
+            "newtonian-two-body@1",
+        )
+        .unwrap();
+        let mut ledger = ConservationLedger::new();
+        ledger.record(transfer).unwrap();
+
+        assert_eq!(
+            ledger.net_change_across(
+                &[first, second],
+                &ConservedQuantity::LinearMomentum,
+                Some(frame),
+            ),
+            Ok(TransferValue::Vector {
+                value_si: Vec3d::ZERO
+            })
+        );
+    }
+
+    #[test]
     fn gravity_rejects_frame_mismatch_and_coincident_positions() {
         let g = gravitational_constant();
         let a = newtonian_two_body_interaction(
