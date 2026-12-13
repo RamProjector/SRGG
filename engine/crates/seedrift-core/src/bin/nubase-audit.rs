@@ -54,7 +54,7 @@ fn main() -> ExitCode {
     let mut unparsed_total = 0usize;
     let mut decay_modes = 0usize;
     let mut abundances = 0usize;
-    let mut unspecified_modes = 0usize;
+    let mut unspecified_decay_mode_intensities = 0usize;
 
     for entry in &entries {
         for datum in entry.decay_data() {
@@ -67,7 +67,7 @@ fn main() -> ExitCode {
             let class = match datum.intensity() {
                 NubaseDecayIntensity::Unspecified => {
                     if datum.kind() == NubaseDecayDatumKind::DecayMode {
-                        unspecified_modes += 1;
+                        unspecified_decay_mode_intensities += 1;
                     }
                     "unspecified"
                 }
@@ -101,7 +101,7 @@ fn main() -> ExitCode {
     println!("parsed_records={}", entries.len());
     println!("decay_mode_tokens={decay_modes}");
     println!("isotopic_abundance_tokens={abundances}");
-    println!("unquantified_decay_modes={unspecified_modes}");
+    println!("unspecified_decay_mode_intensities={unspecified_decay_mode_intensities}");
     println!("intensity_classes:");
     for (class, count) in intensity_counts {
         println!("  {class}={count}");
