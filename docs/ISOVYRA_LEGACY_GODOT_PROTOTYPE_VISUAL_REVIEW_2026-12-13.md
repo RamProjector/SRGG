@@ -23,7 +23,7 @@ The screenshots still show a game-oriented HUD:
 
 These elements are legacy prototype mechanics, not measured physical observables. The scene is a stylized exploration environment, not a physically validated planet or an emergent biosphere. The visual capture workflow passing only proves that the scene can be rendered and photographed; it does **not** establish scientific validity or UI acceptance.
 
-The compatibility-renderer log also reports an unsupported V-Sync setting and **46 ObjectDB instances leaked at exit** after a cleanup improvement reduced the prior count from 51. The leak warning remains unresolved.
+The compatibility-renderer log still reports that V-Sync cannot be changed under the CI graphics driver. The latest visual-review run (`49096197967`) no longer reports the prior ObjectDB leak warning after the runner explicitly removes and frees the main scene and waits two frames.
 
 ## Required direction
 
@@ -44,4 +44,4 @@ Do not replace game progression labels with fabricated scientific values. If a q
 - Project branding: updated.
 - Scientific-interface acceptance: **not passed**.
 - Physical simulation validation: **not applicable; the prototype is not a validated universe simulator**.
-- ObjectDB cleanup: open.
+- ObjectDB cleanup: latest visual-review run clean; monitor future runs.
