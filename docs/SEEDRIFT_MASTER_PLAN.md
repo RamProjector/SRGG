@@ -1926,3 +1926,17 @@ For commit `35728a1008827ea62eda70af426243281020265c`, the Rust Core workflow re
 5. Integrate the contract with one small analytic mechanics or thermodynamics benchmark before expanding to cross-domain solver coupling.
 
 The ledger remains an infrastructure prototype. Gate 0 remains open; no new universe-generation or measurement-laboratory stage is authorized by this increment.
+
+
+## 12. First executable classical-gravity kernel (2026-12-13)
+
+Added `engine/crates/seedrift-core/src/gravity.rs` and exported the Newtonian two-body API.
+
+The kernel accepts two positive SI masses, frame-tagged SI positions, and a provenance-bearing physical parameter for Newton's gravitational constant. It returns both accelerations, the force on the first body, pair potential energy, and separation. It rejects frame mismatch, coincident points, non-positive masses, incorrect G identity/unit metadata, and non-finite results.
+
+Analytic tests cover the inverse-square force and potential, acceleration, equal-and-opposite force under argument reversal, frame safety, coincident-body rejection, invalid metadata and overflow. The CODATA 2022 G value and uncertainty are represented in the test fixture as measured parameter metadata. The current calculation uses its nominal value; uncertainty is not yet propagated.
+
+Research/validation record:
+`docs/ISOVYRA_NEWTONIAN_POINT_MASS_GRAVITY_IMPLEMENTATION_AND_VALIDATION_2026-12-13.md`
+
+**Critical boundary:** this is a local Newtonian point-mass interaction kernel, not an orbital integrator, N-body solver, relativistic gravity implementation, or cosmological gravity solver. Its caller must establish weak-field and non-relativistic applicability. Gate 0 remains open. The Rust Core workflow for the export/format correction commit `c51bc0d53e8e5ce7db833cc3bd9214620953ba74` is running; no test-pass claim is made in this note.
