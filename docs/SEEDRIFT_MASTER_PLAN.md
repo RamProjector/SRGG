@@ -1866,3 +1866,14 @@ The proposed architecture separates Observation Catalog, Physical Model Registry
 **Important scientific limit:** the result is an ensemble/posterior conditional on observations, priors, physical models and instrument models—not a guaranteed exact reconstruction of every event, the unobservable universe, or the absolute origin of spacetime. BORG is an established methodological precedent for constrained initial-field reconstruction, not a complete reverse-engineering solution for the entire universe.
 
 This is research/specification only. No inverse solver, Bayesian inference engine, cosmological solver, BORG implementation, SBI model, or observational data pipeline has been implemented or validated. Gate 0 remains open; constitutive-model provenance and integrated VVUQ still precede the first Seedrift inference prototype.
+
+
+### Gate 0 research increment — constitutive models, physical parameter provenance, calibration domains, and uncertainty contracts (2026-12-13)
+
+Added `docs/SEEDRIFT_CONSTITUTIVE_MODELS_PHYSICAL_PARAMETER_PROVENANCE_CALIBRATION_DOMAINS_AND_UNCERTAINTY_CONTRACTS_RESEARCH_2026-12-13.md`.
+
+This defines a versioned provenance contract for every physical parameter, evaluated dataset, constitutive closure, calibration, validity domain, uncertainty model, and derived result. It separates exact-by-definition constants, measured quantities, evaluated reference data, inferred parameters, constitutive closures, numerical controls, and scenario assumptions. It requires domain checks, explicit correlated uncertainty, model-form discrepancy, calibration/validation separation, model-family ensembles, immutable run manifests, and fail-closed behavior for unsupported regimes.
+
+Evidence examples span Planck cosmological parameter inference, NIST critically evaluated thermophysical data, the versioned ENDF/B-VIII.1 nuclear library, dense-matter EOS model dependence, and NASA's Planetary Data System. The document proposes a small immutable Rust registry contract and ten Gate 0 acceptance tests.
+
+Research/specification only: no registry, constants database, solver, scientific data import, or Gate 0 closure is claimed. The next step is a narrow Rust provenance/validity prototype with tests, followed by integrated VVUQ acceptance criteria.
