@@ -8,6 +8,7 @@ pub mod decay_network;
 pub mod decay_scheme;
 pub mod identity;
 pub mod math;
+pub mod mass;
 pub mod nuclear;
 pub mod provenance;
 pub mod random;
@@ -25,6 +26,11 @@ pub use decay_scheme::{
     DecayQuantumNumbers, NuclearState, NuclearStateId, BRANCH_PROBABILITY_TOLERANCE,
 };
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
+pub use mass::{
+    beta_minus_q_value, beta_plus_q_value, electron_capture_q_value, MassConvention,
+    MassDataStatus, MassEvaluation, MassRecord, MassRecordError, QValueError, QValueResult,
+    QValueUncertaintyStatus, ELECTRON_REST_ENERGY_MEV_CODATA_2022, U_C2_MEV_CODATA_2022,
+};
 pub use math::Vec3d;
 pub use nuclear::{
     two_member_decay_chain, BatemanError, DecayError, NuclearReaction, Nuclide, NuclideError,
