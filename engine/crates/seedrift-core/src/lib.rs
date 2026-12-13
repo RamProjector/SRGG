@@ -10,6 +10,7 @@ pub mod ame_reactions2026;
 pub mod coordinates;
 pub mod decay_network;
 pub mod decay_scheme;
+pub mod exchange;
 pub mod identity;
 pub mod mass;
 pub mod math;
@@ -37,6 +38,10 @@ pub use ame_reactions2026::{
 };
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d};
 pub use decay_network::{DecayNetwork, DecayNetworkError, DecayNetworkNode, DecayNetworkNodeError};
+pub use exchange::{
+    ConservedQuantity, ConservationLedger, ExchangeError, ReservoirId, TransferId, TransferRecord,
+    TransferValue,
+};
 pub use decay_scheme::{
     decay_product_quantum_numbers, BranchSchemeCompleteness, DecayBranch, DecayBranchError,
     DecayBranchScheme, DecayBranchSchemeError, DecayConservationError, DecayParticle, DecayProduct,
