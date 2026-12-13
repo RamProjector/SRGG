@@ -1,7 +1,7 @@
 # ISOVYRA — AME2026/NUBASE2026 Mass Data, Q-Values, and Uncertainty Research
 
 **Review date:** 2026-12-13  
-**Status:** Research specification; no mass-data importer or Q-value engine is claimed.  
+**Status:** Research specification; no mass-data importer or Q-value engine is claimed. AME2026/NUBASE2026 release-date metadata is flagged below because the publisher lists an online date after this review date.  
 **Scope:** Establish the current evaluated nuclear-mass sources, mass-convention rules, decay/reaction energy equations, uncertainty propagation, and implementation acceptance tests.
 
 ## 1. Why this is the next nuclear-laboratory dependency
@@ -14,7 +14,7 @@ The next laboratory layer must therefore connect nuclear-state identity and deca
 
 ### AME2026 — atomic masses and reaction energies
 
-Argonne National Laboratory's Atomic Mass Data Resources page now lists **AME2026**, published in *Chinese Physics C*, volume 50 (2026), articles 120002 and 120003. The official distribution identifies these principal files:
+Argonne National Laboratory's Atomic Mass Data Resources page lists **AME2026** and its official data files, associated with *Chinese Physics C*, volume 50 (2026), articles 120002 and 120003. The publisher's article pages currently show **Available Online: 2026-12-15**, which is two days after this research review date (2026-12-13). The files are listed on the official AME/AMDC pages now, but the publication-date discrepancy must remain explicit: pin the data as an official early-release/announced snapshot and refresh the citation metadata after the publisher's stated online date. Do not backdate the journal publication.
 
 - `mass_1.mas26`: full atomic-mass table, including mass excess, binding energy per nucleon, beta-decay energy, and atomic mass.
 - `massround.mas26`: rounded atomic-mass table.
@@ -25,14 +25,14 @@ Use the full-precision `mass_1.mas26` for calculations. Treat `massround.mas26` 
 
 The AME distribution page explicitly instructs users to cite the original AME papers rather than citing only the electronic data files:
 
-- AME2026, *Chinese Physics C* 50, 120002 (2026), DOI: https://doi.org/10.1088/1674-1137/aebcec
-- AME2026, *Chinese Physics C* 50, 120003 (2026), DOI: https://doi.org/10.1088/1674-1137/aebceb
+- AME2026 Part I, *Chinese Physics C* 50, 120002 (2026), DOI: https://doi.org/10.1088/1674-1137/aebcec (publisher page lists online availability 2026-12-15)
+- AME2026 Part II, *Chinese Physics C* 50, 120003 (2026), DOI: https://doi.org/10.1088/1674-1137/aebceb (publisher page lists online availability 2026-12-15)
 
 Official data and publication index: https://www.anl.gov/phy/atomic-mass-data-resources
 
 ### NUBASE2026 — state properties and decay data
 
-The Atomic Mass Data Center and Argonne list **NUBASE2026**, *Chinese Physics C* 50, 120001 (2026), DOI: https://doi.org/10.1088/1674-1137/aebced, with the machine-readable `nubase.mas26` table.
+The Atomic Mass Data Center and Argonne list **NUBASE2026** and the machine-readable `nubase.mas26` table, associated with *Chinese Physics C* 50, 120001 (2026), DOI: https://doi.org/10.1088/1674-1137/aebced. The publisher article page likewise lists **Available Online: 2026-12-15**, after this review date. Treat the official AMDC file as a pre-publication/early-release snapshot on 2026-12-13 and refresh the citation metadata once the publisher's stated online date has passed.
 
 NUBASE provides evaluated ground-state and isomeric-state properties including mass excess, isomer excitation energy, half-life, spin/parity, decay modes, intensities, and bibliographic references. Its 2026 evaluation describes 3,725 ground-state nuclides and 2,436 excited isomeric states in its coverage. The evaluation also includes estimates for unobserved nuclides derived from systematic trends in neighboring nuclei. Such estimates must retain their evaluation/status flags and must never be represented as direct experimental measurements.
 
@@ -42,7 +42,7 @@ Official NUBASE page and data: https://amdc.impcas.ac.cn/web/nubase_en.html
 
 ### Release pinning
 
-Pin AME2026 and NUBASE2026 as distinct, versioned source releases. Preserve:
+Pin AME2026 and NUBASE2026 as distinct, versioned source releases, but preserve the 2026-12-13 early-release status and the publisher's 2026-12-15 online date in provenance. Preserve:
 - original paper DOI and citation;
 - exact downloaded filename and release version;
 - file checksum and retrieval date;
@@ -228,6 +228,6 @@ A positive Q-value is an energy-availability condition, not a decay-rate predict
 - Argonne National Laboratory, Atomic Mass Data Resources (AME2026/NUBASE2026 file inventory and citation guidance): https://www.anl.gov/phy/atomic-mass-data-resources
 - AME2026, *Chinese Physics C* 50, 120002 (2026): https://doi.org/10.1088/1674-1137/aebcec
 - AME2026, *Chinese Physics C* 50, 120003 (2026): https://doi.org/10.1088/1674-1137/aebceb
-- F. G. Kondev et al., “The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties,” *Chinese Physics C* 50, 120001 (2026): https://doi.org/10.1088/1674-1137/aebced
+- F. G. Kondev et al., “The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties,” *Chinese Physics C* 50, 120001 (2026): https://doi.org/10.1088/1674-1137/aebced (publisher page lists online availability 2026-12-15)
 - NIST, CODATA recommended values of the fundamental physical constants: https://physics.nist.gov/cuu/Constants/index.html
 - NIST unified atomic mass unit energy equivalent: \(u c^2=931.49410372(29)\,\mathrm{MeV}\), CODATA 2022.
