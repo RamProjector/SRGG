@@ -64,7 +64,7 @@ The NIST reference also reports a self-diffusion coefficient of approximately 0.
 
 1. Add an independent fixed-configuration test for pair energy, pair force, pair virial, and total virial pressure.
 2. Add liquid-structure diagnostics to the NIST run: radial distribution function and a crystalline-order metric.
-3. Measure self-diffusion from unwrapped particle trajectories and compare with the NIST reference values; use multiple independent realizations.
+3. Implement a multi-time-origin MSD estimator, verify unwrapped trajectories, demonstrate a long-time linear regime, and only then compare self-diffusion with NIST.
 4. Report per-seed and per-block means, standard errors with an explicit correlation treatment, and convergence across production-window lengths.
 5. Re-run the unchanged NIST pressure acceptance criteria after diagnostics and any scientifically justified correction.
 6. Keep the solver status as **candidate / benchmark failing** until all reference observables pass.
