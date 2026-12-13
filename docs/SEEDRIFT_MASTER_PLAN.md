@@ -1838,3 +1838,16 @@ The new synthesis distinguishes physical stochasticity, numerical/Monte Carlo ra
 Research-level conclusion: task scheduling and worker assignment must never define physical random outcomes. The event model must resolve physical simultaneity; deterministic serialization tie-breaks alone cannot replace a simultaneous physical solve. Failed attempts must not mutate accepted state or duplicate event effects. Counter-based generation and event-addressing remain proposals pending algorithm selection and tests.
 
 This closes the conceptual deterministic/stochastic execution and replay specification at research level only. Gate 0 remains open pending constitutive-model provenance/validity, integrated VVUQ, event-specific stochastic coupling, RNG selection/validation, checkpoint schema, and prototype benchmarks. No runtime implementation or tests were changed/performed by this research commit.
+
+
+### Cosmological origins research increment — quantum cosmology, initial conditions and the emergence of spacetime (2026-12-13)
+
+Added `docs/SEEDRIFT_COSMIC_ORIGINS_QUANTUM_COSMOLOGY_INITIAL_CONDITIONS_AND_EMERGENCE_OF_SPACETIME_RESEARCH_2026-12-13.md`.
+
+This closes a major narrative and scientific dependency: Seedrift's downstream cosmology, stars, planets, chemistry and possible life cannot begin with prepopulated game objects or an unexplained star field. The new research distinguishes the evidence-backed hot Big Bang history from the still-unknown quantum-gravity regime and from speculative proposals for cosmic origins.
+
+The synthesis reviews the classical singularity as a limit of classical spacetime description; the distinction between absolute nothingness and a quantum vacuum/state; no-boundary and tunneling proposals; bounce, cyclic and emergent-universe families; inflation and reheating; and observational constraints from the CMB, primordial nucleosynthesis and large-scale structure. None of the quantum-cosmology proposals is presented as established fact, and the Big Bang is not claimed to demonstrate creation from metaphysical nothing.
+
+The Seedrift proposal now separates an evidence-constrained forward-cosmology mode from a quarantined quantum-cosmology research sandbox. It defines a versioned cosmological model manifest, uncertainty-aware initial conditions, a causal generation pipeline, relativistic conservation/constraint caveats, scale-appropriate numerical representations, and a validation ladder using analytic solutions and trusted external comparison codes. It explicitly prohibits treating a renderer's star field as cosmological simulation or inserting stars, planets or organisms for visual effect.
+
+Research/specification only: no Rust cosmology solver, quantum-gravity model, universe-origin mechanism, or 3D cosmological renderer has been implemented or validated. The next dependency remains Gate 0 closure (constitutive-model provenance, integrated VVUQ and cross-domain constraint review), followed by a minimal Rust cosmological-background prototype with independent benchmarks. Quantum-cosmology experiments remain a separate, assumption-explicit research module.
