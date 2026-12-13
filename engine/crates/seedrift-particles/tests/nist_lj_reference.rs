@@ -49,6 +49,7 @@ fn lj_md_matches_nist_reference_isotherm() {
         let mut block_t = Vec::new();
         let mut block_u = Vec::new();
         let mut block_p = Vec::new();
+        let mut diffusion_estimates = Vec::new();
 
         for seed in SEEDS {
             let mut system = LjSystem::fcc_lattice(5, rho, 1.5, NIST_CUTOFF, seed).unwrap();
@@ -86,9 +87,20 @@ fn lj_md_matches_nist_reference_isotherm() {
             let mut energy_sum = 0.0;
             let mut pressure_sum = 0.0;
             let mut block_samples = 0_usize;
+            let mut previous_positions = system.positions().to_vec();
+            let mut unwrapped_displacement = vec![[0.0_f64; 3]; system.len()];
 
             for step in 0..PRODUCTION_STEPS {
                 system.step(DT).unwrap();
+                let box_len = system.box_len();
+                for (particle, position) in system.positions().iter().enumerate() {
+                    for axis in 0..3 {
+                        let mut delta = position[axis] - previous_positions[particle][axis];
+                        delta -= box_len * (delta / box_len).round();
+                        unwrapped_displacement[particle][axis] += delta;
+                        previous_positions[particle][axis] = position[axis];
+                    }
+                }
                 if (step + 1) % SAMPLE_EVERY == 0 {
                     temperature_sum += system.temperature();
                     energy_sum += system.potential_per_particle();
@@ -106,6 +118,14 @@ fn lj_md_matches_nist_reference_isotherm() {
                     block_samples = 0;
                 }
             }
+            let mean_squared_displacement = unwrapped_displacement
+                .iter()
+                .map(|d| d.iter().map(|component| component * component).sum::<f64>())
+                .sum::<f64>()
+                / system.len() as f64;
+            let diffusion = mean_squared_displacement / (6.0 * PRODUCTION_STEPS as f64 * DT);
+            diffusion_estimates.push(diffusion);
+            println!("rho {rho:.3}, seed {seed}: end-to-end MSD diffusion diagnostic D*={diffusion:.5}");
         }
 
         let expected_blocks = SEEDS.len() * (PRODUCTION_STEPS / BLOCK_STEPS);
