@@ -10,9 +10,11 @@ const records={
  "1006.5394":"Galaxy formation theory",
  "2211.14636":"Quantum field theory and the structure of the Standard Model",
  "2303.16922":"The Standard Model effective field theory at work",
- "2303.08802":"Review of the No-Boundary Wave Function"
+ "2303.08802":"Review of the No-Boundary Wave Function",
+ "nubase2026":{title:"The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties",url:"https://amdc.impcas.ac.cn/masstables/Ame2026/Kondev_2026_Chinese_Phys._C_50_120001.pdf"},
+ "ame2026-issue":{title:"AME2026 Atomic Mass Evaluation — Chinese Physics C issue PDF",url:"https://cpc.ihep.ac.cn/fileZGWLC/journal/article/zgwlc/2026/12/PDF/CPC-2026-12a.pdf"}
 };
 const id=new URLSearchParams(location.search).get("id");
-if(records[id]){const url="https://arxiv.org/pdf/"+id;document.getElementById("title").textContent=records[id];document.getElementById("viewer").src=url;document.getElementById("download").href=url;document.title=records[id]+" — ISOVYRA"}
+if(records[id]){const record=records[id],title=typeof record==="string"?record:record.title,url=typeof record==="string"?"https://arxiv.org/pdf/"+id:record.url;document.getElementById("title").textContent=title;document.getElementById("viewer").src=url;document.getElementById("download").href=url;document.title=title+" — ISOVYRA"}
 else{document.querySelector(".wrap").innerHTML='<p class="error">This PDF is not in the approved reference list. Return to the research library and choose a listed paper.</p>'}
 </script></body></html>
