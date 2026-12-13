@@ -60,9 +60,7 @@ impl Ame2026CovarianceBlock {
             }
         }
 
-        let mut entries = Vec::with_capacity(
-            selected_codes.len() * (selected_codes.len() + 1) / 2,
-        );
+        let mut entries = Vec::with_capacity(selected_codes.len() * (selected_codes.len() + 1) / 2);
         for (index, line) in reader.lines().enumerate() {
             let line = line.map_err(Ame2026CovarianceBlockReadError::Io)?;
             let line_number = index + 1;
@@ -245,11 +243,11 @@ mod tests {
             Ame2026CovarianceCode::from_raw(30010).unwrap(),
         ];
         let source = concat!(
-            "AME covariance header\\n",
-            "30020 30020 0.7\\n",
-            "40020 40020 9.9\\n",
-            "30020 30010 -0.2\\n",
-            "30010 30010 0.6\\n",
+            "AME covariance header\n",
+            "30020 30020 0.7\n",
+            "40020 40020 9.9\n",
+            "30020 30010 -0.2\n",
+            "30010 30010 0.6\n",
         );
         let block = Ame2026CovarianceBlock::from_reader(
             &codes,
