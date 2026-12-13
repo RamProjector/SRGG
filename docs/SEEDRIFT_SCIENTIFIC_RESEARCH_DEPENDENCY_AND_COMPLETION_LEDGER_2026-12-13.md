@@ -1,0 +1,190 @@
+# Seedrift Scientific Research Dependency and Completion Ledger
+
+**Review date:** 2026-12-13  
+**Repository:** `RamProjector/SRGG`  
+**Target:** Existing draft PR #97, branch `feature/biome-ground-cover-instancing`  
+**Purpose:** Stop topic-hopping, reconcile the existing research inventory, and define what must be finished before Seedrift advances to dependent scientific domains.
+
+## 1. Executive finding
+
+Seedrift has accumulated a broad research library, but breadth is not the same as a completed scientific model. The repository contains substantial domain studies across physics, planetary science, chemistry, abiogenesis, biology, ecology, sensing, and rendering. Several documents already describe sophisticated mechanisms and proposed architectures. However, the existing research review dated 2026-12-12 explicitly covered only a small tranche of documents and stated that it was not a review of the complete library.
+
+The recent conversation sequence has also advanced into detailed prebiotic chemistry, molecular heredity, bioenergetics, and electron transport while the upstream physics-to-cosmology-to-stellar-formation chain remains incompletely consolidated. The user identified this as a process failure: research has been moving from one subject to another without closing the dependencies that make the subjects coherent.
+
+**Decision:** Do not begin another independent origin-of-life subtopic as the next research milestone. Preserve all completed research, but return to the earliest incomplete dependency: the integrated foundations of physical law, statistical mechanics, and numerical modeling. Subsequent research must follow the causal dependency order in this ledger.
+
+This ledger is an inventory and sequencing correction. It does not claim that all listed documents have been independently source-audited or scientifically validated.
+
+## 2. What was inspected
+
+The review checked the current PR #97 metadata and branch head, the Master Plan, the 2026-12-12 research review, the Rust core architecture document, the spherical-coordinate topology gate, the existing physics research documents, and the repository's `docs/` inventory.
+
+The prior `SEEDRIFT_RESEARCH_REVIEW_2026-12-12.md` says directly that its first tranche reviewed five named documents and did not review every research document. It also identified material consistency and implementation risks:
+- Godot 4.3 references in older research conflict with the current Godot 4.7.2-stable baseline.
+- Low-end hardware budgets are provisional planning envelopes, not measured compatibility guarantees.
+- Fidelity transitions need domain-specific conservation contracts.
+- Identity-bearing actor proxies cannot be replaced indiscriminately by anonymous population aggregates.
+- Gravity should be a field service with explicit frame, sign, units, and mass ownership, not an all-purpose physics owner.
+- Portability must be evaluated by semantic consistency and platform-specific evidence, not assumed from a successful build.
+
+The repository contains a large collection of focused research files. The inventory includes foundational and applied physics, fluid dynamics and MHD, thermodynamics, planetary gravity, radiation, planetary accretion, protoplanetary disks, geodynamics, chemistry, origin-of-life studies, organismal biology, evolution, ecology, sensing, and rendering. The existence of a file is evidence that a topic was documented, not evidence that the topic is complete.
+
+The current research library includes:
+- `SEEDRIFT_PHYSICAL_SIMULATION_AND_COLLISION_RESEARCH_2026-12-01.md`
+- `SEEDRIFT_ADVANCED_PHYSICS_RESEARCH_2026-12-01.md`
+- `SEEDRIFT_EXTREME_ENERGY_PHYSICS_RESEARCH_2026-12-01.md`
+- `SEEDRIFT_NONEQUILIBRIUM_THERMODYNAMICS_DISSIPATIVE_STRUCTURES_AND_BIOLOGICAL_SELF_ORGANIZATION_RESEARCH_2026-12-02.md`
+- `SEEDRIFT_INTEGRATED_REAL_WORLD_SIMULATION_ARCHITECTURE_FIDELITY_AND_ENGINEERING_BUDGETS_RESEARCH_2026-12-02.md`
+- `SEEDRIFT_PLANETARY_RADIATION_PHYSICS_NUCLEAR_PROCESSES_ISOTOPES_RADIOLYSIS_AND_RADIATION_DRIVEN_EVOLUTION_RESEARCH_2026-12-02.md`
+- `SEEDRIFT_FLUID_DYNAMICS_HEAT_TRANSFER_TURBULENCE_MULTIPHASE_FLOW_AND_MHD_RESEARCH_2026-12-13.md`
+- `SEEDRIFT_PROTOPLANETARY_DISK_PHYSICS_DUST_EVOLUTION_AND_PLANETARY_SYSTEM_EMERGENCE_RESEARCH_2026-12-13.md`
+- `SEEDRIFT_PLANETARY_ACCRETION_GIANT_IMPACTS_DIFFERENTIATION_AND_EARLY_EVOLUTION_RESEARCH_2026-12-13.md`
+- `SEEDRIFT_PLANETARY_GEODYNAMICS_TECTONIC_REGIMES_DYNAMO_EVOLUTION_AND_SURFACE_INTERIOR_CYCLING_RESEARCH_2026-12-13.md`
+- the existing prebiotic geochemistry, molecular heredity, metabolism-first, bioenergetics, and early electron-transport studies.
+
+Conversation research on cosmology and star formation exists, including discussion of Planck constraints, CLASS/CAMB, molecular-cloud collapse, magnetic fields, and stellar initial-mass functions. However, this inspection did not identify dedicated, end-to-end cosmology/structure-formation or stellar-formation-and-evolution research documents in the current `docs/` root inventory. Those discussions therefore need consolidation and completion before the planetary-disk study can be treated as a fully connected upstream model.
+
+## 3. Dependency order: the scientific model must be built as one chain
+
+The following is the governing research order. It is not a list of unrelated topics; each stage must produce validated boundary conditions and state for the next.
+
+### Gate 0 — Scientific modeling and numerical foundations
+
+Complete before treating any domain solver as implementation-ready:
+- dimensional analysis, SI units, quantity semantics, coordinate frames, reference frames, and time conventions;
+- state variables, governing equations, boundary/initial conditions, constitutive relations, and validity ranges;
+- mass, momentum, angular momentum, energy, charge, and elemental/species accounting where applicable;
+- uncertainty, sensitivity, parameter provenance, calibration, verification, and validation;
+- numerical error, stability, convergence, positivity/admissibility, and solver selection;
+- deterministic reproducibility policy, event ordering, stochastic streams, and cross-platform floating-point limitations;
+- multirate scheduling and conservative transitions between particle, individual, population, field, and aggregate representations.
+
+**Existing support:** physical-simulation research, advanced physics, nonequilibrium thermodynamics, statistical-mechanics research referenced by the Master Plan, fluid dynamics/MHD, and the integrated simulation architecture.
+
+**Open work:** unify these into one consistent foundations specification, reconcile duplicate/overlapping equations and terminology, identify missing governing principles, define benchmark suites, and show how the foundations map to Rust core contracts. Do not claim a universal solver or a single fidelity abstraction.
+
+### Gate 1 — Fundamental physical laws and matter
+
+Complete a coherent, scale-aware account of:
+- classical mechanics, Newtonian gravity, conservation laws, and the limits where relativistic gravity is required;
+- electromagnetism, Maxwell's equations, electromagnetic waves, fields, induction, and plasma coupling;
+- thermodynamics, statistical mechanics, kinetic theory, equations of state, and nonequilibrium transport;
+- quantum mechanics and the quantum basis of atoms, bonding, spectra, and reaction energetics;
+- nuclear physics, radioactive decay, fusion, nucleosynthesis, and particle interactions;
+- material response: elasticity, plasticity, fracture, phase transitions, viscosity, diffusion, and constitutive behavior.
+
+**Existing support:** multiple domain studies cover selected portions. Quantum-biology research is not a substitute for a general quantum-mechanics foundation; planetary radiation and nuclear studies are not a complete nuclear/particle-physics foundation; and advanced physics is a selected extension rather than a complete account of all fundamental laws.
+
+**Open work:** produce an integrated law-and-regime map. For every equation, state assumptions, units, characteristic scales, validity range, and the downstream services that consume it. Distinguish Newtonian approximations from general relativity, classical continuum models from microscopic models, and established physics from unresolved regimes such as quantum gravity.
+
+### Gate 2 — Cosmology and cosmic structure
+
+Establish the initial conditions and large-scale history needed to form galaxies and stellar systems:
+- expansion history and observationally constrained cosmological parameters;
+- radiation, matter, recombination, and the cosmic microwave background;
+- primordial density perturbations and linear perturbation evolution;
+- dark-matter structure formation and the limits of collisionless approximations;
+- baryonic gas accretion, cooling, heating, reionization, and feedback;
+- galaxy assembly, chemical enrichment, and environmental variation.
+
+**Existing support:** previous research conversations and papers include Planck 2018 parameters, CLASS, CAMB, galaxy-formation review material, dark-matter N-body methods, and multiphase circumgalactic gas.
+
+**Open work:** consolidate a dedicated research document with a clear timeline, equations, assumptions, numerical methods, observable constraints, uncertainty, and a defined transition from cosmological structure to star-forming gas. Do not imply that the identity of dark matter or the origin of matter-antimatter asymmetry is solved.
+
+### Gate 3 — Stellar formation, structure, evolution, and feedback
+
+Complete the bridge from galactic gas to the stellar radiation and chemical environment of planetary systems:
+- molecular-cloud thermodynamics, turbulence, gravity, magnetic fields, and fragmentation;
+- prestellar cores, collapse, first hydrostatic cores, protostars, disks, accretion, and outflows;
+- stellar structure and energy transport, nuclear reaction networks, and evolutionary tracks;
+- mass-dependent stellar outcomes, lifetimes, winds, flares, radiation, supernovae, compact remnants, and feedback;
+- stellar nucleosynthesis and the transport/recycling of newly produced elements;
+- uncertainty in the initial mass function and environment-dependent star formation.
+
+**Existing support:** research conversations cover molecular-cloud collapse, MHD, magnetic braking, protostellar disks, and IMF hypotheses. Planetary radiative-transfer and radiation documents describe downstream stellar forcing.
+
+**Open work:** consolidate a complete stellar lifecycle model and its coupling to cosmological gas and protoplanetary disks. A star must not be represented by a spectral label alone: its time-dependent luminosity, spectrum, mass loss, activity, chemical yields, and evolutionary history provide the boundary conditions for its planets.
+
+### Gate 4 — Protoplanetary disks and planetary-system emergence
+
+Existing focused research now covers disk gas, dust aerodynamics, drag regimes, grain growth and fragmentation, radial drift, settling, pressure traps, streaming instability, planetesimals, pebble accretion, migration, resonances, volatile transport, and disk dispersal.
+
+**Open work:** close the coupling to Gate 3 stellar evolution and Gate 1/0 numerical foundations; compare competing planetesimal pathways; quantify uncertainty; define benchmark cases; and specify conservative transfers from gas/dust populations to gravitationally consequential bodies. Do not guarantee streaming instability, pebble accretion, a particular planet count, or a Solar-System-like architecture.
+
+### Gate 5 — Planet formation and early planetary evolution
+
+Existing research covers accretion, collisions, giant impacts, differentiation, magma oceans, volatile partitioning, impact erosion, and early thermal evolution.
+
+**Open work:** integrate orbital dynamics, collision outcomes, material equations of state, impact hydrodynamics, mass/angular-momentum/energy accounting, geochemical partitioning, and atmospheric retention/loss. The output must be a history-dependent planetary body, not a selected template.
+
+### Gate 6 — Planetary interior, surface, atmosphere, climate, and fluids
+
+Existing research is extensive: geodynamics, mantle convection, tectonic regimes, magnetic dynamos, mineral physics, geochemistry, reactive transport, atmosphere, weather, hydrology, cryosphere, oceans, sediment, impacts, and geophysical sensing.
+
+**Open work:** cross-document consistency and complete coupled reservoir budgets. In particular, prove how interior heat, volatile release, atmospheric escape, radiation, climate, hydrology, surface processes, and geochemical cycling exchange mass and energy over geological time. Do not assume Earth-like plate tectonics, oceans, a magnetic field, or climate stability.
+
+### Gate 7 — Prebiotic chemistry and the origin of life
+
+Existing research is extensive and should be preserved. It includes connected geochemical reactors, mineral interfaces, reaction continuity, metabolism-first and RNA-world scenarios, molecular heredity, protocell selection, membranes, ion gradients, bioenergetics, electron transport, and genetic-code emergence.
+
+**Open work:** integrate these into competing, falsifiable environmental pathways with explicit feedstock provenance, reaction kinetics, degradation, transport, concentration, compartments, energy coupling, inheritance, and population-level selection. No currently documented pathway should be described as a proven continuous route from abiotic chemistry to life. Do not introduce a life probability, guaranteed transition, fixed creature roster, or modern cellular machinery as an initial condition.
+
+### Gate 8 — Biological evolution and ecosystems
+
+Existing research covers cellular organization, physiology, metabolism, development, morphogenesis, genetics, sensory systems, behavior, disease, symbiosis, food webs, biogeochemical cycles, deep-time evolution, and ecosystem transitions.
+
+**Open work:** audit the documents as a connected system. Ensure that organism traits emerge from inherited variation, development, resource/energy constraints, ecological interaction, and environmental history. Preserve extinction, stasis, specialization, simplification, convergent evolution, and alternative evolutionary outcomes. A complexity ladder is not a valid universal model.
+
+## 4. Cross-cutting engineering work does not replace scientific completion
+
+The Rust engine and Godot project must remain separate from claims about scientific completeness.
+
+The current Rust core provides foundational primitives, deterministic random streams, coordinate-aware vector types, SI wrappers, fixed-step time, and a minimal runtime. It does not yet implement the domain solvers described above. The existing Godot playable slice contains useful procedural terrain and regional ecology, but its authored and reduced gameplay systems are not a complete physical universe simulator.
+
+The following contracts apply to every future subsystem:
+1. Authoritative state owner, units, frame, time scale, and validity range.
+2. Inputs, outputs, initial/boundary conditions, and coupling cadence.
+3. Stocks, fluxes, sources, sinks, and conservation tolerances.
+4. Numerical method, stability limits, convergence and benchmark plan.
+5. Fidelity tiers, information loss, uncertainty, and promotion/demotion rules.
+6. Deterministic state, random-stream ownership, persistence, and schema migration.
+7. CPU, memory, storage, bandwidth, and update budgets measured independently.
+8. Explicit evidence status: observed, experimentally demonstrated, inferred, model-dependent, hypothesized, unresolved, or speculative.
+
+## 5. Definition of done: research stages cannot be closed by writing a document
+
+Each gate has distinct completion states. Do not collapse them into one checkmark.
+
+- **Inventoried:** relevant sources and existing documents have been identified.
+- **Researched:** mechanisms, equations, evidence, competing models, and open questions have been studied.
+- **Cross-reviewed:** claims and assumptions have been checked against primary sources and adjacent domains.
+- **Integrated:** upstream/downstream state, coupling, and conservation contracts are coherent.
+- **Specified:** numerical methods, data contracts, fidelity, uncertainty, and performance budgets are defined.
+- **Prototyped:** a small isolated implementation reproduces selected benchmark cases.
+- **Validated:** benchmark results, convergence, conservation, and observational/experimental comparisons meet declared tolerances.
+- **Implemented:** the validated subsystem is integrated into Seedrift with regression coverage and measured runtime budgets.
+
+A document can reach the researched state without making its subsystem implementation-ready. A prototype can pass a unit test while still failing scientific validation. A visually convincing result is not a validation criterion.
+
+A gate may be revisited when a downstream dependency reveals a missing assumption, but new topics must be tied to that dependency and must not be used to bypass an unfinished earlier gate.
+
+## 6. Immediate work order
+
+1. Freeze expansion into additional origin-of-life subtopics; preserve and integrate the work already completed.
+2. Complete Gate 0 by reconciling the existing physical simulation, statistical mechanics, thermodynamics, fluid dynamics, numerical methods, determinism, and VVUQ research into one foundations specification.
+3. Complete Gate 1 as an integrated map of fundamental laws, matter, interactions, regimes, and approximations.
+4. Consolidate the existing cosmology research into a durable document and finish the missing cosmology-to-galaxy-to-star formation chain.
+5. Complete the stellar lifecycle and its feedback into disk initial conditions.
+6. Revisit the existing protoplanetary disk and planet-formation studies to close their upstream and downstream contracts.
+7. Continue through planetary evolution, prebiotic chemistry, and biology only when their dependencies are integrated.
+
+**Next research milestone:** Gate 0 — integrated scientific modeling and numerical foundations. The next deliverable must close and cross-reference the existing foundations rather than introduce another disconnected subject.
+
+## 7. Repository and verification state at review time
+
+- PR #97: open, draft, unmerged.
+- Base: `main`.
+- Head branch: `feature/biome-ground-cover-instancing`.
+- Head SHA at review: `910b469dad6a4e78f327ef505a84c7b8536daf32`.
+- The PR metadata reported mergeable at the time of this review; this is not a merge approval and does not replace current checks or review gates.
+- This ledger is documentation only. No runtime solver, scientific benchmark, or game behavior was changed or validated by adding it.
