@@ -128,5 +128,11 @@ fn main() -> ExitCode {
         println!("WARNING: unparsed intensity tokens require grammar review before importer use.");
     }
 
+    // Keep the pinned-edition audit fail-closed: a source edition/record-count
+    // change or any newly encountered token syntax requires explicit review.
+    if entries.len() != 6_151 || unparsed_total != 0 {
+        return ExitCode::FAILURE;
+    }
+
     ExitCode::SUCCESS
 }
