@@ -1,11 +1,11 @@
-//! Foundational, platform-independent primitives for Seedrift Engine.
+//! Foundational, platform-independent primitives for ISOVYRA Engine.
 //!
 //! This crate intentionally has no third-party runtime dependencies. It does
 //! not own rendering, operating-system integration, or gameplay policy.
 
 pub mod coordinates;
-pub mod decay_scheme;
 pub mod decay_network;
+pub mod decay_scheme;
 pub mod identity;
 pub mod math;
 pub mod nuclear;
@@ -18,12 +18,12 @@ pub mod units;
 pub mod world;
 
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d};
+pub use decay_network::{DecayNetwork, DecayNetworkError, DecayNetworkNode, DecayNetworkNodeError};
 pub use decay_scheme::{
     decay_product_quantum_numbers, BranchSchemeCompleteness, DecayBranch, DecayBranchError,
     DecayBranchScheme, DecayBranchSchemeError, DecayConservationError, DecayParticle, DecayProduct,
     DecayQuantumNumbers, NuclearState, NuclearStateId, BRANCH_PROBABILITY_TOLERANCE,
 };
-pub use decay_network::{DecayNetwork, DecayNetworkError, DecayNetworkNode, DecayNetworkNodeError};
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use math::Vec3d;
 pub use nuclear::{
