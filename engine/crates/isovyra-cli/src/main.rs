@@ -58,8 +58,14 @@ fn print_labs() {
 fn run_md(args: &[String]) -> Result<(), String> {
     let values = parse_options(args)?;
     let allowed = [
-        "--cells", "--density", "--temperature", "--cutoff",
-        "--dt", "--steps", "--seed", "--format",
+        "--cells",
+        "--density",
+        "--temperature",
+        "--cutoff",
+        "--dt",
+        "--steps",
+        "--seed",
+        "--format",
     ];
     for key in values.keys() {
         if !allowed.contains(&key.as_str()) {
@@ -103,8 +109,13 @@ fn run_md(args: &[String]) -> Result<(), String> {
     let potential_per_particle = system.potential_per_particle();
     let pressure = system.pressure();
     if ![
-        energy_drift, final_temperature, potential_per_particle, pressure,
-        momentum[0], momentum[1], momentum[2],
+        energy_drift,
+        final_temperature,
+        potential_per_particle,
+        pressure,
+        momentum[0],
+        momentum[1],
+        momentum[2],
     ]
     .iter()
     .all(|value| value.is_finite())
@@ -123,9 +134,23 @@ fn run_md(args: &[String]) -> Result<(), String> {
   "parameters": {{"cells":{},"particles":{},"density":{:.12e},"initial_temperature":{:.12e},"cutoff":{:.12e},"dt":{:.12e},"steps":{}}},
   "final": {{"temperature":{:.12e},"potential_energy_per_particle_with_tail":{:.12e},"pressure_with_tail":{:.12e},"total_energy_shifted":{:.12e},"relative_energy_drift":{:.12e},"momentum":[{:.12e},{:.12e},{:.12e}]}}
 }}"#,
-        RNG_ALGORITHM_VERSION, seed, cells, system.len(), density, temperature,
-        cutoff, dt, steps, final_temperature, potential_per_particle, pressure,
-        final_energy, energy_drift, momentum[0], momentum[1], momentum[2]
+        RNG_ALGORITHM_VERSION,
+        seed,
+        cells,
+        system.len(),
+        density,
+        temperature,
+        cutoff,
+        dt,
+        steps,
+        final_temperature,
+        potential_per_particle,
+        pressure,
+        final_energy,
+        energy_drift,
+        momentum[0],
+        momentum[1],
+        momentum[2]
     );
     Ok(())
 }
@@ -165,9 +190,7 @@ fn main() -> ExitCode {
             print_labs();
             Ok(())
         }
-        [domain, action, rest @ ..] if domain == "md" && action == "run" => {
-            run_md(rest)
-        }
+        [domain, action, rest @ ..] if domain == "md" && action == "run" => run_md(rest),
         _ => Err("unknown command; run isovyra --help".into()),
     };
     match result {

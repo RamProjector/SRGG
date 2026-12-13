@@ -60,7 +60,8 @@ fn lj_md_matches_nist_reference_isotherm() {
                     t_acc += s.temperature();
                 }
             }
-            s.rescale_temperature(T_REF * T_REF / (t_acc / 150.0)).unwrap();
+            s.rescale_temperature(T_REF * T_REF / (t_acc / 150.0))
+                .unwrap();
         }
         let (mut t_sum, mut u_sum, mut p_sum, mut samples) = (0.0, 0.0, 0.0, 0.0);
         for step in 0..12000 {

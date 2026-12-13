@@ -32,9 +32,16 @@ impl fmt::Display for ParticlesError {
             Self::InvalidParameter(what) => write!(f, "invalid parameter: {what}"),
             Self::CutoffExceedsHalfBox => write!(f, "cutoff exceeds half the box length"),
             Self::OverlappingParticles => write!(f, "two particles occupy the same position"),
-            Self::InvalidTimeStep => write!(f, "time step is invalid or exceeds the displacement bound"),
-            Self::InvalidTemperatureTarget => write!(f, "temperature target must be finite and non-negative"),
-            Self::ZeroKineticEnergy => write!(f, "cannot rescale zero kinetic energy to a positive temperature"),
+            Self::InvalidTimeStep => {
+                write!(f, "time step is invalid or exceeds the displacement bound")
+            }
+            Self::InvalidTemperatureTarget => {
+                write!(f, "temperature target must be finite and non-negative")
+            }
+            Self::ZeroKineticEnergy => write!(
+                f,
+                "cannot rescale zero kinetic energy to a positive temperature"
+            ),
             Self::NonFiniteState => write!(f, "non-finite numerical state"),
         }
     }
@@ -285,7 +292,12 @@ impl LjSystem {
                 *component *= scale;
             }
         }
-        if self.vel.iter().flatten().all(|component| component.is_finite()) {
+        if self
+            .vel
+            .iter()
+            .flatten()
+            .all(|component| component.is_finite())
+        {
             Ok(())
         } else {
             Err(ParticlesError::NonFiniteState)
@@ -429,11 +441,22 @@ impl LjSystem {
     }
 
     fn numerical_state_is_finite(&self) -> bool {
-        self.pos.iter().flatten().all(|component| component.is_finite())
-            && self.vel.iter().flatten().all(|component| component.is_finite())
+        self.pos
+            .iter()
+            .flatten()
+            .all(|component| component.is_finite())
+            && self
+                .vel
+                .iter()
+                .flatten()
+                .all(|component| component.is_finite())
             && self.potential.is_finite()
             && self.virial.is_finite()
-            && self.force.iter().flatten().all(|component| component.is_finite())
+            && self
+                .force
+                .iter()
+                .flatten()
+                .all(|component| component.is_finite())
     }
 
     /// Reference O(N^2) evaluation used to check the neighbor list.
@@ -609,7 +632,7 @@ mod tests {
 
     #[test]
     fn zero_temperature_state_cannot_be_rescaled_up() {
-        let mut system = LjSystem::fcc_lattice(2, 0.8, 0.0, 2.0, 4).unwrap();
+        let mut system = LjSystem::fcc_lattice(3, 0.8, 0.0, 2.0, 4).unwrap();
         assert_eq!(
             system.rescale_temperature(1.0),
             Err(ParticlesError::ZeroKineticEnergy)
