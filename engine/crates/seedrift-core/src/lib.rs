@@ -6,6 +6,7 @@
 pub mod coordinates;
 pub mod identity;
 pub mod math;
+pub mod provenance;
 pub mod random;
 pub mod runtime;
 pub mod time;
