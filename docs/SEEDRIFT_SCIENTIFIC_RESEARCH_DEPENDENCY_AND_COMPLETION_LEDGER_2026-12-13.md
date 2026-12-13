@@ -510,7 +510,7 @@ The first implementation/rename attempts exposed formatting-only CI failures; th
 | Nuclear-state identity and explicit decay products | Implemented; Rust Core verified | Attach source provenance and excitation-energy metadata |
 | Branch probability/completeness validation | Implemented; Rust Core verified | Import pinned evaluated schemes and compare source rounding/uncertainties |
 | Branch-level baryon/charge/electron-flavor accounting | Implemented; Rust Core verified | Add explicit incoming participants for electron capture; broaden particle/flavor model carefully |
-| Constant-rate multi-branch network | Generator/operator implemented; CI verification pending | Add time integration only after exact-oracle, positivity, accounting, stiffness, and refinement benchmarks |
+| Constant-rate multi-branch network | Generator/operator implemented; Rust Core CI passed (89 tests) | Add exact finite-time oracles, positivity/accounting checks, and stiffness/refinement benchmarks before a time integrator |
 | Evaluated masses and Q values | Research only | Versioned mass tables, convention-safe Q engine, uncertainty propagation |
 | Stiff decay/reaction network solver | Not implemented | Select method only after exact-oracle and refinement benchmark suite |
 
@@ -525,8 +525,23 @@ The operator constructs the constant-rate expected-population matrix with the ex
 
 Added tests cover a one-step decay derivative, competing branches to distinct ground/isomer states, incomplete-scheme sink accounting, missing/invalid schemes, invalid population vectors, and untracked daughter rejection.
 
+**Verification:** Rust Core workflow run `49094420631` passed on source commit `280808c89498e8e87d3259bd660103cbb29daf4f`: formatting check passed, workspace tests passed (89 passed, 0 failed), and Clippy passed with warnings denied.
+
 **Implementation boundary:** this is a matrix/operator assembly and derivative evaluation API, not a time integrator. Finite-time propagation, stiff solver selection, positivity under integration, exact-oracle comparisons, refinement, and independent reference-solver validation remain open. Electron capture and other processes outside the present local product vocabulary remain unsupported.
 
 | Dependency | Status | Remaining work |
 |---|---|---|
 | Constant-rate multi-branch network operator | Implemented; CI verification pending | Run Rust Core workflow; add exact propagation oracles and validated stiff integration only after benchmark design |
+
+
+## 17. AME2026/NUBASE2026 mass-data and Q-value research — 2026-12-13
+
+Added `docs/ISOVYRA_AME2026_NUBASE2026_MASS_PROVENANCE_Q_VALUES_AND_UNCERTAINTY_RESEARCH_2026-12-13.md`.
+
+Research findings:
+- Official ANL/AMDC pages list AME2026 data files (`mass_1.mas26`, rounded masses, reaction-energy tables, and covariance data) and NUBASE2026 (`nubase.mas26`).
+- AME2026 Part I/II and NUBASE2026 journal pages currently list an online publication date of 2026-12-15, which is later than this review date. The official data listing is therefore preserved as an early-release/announced snapshot dated 2026-12-13; the publication metadata must be refreshed after the stated date.
+- The research establishes neutral-atomic versus bare-nuclear mass conventions; beta-minus, beta-plus, electron-capture, alpha, neutron-separation and proton-separation Q-value formulas; isomer excitation treatment; and covariance-aware uncertainty propagation.
+- The research specification explicitly rejects silent zero-covariance assumptions and unrestricted generic mass sums with incompatible electron bookkeeping.
+
+**Implementation status:** no AME/NUBASE importer, covariance parser, mass-convention conversion API, or Q-value engine is implemented yet. The next code milestone is a provenance-bearing mass record and formula-specific Q-value API, validated against the AME2026 reaction-energy tables when the release/publication metadata is settled.
