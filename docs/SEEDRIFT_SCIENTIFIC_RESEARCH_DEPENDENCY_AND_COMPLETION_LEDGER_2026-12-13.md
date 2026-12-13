@@ -737,6 +737,27 @@ Added regression fixtures using published values:
 
 Added `ame-reaction-audit` CLI and CI step to download the two official AMDC tables, compute SHA-256, and report record/value status totals. Research note documents source formats, marker semantics, references, and the boundary between parser fixtures and full mass-derived validation.
 
-**Status:** implementation and documentation committed to `main`; Rust Core CI and complete-source reaction-table audit are pending. No AME reaction-table whole-file parse count, digest, or mass-derived agreement is claimed until the workflow completes. The current benchmark fixtures validate selected published central values, not the covariance model or all reaction columns.
+**Status:** Rust Core verification and complete-source reaction-table audit passed in workflow run `49105516615`; 139 tests passed, formatting passed, and Clippy passed with warnings denied. Both full tables were downloaded and parsed. Exact source hashes and status totals are pinned in `engine/data/nuclear/ame2026-reaction-audit-manifest.json`. Selected mass-derived alpha, neutron-separation, and proton-separation benchmarks passed against published table values; covariance remains a separate acceptance task.
 
 **Next:** fix any CI/parser failures; capture exact source hashes and full-table parser statistics; then implement a benchmark runner that derives selected (Q_\alpha), (S_n), and (S_p) values from `mass.mas26` and compares them with the corresponding `rct1/rct2` entries while keeping estimated and unavailable data separate.
+
+
+## 30. Complete AME2026 reaction-table audit and source pin — 2026-12-13
+
+Official AMDC `rct1.mas26` and `rct2.mas26` files were downloaded byte-for-byte in Rust Core CI, hashed, and parsed through the production Rust parser. The parser was changed from brittle fixed-offset slicing to ordered token parsing after full-source runs exposed that trimmed source rows did not align with assumed byte offsets. It preserves explicit unavailable `*`, estimated `#`, trailing unspecified fields, and unclassified `-` markers without coercion.
+
+Audit results:
+- `rct1`: 446,030 bytes; SHA-256 `90d8aef2ea23a16c3816212976b67c3492d83bcea79f9d8a074e6f5fb12a3461`; 3,760 lines; 3,527 rows; 21,162 slots; 14,048 evaluated; 5,348 estimated; 1,766 unavailable; 0 unspecified; 0 other markers; 0 numeric values missing uncertainty.
+- `rct2`: 447,817 bytes; SHA-256 `2a03bb7795d98a1dc209a01ed0a0e79bccc67fa5e9fbeef3dc78d2748a4a49ac`; 3,760 lines; 3,527 rows; 21,162 slots; 14,121 evaluated; 5,443 estimated; 1,598 unavailable; 0 unspecified; 0 other markers; 0 numeric values missing uncertainty.
+
+Machine-readable manifest: `engine/data/nuclear/ame2026-reaction-audit-manifest.json`.
+
+**Verification:** Rust Core run `49105516615` on code commit `75ffc6e535a727282ddbf658437ca08b50867d04`: formatting passed, 139 tests passed, Clippy passed, NUBASE full audit passed, and both AME reaction-table full audits passed. CI audit pipelines now use `pipefail`.
+
+Selected mass-derived regressions also passed:
+- (Q_\alpha(^{8}\mathrm{Be})) vs `rct1` 91.84 keV;
+- (S_n(^{4}\mathrm{He})) vs `rct2` 20,577.62 keV;
+- (S_p(^{4}\mathrm{He})) vs `rct2` 19,813.87 keV.
+All central-value differences are below 0.01 keV. These are three benchmarks, not a complete mass-table recalculation.
+
+**Remaining:** covariance-aware uncertainty validation against AME2026 Part II Table B and the official covariance archive; then expand benchmark coverage across all six columns and additional nuclides. A complete reaction-network solver remains unimplemented.
