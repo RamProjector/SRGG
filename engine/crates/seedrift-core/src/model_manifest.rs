@@ -338,6 +338,7 @@ impl PhysicalModelManifest {
             return Err(ModelManifestError::SolverMismatch);
         }
         self.validate_state(state)?;
+        let mut near_boundary = false;
 
         for (index, parameter) in parameters.iter().enumerate() {
             if parameters[..index]
@@ -378,7 +379,8 @@ impl PhysicalModelManifest {
                     return Err(ModelManifestError::ValidityAxisUnitMismatch);
                 }
                 match parameter.domain_status(coordinate.value) {
-                    DomainStatus::InDomain | DomainStatus::NearBoundary => {}
+                    DomainStatus::InDomain => {}
+                    DomainStatus::NearBoundary => near_boundary = true,
                     DomainStatus::OutOfDomain => {
                         return Err(ModelManifestError::ParameterOutOfDomain)
                     }
@@ -402,7 +404,8 @@ impl PhysicalModelManifest {
                     }
                 }
                 match parameter_domain.classify(state) {
-                    DomainStatus::InDomain | DomainStatus::NearBoundary => {}
+                    DomainStatus::InDomain => {}
+                    DomainStatus::NearBoundary => near_boundary = true,
                     DomainStatus::OutOfDomain => {
                         return Err(ModelManifestError::ParameterOutOfDomain)
                     }
@@ -414,11 +417,16 @@ impl PhysicalModelManifest {
         }
 
         match self.validity_domain.classify(state) {
-            DomainStatus::InDomain => Ok(DomainStatus::InDomain),
-            DomainStatus::NearBoundary => Ok(DomainStatus::NearBoundary),
-            DomainStatus::OutOfDomain => Err(ModelManifestError::OutOfDomain),
-            DomainStatus::UnknownDomain => Err(ModelManifestError::UnknownDomain),
+            DomainStatus::InDomain => {}
+            DomainStatus::NearBoundary => near_boundary = true,
+            DomainStatus::OutOfDomain => return Err(ModelManifestError::OutOfDomain),
+            DomainStatus::UnknownDomain => return Err(ModelManifestError::UnknownDomain),
         }
+        Ok(if near_boundary {
+            DomainStatus::NearBoundary
+        } else {
+            DomainStatus::InDomain
+        })
     }
 
     /// Requires exact model-version provenance and an explicitly accounted quantity.
@@ -800,8 +808,8 @@ mod tests {
         )
         .unwrap();
         let bound = manifest(vec![requirement], vec![ConservedQuantity::Energy]);
-        assert!(bound
-            .validate_inputs(
+        assert_eq!(
+            bound.validate_inputs(
                 &[parameter(
                     GRAVITATIONAL_CONSTANT_ID,
                     6.67430e-11,
@@ -810,8 +818,22 @@ mod tests {
                 )],
                 &state(5.0),
                 &solver()
-            )
-            .is_ok());
+            ),
+            Ok(DomainStatus::InDomain)
+        );
+        assert_eq!(
+            bound.validate_inputs(
+                &[parameter(
+                    GRAVITATIONAL_CONSTANT_ID,
+                    6.67430e-11,
+                    GRAVITATIONAL_CONSTANT_SI_UNIT,
+                    Some(validity)
+                )],
+                &state(2.2),
+                &solver()
+            ),
+            Ok(DomainStatus::NearBoundary)
+        );
         assert_eq!(
             bound.validate_inputs(
                 &[parameter(
@@ -838,9 +860,14 @@ mod tests {
         .unwrap();
         let constrained = g_parameter().with_multidimensional_validity(parameter_domain);
         let model = manifest(vec![required_g()], vec![ConservedQuantity::Energy]);
-        assert!(model
-            .validate_inputs(&[constrained.clone()], &state(5.0), &solver())
-            .is_ok());
+        assert_eq!(
+            model.validate_inputs(std::slice::from_ref(&constrained), &state(5.0), &solver()),
+            Ok(DomainStatus::InDomain)
+        );
+        assert_eq!(
+            model.validate_inputs(std::slice::from_ref(&constrained), &state(2.2), &solver()),
+            Ok(DomainStatus::NearBoundary)
+        );
         assert_eq!(
             model.validate_inputs(&[constrained], &state(9.0), &solver()),
             Err(ModelManifestError::ParameterOutOfDomain)
@@ -916,7 +943,11 @@ mod tests {
             ],
         );
         model
-            .validate_inputs(&[gravitational_constant.clone()], &state(2.0), &solver())
+            .validate_inputs(
+                std::slice::from_ref(&gravitational_constant),
+                &state(2.0),
+                &solver(),
+            )
             .expect("manifest must validate before the physical kernel call");
         let frame = CoordinateFrameId::new(17);
         let first = Position3d::from_meters(frame, Vec3d::ZERO).unwrap();

@@ -25,7 +25,7 @@ Near-boundary status is an explicit warning signal, not automatic acceptance for
 
 ## Validation coverage
 
-Tests cover successful model and solver binding; near-boundary reporting; missing, unexpected, duplicate, and unit-mismatched parameters; unknown, duplicate, missing, non-finite, and unit-mismatched state coordinates; solver mismatch; scalar and multidimensional parameter validity; model-level out-of-domain rejection; exact transfer model-version matching; rejection of unaccounted quantities; and a manifest-gated call to the existing Newtonian two-body kernel.
+Tests cover successful model and solver binding; model- and parameter-level near-boundary propagation; missing, unexpected, duplicate, and unit-mismatched parameters; unknown, duplicate, missing, non-finite, and unit-mismatched state coordinates; solver mismatch; scalar and multidimensional parameter validity; model-level out-of-domain rejection; exact transfer model-version matching; rejection of unaccounted quantities; and a manifest-gated call to the existing Newtonian two-body kernel.
 
 ## Validation status
 
