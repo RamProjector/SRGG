@@ -385,3 +385,19 @@ New regression tests cover:
 3. Compare ambiguous and asymmetric uncertainty forms with the printed evaluation tables or a structured authoritative representation before adding typed uncertainty semantics.
 4. Map each decay mode to a complete set of possible daughter states and emitted products only where evaluated evidence supports it.
 5. Keep branch-set completeness explicit; never renormalize unknown, omitted, or partially quantified branches.
+
+
+### Reproducible whole-file audit command
+
+A dependency-free Rust CLI now uses the production parser rather than a parallel regex approximation:
+
+```sh
+curl -fL https://www.anl.gov/sites/www/files/2026-11/nubase.mas26.txt -o nubase.mas26.txt
+sha256sum nubase.mas26.txt
+cd engine
+cargo run -p seedrift-core --bin nubase-audit -- ../nubase.mas26.txt
+```
+
+The command reports source byte length, physical/comment line counts, parsed records, decay-mode and isotopic-abundance token totals, intensity syntax classes, mode frequencies, unparsed token count, and up to 20 line-numbered examples. It warns if the parsed-record count differs from 6,151. The checksum is intentionally generated from the exact downloaded bytes with the platform SHA-256 utility; it must be recorded in the run manifest and must not be guessed from a web rendering.
+
+**Audit execution status:** the CLI is committed, but a complete-file run and SHA-256 capture have not yet been completed. The source must be downloaded byte-for-byte from Argonne (or the official AMDC mirror) before the audit can be marked complete. The command's expected-count warning is a guard, not proof of source authenticity. Keep the raw file outside version control unless its redistribution terms are confirmed; cite the original NUBASE2026 paper in scientific use.
