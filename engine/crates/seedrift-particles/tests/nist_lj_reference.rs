@@ -34,7 +34,12 @@ const P_TOL: f64 = 0.20;
 
 /// Accumulates an unnormalised radial pair histogram using minimum-image distances.
 /// Each sample contributes unordered pairs; normalisation is applied after sampling.
-fn accumulate_rdf(system: &LjSystem, counts: &mut [u64], sample_count: &mut usize, max_radius: f64) {
+fn accumulate_rdf(
+    system: &LjSystem,
+    counts: &mut [u64],
+    sample_count: &mut usize,
+    max_radius: f64,
+) {
     let box_len = system.box_len();
     let bin_width = max_radius / counts.len() as f64;
     let max_radius2 = max_radius * max_radius;
@@ -57,7 +62,13 @@ fn accumulate_rdf(system: &LjSystem, counts: &mut [u64], sample_count: &mut usiz
 }
 
 /// Converts an unordered-pair histogram to g(r) for a uniform 3-D fluid.
-fn normalized_rdf(counts: &[u64], samples: usize, particle_count: usize, density: f64, max_radius: f64) -> Vec<(f64, f64)> {
+fn normalized_rdf(
+    counts: &[u64],
+    samples: usize,
+    particle_count: usize,
+    density: f64,
+    max_radius: f64,
+) -> Vec<(f64, f64)> {
     let bin_width = max_radius / counts.len() as f64;
     counts
         .iter()
