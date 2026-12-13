@@ -233,7 +233,7 @@ fn field(line: &str, start: usize, end: usize) -> Option<&str> {
 fn numeric_field(raw: &str) -> NubaseNumericField {
     let raw = raw.trim().to_owned();
     let estimated = raw.contains('#');
-    let normalized = raw.replace('#', "").replace(' ', "");
+    let normalized = raw.replace(['#', ' '], "");
     let value = if normalized.is_empty() || normalized.contains('*') {
         None
     } else {
