@@ -320,6 +320,35 @@ mod tests {
     }
 
     #[test]
+    fn preserves_blank_and_star_fields_as_different_states() {
+        let row = table_row(
+            2,
+            "H",
+            1,
+            [
+                ("", ""),
+                ("*", ""),
+                ("2224.57", ""),
+                ("*", ""),
+                ("*", ""),
+                ("*", ""),
+            ],
+        );
+        let parsed = parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table2)
+            .expect("blank fields remain explicit states");
+        assert_eq!(
+            parsed[0].values()[0].status(),
+            Ame2026ReactionValueStatus::Unspecified
+        );
+        assert_eq!(
+            parsed[0].values()[1].status(),
+            Ame2026ReactionValueStatus::Unavailable
+        );
+        assert_eq!(parsed[0].values()[2].value_kev(), Some(2224.57));
+        assert_eq!(parsed[0].values()[2].uncertainty_kev(), None);
+    }
+
+    #[test]
     fn rejects_malformed_numeric_values_in_data_rows() {
         let row = table_row(
             2,
