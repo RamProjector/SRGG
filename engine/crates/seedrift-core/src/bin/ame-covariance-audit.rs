@@ -7,7 +7,7 @@
 //! materialize the covariance matrix in memory.
 
 use seedrift_core::{parse_ame2026_covariance_line, Ame2026CovarianceCode};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
@@ -25,6 +25,8 @@ fn audit(path: &str) -> Result<(), String> {
     let mut previous_pair: Option<(u32, u32)> = None;
     let mut referenced_codes = BTreeSet::new();
     let mut diagonal_codes = BTreeSet::new();
+    let mut diagonal_variances = BTreeMap::new();
+    let mut off_diagonal_values = Vec::new();
     let mut minimum = f64::INFINITY;
     let mut maximum = f64::NEG_INFINITY;
 
@@ -55,8 +57,12 @@ fn audit(path: &str) -> Result<(), String> {
         if first == second {
             variances += 1;
             diagonal_codes.insert(first);
-        } else if covariance < 0.0 {
-            negative_covariances += 1;
+            diagonal_variances.insert(first, covariance);
+        } else {
+            off_diagonal_values.push((first, second, covariance));
+            if covariance < 0.0 {
+                negative_covariances += 1;
+            }
         }
 
         if matches!(
@@ -78,12 +84,36 @@ fn audit(path: &str) -> Result<(), String> {
         .copied()
         .collect();
 
+    let mut pairwise_bound_violations = 0usize;
+    let mut maximum_absolute_correlation = 0.0_f64;
+    for (first, second, covariance) in &off_diagonal_values {
+        let variance_first = diagonal_variances[first];
+        let variance_second = diagonal_variances[second];
+        let denominator = (variance_first * variance_second).sqrt();
+        let absolute_correlation = if denominator == 0.0 {
+            if *covariance == 0.0 {
+                0.0
+            } else {
+                pairwise_bound_violations += 1;
+                f64::INFINITY
+            }
+        } else {
+            covariance.abs() / denominator
+        };
+        maximum_absolute_correlation = maximum_absolute_correlation.max(absolute_correlation);
+        if absolute_correlation > 1.0 + 1e-10 {
+            pairwise_bound_violations += 1;
+        }
+    }
+
     println!("file={path}");
     println!("physical_lines={physical_lines}");
     println!("covariance_entries={entries}");
     println!("unique_codes={}", referenced_codes.len());
     println!("diagonal_variances={variances}");
     println!("negative_off_diagonal_covariances={negative_covariances}");
+    println!("pairwise_correlation_bound_violations={pairwise_bound_violations}");
+    println!("maximum_absolute_pairwise_correlation={maximum_absolute_correlation}");
     println!("special_particle_entries={special_particle_entries}");
     println!("minimum_covariance_nu2={minimum}");
     println!("maximum_covariance_nu2={maximum}");
@@ -107,6 +137,11 @@ fn audit(path: &str) -> Result<(), String> {
     if entries != expected_lower_triangle_entries {
         return Err(format!(
             "{path}: expected {expected_lower_triangle_entries} lower-triangle entries, found {entries}"
+        ));
+    }
+    if pairwise_bound_violations != 0 {
+        return Err(format!(
+            "{path}: {pairwise_bound_violations} covariance pairs violate |Cij| <= sqrt(Cii*Cjj)"
         ));
     }
     Ok(())
