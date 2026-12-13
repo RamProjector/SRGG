@@ -1755,3 +1755,12 @@ Added docs/SEEDRIFT_PLANETARY_ACCRETION_GIANT_IMPACTS_DIFFERENTIATION_AND_EARLY_
 This research connects planetesimal/embryo growth to complete planetary bodies. It covers gravitational focusing and non-merging collision outcomes, impact energetics, late accretion, metal–silicate segregation, element partitioning, magma-ocean crystallization, crust production, volatile partitioning and degassing, impact-driven atmospheric loss, Moon-formation uncertainty, and long-term thermal evolution.
 
 The architecture treats accretion, impact, thermal, chemical, and atmospheric reservoirs as coupled systems with explicit mass, elemental/isotopic, momentum, angular-momentum, and energy ledgers. It preserves material provenance and competing impact/differentiation models. The document defines validation benchmarks and a staged implementation order. Research only: no runtime collision, impact, magma-ocean, differentiation, or atmosphere solver is claimed.
+
+
+### Research update — planetary geodynamics, tectonic regimes, dynamo evolution, and surface–interior cycling (2026-12-13)
+
+Added docs/SEEDRIFT_PLANETARY_GEODYNAMICS_TECTONIC_REGIMES_DYNAMO_EVOLUTION_AND_SURFACE_INTERIOR_CYCLING_RESEARCH_2026-12-13.md.
+
+This research treats rocky planets as coupled heat engines. It covers mantle convection and nonlinear rheology, mobile/stagnant/sluggish/episodic/plutonic-squishy/heat-pipe regimes, intrusion versus extrusion, crustal growth and recycling, core cooling and dynamo conditions, atmosphere–interior volatile exchange, hydrology, water-rock weathering, climate feedbacks, and spatially connected geochemical environments.
+
+The architecture requires energy and species ledgers, material provenance, adaptive fidelity, and VVUQ benchmarks. It explicitly avoids assuming Earth-like tectonics, magnetic fields, oceans, continents, or life. Research only: no geodynamics, dynamo, climate, hydrology, or weathering runtime solver is claimed.
