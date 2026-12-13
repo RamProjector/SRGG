@@ -544,14 +544,12 @@ mod tests {
 
     #[test]
     fn multidimensional_domain_rejects_duplicate_state_coordinates_as_unknown() {
-        let domain = MultiValidityDomain::new(vec![
-            DomainAxis::new(
-                "temperature",
-                "K",
-                ValidityDomain::new(250.0, 400.0, 0.05).expect("temperature range"),
-            )
-            .expect("temperature axis"),
-        ])
+        let domain = MultiValidityDomain::new(vec![DomainAxis::new(
+            "temperature",
+            "K",
+            ValidityDomain::new(250.0, 400.0, 0.05).expect("temperature range"),
+        )
+        .expect("temperature axis")])
         .expect("multidimensional domain");
         let duplicate = [
             StateCoordinate {
