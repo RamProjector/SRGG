@@ -429,7 +429,7 @@ fn parse_decay_datum(raw: &str) -> NubaseDecayDatum {
     let separator = separator.or_else(|| {
         token
             .char_indices()
-            .find(|(index, ch)| *index > 0 && matches!(ch, '~' | '<' | '>'))
+            .find(|(index, ch)| *index > 0 && matches!(*ch, '~' | '<' | '>'))
             .map(|(index, _)| (index, 0))
     });
     let separator = separator.or_else(|| {
