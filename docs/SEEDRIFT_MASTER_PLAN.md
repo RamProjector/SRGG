@@ -1764,3 +1764,12 @@ Added docs/SEEDRIFT_PLANETARY_GEODYNAMICS_TECTONIC_REGIMES_DYNAMO_EVOLUTION_AND_
 This research treats rocky planets as coupled heat engines. It covers mantle convection and nonlinear rheology, mobile/stagnant/sluggish/episodic/plutonic-squishy/heat-pipe regimes, intrusion versus extrusion, crustal growth and recycling, core cooling and dynamo conditions, atmosphere–interior volatile exchange, hydrology, water-rock weathering, climate feedbacks, and spatially connected geochemical environments.
 
 The architecture requires energy and species ledgers, material provenance, adaptive fidelity, and VVUQ benchmarks. It explicitly avoids assuming Earth-like tectonics, magnetic fields, oceans, continents, or life. Research only: no geodynamics, dynamo, climate, hydrology, or weathering runtime solver is claimed.
+
+
+### Research update — prebiotic bioenergetics, ion gradients, membrane evolution and energy coupling (2026-12-13)
+
+Added `docs/SEEDRIFT_PREBIOTIC_BIOENERGETICS_ION_GRADIENTS_MEMBRANE_EVOLUTION_AND_ENERGY_COUPLING_RESEARCH_2026-12-13.md`.
+
+This research investigates how early chemical systems could capture and couple environmental free energy before modern cellular bioenergetics. It examines geochemical pH and redox gradients, electrochemical potential, fatty-acid membrane permeability, the 2025 minimal-protocell experiment demonstrating ATP synthesis by reconstituted ATP synthase in selected fatty-acid vesicles, and competing hypotheses for the evolutionary order of ion gradients, membranes, ATP synthase, sodium/proton coupling, and pre-ATP energy intermediates.
+
+A central caveat is preserved: the experiment used an existing ATP synthase and therefore does not demonstrate the prebiotic origin of the enzyme or a complete living protocell. The research also includes a 2026 reassessment challenging assumptions about hydrothermal-vent gradients and ancient geochemistry. The proposed Seedrift architecture couples environmental fields, membrane state, ion flux, reaction energetics, finite inventories, energy ledgers, and uncertainty; it requires experimental calibration and conservation tests before any integration with heredity or life. Research only: no runtime bioenergetics, membrane, ATP-synthase, or abiogenesis implementation is claimed.
