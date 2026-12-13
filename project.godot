@@ -1,9 +1,9 @@
 ; Engine configuration file.
-; Seedrift Godot 4 starter project.
+; ISOVYRA interactive scientific exploration layer.
 config_version=5
 
 [application]
-config/name="Seedrift"
+config/name="ISOVYRA"
 run/main_scene="res://scenes/main/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
