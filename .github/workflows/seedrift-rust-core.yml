@@ -1,7 +1,7 @@
 name: ISOVYRA Rust Core
 
 # Keep this workflow explicitly push-triggerable alongside engine changes.
-# Mass-relation kernels require format, test, and lint verification.
+# Mass-relation kernels and AME covariance-block mapping require format, test, lint, and data-audit verification.
 
 on:
   push:
