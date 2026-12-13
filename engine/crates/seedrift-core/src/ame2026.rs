@@ -7,9 +7,7 @@
 use crate::decay_scheme::{NuclearState, NuclearStateId};
 use crate::nuclear::Nuclide;
 
-use crate::mass::{
-    MassConvention, MassDataStatus, MassEvaluation, MassRecord, MassRecordError,
-};
+use crate::mass::{MassConvention, MassDataStatus, MassEvaluation, MassRecord, MassRecordError};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ame2026MassEntry {
@@ -34,12 +32,24 @@ impl Ame2026MassEntry {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Ame2026ParseError {
-    InvalidRow { line_number: usize },
-    InvalidNuclide { line_number: usize },
-    InconsistentMassNumber { line_number: usize },
-    MissingAtomicMass { line_number: usize },
-    InvalidAtomicMass { line_number: usize },
-    InvalidMassUncertainty { line_number: usize },
+    InvalidRow {
+        line_number: usize,
+    },
+    InvalidNuclide {
+        line_number: usize,
+    },
+    InconsistentMassNumber {
+        line_number: usize,
+    },
+    MissingAtomicMass {
+        line_number: usize,
+    },
+    InvalidAtomicMass {
+        line_number: usize,
+    },
+    InvalidMassUncertainty {
+        line_number: usize,
+    },
     InvalidMassRecord {
         line_number: usize,
         source: MassRecordError,
@@ -51,9 +61,7 @@ pub enum Ame2026ParseError {
 /// Atomic masses are stored as an integer-u field plus a fractional micro-u
 /// field; their uncertainties are in micro-u. The function does not accept
 /// whitespace-delimited approximations and does not parse older AME layouts.
-pub fn parse_ame2026_mass_table(
-    input: &str,
-) -> Result<Vec<Ame2026MassEntry>, Ame2026ParseError> {
+pub fn parse_ame2026_mass_table(input: &str) -> Result<Vec<Ame2026MassEntry>, Ame2026ParseError> {
     let mut entries = Vec::new();
 
     for (line_index, line) in input.lines().enumerate() {
@@ -72,9 +80,7 @@ pub fn parse_ame2026_mass_table(
             mass_number_field.parse::<u16>(),
         );
         let (neutrons, protons, mass_number) = match parsed_identity {
-            (Ok(neutrons), Ok(protons), Ok(mass_number)) => {
-                (neutrons, protons, mass_number)
-            }
+            (Ok(neutrons), Ok(protons), Ok(mass_number)) => (neutrons, protons, mass_number),
             (Err(_), Err(_), Err(_)) => continue,
             _ => return Err(Ame2026ParseError::InvalidRow { line_number }),
         };
@@ -86,17 +92,12 @@ pub fn parse_ame2026_mass_table(
         let padded_line = format!("{line:<135}");
         let line = padded_line.as_str();
 
-        let element_symbol = field(line, 20, 23)
-            .unwrap_or_default()
-            .trim()
-            .to_owned();
+        let element_symbol = field(line, 20, 23).unwrap_or_default().trim().to_owned();
         if element_symbol.is_empty() {
             return Err(Ame2026ParseError::InvalidRow { line_number });
         }
 
-        let mass_integer_field = field(line, 106, 109)
-            .unwrap_or_default()
-            .trim();
+        let mass_integer_field = field(line, 106, 109).unwrap_or_default().trim();
         let mass_fraction_field = field(line, 110, 123).unwrap_or_default();
         let mass_uncertainty_field = field(line, 123, 135).unwrap_or_default();
         let mass_excess_field = field(line, 28, 42).unwrap_or_default();
@@ -194,10 +195,9 @@ mod tests {
 
     #[test]
     fn parses_official_ame2026_fixed_width_neutron_and_carbon_rows() {
-        let parsed = parse_ame2026_mass_table(&format!(
-            "AME2026 header\n{NEUTRON_ROW}\n{CARBON_12_ROW}\n"
-        ))
-        .expect("valid AME2026 rows");
+        let parsed =
+            parse_ame2026_mass_table(&format!("AME2026 header\n{NEUTRON_ROW}\n{CARBON_12_ROW}\n"))
+                .expect("valid AME2026 rows");
 
         assert_eq!(parsed.len(), 2);
         assert_eq!(parsed[0].element_symbol(), "n");
