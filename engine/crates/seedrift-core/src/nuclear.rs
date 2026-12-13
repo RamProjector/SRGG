@@ -245,3 +245,159 @@ mod tests {
         assert_eq!(reaction.products()[0].multiplicity(), 2);
     }
 }
+
+
+/// Deterministic expected-population model for one radioactive state.
+///
+/// This represents the ensemble expectation under a constant, memoryless
+/// decay rate. It does not sample individual decay events or encode branches.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RadioactiveDecay {
+    half_life_seconds: f64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DecayError {
+    InvalidHalfLife,
+    InvalidElapsedTime,
+    InvalidInitialPopulation,
+}
+
+impl RadioactiveDecay {
+    /// Constructs a decay law from a finite, strictly positive half-life.
+    pub fn from_half_life_seconds(half_life_seconds: f64) -> Result<Self, DecayError> {
+        if !half_life_seconds.is_finite() || half_life_seconds <= 0.0 {
+            return Err(DecayError::InvalidHalfLife);
+        }
+        Ok(Self { half_life_seconds })
+    }
+
+    pub const fn half_life_seconds(self) -> f64 {
+        self.half_life_seconds
+    }
+
+    /// Fraction of the initial population expected to remain after elapsed time.
+    pub fn remaining_fraction(self, elapsed_seconds: f64) -> Result<f64, DecayError> {
+        if !elapsed_seconds.is_finite() || elapsed_seconds < 0.0 {
+            return Err(DecayError::InvalidElapsedTime);
+        }
+        let half_lives = elapsed_seconds / self.half_life_seconds;
+        Ok((-std::f64::consts::LN_2 * half_lives).exp())
+    }
+
+    /// Fraction expected to have decayed; exp_m1 preserves small-time precision.
+    pub fn decayed_fraction(self, elapsed_seconds: f64) -> Result<f64, DecayError> {
+        if !elapsed_seconds.is_finite() || elapsed_seconds < 0.0 {
+            return Err(DecayError::InvalidElapsedTime);
+        }
+        let half_lives = elapsed_seconds / self.half_life_seconds;
+        Ok(-(-std::f64::consts::LN_2 * half_lives).exp_m1())
+    }
+
+    /// Expected remaining population. A non-integer result is an ensemble mean.
+    pub fn expected_remaining(
+        self,
+        initial_population: f64,
+        elapsed_seconds: f64,
+    ) -> Result<f64, DecayError> {
+        if !initial_population.is_finite() || initial_population < 0.0 {
+            return Err(DecayError::InvalidInitialPopulation);
+        }
+        Ok(initial_population * self.remaining_fraction(elapsed_seconds)?)
+    }
+}
+
+#[cfg(test)]
+mod radioactive_decay_tests {
+    use super::*;
+
+    fn decay(half_life: f64) -> RadioactiveDecay {
+        RadioactiveDecay::from_half_life_seconds(half_life).expect("valid half-life")
+    }
+
+    #[test]
+    fn decay_is_exactly_zero_at_zero_elapsed_time() {
+        let law = decay(10.0);
+        assert_eq!(law.remaining_fraction(0.0), Ok(1.0));
+        assert_eq!(law.decayed_fraction(0.0), Ok(0.0));
+    }
+
+    #[test]
+    fn half_life_leaves_half_the_expected_population() {
+        assert!((decay(10.0).remaining_fraction(10.0).unwrap() - 0.5).abs() < 1e-15);
+    }
+
+    #[test]
+    fn integer_half_lives_match_powers_of_two() {
+        let law = decay(2.0);
+        for n in 0..12 {
+            let expected = 2.0_f64.powi(-(n as i32));
+            assert!((law.remaining_fraction(2.0 * n as f64).unwrap() - expected).abs() < 1e-14);
+        }
+    }
+
+    #[test]
+    fn small_time_decayed_fraction_uses_stable_evaluation() {
+        let fraction = decay(1.0).decayed_fraction(1e-12).unwrap();
+        assert!(fraction > 0.0);
+        assert!((fraction / (std::f64::consts::LN_2 * 1e-12) - 1.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn large_elapsed_time_approaches_complete_decay() {
+        assert_eq!(decay(1.0).remaining_fraction(1e6), Ok(0.0));
+        assert_eq!(decay(1.0).decayed_fraction(1e6), Ok(1.0));
+    }
+
+    #[test]
+    fn expected_population_scales_linearly_with_initial_population() {
+        assert_eq!(decay(5.0).expected_remaining(100.0, 5.0), Ok(50.0));
+    }
+
+    #[test]
+    fn rejects_invalid_half_life_and_time() {
+        for value in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(
+                RadioactiveDecay::from_half_life_seconds(value),
+                Err(DecayError::InvalidHalfLife)
+            );
+        }
+        let law = decay(1.0);
+        for value in [-1.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(
+                law.remaining_fraction(value),
+                Err(DecayError::InvalidElapsedTime)
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_initial_population() {
+        let law = decay(1.0);
+        for value in [-1.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(
+                law.expected_remaining(value, 0.0),
+                Err(DecayError::InvalidInitialPopulation)
+            );
+        }
+    }
+
+    #[test]
+    fn exponential_decay_obeys_semigroup_property() {
+        let law = decay(3.0);
+        let sequential = law.remaining_fraction(2.0).unwrap()
+            * law.remaining_fraction(7.0).unwrap();
+        let combined = law.remaining_fraction(9.0).unwrap();
+        assert!((sequential - combined).abs() < 1e-15);
+    }
+
+    #[test]
+    fn remaining_fraction_is_monotonic_and_bounded() {
+        let law = decay(4.0);
+        let values: Vec<_> = (0..100)
+            .map(|step| law.remaining_fraction(step as f64).unwrap())
+            .collect();
+        assert!(values.iter().all(|value| (0.0..=1.0).contains(value)));
+        assert!(values.windows(2).all(|pair| pair[1] <= pair[0]));
+    }
+}
