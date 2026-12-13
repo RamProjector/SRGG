@@ -1881,3 +1881,17 @@ This defines a versioned provenance contract for every physical parameter, evalu
 Evidence examples span Planck cosmological parameter inference, NIST critically evaluated thermophysical data, the versioned ENDF/B-VIII.1 nuclear library, dense-matter EOS model dependence, and NASA's Planetary Data System. The document proposes a small immutable Rust registry contract and ten Gate 0 acceptance tests.
 
 Research/specification only: no registry, constants database, solver, scientific data import, or Gate 0 closure is claimed. The next step is a narrow Rust provenance/validity prototype with tests, followed by integrated VVUQ acceptance criteria.
+
+## 10. Gate 0 status correction — statistical-mechanics artifact and provenance prototype verified (2026-12-13)
+
+A fresh inspection of `main` confirms that the previously reported missing statistical-mechanics document is present at:
+
+`docs/SEEDRIFT_STATISTICAL_MECHANICS_NON_EQUILIBRIUM_THERMODYNAMICS_AND_MULTISCALE_PHYSICS_RESEARCH_2026-12-13.md`
+
+It contains the statistical-ensemble, kinetic-to-continuum, Knudsen-regime, nonequilibrium entropy, fluctuation, constitutive-closure, representation-transition, and verification/validation synthesis. The earlier artifact-integrity warning in Section 8 is therefore superseded; it must not be used to justify recreating the document.
+
+The planned narrow Rust provenance/validity prototype is also already present in `engine/crates/seedrift-core/src/provenance.rs`, exported from the core crate. The inspected implementation includes evidence classification and source references, uncertainty representations, covariance validation and first-order linear propagation, one- and multi-axis validity domains, and physical-parameter metadata. Do not create a duplicate registry or repeat this prototype as a new feature.
+
+**Revised Gate 0 implementation priority:** integrate the existing provenance/validity contract with a versioned physical-model manifest and the cross-domain conservation/exchange contract. The next implementation must define how a solver pins model/evidence versions, declares governing equations and validity requirements, and records conservative transfers with units, frames, time intervals, provenance, uncertainty, and residuals. It must fail closed for unknown/out-of-domain inputs. Keep this a narrow, testable contract; do not create a universal solver or a laboratory UI.
+
+This correction is based on source inspection only. No tests, benchmarks, or runtime validation were executed as part of this documentation update.
