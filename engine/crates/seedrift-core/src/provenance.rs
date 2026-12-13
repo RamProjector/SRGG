@@ -186,13 +186,14 @@ impl MultiValidityDomain {
     pub fn classify(&self, state: &[StateCoordinate<'_>]) -> DomainStatus {
         let mut near_boundary = false;
         for axis in &self.axes {
-            let Some(coordinate) = state
+            let mut matching = state
                 .iter()
-                .find(|coordinate| coordinate.state_variable == axis.state_variable)
-            else {
+                .filter(|coordinate| coordinate.state_variable == axis.state_variable);
+            let Some(coordinate) = matching.next() else {
                 return DomainStatus::UnknownDomain;
             };
-            if coordinate.si_unit != axis.si_unit {
+            // Ambiguous duplicate inputs must never be resolved by input order.
+            if matching.next().is_some() || coordinate.si_unit != axis.si_unit {
                 return DomainStatus::UnknownDomain;
             }
             match axis.range.classify(coordinate.value) {
@@ -274,6 +275,16 @@ impl PhysicalParameter {
             validity,
             multidimensional_validity: None,
         })
+    }
+
+    /// Attach an axis-aligned multidimensional validity domain.
+    ///
+    /// Axis units must use the same canonical SI unit strings as supplied
+    /// state coordinates. This builder does not perform unit conversion or
+    /// encode coupled constraints such as phase boundaries.
+    pub fn with_multidimensional_validity(mut self, domain: MultiValidityDomain) -> Self {
+        self.multidimensional_validity = Some(domain);
+        self
     }
 
     pub fn multidimensional_domain_status(&self, state: &[StateCoordinate<'_>]) -> DomainStatus {
@@ -483,6 +494,76 @@ mod tests {
             domain.classify(&pressure_outside),
             DomainStatus::OutOfDomain
         );
+    }
+
+    #[test]
+    fn physical_parameter_builder_attaches_multidimensional_validity() {
+        let domain = MultiValidityDomain::new(vec![
+            DomainAxis::new(
+                "temperature",
+                "K",
+                ValidityDomain::new(250.0, 400.0, 0.05).expect("temperature range"),
+            )
+            .expect("temperature axis"),
+            DomainAxis::new(
+                "pressure",
+                "Pa",
+                ValidityDomain::new(1.0e5, 5.0e5, 0.05).expect("pressure range"),
+            )
+            .expect("pressure axis"),
+        ])
+        .expect("multidimensional domain");
+        let parameter = PhysicalParameter::new(
+            "reaction_rate",
+            1.0,
+            "s^-1",
+            EvidenceKind::Evaluated,
+            Uncertainty::Unknown,
+            evidence(),
+            None,
+        )
+        .expect("valid parameter")
+        .with_multidimensional_validity(domain);
+        let state = [
+            StateCoordinate {
+                state_variable: "temperature",
+                value: 300.0,
+                si_unit: "K",
+            },
+            StateCoordinate {
+                state_variable: "pressure",
+                value: 2.0e5,
+                si_unit: "Pa",
+            },
+        ];
+        assert_eq!(
+            parameter.multidimensional_domain_status(&state),
+            DomainStatus::InDomain
+        );
+    }
+
+    #[test]
+    fn multidimensional_domain_rejects_duplicate_state_coordinates_as_unknown() {
+        let domain = MultiValidityDomain::new(vec![DomainAxis::new(
+            "temperature",
+            "K",
+            ValidityDomain::new(250.0, 400.0, 0.05).expect("temperature range"),
+        )
+        .expect("temperature axis")])
+        .expect("multidimensional domain");
+        let duplicate = [
+            StateCoordinate {
+                state_variable: "temperature",
+                value: 300.0,
+                si_unit: "K",
+            },
+            StateCoordinate {
+                state_variable: "temperature",
+                value: 310.0,
+                si_unit: "K",
+            },
+        ];
+        assert_eq!(domain.classify(&duplicate), DomainStatus::UnknownDomain);
     }
 
     #[test]
