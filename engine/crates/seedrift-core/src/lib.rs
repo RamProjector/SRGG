@@ -5,6 +5,7 @@
 
 pub mod coordinates;
 pub mod decay_scheme;
+pub mod decay_network;
 pub mod identity;
 pub mod math;
 pub mod nuclear;
@@ -22,6 +23,7 @@ pub use decay_scheme::{
     DecayBranchScheme, DecayBranchSchemeError, DecayConservationError, DecayParticle, DecayProduct,
     DecayQuantumNumbers, NuclearState, NuclearStateId, BRANCH_PROBABILITY_TOLERANCE,
 };
+pub use decay_network::{DecayNetwork, DecayNetworkError, DecayNetworkNode, DecayNetworkNodeError};
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use math::Vec3d;
 pub use nuclear::{
