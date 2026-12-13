@@ -770,21 +770,22 @@ mod three_mass_tests {
 
     #[test]
     fn alpha_decay_uses_neutral_helium_atom_and_signed_difference() {
-        let p = rec(84, 126, 210.0, None, MassConvention::NeutralAtom);
+        let p = rec(84, 126, 210.01, None, MassConvention::NeutralAtom);
         let d = rec(82, 124, 206.0, None, MassConvention::NeutralAtom);
         let he = rec(2, 2, 4.0, None, MassConvention::NeutralAtom);
         let q = alpha_decay_q_value(p, d, he, None).expect("alpha Q");
-        assert_eq!(q.q_mev(), 0.0);
+        let expected = 0.01 * U_C2_MEV_CODATA_2022;
+        assert!((q.q_mev() - expected).abs() < 1.0e-10);
     }
 
     #[test]
     fn neutron_separation_requires_free_neutron_mass() {
-        let p = rec(6, 7, 13.0, None, MassConvention::NeutralAtom);
+        let p = rec(6, 7, 12.999, None, MassConvention::NeutralAtom);
         let d = rec(6, 6, 12.0, None, MassConvention::NeutralAtom);
         let n = rec(0, 1, 1.0, None, MassConvention::FreeParticle);
         assert_eq!(
             neutron_separation_energy(p, d, n, None).unwrap().q_mev(),
-            0.0
+            0.001 * U_C2_MEV_CODATA_2022
         );
         let wrong = rec(0, 1, 1.0, None, MassConvention::NeutralAtom);
         assert_eq!(
@@ -800,8 +801,17 @@ mod three_mass_tests {
         let h = rec(1, 0, 1.0, None, MassConvention::NeutralAtom);
         assert_eq!(
             proton_separation_energy(p, d, h, None).unwrap().q_mev(),
-            0.0
+            0.001 * U_C2_MEV_CODATA_2022
         );
+    }
+
+    #[test]
+    fn negative_neutron_separation_energy_is_preserved() {
+        let p = rec(6, 7, 13.001, None, MassConvention::NeutralAtom);
+        let d = rec(6, 6, 12.0, None, MassConvention::NeutralAtom);
+        let n = rec(0, 1, 1.0, None, MassConvention::FreeParticle);
+        let energy = neutron_separation_energy(p, d, n, None).unwrap().q_mev();
+        assert!((energy + 0.001 * U_C2_MEV_CODATA_2022).abs() < 1.0e-10);
     }
 
     #[test]
@@ -809,9 +819,9 @@ mod three_mass_tests {
         let p = rec(6, 7, 13.0, Some(1e-6), MassConvention::NeutralAtom);
         let d = rec(6, 6, 12.0, Some(2e-6), MassConvention::NeutralAtom);
         let n = rec(0, 1, 1.0, Some(3e-6), MassConvention::FreeParticle);
-        let cov = MassCovariance3::new(0.0, 0.0, 0.0).unwrap();
+        let cov = MassCovariance3::new(1e-12, 2e-12, 1e-12).unwrap();
         let result = neutron_separation_energy(p, d, n, Some(cov)).unwrap();
-        let expected = (1e-12_f64 + 4e-12 + 9e-12).sqrt() * U_C2_MEV_CODATA_2022;
+        let expected = (46e-12_f64).sqrt() * U_C2_MEV_CODATA_2022;
         assert!((result.mass_uncertainty_mev().unwrap() - expected).abs() < 1e-12);
     }
 
