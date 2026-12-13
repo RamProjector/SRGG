@@ -16,6 +16,7 @@ pub mod gravity_integrator;
 pub mod identity;
 pub mod mass;
 pub mod math;
+pub mod model_manifest;
 pub mod nubase2026;
 pub mod nuclear;
 pub mod orbital_elements;
@@ -66,6 +67,10 @@ pub use mass::{
     QValueUncertaintyStatus, ELECTRON_REST_ENERGY_MEV_CODATA_2022, U_C2_MEV_CODATA_2022,
 };
 pub use math::Vec3d;
+pub use model_manifest::{
+    EquationSpec, ModelManifestError, ParameterRequirement, PhysicalModelManifest,
+    SolverIdentity, TimeStepPolicy, ValidityAxisBinding,
+};
 pub use nubase2026::{
     parse_nubase2026_table, Nubase2026Entry, Nubase2026ParseError, NubaseDecayDatum,
     NubaseDecayDatumKind, NubaseDecayIntensity, NubaseHalfLife, NubaseNumericField, NubaseTimeUnit,

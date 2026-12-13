@@ -61,7 +61,9 @@ Complete before treating any domain solver as implementation-ready:
 
 **Existing support:** physical-simulation research, advanced physics, nonequilibrium thermodynamics, fluid dynamics/MHD, and the integrated simulation architecture. The Master Plan records a statistical-mechanics research update and names a corresponding file, but that file was not present in the current `docs/` inventory when checked. Treat this as an unresolved artifact-integrity gap; do not count the missing file as an available research source.
 
-**Open work:** unify these into one consistent foundations specification, reconcile duplicate/overlapping equations and terminology, identify missing governing principles, define benchmark suites, and show how the foundations map to Rust core contracts. Do not claim a universal solver or a single fidelity abstraction.
+**Implementation progress — 2026-12-14:** the Rust core now has a versioned physical-model manifest that binds equation revisions, assumptions, exact parameter IDs and SI units, caller-declared multidimensional validity domains, solver identity/version/method/timestep policy, and accounted conserved quantities. It validates inputs fail-closed, returns near-boundary status explicitly, and checks transfer records against exact model-version provenance and accounted quantities. This is one implemented Gate 0 contract, not closure of Gate 0.
+
+**Open work:** unify the remaining foundations into one consistent specification, reconcile duplicate/overlapping equations and terminology, identify missing governing principles, define broader benchmark suites, and show how the remaining foundations map to Rust core contracts. Conservative exchange still lacks transactional step/rollback semantics and transfer uncertainty metadata; numerical error budgets, cross-domain coupling, calibration, and independent validation remain open. Do not claim a universal solver or a single fidelity abstraction.
 
 ### Gate 1 — Fundamental physical laws and matter
 
