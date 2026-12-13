@@ -17,6 +17,8 @@ pub enum Ame2026ReactionValueStatus {
     Unavailable,
     /// Blank source field; kept distinct from the explicit '*' marker.
     Unspecified,
+    /// An unclassified literal marker; raw source text is preserved.
+    OtherMarker,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -142,32 +144,40 @@ pub fn parse_ame2026_reaction_table(
             let value_raw = line.get(start..start + 12).unwrap_or_default().trim();
             let uncertainty_raw = line.get(start + 12..start + 22).unwrap_or_default().trim();
 
-            let (value_kev, value_estimated, blank_value) = if value_raw.is_empty() {
-                (None, false, true)
-            } else {
-                let (value, estimated) = parse_reaction_number(value_raw).ok_or(
-                    Ame2026ReactionParseError::InvalidReactionValue {
-                        line_number,
-                        column: column + 1,
-                        raw: value_raw.to_owned(),
-                    },
-                )?;
-                (value, estimated, false)
-            };
-            let (uncertainty_kev, uncertainty_estimated) =
-                if value_kev.is_none() || uncertainty_raw.is_empty() {
-                    (None, false)
+            let (value_kev, value_estimated, blank_value, other_value_marker) =
+                if value_raw.is_empty() {
+                    (None, false, true, false)
+                } else if value_raw == "-" {
+                    (None, false, false, true)
                 } else {
-                    parse_reaction_number(uncertainty_raw).ok_or(
+                    let (value, estimated) = parse_reaction_number(value_raw).ok_or(
+                        Ame2026ReactionParseError::InvalidReactionValue {
+                            line_number,
+                            column: column + 1,
+                            raw: value_raw.to_owned(),
+                        },
+                    )?;
+                    (value, estimated, false, false)
+                };
+            let (uncertainty_kev, uncertainty_estimated, other_uncertainty_marker) =
+                if value_kev.is_none() || uncertainty_raw.is_empty() {
+                    (None, false, false)
+                } else if uncertainty_raw == "-" {
+                    (None, false, true)
+                } else {
+                    let (value, estimated) = parse_reaction_number(uncertainty_raw).ok_or(
                         Ame2026ReactionParseError::InvalidReactionUncertainty {
                             line_number,
                             column: column + 1,
                             raw: uncertainty_raw.to_owned(),
                         },
-                    )?
+                    )?;
+                    (value, estimated, false)
                 };
 
-            let status = if blank_value {
+            let status = if other_value_marker || other_uncertainty_marker {
+                Ame2026ReactionValueStatus::OtherMarker
+            } else if blank_value {
                 Ame2026ReactionValueStatus::Unspecified
             } else if value_kev.is_none() {
                 Ame2026ReactionValueStatus::Unavailable
