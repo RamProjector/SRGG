@@ -221,14 +221,18 @@ mod tests {
 
     #[test]
     fn retains_ame_estimate_marker_as_extrapolated_status() {
-        let estimated_row = "   -3    0    3    3 Li  -pp   28667#       2000#        -2267#       667#      B-      *                    3 030775#       2147#";
-        let parsed = parse_ame2026_mass_table(estimated_row).expect("valid estimated row");
+        let mut estimated_bytes = format!("{NEUTRON_ROW:<135}").into_bytes();
+        estimated_bytes[28..42].copy_from_slice(b" 8071#        ");
+        estimated_bytes[110..123].copy_from_slice(b"008664.91590#");
+        let estimated_row =
+            String::from_utf8(estimated_bytes).expect("ASCII AME2026 fixture");
+        let parsed = parse_ame2026_mass_table(&estimated_row).expect("valid estimated row");
         assert_eq!(parsed.len(), 1);
         assert_eq!(
             parsed[0].record().data_status(),
             MassDataStatus::ExtrapolatedEstimate
         );
-        assert!((parsed[0].record().mass_u() - 3.030_775).abs() < 1.0e-12);
+        assert!((parsed[0].record().mass_u() - 1.008_664_915_90).abs() < 1.0e-12);
     }
 
     #[test]
