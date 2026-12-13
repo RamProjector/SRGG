@@ -1,7 +1,7 @@
 # ISOVYRA — AME2026/NUBASE2026 Mass Data, Q-Values, and Uncertainty Research
 
 **Review date:** 2026-12-13  
-**Status:** Research specification; no mass-data importer or Q-value engine is claimed. AME2026/NUBASE2026 release-date metadata is flagged below because the publisher lists an online date after this review date.  
+**Status:** Research plus implemented Rust foundations: AME2026 mass-table parser, NUBASE2026 evaluated-state/half-life parser, and neutral-atomic beta-decay Q-value kernels. Covariance import, complete decay-mode interpretation, and general Q-value uncertainty remain open.  
 **Scope:** Establish the current evaluated nuclear-mass sources, mass-convention rules, decay/reaction energy equations, uncertainty propagation, and implementation acceptance tests.
 
 ## 1. Why this is the next nuclear-laboratory dependency
@@ -305,7 +305,7 @@ The parser intentionally does **not** convert half-lives to seconds, infer missi
 - AME2026/NUBASE2026 research and source selection: documented here.
 - Initial neutral-atomic beta-minus, beta-plus, and electron-capture Q-value kernels: implemented and CI-verified.
 - AME2026 fixed-width atomic-mass parser: implemented and CI-verified.
-- NUBASE2026 fixed-width evaluated-state metadata parser: implemented and CI-verified; decay-branch probability conversion and half-life normalization remain open.
+- NUBASE2026 fixed-width evaluated-state metadata and SI half-life parser: implemented and CI-verified; decay-mode/branch-intensity grammar and branch-probability conversion remain open.
 - AME covariance ZIP parser, atomic/nuclear mass conversion API, alpha/separation Q-values, and complete Q-value uncertainty model: not implemented.
 - Stiff finite-time network solver: not implemented.
 - Full nuclear reaction network and BBN/stars integration: not implemented.
