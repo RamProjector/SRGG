@@ -1,8 +1,8 @@
 //! Fixed-width NUBASE2026 evaluated nuclear-state record parser.
 //!
-//! The parser preserves state codes and raw decay text. It does not convert
-//! half-lives, infer missing branches, or turn raw branching text into a
-//! validated DecayBranchScheme.
+//! The parser preserves state codes and raw decay text. Supported half-lives are
+//! normalized to SI seconds with estimate/approximation flags; decay branches
+//! are not inferred or converted into a validated DecayBranchScheme.
 
 use crate::decay_scheme::{NuclearState, NuclearStateId};
 use crate::nuclear::Nuclide;
@@ -53,6 +53,8 @@ impl NubaseTimeUnit {
             Self::Picosecond => 1.0e-12,
             Self::Femtosecond => 1.0e-15,
             Self::Attosecond => 1.0e-18,
+            Self::Zeptosecond => 1.0e-21,
+            Self::Yoctosecond => 1.0e-24,
         }
     }
 
@@ -436,6 +438,7 @@ mod tests {
         let parsed = parse_nubase2026_table(NEUTRON_ROW).expect("valid neutron row");
         assert_eq!(parsed[0].half_life(), NubaseHalfLife::Finite {
             seconds: 608.84, uncertainty_seconds: Some(0.17), unit: NubaseTimeUnit::Second,
+            estimated: false, approximate: false,
         });
     }
 
@@ -444,6 +447,7 @@ mod tests {
         let parsed = parse_nubase2026_table(BE12_ISOMER_ROW).expect("valid isomer row");
         assert_eq!(parsed[0].half_life(), NubaseHalfLife::Finite {
             seconds: 233.0e-9, uncertainty_seconds: Some(7.0e-9), unit: NubaseTimeUnit::Nanosecond,
+            estimated: false, approximate: false,
         });
     }
 
