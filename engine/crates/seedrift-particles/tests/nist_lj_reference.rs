@@ -126,7 +126,9 @@ fn lj_md_matches_nist_reference_isotherm() {
                 / system.len() as f64;
             let diffusion = mean_squared_displacement / (6.0 * PRODUCTION_STEPS as f64 * DT);
             diffusion_estimates.push(diffusion);
-            println!("rho {rho:.3}, seed {seed}: end-to-end MSD diffusion diagnostic D*={diffusion:.5}");
+            println!(
+                "rho {rho:.3}, seed {seed}: end-to-end MSD diffusion diagnostic D*={diffusion:.5}"
+            );
         }
 
         let expected_blocks = SEEDS.len() * (PRODUCTION_STEPS / BLOCK_STEPS);
