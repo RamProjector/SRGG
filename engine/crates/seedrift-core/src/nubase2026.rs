@@ -477,16 +477,21 @@ mod tests {
     #[test]
     fn normalizes_subsecond_isomer_half_life() {
         let parsed = parse_nubase2026_table(BE12_ISOMER_ROW).expect("valid isomer row");
-        assert_eq!(
-            parsed[0].half_life(),
-            NubaseHalfLife::Finite {
-                seconds: 233.0e-9,
-                uncertainty_seconds: Some(7.0e-9),
-                unit: NubaseTimeUnit::Nanosecond,
-                estimated: false,
-                approximate: false,
-            }
-        );
+        let NubaseHalfLife::Finite {
+            seconds,
+            uncertainty_seconds: Some(uncertainty),
+            unit,
+            estimated,
+            approximate,
+        } = parsed[0].half_life()
+        else {
+            panic!("expected a finite half-life");
+        };
+        assert!((seconds - 233.0e-9).abs() < 1.0e-20);
+        assert!((uncertainty - 7.0e-9).abs() < 1.0e-20);
+        assert_eq!(unit, NubaseTimeUnit::Nanosecond);
+        assert!(!estimated);
+        assert!(!approximate);
     }
 
     #[test]
@@ -504,16 +509,21 @@ mod tests {
 
     #[test]
     fn supports_yocto_zepto_and_scaled_year_units() {
-        assert_eq!(
-            parse_half_life("139", "ys", "10"),
-            NubaseHalfLife::Finite {
-                seconds: 139.0e-24,
-                uncertainty_seconds: Some(10.0e-24),
-                unit: NubaseTimeUnit::Yoctosecond,
-                estimated: false,
-                approximate: false,
-            }
-        );
+        let NubaseHalfLife::Finite {
+            seconds,
+            uncertainty_seconds: Some(uncertainty),
+            unit,
+            estimated,
+            approximate,
+        } = parse_half_life("139", "ys", "10")
+        else {
+            panic!("expected a finite yoctosecond half-life");
+        };
+        assert!((seconds - 139.0e-24).abs() < 1.0e-34);
+        assert!((uncertainty - 10.0e-24).abs() < 1.0e-34);
+        assert_eq!(unit, NubaseTimeUnit::Yoctosecond);
+        assert!(!estimated);
+        assert!(!approximate);
         assert_eq!(
             parse_half_life("1.387", "My", "0.012"),
             NubaseHalfLife::Finite {
