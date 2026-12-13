@@ -48,7 +48,9 @@ fn run() -> Result<(), String> {
                 codes[column].raw(),
                 block.covariance_nu2(row, column).expect("complete block"),
                 block.covariance_u2(row, column).expect("complete block"),
-                block.source_line_number(row, column).expect("source provenance")
+                block
+                    .source_line_number(row, column)
+                    .expect("source provenance")
             );
         }
     }
