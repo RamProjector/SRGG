@@ -11,20 +11,44 @@ use std::collections::HashSet;
 use crate::{identity::CoordinateFrameId, math::Vec3d};
 
 /// Stable identity of a physical reservoir (for example, gas, radiation, or matter).
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum ReservoirScope {
+    Internal,
+    ExternalBoundary,
+}
+
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
-pub struct ReservoirId(String);
+pub struct ReservoirId {
+    value: String,
+    scope: ReservoirScope,
+}
 
 impl ReservoirId {
     pub fn new(value: impl Into<String>) -> Result<Self, ExchangeError> {
+        Self::with_scope(value, ReservoirScope::Internal)
+    }
+
+    pub fn external_boundary(value: impl Into<String>) -> Result<Self, ExchangeError> {
+        Self::with_scope(value, ReservoirScope::ExternalBoundary)
+    }
+
+    fn with_scope(
+        value: impl Into<String>,
+        scope: ReservoirScope,
+    ) -> Result<Self, ExchangeError> {
         let value = value.into();
         if value.trim().is_empty() {
             return Err(ExchangeError::MissingIdentityOrProvenance);
         }
-        Ok(Self(value))
+        Ok(Self { value, scope })
     }
 
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.value
+    }
+
+    pub const fn scope(&self) -> ReservoirScope {
+        self.scope
     }
 }
 
@@ -227,6 +251,7 @@ pub enum ExchangeError {
     MissingOrUnexpectedFrame,
     DuplicateTransfer,
     DuplicateReservoir,
+    EmptyReservoirSet,
     FrameMismatch,
     NonFiniteAccumulation,
 }
@@ -287,6 +312,39 @@ impl ConservationLedger {
         Ok(net)
     }
 
+    /// Net change summed over all reservoirs of one scope. The internal and
+    /// external-boundary totals should be equal and opposite when every transfer
+    /// endpoint is represented and no accounting term is missing.
+    pub fn net_change_for_scope(
+        &self,
+        scope: ReservoirScope,
+        quantity: &ConservedQuantity,
+        frame: Option<CoordinateFrameId>,
+    ) -> Result<TransferValue, ExchangeError> {
+        if quantity.is_vector() != frame.is_some() {
+            return Err(ExchangeError::MissingOrUnexpectedFrame);
+        }
+        let mut total = TransferValue::zero_for(quantity);
+        for transfer in &self.transfers {
+            if &transfer.quantity != quantity {
+                continue;
+            }
+            if transfer.source.scope() == scope {
+                if transfer.frame != frame {
+                    return Err(ExchangeError::FrameMismatch);
+                }
+                total = total.checked_add(transfer.amount.signed(-1.0))?;
+            }
+            if transfer.destination.scope() == scope {
+                if transfer.frame != frame {
+                    return Err(ExchangeError::FrameMismatch);
+                }
+                total = total.checked_add(transfer.amount)?;
+            }
+        }
+        Ok(total)
+    }
+
     /// Sum of net changes across the named reservoirs. For a closed set that
     /// includes every endpoint, internal transfers cancel up to floating-point
     /// accumulation error. Vector quantities are never combined across frames.
@@ -296,6 +354,9 @@ impl ConservationLedger {
         quantity: &ConservedQuantity,
         frame: Option<CoordinateFrameId>,
     ) -> Result<TransferValue, ExchangeError> {
+        if reservoirs.is_empty() {
+            return Err(ExchangeError::EmptyReservoirSet);
+        }
         for (index, reservoir) in reservoirs.iter().enumerate() {
             if reservoirs[..index].contains(reservoir) {
                 return Err(ExchangeError::DuplicateReservoir);
@@ -353,6 +414,63 @@ mod tests {
                 None
             ),
             Ok(TransferValue::Scalar { value_si: 0.0 })
+        );
+    }
+
+    #[test]
+    fn external_boundary_flux_is_explicit_and_balances_internal_change() {
+        let mut ledger = ConservationLedger::new();
+        let boundary = ReservoirId::external_boundary("cosmic_inflow").unwrap();
+        let gas = reservoir("gas");
+        ledger
+            .record(
+                TransferRecord::new(
+                    TransferId::new("inflow-1").unwrap(),
+                    boundary.clone(),
+                    gas.clone(),
+                    ConservedQuantity::Mass,
+                    TransferValue::Scalar { value_si: 4.0 },
+                    None,
+                    10,
+                    11,
+                    "accretion-model@1",
+                )
+                .unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            ledger.net_change_for_scope(
+                ReservoirScope::Internal,
+                &ConservedQuantity::Mass,
+                None
+            ),
+            Ok(TransferValue::Scalar { value_si: 4.0 })
+        );
+        assert_eq!(
+            ledger.net_change_for_scope(
+                ReservoirScope::ExternalBoundary,
+                &ConservedQuantity::Mass,
+                None
+            ),
+            Ok(TransferValue::Scalar { value_si: -4.0 })
+        );
+    }
+
+    #[test]
+    fn empty_or_duplicate_reservoir_sets_are_rejected() {
+        let ledger = ConservationLedger::new();
+        assert_eq!(
+            ledger.net_change_across(&[], &ConservedQuantity::Mass, None),
+            Err(ExchangeError::EmptyReservoirSet)
+        );
+        let same = reservoir("gas");
+        assert_eq!(
+            ledger.net_change_across(
+                &[same.clone(), same],
+                &ConservedQuantity::Mass,
+                None
+            ),
+            Err(ExchangeError::DuplicateReservoir)
         );
     }
 
