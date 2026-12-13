@@ -557,6 +557,22 @@ mod tests {
     }
 
     #[test]
+    fn two_particle_virial_and_pressure_match_analytic_values() {
+        let system = LjSystem::from_state(
+            10.0,
+            3.0,
+            vec![[1.0, 1.0, 1.0], [3.0, 1.0, 1.0]],
+            vec![[0.0; 3]; 2],
+        )
+        .unwrap();
+        let expected_virial = -0.36328125;
+        assert!((system.virial - expected_virial).abs() < 1e-14);
+        let expected_pressure = expected_virial / (3.0 * system.volume())
+            + lj::tail_pressure(system.density(), system.cutoff);
+        assert!((system.pressure() - expected_pressure).abs() < 1e-14);
+    }
+
+    #[test]
     fn nve_conserves_energy_and_momentum() {
         let mut s = LjSystem::fcc_lattice(3, 0.8, 1.0, 2.5, 11).unwrap();
         let e0 = s.kinetic_energy() + s.potential_energy_shifted();
