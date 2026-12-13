@@ -84,6 +84,10 @@ This mass-only uncertainty does not yet include uncertainty in the conversion co
 2. *The AME2026 atomic mass evaluation (I)*, Chinese Physics C (2026), Appendix on alpha-decay energies. The published convention distinguishes atomic-mass Q values from values constructed from bare nuclear masses.
 3. Purdue University, Nuclear Physics course reference sheet, equations for neutron and proton separation energies: https://www.physics.purdue.edu/~robichf/class342/sprg25_t2_v1.pdf.
 
-## Current implementation boundary
+## Implementation update (2026-12-13)
 
-The Rust core currently implements neutral-atomic-mass beta-minus, beta-plus, and electron-capture Q-value kernels with explicit two-mass covariance. Alpha-decay Q values and neutron/proton separation energies are research-specified here but are not yet implemented. Multi-input covariance propagation is a prerequisite for reporting defensible uncertainties for these three-mass expressions.
+The Rust core now contains initial formula kernels for neutral-atomic-mass alpha-decay Q values, neutron separation energy, and proton separation energy. The functions enforce the stated atomic/free-particle conventions, ground-state identity, and Z/A transitions. Three-input mass uncertainty propagation accepts all three pairwise covariances, checks pairwise bounds and positive-semidefinite consistency, and leaves uncertainty unavailable when any required uncertainty or covariance is missing.
+
+Regression tests were added for each mass relation, convention/particle identity, independent-input uncertainty propagation, incomplete covariance, and a non-positive-semidefinite covariance matrix. These are implementation-level tests, not yet independently CI-verified as of this document update. Evaluated AME2026 benchmark comparisons, source-data pinning, excitation-energy corrections, atomic rearrangement/recoil corrections, and conversion-constant uncertainty remain open validation work.
+
+The Rust core also retains the earlier neutral-atomic-mass beta-minus, beta-plus, and electron-capture kernels. None of these formula kernels constitutes a complete mass-table importer, nuclear structure model, or general reaction-network solver.
