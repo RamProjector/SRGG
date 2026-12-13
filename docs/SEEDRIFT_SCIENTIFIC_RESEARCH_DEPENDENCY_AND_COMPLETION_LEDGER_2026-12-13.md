@@ -574,3 +574,14 @@ The parser is explicitly tied to the AME2026 file layout. It reconstructs neutra
 **Verification:** Rust Core workflow run `49095355593` passed on source commit `d0ed0b6027ba480eaf499d18b05d8478ed528198`: formatting passed, 99 tests passed, and Clippy passed with warnings denied.
 
 **Next:** add a versioned NUBASE raw-state parser that preserves ground/isomer/level/resonance/IAS codes and branch-intensity provenance; then parse AME covariance coverage before calculating complete Q uncertainties.
+
+
+## 20. NUBASE2026 evaluated-state metadata parser — 2026-12-13
+
+Implemented `engine/crates/seedrift-core/src/nubase2026.rs` and extended `NuclearStateId` with an evaluated raw-code identity variant.
+
+The parser preserves A/Z/state index and symbol, explicit m/n isomer identity, ambiguous evaluated state codes, mass excess and excitation fields in keV, estimate markers, half-life text/unit/uncertainty, spin/parity, ENSDF year, isomer-order flags, raw decay data, and source line number. It does not infer decay probabilities, convert half-life units, or construct branch schemes from the raw decay field.
+
+**Verification:** Rust Core workflow run `49095665253` passed on source commit `10af0ee72892e496ab432586b8da48503db4aaeb`: formatting passed, 103 tests passed, and Clippy passed with warnings denied.
+
+**Remaining:** normalize half-life units with explicit time-unit semantics; parse decay-mode/intensity grammar while preserving inferred-versus-explicit branch provenance; map each channel to a product inventory; and validate branch probability sets against the network contracts.
