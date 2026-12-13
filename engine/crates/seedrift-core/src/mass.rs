@@ -522,7 +522,6 @@ mod tests {
     }
 }
 
-
 /// Pairwise covariances for a three-mass linear combination, in u^2.
 /// The field names refer to the input order documented by each calculation.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -596,9 +595,7 @@ pub fn neutron_separation_energy(
     validate_free_particle(neutron, 0, 1)?;
     let p = parent.state.nuclide();
     let d = daughter.state.nuclide();
-    if p.proton_number() != d.proton_number()
-        || p.mass_number() != d.mass_number() + 1
-    {
+    if p.proton_number() != d.proton_number() || p.mass_number() != d.mass_number() + 1 {
         return Err(QValueError::WrongNeutronSeparationTransition);
     }
     build_three_mass_result(
@@ -692,11 +689,7 @@ fn build_three_mass_result(
     ) {
         (Some(s0), Some(s1), Some(s2), Some(cov)) => {
             let sigmas = [s0, s1, s2];
-            let covariances = [
-                cov.first_second_u2,
-                cov.first_third_u2,
-                cov.second_third_u2,
-            ];
+            let covariances = [cov.first_second_u2, cov.first_third_u2, cov.second_third_u2];
             let pairs = [(0, 1), (0, 2), (1, 2)];
             for (value, (i, j)) in covariances.iter().zip(pairs) {
                 if value.abs() > sigmas[i] * sigmas[j] + f64::EPSILON {
@@ -717,9 +710,7 @@ fn build_three_mass_result(
                 .abs()
                 .max((c01 * c02 * c12).abs())
                 .max(f64::MIN_POSITIVE);
-            if !determinant.is_finite()
-                || determinant < -64.0 * f64::EPSILON * determinant_scale
-            {
+            if !determinant.is_finite() || determinant < -64.0 * f64::EPSILON * determinant_scale {
                 return Err(QValueError::InvalidCovariance);
             }
 
@@ -751,19 +742,21 @@ fn build_three_mass_result(
     })
 }
 
-
 #[cfg(test)]
 mod three_mass_tests {
     use super::*;
     use crate::decay_scheme::NuclearStateId;
     use crate::nuclear::Nuclide;
 
-    fn rec(z: u16, n: u16, mass: f64, sigma: Option<f64>, convention: MassConvention) -> MassRecord {
+    fn rec(
+        z: u16,
+        n: u16,
+        mass: f64,
+        sigma: Option<f64>,
+        convention: MassConvention,
+    ) -> MassRecord {
         MassRecord::new(
-            NuclearState::new(
-                Nuclide::new(z, n).expect("nuclide"),
-                NuclearStateId::Ground,
-            ),
+            NuclearState::new(Nuclide::new(z, n).expect("nuclide"), NuclearStateId::Ground),
             convention,
             mass,
             sigma,
@@ -787,7 +780,10 @@ mod three_mass_tests {
         let p = rec(6, 7, 13.0, None, MassConvention::NeutralAtom);
         let d = rec(6, 6, 12.0, None, MassConvention::NeutralAtom);
         let n = rec(0, 1, 1.0, None, MassConvention::FreeParticle);
-        assert_eq!(neutron_separation_energy(p, d, n, None).unwrap().q_mev(), 0.0);
+        assert_eq!(
+            neutron_separation_energy(p, d, n, None).unwrap().q_mev(),
+            0.0
+        );
         let wrong = rec(0, 1, 1.0, None, MassConvention::NeutralAtom);
         assert_eq!(
             neutron_separation_energy(p, d, wrong, None),
@@ -800,7 +796,10 @@ mod three_mass_tests {
         let p = rec(6, 7, 13.0, None, MassConvention::NeutralAtom);
         let d = rec(5, 7, 12.0, None, MassConvention::NeutralAtom);
         let h = rec(1, 0, 1.0, None, MassConvention::NeutralAtom);
-        assert_eq!(proton_separation_energy(p, d, h, None).unwrap().q_mev(), 0.0);
+        assert_eq!(
+            proton_separation_energy(p, d, h, None).unwrap().q_mev(),
+            0.0
+        );
     }
 
     #[test]
@@ -820,7 +819,9 @@ mod three_mass_tests {
         let d = rec(6, 6, 12.0, Some(2e-6), MassConvention::NeutralAtom);
         let n = rec(0, 1, 1.0, Some(3e-6), MassConvention::FreeParticle);
         assert_eq!(
-            neutron_separation_energy(p, d, n, None).unwrap().mass_uncertainty_mev(),
+            neutron_separation_energy(p, d, n, None)
+                .unwrap()
+                .mass_uncertainty_mev(),
             None
         );
     }
