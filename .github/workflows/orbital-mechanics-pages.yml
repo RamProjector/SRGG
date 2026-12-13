@@ -3,7 +3,7 @@ name: Publish orbital mechanics preview
 on:
   push:
     branches:
-      - feature/biome-ground-cover-instancing
+      - main
     paths:
       - "simulations/orbital-mechanics/**"
       - ".github/workflows/orbital-mechanics-pages.yml"
