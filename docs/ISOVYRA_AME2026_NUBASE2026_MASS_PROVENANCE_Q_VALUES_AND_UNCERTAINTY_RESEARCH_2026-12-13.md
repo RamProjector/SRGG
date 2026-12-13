@@ -29,6 +29,7 @@ The AME distribution page explicitly instructs users to cite the original AME pa
 - AME2026 Part II, *Chinese Physics C* 50, 120003 (2026), DOI: https://doi.org/10.1088/1674-1137/aebceb (publisher page lists online availability 2026-12-15)
 
 Official data and publication index: https://www.anl.gov/phy/atomic-mass-data-resources
+- AME2026 covariance archive: https://www.anl.gov/sites/www/files/2026-11/covariance.mas26.zip
 
 ### NUBASE2026 — state properties and decay data
 
@@ -53,6 +54,39 @@ Pin AME2026 and NUBASE2026 as distinct, versioned source releases, but preserve 
 - mass convention and units.
 
 Do not overwrite older AME/NUBASE records. A simulation run must be able to identify the exact evaluation used.
+
+## 2.1. Observed source-file formats and evaluation markers
+
+The downloaded AME2026 mass table is exposed by Argonne as `mass_1.mas26.txt`; its internal file header identifies the table as `mass.mas26`. Preserve both the download filename and the internal table identifier. The file header gives the fixed-width Fortran layout:
+
+`a1,i3,i5,i5,i5,1x,a3,a4,1x,f14.6,f12.6,f13.5,1x,f10.5,1x,a2,f13.5,f11.5,1x,i3,1x,f13.6,f12.6`
+
+It explicitly warns that the format differs from AME2016 and that additional digits were added to binding-energy, beta-decay-energy, and atomic-mass fields. In the final atomic-mass fields, the integer part is a separate `i3` field, followed by the fractional atomic mass in micro-u and its uncertainty in micro-u. Convert only after parsing the integer and fractional parts independently:
+
+\[
+M_a/u = A_{\mathrm{integer}} + \frac{m_{\mathrm{fraction}}(\mu u)}{10^6}.
+\]
+
+The table marks estimated (non-experimental) values with `#` and quantities that cannot be calculated with `*`. These markers must become typed status/missing-value states; they must not be silently stripped and treated as ordinary measured numbers.
+
+Official file: https://www.anl.gov/sites/www/files/2026-12/mass_1.mas26.txt
+
+NUBASE2026 is also fixed-width and documents the field map at the top of `nubase.mas26`. The state code is not merely a ground/isomer boolean: the numeric state index distinguishes ground states, isomers, levels, resonances, and isobaric analogue states; the accompanying state character further qualifies some entries. The importer must preserve the raw state code and map only well-understood codes into the current `NuclearStateId` type. Additional state classes require an explicit schema extension, not lossy coercion.
+
+NUBASE field semantics include:
+- mass excess and uncertainty in keV;
+- isomer excitation energy and uncertainty in keV;
+- origin code for excitation energy;
+- separate flags for uncertain ground/isomer ordering and reversed isomer ordering;
+- half-life, unit, and uncertainty, including the literal `stbl` stable marker;
+- spin/parity and isospin annotations;
+- decay modes and branching intensities.
+
+The file explicitly marks values estimated from the trend in mass surface (TMS) or neighboring-nuclei systematics (TNN). It also notes that, in some ASCII entries, the final branch intensity is inferred by subtracting the listed intensities from 100%. Preserve this inferred-vs-explicit distinction: a residual branch probability reconstructed for tabular completeness must not be presented as a directly measured branch.
+
+Official file: https://www.anl.gov/sites/www/files/2026-11/nubase.mas26.txt
+
+The covariance archive is a separate ZIP resource; it must be pinned and parsed independently. Do not infer covariance coverage from the presence of an uncertainty value in the mass table.
 
 ## 3. Atomic mass is not bare nuclear mass
 
