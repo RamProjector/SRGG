@@ -280,8 +280,9 @@ impl ValidityDomain {
     }
 
     pub fn classify(self, value: f64) -> DomainStatus {
+        // Non-finite input is invalid/unknown, not evidence of physical extrapolation.
         if !value.is_finite() {
-            return DomainStatus::OutOfDomain;
+            return DomainStatus::UnknownDomain;
         }
         if value < self.lower || value > self.upper {
             return DomainStatus::OutOfDomain;
@@ -650,7 +651,9 @@ mod tests {
         assert_eq!(domain.classify(105.0), DomainStatus::NearBoundary);
         assert_eq!(domain.classify(200.0), DomainStatus::NearBoundary);
         assert_eq!(domain.classify(99.9), DomainStatus::OutOfDomain);
-        assert_eq!(domain.classify(f64::NAN), DomainStatus::OutOfDomain);
+        assert_eq!(domain.classify(f64::NAN), DomainStatus::UnknownDomain);
+        assert_eq!(domain.classify(f64::INFINITY), DomainStatus::UnknownDomain);
+        assert_eq!(domain.classify(f64::NEG_INFINITY), DomainStatus::UnknownDomain);
     }
 
     #[test]
@@ -889,6 +892,26 @@ mod tests {
             MultiValidityDomain::new(vec![axis.clone(), axis]),
             Err(ParameterError::DuplicateDomainAxis)
         );
+    }
+
+    #[test]
+    fn multidimensional_domain_treats_non_finite_coordinates_as_unknown() {
+        let domain = MultiValidityDomain::new(vec![DomainAxis::new(
+            "temperature",
+            "K",
+            ValidityDomain::new(250.0, 400.0, 0.05).expect("temperature range"),
+        )
+        .expect("temperature axis")])
+        .expect("multidimensional domain");
+
+        for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let state = [StateCoordinate {
+                state_variable: "temperature",
+                value,
+                si_unit: "K",
+            }];
+            assert_eq!(domain.classify(&state), DomainStatus::UnknownDomain);
+        }
     }
 
     #[test]
