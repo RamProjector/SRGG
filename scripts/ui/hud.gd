@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Presentation-only HUD for the first Seedrift expedition loop.
+## Presentation-only HUD for the legacy planetary visualization prototype; not the scientific authority.
 
 var prompt_label: Label
 var progress_label: Label
@@ -101,7 +101,7 @@ func _build_hud() -> void:
     add_child(specimen_card)
 
     var title := _make_label(Vector2(36, 28), Vector2(350, 28), 22)
-    title.text = "SEEDRIFT  /  BLOOMFIELDS"
+    title.text = "ISOVYRA  /  FIELD PROTOTYPE"
     title.add_theme_color_override("font_color", Color(0.45, 1.0, 0.86, 1))
     _make_icon(ICON_BEACON, Vector2(10, 62), Vector2(22, 22))
     objective_label = _make_label(Vector2(40, 62), Vector2(390, 42), 18)
@@ -323,7 +323,7 @@ func _refresh_objective() -> void:
         next_step = "Traverse the field to chart the Resonance Map  (" + str(int(_state_value("map_coverage", 0.0))) + "%)"
     if inventory != null and inventory.count(&"organic_unit") > 0:
         next_step = "Return to the field beacon and press E"
-    var objective: String = "OBJECTIVE  •  " + next_step
+    var objective: String = "FIELD STUDY  •  " + next_step
     if objective == _last_objective:
         return
     _last_objective = objective
