@@ -135,7 +135,6 @@ impl DecayBranch {
     }
 }
 
-
 /// Derives additive baryon number, electric charge (in units of e), and
 /// electron-family lepton number for the supported decay-product vocabulary.
 /// Nuclear-state contributions use integer Z and A; no atomic-electron
@@ -420,80 +419,114 @@ mod tests {
     #[test]
     fn beta_minus_decay_conserves_baryon_charge_and_lepton_number() {
         let parent = state(27, 33, NuclearStateId::Ground);
-        let value = branch(1.0, vec![
-            DecayProduct::NuclearState(state(28, 32, NuclearStateId::Ground)),
-            DecayProduct::Particle(DecayParticle::Electron),
-            DecayProduct::Particle(DecayParticle::ElectronAntineutrino),
-        ]);
+        let value = branch(
+            1.0,
+            vec![
+                DecayProduct::NuclearState(state(28, 32, NuclearStateId::Ground)),
+                DecayProduct::Particle(DecayParticle::Electron),
+                DecayProduct::Particle(DecayParticle::ElectronAntineutrino),
+            ],
+        );
         assert_eq!(value.validate_conservation(parent), Ok(()));
     }
 
     #[test]
     fn beta_plus_decay_conserves_baryon_charge_and_lepton_number() {
         let parent = state(27, 33, NuclearStateId::Ground);
-        let value = branch(1.0, vec![
-            DecayProduct::NuclearState(state(26, 34, NuclearStateId::Ground)),
-            DecayProduct::Particle(DecayParticle::Positron),
-            DecayProduct::Particle(DecayParticle::ElectronNeutrino),
-        ]);
+        let value = branch(
+            1.0,
+            vec![
+                DecayProduct::NuclearState(state(26, 34, NuclearStateId::Ground)),
+                DecayProduct::Particle(DecayParticle::Positron),
+                DecayProduct::Particle(DecayParticle::ElectronNeutrino),
+            ],
+        );
         assert_eq!(value.validate_conservation(parent), Ok(()));
     }
 
     #[test]
     fn gamma_transition_between_isomer_and_ground_state_conserves_totals() {
         let parent = state(27, 33, NuclearStateId::Isomer { index: 1 });
-        let value = branch(1.0, vec![
-            DecayProduct::NuclearState(state(27, 33, NuclearStateId::Ground)),
-            DecayProduct::Particle(DecayParticle::Gamma),
-        ]);
+        let value = branch(
+            1.0,
+            vec![
+                DecayProduct::NuclearState(state(27, 33, NuclearStateId::Ground)),
+                DecayProduct::Particle(DecayParticle::Gamma),
+            ],
+        );
         assert_eq!(value.validate_conservation(parent), Ok(()));
     }
 
     #[test]
     fn neutron_emission_conserves_baryon_number_and_charge() {
         let parent = state(27, 34, NuclearStateId::Ground);
-        let value = branch(1.0, vec![
-            DecayProduct::NuclearState(state(27, 33, NuclearStateId::Ground)),
-            DecayProduct::Particle(DecayParticle::Neutron),
-        ]);
+        let value = branch(
+            1.0,
+            vec![
+                DecayProduct::NuclearState(state(27, 33, NuclearStateId::Ground)),
+                DecayProduct::Particle(DecayParticle::Neutron),
+            ],
+        );
         assert_eq!(value.validate_conservation(parent), Ok(()));
     }
 
     #[test]
     fn rejects_baryon_number_violation_in_decay_products() {
         let parent = state(27, 33, NuclearStateId::Ground);
-        let value = branch(1.0, vec![
-            DecayProduct::NuclearState(state(28, 33, NuclearStateId::Ground)),
-        ]);
-        assert_eq!(value.validate_conservation(parent),
+        let value = branch(
+            1.0,
+            vec![DecayProduct::NuclearState(state(
+                28,
+                33,
+                NuclearStateId::Ground,
+            ))],
+        );
+        assert_eq!(
+            value.validate_conservation(parent),
             Err(DecayConservationError::BaryonNumberNotConserved {
-                parent: 60, products: 61,
-            }));
+                parent: 60,
+                products: 61,
+            })
+        );
     }
 
     #[test]
     fn rejects_electric_charge_violation_in_decay_products() {
         let parent = state(27, 33, NuclearStateId::Ground);
-        let value = branch(1.0, vec![
-            DecayProduct::NuclearState(state(28, 32, NuclearStateId::Ground)),
-        ]);
-        assert_eq!(value.validate_conservation(parent),
+        let value = branch(
+            1.0,
+            vec![DecayProduct::NuclearState(state(
+                28,
+                32,
+                NuclearStateId::Ground,
+            ))],
+        );
+        assert_eq!(
+            value.validate_conservation(parent),
             Err(DecayConservationError::ElectricChargeNotConserved {
-                parent: 27, products: 28,
-            }));
+                parent: 27,
+                products: 28,
+            })
+        );
     }
 
     #[test]
     fn rejects_lepton_number_violation_in_decay_products() {
         let parent = state(27, 33, NuclearStateId::Ground);
-        let value = branch(1.0, vec![
-            DecayProduct::NuclearState(state(28, 32, NuclearStateId::Ground)),
-            DecayProduct::Particle(DecayParticle::Electron),
-        ]);
-        assert_eq!(value.validate_conservation(parent),
+        let value = branch(
+            1.0,
+            vec![
+                DecayProduct::NuclearState(state(28, 32, NuclearStateId::Ground)),
+                DecayProduct::Particle(DecayParticle::Electron),
+            ],
+        );
+        assert_eq!(
+            value.validate_conservation(parent),
             Err(DecayConservationError::ElectronLeptonNumberNotConserved {
-                parent: 0, products: 1,
-            }));
+                parent: 0,
+                products: 1,
+            })
+        );
     }
 
 }
