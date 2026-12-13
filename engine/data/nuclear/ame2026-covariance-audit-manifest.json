@@ -18,7 +18,7 @@
   "audit": {
     "workflow": "ISOVYRA Rust Core",
     "run_id": 49106207017,
-    "code_commit": "dca638dee329cad141ff540671d34acd5205a94e",
+    "code_commit": "9b6d9d030eb67b39ab5c61664342c33e458bacef",
     "result": "passed",
     "rust_tests": 145,
     "rust_tests_failed": 0,
@@ -31,7 +31,10 @@
     "negative_off_diagonal_covariances": 91520,
     "special_particle_entries": 0,
     "minimum_covariance_nu2": -103501880,
-    "maximum_covariance_nu2": 81665860000
+    "maximum_covariance_nu2": 81665860000,
+    "workflow_run_id": 49106647188,
+    "pairwise_correlation_bound_violations": 0,
+    "maximum_absolute_pairwise_correlation": 0.9999995981634979
   },
   "semantics": {
     "code_format": "AAA ZZZ i, where AAA is mass number, ZZZ is proton number, and i is isomer-state digit",
@@ -41,7 +44,7 @@
     },
     "stored_triangle": "one ordered lower-triangular orientation; each diagonal is a variance",
     "negative_off_diagonal": "valid covariance sign; not an error",
-    "validation_scope": "record grammar, code decoding, finite values, non-negative diagonal variances, lower-triangle order, sorted unique pair order, complete triangular entry count, and diagonal coverage",
+    "validation_scope": "record grammar, code decoding, finite values, non-negative diagonal variances, lower-triangle order, sorted unique pair order, complete triangular entry count, diagonal coverage, and pairwise Cauchy-Schwarz bounds |Cij| <= sqrt(Cii*Cjj)",
     "not_validated": "global positive-semidefiniteness/eigenvalue spectrum of the full 1491x1491 covariance matrix"
   },
   "citation": {
