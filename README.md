@@ -20,10 +20,11 @@ The name ISOVYRA is coined for this project; it is not an established scientific
 - [Nuclear physics and nucleosynthesis research](docs/SEEDRIFT_NUCLEAR_PHYSICS_REACTION_NETWORKS_STELLAR_BURNING_AND_BIG_BANG_NUCLEOSYNTHESIS_RESEARCH_2026-12-13.md)
 - [Multi-branch radioactive decay research and network implementation](docs/SEEDRIFT_MULTIBRANCH_RADIOACTIVE_DECAY_NETWORKS_WEAK_PROCESS_ACCOUNTING_AND_NUMERICAL_ACCEPTANCE_RESEARCH_2026-12-13.md)
 - [AME2026/NUBASE2026 mass provenance and Q-value research](docs/ISOVYRA_AME2026_NUBASE2026_MASS_PROVENANCE_Q_VALUES_AND_UNCERTAINTY_RESEARCH_2026-12-13.md)
+- [Legacy Godot prototype visual review](docs/ISOVYRA_LEGACY_GODOT_PROTOTYPE_VISUAL_REVIEW_2026-12-13.md)
 
 ## Existing Godot exploration prototype
 
-The Godot project remains part of the repository as an interactive planetary exploration prototype. Its runtime, controls, assets, and validation instructions are documented below; gameplay features must not displace the scientific dependency order.
+The Godot project remains part of the repository as a legacy planetary exploration prototype. Its current HUD is still game-oriented and is not accepted as the scientific interface; see the [visual review](docs/ISOVYRA_LEGACY_GODOT_PROTOTYPE_VISUAL_REVIEW_2026-12-13.md). Gameplay features must not displace the scientific dependency order.
 
 ## Current task plan and continuation guide
 
