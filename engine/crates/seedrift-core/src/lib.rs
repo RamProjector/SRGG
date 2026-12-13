@@ -19,7 +19,8 @@ pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d};
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use math::Vec3d;
 pub use nuclear::{
-    DecayError, NuclearReaction, Nuclide, NuclideError, RadioactiveDecay, ReactionError, ReactionTerm,
+    two_member_decay_chain, BatemanError, DecayError, NuclearReaction, Nuclide, NuclideError,
+    RadioactiveDecay, ReactionError, ReactionTerm,
     ReactionTermError,
 };
 pub use random::{SeededRng, RNG_ALGORITHM_VERSION};
