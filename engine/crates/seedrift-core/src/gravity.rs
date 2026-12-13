@@ -192,7 +192,7 @@ mod tests {
     #[test]
     fn pair_force_impulse_is_an_internal_momentum_exchange() {
         use crate::exchange::{
-            ConservedQuantity, ConservationLedger, ReservoirId, TransferId, TransferRecord,
+            ConservationLedger, ConservedQuantity, ReservoirId, TransferId, TransferRecord,
             TransferValue,
         };
 
