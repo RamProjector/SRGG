@@ -26,10 +26,7 @@ impl Ame2026CovarianceCode {
         let mass_number = raw / 10_000;
         let proton_number = (raw % 10_000) / 10;
         let isomer = (raw % 10) as u8;
-        if mass_number == 0
-            || mass_number > u32::from(u16::MAX)
-            || proton_number > mass_number
-        {
+        if mass_number == 0 || mass_number > u32::from(u16::MAX) || proton_number > mass_number {
             return Err(Ame2026CovarianceParseError::InvalidNuclideCode { raw });
         }
 
@@ -46,9 +43,7 @@ impl Ame2026CovarianceCode {
                 mass_number,
                 proton_number,
                 isomer,
-            } => {
-                mass_number as u32 * 10_000 + proton_number as u32 * 10 + isomer as u32
-            }
+            } => mass_number as u32 * 10_000 + proton_number as u32 * 10 + isomer as u32,
             Self::PionPlus => 11,
             Self::PionMinus => 12,
         }
@@ -87,11 +82,23 @@ impl Ame2026CovarianceEntry {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Ame2026CovarianceParseError {
-    InvalidNuclideCode { raw: u32 },
-    InvalidCovarianceValue { line_number: usize },
-    InvalidLowerTriangleOrder { line_number: usize, first: u32, second: u32 },
-    NegativeVariance { line_number: usize },
-    InvalidRecord { line_number: usize },
+    InvalidNuclideCode {
+        raw: u32,
+    },
+    InvalidCovarianceValue {
+        line_number: usize,
+    },
+    InvalidLowerTriangleOrder {
+        line_number: usize,
+        first: u32,
+        second: u32,
+    },
+    NegativeVariance {
+        line_number: usize,
+    },
+    InvalidRecord {
+        line_number: usize,
+    },
 }
 
 /// Parses one covariance source line. Blank/header/comment lines return None.
@@ -148,12 +155,10 @@ mod tests {
 
     #[test]
     fn parses_published_neutron_hydrogen_and_tritium_covariance_records() {
-        let variance = parse_ame2026_covariance_line(
-            "     10000               10000           0.22302790",
-            6,
-        )
-        .expect("variance row")
-        .expect("data record");
+        let variance =
+            parse_ame2026_covariance_line("     10000               10000           0.22302790", 6)
+                .expect("variance row")
+                .expect("data record");
         assert!(variance.is_variance());
         assert_eq!(variance.first().raw(), 10000);
         assert_eq!(variance.covariance_nu2(), 0.22302790);
