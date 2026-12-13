@@ -123,11 +123,25 @@ pub enum NubaseDecayDatumKind {
 pub enum NubaseDecayIntensity {
     Unspecified,
     Unknown,
-    Exact { percent: f64, uncertainty_raw: Option<String> },
-    Approximate { percent: f64, uncertainty_raw: Option<String> },
-    LessThan { limit_percent: f64, uncertainty_raw: Option<String> },
-    GreaterThan { limit_percent: f64, uncertainty_raw: Option<String> },
-    Unparsed { raw: String },
+    Exact {
+        percent: f64,
+        uncertainty_raw: Option<String>,
+    },
+    Approximate {
+        percent: f64,
+        uncertainty_raw: Option<String>,
+    },
+    LessThan {
+        limit_percent: f64,
+        uncertainty_raw: Option<String>,
+    },
+    GreaterThan {
+        limit_percent: f64,
+        uncertainty_raw: Option<String>,
+    },
+    Unparsed {
+        raw: String,
+    },
 }
 
 /// One semicolon-delimited datum from the NUBASE decay/abundance field.
@@ -141,11 +155,21 @@ pub struct NubaseDecayDatum {
 }
 
 impl NubaseDecayDatum {
-    pub fn raw(&self) -> &str { &self.raw }
-    pub fn mode(&self) -> &str { &self.mode }
-    pub const fn kind(&self) -> NubaseDecayDatumKind { self.kind }
-    pub fn intensity(&self) -> &NubaseDecayIntensity { &self.intensity }
-    pub fn annotation_raw(&self) -> Option<&str> { self.annotation_raw.as_deref() }
+    pub fn raw(&self) -> &str {
+        &self.raw
+    }
+    pub fn mode(&self) -> &str {
+        &self.mode
+    }
+    pub const fn kind(&self) -> NubaseDecayDatumKind {
+        self.kind
+    }
+    pub fn intensity(&self) -> &NubaseDecayIntensity {
+        &self.intensity
+    }
+    pub fn annotation_raw(&self) -> Option<&str> {
+        self.annotation_raw.as_deref()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
