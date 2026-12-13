@@ -19,6 +19,7 @@ The name ISOVYRA is coined for this project; it is not an established scientific
 - [Quantum foundations research](docs/SEEDRIFT_QUANTUM_MECHANICS_FIELD_THEORY_EFFECTIVE_THEORIES_AND_METAPHYSICS_BOUNDARY_RESEARCH_2026-12-13.md)
 - [Nuclear physics and nucleosynthesis research](docs/SEEDRIFT_NUCLEAR_PHYSICS_REACTION_NETWORKS_STELLAR_BURNING_AND_BIG_BANG_NUCLEOSYNTHESIS_RESEARCH_2026-12-13.md)
 - [Multi-branch radioactive decay research and network implementation](docs/SEEDRIFT_MULTIBRANCH_RADIOACTIVE_DECAY_NETWORKS_WEAK_PROCESS_ACCOUNTING_AND_NUMERICAL_ACCEPTANCE_RESEARCH_2026-12-13.md)
+- [AME2026/NUBASE2026 mass provenance and Q-value research](docs/ISOVYRA_AME2026_NUBASE2026_MASS_PROVENANCE_Q_VALUES_AND_UNCERTAINTY_RESEARCH_2026-12-13.md)
 
 ## Existing Godot exploration prototype
 
