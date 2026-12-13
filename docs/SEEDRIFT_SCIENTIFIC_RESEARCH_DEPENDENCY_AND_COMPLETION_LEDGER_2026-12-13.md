@@ -593,6 +593,6 @@ The visual-review workflow completed successfully and captured startup, planetar
 
 **Capture pass is not visual acceptance.** The screenshots still expose a game-oriented HUD (task/objective, locked loadout, rank, biome and charted-progress indicators, specimen card) with crowded top-edge controls. This is not accepted as the scientific interface and does not validate a physical planet, biosphere, or universe simulation. Findings and the required scientific-inspector direction are recorded in `docs/ISOVYRA_LEGACY_GODOT_PROTOTYPE_VISUAL_REVIEW_2026-12-13.md`.
 
-The cleanup change reduced the Godot exit warning from 51 to 46 leaked ObjectDB instances, but the leak warning remains open. The compatibility renderer also cannot set V-Sync; this is an environment warning, not a capture failure.
+The latest visual-review run (`49096197967`) no longer reports ObjectDB leaks after the runner removes/frees the main scene and waits two frames. The compatibility renderer still cannot set V-Sync; this is an environment warning, not a capture failure.
 
 The scientific website and Rust core remain the primary research workbench. The Godot prototype must not be presented as the validated simulation.
