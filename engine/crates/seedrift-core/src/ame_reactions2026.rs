@@ -158,6 +158,7 @@ pub fn parse_ame2026_reaction_table(
                             line_number,
                             column: column + 1,
                             raw: value_raw.to_owned(),
+                            raw_line: source_line.to_owned(),
                         },
                     )?;
                     (value, estimated, false, false)
