@@ -18,7 +18,6 @@ const REFERENCE: [(f64, f64, f64); 3] = [
     (0.900, -6.234, 2.544),
 ];
 const SEEDS: [u64; 3] = [2024, 2025, 2026];
-const DIFFUSION_REFERENCE: [f64; 3] = [0.061, 0.042, 0.027];
 const T_REF: f64 = 0.851;
 const DT: f64 = 0.005;
 const PRODUCTION_STEPS: usize = 20_000; // 100 t*
@@ -46,7 +45,7 @@ fn mean_and_block_sd(values: &[f64]) -> (f64, f64) {
 #[test]
 #[ignore = "long reference comparison; CI runs this explicitly in release mode"]
 fn lj_md_matches_nist_reference_isotherm() {
-    for (state_index, (rho, u_ref, p_ref)) in REFERENCE.into_iter().enumerate() {
+    for (rho, u_ref, p_ref) in REFERENCE {
         let mut block_t = Vec::new();
         let mut block_u = Vec::new();
         let mut block_p = Vec::new();
@@ -127,7 +126,7 @@ fn lj_md_matches_nist_reference_isotherm() {
             let diffusion = mean_squared_displacement / (6.0 * PRODUCTION_STEPS as f64 * DT);
             diffusion_estimates.push(diffusion);
             println!(
-                "rho {rho:.3}, seed {seed}: end-to-end MSD diffusion diagnostic D*={diffusion:.5}"
+                "rho {rho:.3}, seed {seed}: end-to-end MSD/(6t) finite-time diagnostic (not converged D*)={diffusion:.5}"
             );
         }
 
@@ -145,8 +144,7 @@ fn lj_md_matches_nist_reference_isotherm() {
             SEEDS.len()
         );
         println!(
-            "rho {rho:.3}: finite-time MSD diffusion diagnostic {diffusion:.5} (seed SD {diffusion_sd:.5}; NIST D* {:.3})",
-            DIFFUSION_REFERENCE[state_index]
+            "rho {rho:.3}: end-to-end MSD/(6t) diagnostic {diffusion:.5} (between-seed SD {diffusion_sd:.5}; not a converged diffusion coefficient)"
         );
 
         assert!(
