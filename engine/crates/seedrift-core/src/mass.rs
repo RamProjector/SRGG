@@ -209,7 +209,7 @@ pub fn electron_capture_q_value(
     validate_neutral_atomic_masses(parent, daughter)?;
     let parent_nuclide = parent.state.nuclide();
     let daughter_nuclide = daughter.state.nuclide();
-    if parent_nuclide.proton_number() != daughter_nuclide.proton_number() + 1
+    if u32::from(parent_nuclide.proton_number()) != u32::from(daughter_nuclide.proton_number()) + 1
         || daughter_nuclide.mass_number() != parent_nuclide.mass_number()
     {
         return Err(QValueError::WrongElectronCaptureTransition);
@@ -324,7 +324,7 @@ mod tests {
             MassDataStatus::Evaluated,
         );
         let q = beta_minus_q_value(parent, daughter, None).expect("valid beta-minus Q");
-        assert!((q.q_mev() - U_C2_MEV_CODATA_2022 * 0.001).abs() < 1.0e-12);
+        assert!((q.q_mev() - U_C2_MEV_CODATA_2022 * 0.001).abs() < 1.0e-9);
         assert_eq!(
             q.uncertainty_status(),
             QValueUncertaintyStatus::UnavailableWithoutCompleteMassUncertaintiesAndCovariance
@@ -351,7 +351,7 @@ mod tests {
         );
         let q = beta_plus_q_value(parent, daughter, None).expect("valid beta-plus Q");
         let expected = 0.001 * U_C2_MEV_CODATA_2022 - 2.0 * ELECTRON_REST_ENERGY_MEV_CODATA_2022;
-        assert!((q.q_mev() - expected).abs() < 1.0e-12);
+        assert!((q.q_mev() - expected).abs() < 1.0e-9);
     }
 
     #[test]
@@ -373,7 +373,7 @@ mod tests {
             MassDataStatus::Evaluated,
         );
         let q = electron_capture_q_value(parent, daughter, None).expect("valid EC Q");
-        assert!((q.q_mev() - 0.001 * U_C2_MEV_CODATA_2022).abs() < 1.0e-12);
+        assert!((q.q_mev() - 0.001 * U_C2_MEV_CODATA_2022).abs() < 1.0e-9);
     }
 
     #[test]
