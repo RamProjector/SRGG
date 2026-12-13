@@ -351,7 +351,12 @@ impl LjSystem {
                 self.vel[i][k] += half * self.force[i][k];
             }
         }
-        if self.vel.iter().flatten().all(|component| component.is_finite()) {
+        if self
+            .vel
+            .iter()
+            .flatten()
+            .all(|component| component.is_finite())
+        {
             Ok(())
         } else {
             Err(ParticlesError::NonFiniteState)
