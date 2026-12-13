@@ -15,6 +15,8 @@ pub enum Ame2026ReactionValueStatus {
     Evaluated,
     ExtrapolatedEstimate,
     Unavailable,
+    /// Blank source field; kept distinct from the explicit '*' marker.
+    Unspecified,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -130,24 +132,32 @@ pub fn parse_ame2026_reaction_table(
             let value_raw = line.get(start..start + 12).unwrap_or_default().trim();
             let uncertainty_raw = line.get(start + 12..start + 22).unwrap_or_default().trim();
 
-            let (value_kev, value_estimated) = parse_reaction_number(value_raw).ok_or(
-                Ame2026ReactionParseError::InvalidReactionValue {
-                    line_number,
-                    column: column + 1,
-                },
-            )?;
-            let (uncertainty_kev, uncertainty_estimated) = if value_kev.is_none() {
-                (None, false)
+            let (value_kev, value_estimated, blank_value) = if value_raw.is_empty() {
+                (None, false, true)
             } else {
-                parse_reaction_number(uncertainty_raw).ok_or(
-                    Ame2026ReactionParseError::InvalidReactionUncertainty {
+                let (value, estimated) = parse_reaction_number(value_raw).ok_or(
+                    Ame2026ReactionParseError::InvalidReactionValue {
                         line_number,
                         column: column + 1,
                     },
-                )?
+                )?;
+                (value, estimated, false)
             };
+            let (uncertainty_kev, uncertainty_estimated) =
+                if value_kev.is_none() || uncertainty_raw.is_empty() {
+                    (None, false)
+                } else {
+                    parse_reaction_number(uncertainty_raw).ok_or(
+                        Ame2026ReactionParseError::InvalidReactionUncertainty {
+                            line_number,
+                            column: column + 1,
+                        },
+                    )?
+                };
 
-            let status = if value_kev.is_none() {
+            let status = if blank_value {
+                Ame2026ReactionValueStatus::Unspecified
+            } else if value_kev.is_none() {
                 Ame2026ReactionValueStatus::Unavailable
             } else if value_estimated || uncertainty_estimated {
                 Ame2026ReactionValueStatus::ExtrapolatedEstimate
