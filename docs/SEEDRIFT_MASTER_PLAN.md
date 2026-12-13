@@ -1791,3 +1791,8 @@ Added `docs/SEEDRIFT_SCIENTIFIC_RESEARCH_DEPENDENCY_AND_COMPLETION_LEDGER_2026-1
 The ledger establishes sequential gates from scientific modeling/numerical foundations and fundamental physics through cosmology, stellar evolution, planetary-system formation, planetary evolution, abiogenesis, and biological evolution. It records the current gap between conversational cosmology/star-formation research and dedicated consolidated repository documents, preserves the existing origin-of-life research without expanding it as the next milestone, and defines separate states for inventory, research, cross-review, integration, specification, prototyping, validation, and implementation.
 
 The next research milestone is Gate 0: integrate the existing statistical mechanics, thermodynamics, continuum physics, numerical methods, determinism, conservation, uncertainty, and VVUQ work into one consistent foundations specification. This update is documentation and research governance only; it does not claim new runtime physics or scientific validation.
+
+
+### Research artifact-integrity correction — statistical mechanics reference (2026-12-13)
+
+A current branch inventory found that the Master Plan's dated statistical-mechanics research update names `docs/SEEDRIFT_STATISTICAL_MECHANICS_NON_EQUILIBRIUM_THERMODYNAMICS_AND_MULTISCALE_PHYSICS_RESEARCH_2026-12-13.md`, but that path is absent from the `docs/` directory and direct file lookup returns not found. Do not count this as an available research document. Gate 0 must first recover the artifact from history if it exists, or reconstruct and validate it, then reconcile the Master Plan reference.

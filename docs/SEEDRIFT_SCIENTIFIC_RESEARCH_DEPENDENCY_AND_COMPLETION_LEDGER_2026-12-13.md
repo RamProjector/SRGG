@@ -27,7 +27,7 @@ The prior `SEEDRIFT_RESEARCH_REVIEW_2026-12-12.md` says directly that its first 
 - Gravity should be a field service with explicit frame, sign, units, and mass ownership, not an all-purpose physics owner.
 - Portability must be evaluated by semantic consistency and platform-specific evidence, not assumed from a successful build.
 
-The repository contains a large collection of focused research files. The inventory includes foundational and applied physics, fluid dynamics and MHD, thermodynamics, planetary gravity, radiation, planetary accretion, protoplanetary disks, geodynamics, chemistry, origin-of-life studies, organismal biology, evolution, ecology, sensing, and rendering. The existence of a file is evidence that a topic was documented, not evidence that the topic is complete.
+The repository contains a large collection of focused research files. The inventory includes foundational and applied physics, fluid dynamics and MHD, thermodynamics, planetary gravity, radiation, planetary accretion, protoplanetary disks, geodynamics, chemistry, origin-of-life studies, organismal biology, evolution, ecology, sensing, and rendering. The existence of a file is evidence that a topic was documented, not evidence that the topic is complete. One Master Plan entry also refers to a statistical-mechanics research file that is absent from the current directory inventory; this reference must be reconciled by recovering the missing artifact or replacing the entry with a verified document.
 
 The current research library includes:
 - `SEEDRIFT_PHYSICAL_SIMULATION_AND_COLLISION_RESEARCH_2026-12-01.md`
@@ -59,7 +59,7 @@ Complete before treating any domain solver as implementation-ready:
 - deterministic reproducibility policy, event ordering, stochastic streams, and cross-platform floating-point limitations;
 - multirate scheduling and conservative transitions between particle, individual, population, field, and aggregate representations.
 
-**Existing support:** physical-simulation research, advanced physics, nonequilibrium thermodynamics, statistical-mechanics research referenced by the Master Plan, fluid dynamics/MHD, and the integrated simulation architecture.
+**Existing support:** physical-simulation research, advanced physics, nonequilibrium thermodynamics, fluid dynamics/MHD, and the integrated simulation architecture. The Master Plan records a statistical-mechanics research update and names a corresponding file, but that file was not present in the current `docs/` inventory when checked. Treat this as an unresolved artifact-integrity gap; do not count the missing file as an available research source.
 
 **Open work:** unify these into one consistent foundations specification, reconcile duplicate/overlapping equations and terminology, identify missing governing principles, define benchmark suites, and show how the foundations map to Rust core contracts. Do not claim a universal solver or a single fidelity abstraction.
 
@@ -188,3 +188,8 @@ A gate may be revisited when a downstream dependency reveals a missing assumptio
 - Head SHA at review: `910b469dad6a4e78f327ef505a84c7b8536daf32`.
 - The PR metadata reported mergeable at the time of this review; this is not a merge approval and does not replace current checks or review gates.
 - This ledger is documentation only. No runtime solver, scientific benchmark, or game behavior was changed or validated by adding it.
+
+
+## 8. Artifact-integrity correction
+
+The Master Plan contains a dated update stating that `SEEDRIFT_STATISTICAL_MECHANICS_NON_EQUILIBRIUM_THERMODYNAMICS_AND_MULTISCALE_PHYSICS_RESEARCH_2026-12-13.md` was added. A direct lookup of that path returned not found, and the current `docs/` directory listing does not contain it. The Master Plan's summary therefore overstates the durable research artifacts available in the branch. This must be corrected in the next Gate 0 work: either recover the exact missing document from repository history if it exists, or reconstruct and validate the research document before retaining the claim. Do not treat a Master Plan paragraph as a substitute for its absent source artifact.
