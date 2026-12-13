@@ -398,3 +398,30 @@ The first nuclear bookkeeping kernel is also committed in Rust:
 | Gate 2 | Research consolidation advanced | Validated background → perturbation → nonlinear gravity → baryonic gas chain |
 
 The new cosmology document is indexed automatically by the research-library build from `docs/`. No universe-generation stage is authorized by these increments; the upstream scientific gates remain open.
+
+
+## 10. Radioactive decay foundation — 2026-12-13
+
+A dedicated decay research synthesis is committed:
+
+- `SEEDRIFT_RADIOACTIVE_DECAY_BATEMAN_CHAINS_AND_EVALUATED_NUCLEAR_DATA_RESEARCH_2026-12-13.md` derives the exponential decay law, the statistical interpretation, two-member Bateman chain equations, branch accounting, decay-product conservation requirements, and ENSDF/IAEA/NNDC data provenance.
+- It distinguishes expected-population evolution from stochastic individual decay events and requires separate validation for deterministic and stochastic engines.
+- It records that half-life alone is not a full decay scheme and that ground/isomeric states, multiple branches, radiation data, and missing uncertainties must remain explicit.
+
+The Rust nuclear kernel now also includes `RadioactiveDecay`:
+
+- finite, strictly positive half-life validation in seconds;
+- expected remaining and decayed fractions under a constant decay rate;
+- expected remaining population, explicitly an ensemble mean;
+- `exp_m1` evaluation for stable small-time decayed fractions;
+- tests for zero time, one and multiple half-lives, small-time behavior, large-time underflow, invalid values, linear population scaling, monotonicity, and semigroup consistency.
+
+This does **not** yet implement stochastic decay-event sampling, Bateman chains, branching, radiation energy deposition, evaluated nuclear-data ingestion, or uncertainty propagation.
+
+| Dependency | Status | Remaining work |
+|---|---|---|
+| Single-state analytic radioactive decay | Initial deterministic expectation kernel committed | CI pass; independent numerical/reference audit |
+| Two-member Bateman chain | Equations and tests specified | Stable equal/near-equal rate implementation and validation |
+| Evaluated decay data | Source/provenance research committed | Pin ENSDF/IAEA snapshot; import schema; preserve branches and isomer states |
+| Decay uncertainty | Requirements specified | Propagate half-life/branch uncertainty and represent limits/missing values |
+| Nuclear reaction network | Research + identity/conservation kernel | Rate laws, mass data, weak reactions/leptons, stiff solver and benchmarks |
