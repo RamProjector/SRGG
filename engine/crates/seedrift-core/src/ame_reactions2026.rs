@@ -94,6 +94,7 @@ impl Ame2026ReactionEntry {
 pub enum Ame2026ReactionParseError {
     InvalidIdentity {
         line_number: usize,
+        raw_line: String,
     },
     InvalidReactionValue {
         line_number: usize,
@@ -137,10 +138,18 @@ pub fn parse_ame2026_reaction_table(
         let (mass_number, proton_number) = match identity {
             (Ok(a), Ok(z), true) => (a, z),
             (Err(_), Err(_), _) => continue,
-            _ => return Err(Ame2026ReactionParseError::InvalidIdentity { line_number }),
+            _ => {
+                return Err(Ame2026ReactionParseError::InvalidIdentity {
+                    line_number,
+                    raw_line: line.to_owned(),
+                })
+            },
         };
         if mass_number < proton_number || element_field.len() > 3 {
-            return Err(Ame2026ReactionParseError::InvalidIdentity { line_number });
+            return Err(Ame2026ReactionParseError::InvalidIdentity {
+                line_number,
+                raw_line: line.to_owned(),
+            });
         }
 
         let mut data = tokens.into_iter().skip(control_offset + 3);
