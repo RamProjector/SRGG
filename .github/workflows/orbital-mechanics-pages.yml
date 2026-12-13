@@ -41,7 +41,7 @@ jobs:
           cp site/research/index.html _site/research/index.html
           cp site/research/reader.html _site/research/reader.html
           cp simulations/orbital-mechanics/index.html _site/labs/orbital-mechanics/index.html
-          find docs -maxdepth 1 -type f -name "*.md" -exec cp {} _site/research/papers/ ;
+          python site/research/build_index.py
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
