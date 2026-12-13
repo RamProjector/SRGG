@@ -411,9 +411,7 @@ impl LjSystem {
         if self.needs_rebuild() {
             self.rebuild_neighbors();
         }
-        for f in &mut self.force {
-            *f = [0.0; 3];
-        }
+        self.force.fill([0.0; 3]);
         let rc2 = self.cutoff * self.cutoff;
         let l = self.box_len;
         let (mut potential, mut virial, mut pairs) = (0.0, 0.0, 0usize);
