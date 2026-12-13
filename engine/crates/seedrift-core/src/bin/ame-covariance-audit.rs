@@ -87,19 +87,20 @@ fn audit(path: &str) -> Result<(), String> {
     let mut pairwise_bound_violations = 0usize;
     let mut maximum_absolute_correlation = 0.0_f64;
     for (first, second, covariance) in &off_diagonal_values {
-        let variance_first = diagonal_variances[first];
-        let variance_second = diagonal_variances[second];
+        let variance_first = *diagonal_variances
+            .get(first)
+            .ok_or_else(|| format!("{path}: missing diagonal variance for code {first}"))?;
+        let variance_second = *diagonal_variances
+            .get(second)
+            .ok_or_else(|| format!("{path}: missing diagonal variance for code {second}"))?;
         let denominator = (variance_first * variance_second).sqrt();
-        let absolute_correlation = if denominator == 0.0 {
-            if *covariance == 0.0 {
-                0.0
-            } else {
+        if denominator == 0.0 {
+            if *covariance != 0.0 {
                 pairwise_bound_violations += 1;
-                f64::INFINITY
             }
-        } else {
-            covariance.abs() / denominator
-        };
+            continue;
+        }
+        let absolute_correlation = covariance.abs() / denominator;
         maximum_absolute_correlation = maximum_absolute_correlation.max(absolute_correlation);
         if absolute_correlation > 1.0 + 1e-10 {
             pairwise_bound_violations += 1;
