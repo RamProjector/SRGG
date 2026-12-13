@@ -563,3 +563,14 @@ The first mass-energy laboratory API now provides:
 **Verification:** Rust Core workflow run `49094987149` passed on source commit `a9a85fc79eb8469940f9a70410c9c701096edb00`: formatting passed, 96 workspace tests passed, and Clippy passed with warnings denied.
 
 **Remaining:** fixed-width AME2026/NUBASE2026 importers, full covariance archive parser, state-code extension for NUBASE levels/resonances/IAS, atomic-to-nuclear conversion, alpha/separation Q-values, CODATA constant uncertainty propagation, and external data comparison tests.
+
+
+## 19. AME2026 fixed-width atomic-mass parser — 2026-12-13
+
+Implemented `engine/crates/seedrift-core/src/ame2026.rs` and exported `parse_ame2026_mass_table`.
+
+The parser is explicitly tied to the AME2026 file layout. It reconstructs neutral atomic mass from the integer-u and fractional-micro-u fields, converts uncertainty from micro-u, validates (Z,N,A), preserves source line number and element symbol, and marks `#` estimates as extrapolated. It does not parse NUBASE2026 or the covariance ZIP and does not import the full data table into the repository.
+
+**Verification:** Rust Core workflow run `49095355593` passed on source commit `d0ed0b6027ba480eaf499d18b05d8478ed528198`: formatting passed, 99 tests passed, and Clippy passed with warnings denied.
+
+**Next:** add a versioned NUBASE raw-state parser that preserves ground/isomer/level/resonance/IAS codes and branch-intensity provenance; then parse AME covariance coverage before calculating complete Q uncertainties.
