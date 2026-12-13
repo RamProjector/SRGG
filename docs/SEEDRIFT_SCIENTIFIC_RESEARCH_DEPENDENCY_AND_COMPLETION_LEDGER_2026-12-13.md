@@ -433,3 +433,30 @@ The nuclear kernel has advanced to the analytic two-member Bateman chain:
 - It uses the analytic equal-rate limit and `expm1`-based forms on either side of the equal-rate case to avoid a naive near-equal denominator cancellation.
 - Tests cover equal rates, unequal rates, near-equal continuity, zero branching, stable nuclides, and invalid inputs.
 - This two-member function represents only one daughter branch. It does not account for all other daughter channels, emitted leptons/radiation, or energy deposition; it is not yet a general decay-network solver.
+
+
+## 13. Multi-branch radioactive decay network research — 2026-12-13
+
+Added `docs/SEEDRIFT_MULTIBRANCH_RADIOACTIVE_DECAY_NETWORKS_WEAK_PROCESS_ACCOUNTING_AND_NUMERICAL_ACCEPTANCE_RESEARCH_2026-12-13.md`.
+
+This study extends the decay foundation from a single parent/daughter pair toward evaluated nuclear transformation networks. It specifies:
+
+- nuclear-state identity that distinguishes ground states and metastable isomers;
+- branch records as transitions to complete product sets, including emitted particles and radiation;
+- explicit completeness status for partial decay schemes, without silently renormalizing missing branches;
+- constant-rate expected-population network equations and their matrix sign convention;
+- weak-process charge, baryon, and lepton accounting with explicit particle/antiparticle identities;
+- separation of deterministic ensemble expectations from stochastic individual decay histories;
+- exact-oracle, triangular-network, competing-branch, stiff-network, positivity, conservation, and refinement acceptance tests;
+- pinned ENSDF/IAEA/NNDC and mass-evaluation provenance, atomic-versus-nuclear mass conventions, Q-value uncertainty, and correlated input uncertainty.
+
+**Implementation status:** research/specification only. No multi-branch network data model, weak-particle accounting implementation, general network matrix solver, evaluated-data importer, or Q-value engine has been added. The existing analytic decay kernels remain narrow verification components.
+
+### Verification status
+
+- The previous Rust Core run for `aef3c4f` failed at formatting checks; this is why the decay implementation must not be described as passing.
+- Formatting corrections were committed directly to `main` in `a8ac952` and `ec092df`.
+- For `ec092df`, Rendered Visual Review completed successfully. Rust Core and Build and Release were still pending at the last workflow poll; no passing result is claimed.
+- The subsequent research-document commit `34e7fac` is documentation-only and does not establish a code verification result.
+
+**Next work:** obtain a completed Rust Core result for the corrected source, then independently verify the Bateman implementation's limiting behavior and add the smallest complete branch/product representation before attempting a general solver.
