@@ -536,7 +536,7 @@ The block API now:
 - rejects missing or duplicate selected pairs and invalid covariance values;
 - mirrors each selected covariance into the symmetric matrix without changing its sign;
 - retains the original physical source line number for each matrix element, including both mirrored positions;
-- exposes values in the original `nu^2` unit and converts to `u^2` using the explicit factor (10^{-18});
+- exposes values in the original `nu^2` unit and converts to `u^2` using the explicit factor `10^-18`;
 - maps a selected three-code block into `MassCovariance3` in the requested mass-calculation order, rejecting absent or repeated requested codes.
 
 `MassCovariance3` now exposes read-only accessors for its three explicitly ordered covariance components. This makes the parser-to-block-to-Q-value data path inspectable without exposing mutable internal state or silently assuming independence.
