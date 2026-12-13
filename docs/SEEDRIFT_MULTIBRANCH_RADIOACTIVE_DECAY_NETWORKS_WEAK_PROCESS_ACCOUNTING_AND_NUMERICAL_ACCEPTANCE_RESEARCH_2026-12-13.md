@@ -176,3 +176,29 @@ This work does not yet provide a general decay-network solver, an evaluated nucl
 - NNDC ENDF/B-VII.1 decay sublibrary: https://www.nndc.bnl.gov/endf-b7.1/decay.html
 - Atomic Mass Evaluation / AME and NUBASE evaluated nuclear properties: https://www-nds.iaea.org/amdc/
 - NIST, CODATA recommended values of the fundamental physical constants: https://physics.nist.gov/cuu/Constants/index.html
+
+
+## 13. Implemented conservation contract and its boundary
+
+The Rust core now provides a first executable branch-level conservation check in `engine/crates/seedrift-core/src/decay_scheme.rs`:
+
+- Nuclear-state products contribute integer baryon number (A=Z+N) and nuclear electric charge (Z).
+- Neutrons/protons and their antiparticles contribute signed baryon number; protons and antiprotons also contribute signed electric charge.
+- Electrons/positrons contribute charge and signed electron-flavor lepton number.
+- Electron neutrinos and antineutrinos contribute signed electron-flavor lepton number.
+- Photons contribute zero to these three additive totals.
+- Every branch can be checked against one parent state. The check rejects baryon-number, electric-charge, or electron-flavor-lepton-number mismatches using exact integer arithmetic.
+
+The electron-flavor quantity is deliberately named as a **local decay-vertex bookkeeping contract**, not a universal exact conservation law through neutrino propagation. Neutrino flavor oscillations mean flavor labels do not remain fixed during propagation. This implementation does not model neutrino mixing, mass eigenstates, Majorana neutrinos, or possible total-lepton-number-violating processes. The Particle Data Group's 2025 *Tests of Conservation Laws* review summarizes experimental tests of lepton, baryon, flavor, and electric-charge conservation; these are empirical constraints and model-dependent statements, not permission to assume every proposed quantum number is an exact symmetry in every extension of the Standard Model.
+
+Electron capture is not validated by this final-products-only method: the captured bound electron must be represented on the initial side of the transition, with atomic/ionic state bookkeeping made explicit. Muon- and tau-flavor leptons are also outside the current product vocabulary. These omissions are intentional and must be represented as unsupported, not silently treated as zero.
+
+### Executable acceptance coverage
+
+Tests now exercise beta-minus and beta-plus product accounting, an isomer-to-ground gamma transition, neutron emission, and independent rejection cases for baryon number, electric charge, and electron-flavor lepton number. The Rust Core workflow passed formatting, all 82 workspace tests, and Clippy with warnings denied for the verified source revision.
+
+This remains a **branch validator**, not a complete nuclear reaction/decay network. It does not yet enforce angular momentum, parity, energy/Q-value thresholds, nuclear-state excitation energies, atomic electron shells, or neutrino propagation. The next solver work must not treat these three additive checks as a complete physical admissibility test.
+
+## 14. Updated references
+
+- A. Pich and M. Ramsey-Musolf, Particle Data Group, *Tests of Conservation Laws*, Review of Particle Physics 2025, revised October 2025: https://pdgweb.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf
