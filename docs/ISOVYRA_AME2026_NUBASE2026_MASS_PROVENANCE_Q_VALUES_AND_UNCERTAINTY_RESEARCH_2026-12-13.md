@@ -492,7 +492,7 @@ The official AMDC covariance ZIP contains one ASCII member, `covariance.mas26`. 
 Implemented:
 - `engine/crates/seedrift-core/src/ame_covariance2026.rs`: line parser, typed nuclide/special-particle code, covariance value, source line number, and structural validation.
 - `engine/crates/seedrift-core/src/bin/ame-covariance-audit.rs`: buffered streaming audit; it does not load the full matrix into memory.
-- Rust Core CI downloads the official AMDC ZIP, verifies its archive digest, extracts the ASCII member, hashes the extracted bytes, and runs the streaming audit.
+- Rust Core CI downloads the official AMDC ZIP, verifies its archive digest, extracts the ASCII member, hashes the extracted bytes, and runs the streaming audit, including pairwise Cauchy-Schwarz bounds against the diagonal variances.
 
 Verified complete-source audit — workflow `49106207017`, code commit `dca638dee329cad141ff540671d34acd5205a94e`:
 - ZIP archive: 9,840,759 bytes; SHA-256 `be0368c4bcd813916e2c1bb586feb9e285507dabe169a55203d252ea2f723f04`.
@@ -503,7 +503,8 @@ Verified complete-source audit — workflow `49106207017`, code commit `dca638de
 - Zero missing diagonal codes; all entries were ordered uniquely in the lower triangle.
 - 91,520 negative off-diagonal covariance values (valid signs, not parser errors).
 - No special-particle entries occur in this archive version, though the code vocabulary is supported.
+- All 1,110,795 off-diagonal records satisfy the necessary pairwise bound \\(|C_{ij}|\\le\\sqrt{C_{ii}C_{jj}}\\); violations: 0. Maximum absolute pairwise correlation: 0.9999995981634979.
 
 The machine-readable pin is `engine/data/nuclear/ame2026-covariance-audit-manifest.json`. The raw ZIP and extracted source are not committed.
 
-**Validation boundary:** this is a complete structural and parsing audit of the pinned covariance source. It checks finite values, code decoding, non-negative diagonal variances, lower-triangle orientation/order, uniqueness, complete triangular entry count, and diagonal coverage. It does **not** yet perform a global positive-semidefinite/eigenvalue test of the full 1,491-by-1,491 matrix. The negative off-diagonal entries must remain signed; they must never be clipped to zero. The selected (^{3}H/^{3}He) correlated beta-Q regression validates one published covariance calculation, not every matrix block.
+**Validation boundary:** this is a complete structural and parsing audit of the pinned covariance source. It checks finite values, code decoding, non-negative diagonal variances, lower-triangle orientation/order, uniqueness, complete triangular entry count, diagonal coverage, and the pairwise Cauchy-Schwarz bound for every off-diagonal entry. It does **not** yet perform a global positive-semidefinite/eigenvalue test of the full 1,491-by-1,491 matrix. The negative off-diagonal entries must remain signed; they must never be clipped to zero. The selected (^{3}H/^{3}He) correlated beta-Q regression validates one published covariance calculation, not every matrix block.
