@@ -653,6 +653,6 @@ Updated the AME/NUBASE research document with the observed grammar, source citat
 
 **Source commit:** `b5d4fcb14e7100af7381fb50e2a003b51f7044a1` (tests); `c9cb7239d30af9c4383182df1b94133b60d3d7a9` (research documentation).
 
-**Verification pending for this increment:** no Rust Core workflow run has yet been observed for the test commit. The last confirmed baseline is run `49097797094` on `0ace570520c688c65db3e108ca7b381cc1c4c3d8`, with 117 workspace tests, formatting, and Clippy passing. Do not count the new regression tests as passing until a workflow for the current `main` revision completes.
+**Verification:** Rust Core run `49098251924` passed on final source commit `e3e1bb1cd85b92d6ecc7a8ca899f0c56181122c3`: `cargo fmt --all -- --check` passed; `cargo test --workspace` passed **120 tests, 0 failed**; and `cargo clippy --workspace --all-targets -- -D warnings` passed. This run includes the grammar tests introduced in `b5d4fcb14e7100af7381fb50e2a003b51f7044a1` and the subsequent formatting-only corrections.
 
 **Remaining:** perform a reproducible complete-row audit against the exact official source bytes, record a SHA-256-pinned source manifest, then map evaluated modes to product/state inventories. The current online source inspection confirms the header and representative notation but does not yet constitute a full programmatic audit of every data row.
