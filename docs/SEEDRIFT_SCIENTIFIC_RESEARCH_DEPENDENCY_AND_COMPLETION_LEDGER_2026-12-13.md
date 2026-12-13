@@ -760,4 +760,6 @@ Selected mass-derived regressions also passed:
 - (S_p(^{4}\mathrm{He})) vs `rct2` 19,813.87 keV.
 All central-value differences are below 0.01 keV. These are three benchmarks, not a complete mass-table recalculation.
 
-**Remaining:** covariance-aware uncertainty validation against AME2026 Part II Table B and the official covariance archive; then expand benchmark coverage across all six columns and additional nuclides. A complete reaction-network solver remains unimplemented.
+**Additional covariance benchmark:** added a regression test for (^{3}H\rightarrow{}^{3}He) using AME2026 Part II Table B covariance matrix 2. It reproduces (Q_{\beta^-}=18.59207\,\mathrm{keV}) and a mass-derived standard uncertainty of approximately (0.00001654\,\mathrm{keV}), consistent with the published (18.59207(2)\,\mathrm{keV}). This validates the sign and units of the covariance cross-term for this selected benchmark only.
+
+**Remaining:** parse and pin the complete official `covariance.mas26` archive; validate additional covariance matrix blocks and uncertainty calculations; expand reaction benchmark coverage across all six columns and additional nuclides. A complete reaction-network solver remains unimplemented.
