@@ -1,6 +1,28 @@
-# Seedrift Godot 4 Starter
+# ISOVYRA — Scientific Reconstruction Workbench
 
-This folder is the first implementation milestone for the Seedrift project plan. It currently contains a minimal Godot 4 project scaffold for the camera obstacle-course gate.
+ISOVYRA is the working name for this evidence-first framework for reconstructing and forward-modeling physical reality. It connects mathematical and numerical foundations to fundamental physics, quantum theory, cosmology, nuclear and stellar evolution, planetary systems, chemistry, and potentially life.
+
+The repository currently contains three distinct layers:
+
+- **Scientific research and evidence library:** research documents, source references, assumptions, validity limits, and a dependency/completion ledger. The published workbench and in-site research readers are under [site/](site/).
+- **Rust scientific core:** platform-independent physical primitives and conservation contracts under [engine/](engine/). Recent work includes evaluated-decay branch accounting and a constant-rate decay-network generator operator. The latter is not yet a time integrator.
+- **Godot exploration prototype:** the existing interactive 3D planetary experience is a visualization and exploration layer. It is not the authority that defines physical laws and is not a validated universe generator.
+
+The name ISOVYRA is coined for this project; it is not an established scientific term. Naming clearance is provisional, as recorded in [the project identity and name-clearance note](docs/ISOVYRA_PROJECT_IDENTITY_AND_NAME_CLEARANCE.md). The GitHub repository slug remains `SRGG` for now.
+
+**Scientific foundations take priority over universe generation.** Do not initialize or present a generated universe as scientifically meaningful until its prerequisite equations, data provenance, numerical methods, uncertainty, verification, and validation have passed their declared gates.
+
+## Research and implementation status
+
+- [Scientific dependency and completion ledger](docs/SEEDRIFT_SCIENTIFIC_RESEARCH_DEPENDENCY_AND_COMPLETION_LEDGER_2026-12-13.md)
+- [Research library](site/research/)
+- [Quantum foundations research](docs/SEEDRIFT_QUANTUM_MECHANICS_FIELD_THEORY_EFFECTIVE_THEORIES_AND_METAPHYSICS_BOUNDARY_RESEARCH_2026-12-13.md)
+- [Nuclear physics and nucleosynthesis research](docs/SEEDRIFT_NUCLEAR_PHYSICS_REACTION_NETWORKS_STELLAR_BURNING_AND_BIG_BANG_NUCLEOSYNTHESIS_RESEARCH_2026-12-13.md)
+- [Multi-branch radioactive decay research and network implementation](docs/SEEDRIFT_MULTIBRANCH_RADIOACTIVE_DECAY_NETWORKS_WEAK_PROCESS_ACCOUNTING_AND_NUMERICAL_ACCEPTANCE_RESEARCH_2026-12-13.md)
+
+## Existing Godot exploration prototype
+
+The Godot project remains part of the repository as an interactive planetary exploration prototype. Its runtime, controls, assets, and validation instructions are documented below; gameplay features must not displace the scientific dependency order.
 
 ## Current task plan and continuation guide
 
