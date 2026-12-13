@@ -251,6 +251,8 @@ pub enum ExchangeError {
     EmptyReservoirSet,
     FrameMismatch,
     NonFiniteAccumulation,
+    EmptyTransaction,
+    CapacityReservationFailed,
 }
 
 /// Append-only in-memory transfer ledger with duplicate-event rejection.
@@ -260,19 +262,106 @@ pub struct ConservationLedger {
     transfer_ids: HashSet<TransferId>,
 }
 
+/// A staged batch of transfer records targeting one conservation ledger.
+///
+/// Staging does not mutate the ledger. A successful commit appends the entire
+/// batch after duplicate checks and capacity reservations succeed. Dropping an
+/// uncommitted transaction discards its staged records. This is an in-memory
+/// ledger transaction only; callers must not mutate physical state until the
+/// transfer batch has committed successfully.
+#[derive(Debug)]
+pub struct ConservationTransaction<'a> {
+    ledger: &'a mut ConservationLedger,
+    staged_transfers: Vec<TransferRecord>,
+    staged_ids: HashSet<TransferId>,
+    failure: Option<ExchangeError>,
+}
+
+impl ConservationTransaction<'_> {
+    /// Stages one already-validated transfer without changing the ledger.
+    ///
+    /// A duplicate event poisons the transaction. Even if the caller ignores
+    /// this error, commit will fail and none of the batch will be recorded.
+    pub fn stage(&mut self, transfer: TransferRecord) -> Result<(), ExchangeError> {
+        if let Some(error) = self.failure {
+            return Err(error);
+        }
+
+        let id = transfer.id().clone();
+        if self.ledger.transfer_ids.contains(&id) || self.staged_ids.contains(&id) {
+            self.failure = Some(ExchangeError::DuplicateTransfer);
+            return Err(ExchangeError::DuplicateTransfer);
+        }
+
+        if self.staged_transfers.try_reserve(1).is_err()
+            || self.staged_ids.try_reserve(1).is_err()
+        {
+            self.failure = Some(ExchangeError::CapacityReservationFailed);
+            return Err(ExchangeError::CapacityReservationFailed);
+        }
+
+        self.staged_ids.insert(id);
+        self.staged_transfers.push(transfer);
+        Ok(())
+    }
+
+    /// Appends every staged transfer, or appends none of them.
+    pub fn commit(mut self) -> Result<(), ExchangeError> {
+        if let Some(error) = self.failure {
+            return Err(error);
+        }
+        if self.staged_transfers.is_empty() {
+            return Err(ExchangeError::EmptyTransaction);
+        }
+
+        // Reserve both backing stores before making any semantic mutation.
+        // If either reservation fails, dropping self leaves ledger contents
+        // and event identities unchanged.
+        if self
+            .ledger
+            .transfers
+            .try_reserve(self.staged_transfers.len())
+            .is_err()
+            || self.ledger.transfer_ids.try_reserve(self.staged_ids.len()).is_err()
+        {
+            return Err(ExchangeError::CapacityReservationFailed);
+        }
+
+        self.ledger.transfer_ids.extend(self.staged_ids.drain());
+        self.ledger.transfers.append(&mut self.staged_transfers);
+        Ok(())
+    }
+
+    /// Number of records currently staged in this transaction.
+    pub fn staged_len(&self) -> usize {
+        self.staged_transfers.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.staged_transfers.is_empty()
+    }
+}
+
 impl ConservationLedger {
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Records an event once. Replayed IDs are rejected rather than double-applied.
-    pub fn record(&mut self, transfer: TransferRecord) -> Result<(), ExchangeError> {
-        if self.transfer_ids.contains(transfer.id()) {
-            return Err(ExchangeError::DuplicateTransfer);
+    /// Starts an all-or-nothing batch of transfer records.
+    pub fn begin_transaction(&mut self) -> ConservationTransaction<'_> {
+        ConservationTransaction {
+            ledger: self,
+            staged_transfers: Vec::new(),
+            staged_ids: HashSet::new(),
+            failure: None,
         }
-        self.transfer_ids.insert(transfer.id().clone());
-        self.transfers.push(transfer);
-        Ok(())
+    }
+
+    /// Records one event through the same transactional exact-once path.
+    pub fn record(&mut self, transfer: TransferRecord) -> Result<(), ExchangeError> {
+        let mut transaction = self.begin_transaction();
+        transaction.stage(transfer)?;
+        transaction.commit()
     }
 
     pub fn transfers(&self) -> &[TransferRecord] {
@@ -388,6 +477,104 @@ mod tests {
             "test-model@1",
         )
         .unwrap()
+    }
+
+    #[test]
+    fn transaction_commits_a_complete_batch_and_preserves_internal_balance() {
+        let mut ledger = ConservationLedger::new();
+        let mut transaction = ledger.begin_transaction();
+        transaction
+            .stage(scalar_transfer("batch-1", "gas", "star", 2.0))
+            .unwrap();
+        transaction
+            .stage(scalar_transfer("batch-2", "star", "disk", 0.5))
+            .unwrap();
+
+        assert_eq!(transaction.staged_len(), 2);
+        assert!(!transaction.is_empty());
+        assert_eq!(transaction.staged_len(), 2);
+        transaction.commit().unwrap();
+
+        assert_eq!(ledger.transfers().len(), 2);
+        assert_eq!(
+            ledger.net_change_across(
+                &[reservoir("gas"), reservoir("star"), reservoir("disk")],
+                &ConservedQuantity::Mass,
+                None,
+            ),
+            Ok(TransferValue::Scalar { value_si: 0.0 })
+        );
+    }
+
+    #[test]
+    fn dropping_uncommitted_transaction_leaves_ledger_unchanged() {
+        let mut ledger = ConservationLedger::new();
+        {
+            let mut transaction = ledger.begin_transaction();
+            transaction
+                .stage(scalar_transfer("dropped-1", "gas", "star", 3.0))
+                .unwrap();
+            transaction
+                .stage(scalar_transfer("dropped-2", "gas", "disk", 1.0))
+                .unwrap();
+        }
+
+        assert!(ledger.transfers().is_empty());
+        assert_eq!(
+            ledger.net_change(&reservoir("gas"), &ConservedQuantity::Mass, None),
+            Ok(TransferValue::Scalar { value_si: 0.0 })
+        );
+        // A dropped staged ID is not reserved permanently and can be committed later.
+        ledger.record(scalar_transfer("dropped-1", "gas", "star", 3.0)).unwrap();
+        assert_eq!(ledger.transfers().len(), 1);
+    }
+
+    #[test]
+    fn duplicate_against_committed_ledger_poisons_entire_batch() {
+        let mut ledger = ConservationLedger::new();
+        ledger
+            .record(scalar_transfer("already-committed", "gas", "star", 1.0))
+            .unwrap();
+
+        let mut transaction = ledger.begin_transaction();
+        transaction
+            .stage(scalar_transfer("new-before-error", "gas", "disk", 2.0))
+            .unwrap();
+        assert_eq!(
+            transaction.stage(scalar_transfer("already-committed", "gas", "disk", 9.0)),
+            Err(ExchangeError::DuplicateTransfer)
+        );
+        // Ignoring the stage error cannot accidentally commit the earlier item.
+        assert_eq!(transaction.commit(), Err(ExchangeError::DuplicateTransfer));
+        assert_eq!(ledger.transfers().len(), 1);
+        assert_eq!(
+            ledger.net_change(&reservoir("disk"), &ConservedQuantity::Mass, None),
+            Ok(TransferValue::Scalar { value_si: 0.0 })
+        );
+    }
+
+    #[test]
+    fn duplicate_inside_batch_poisons_transaction_and_commits_nothing() {
+        let mut ledger = ConservationLedger::new();
+        let first = scalar_transfer("same-staged-id", "gas", "star", 1.0);
+        let mut transaction = ledger.begin_transaction();
+        transaction.stage(first.clone()).unwrap();
+        assert_eq!(
+            transaction.stage(first),
+            Err(ExchangeError::DuplicateTransfer)
+        );
+        assert_eq!(transaction.commit(), Err(ExchangeError::DuplicateTransfer));
+        assert!(ledger.transfers().is_empty());
+    }
+
+    #[test]
+    fn empty_transaction_cannot_commit() {
+        let mut ledger = ConservationLedger::new();
+        assert_eq!(
+            ledger.begin_transaction().commit(),
+            Err(ExchangeError::EmptyTransaction)
+        );
+        assert!(ledger.transfers().is_empty());
     }
 
     #[test]

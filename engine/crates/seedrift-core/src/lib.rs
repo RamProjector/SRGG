@@ -48,8 +48,8 @@ pub use decay_scheme::{
     DecayQuantumNumbers, NuclearState, NuclearStateId, BRANCH_PROBABILITY_TOLERANCE,
 };
 pub use exchange::{
-    ConservationLedger, ConservedQuantity, ExchangeError, ReservoirId, ReservoirScope, TransferId,
-    TransferRecord, TransferValue,
+    ConservationLedger, ConservationTransaction, ConservedQuantity, ExchangeError, ReservoirId,
+    ReservoirScope, TransferId, TransferRecord, TransferValue,
 };
 pub use gravity::{
     newtonian_two_body_interaction, GravityError, NewtonianGravityPair, GRAVITATIONAL_CONSTANT_ID,
