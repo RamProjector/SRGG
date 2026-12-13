@@ -76,6 +76,6 @@ Passing the ordinary workspace tests establishes internal consistency for the te
 
 ## Latest diagnostic implementation update
 
-Commit `62a3b0c20b024c63648cbf79bd3794ab1ef728fe` adds an RDF histogram to the long NIST comparison. It uses minimum-image pair distances, unordered-pair counts, spherical-shell normalization for a uniform three-dimensional reference, 60 bins over (0<r<3.0sigma), and one structural sample per 2 (t^*) production block. The test reports (g(r)) over (0.8\le r/\sigma\le2.5) for each density, combining the three seeds. This is a structural diagnostic only; it does not itself classify a liquid or crystal.
+Commit `62a3b0c20b024c63648cbf79bd3794ab1ef728fe` adds an RDF histogram to the long NIST comparison. It uses minimum-image pair distances, unordered-pair counts, spherical-shell normalization for a uniform three-dimensional reference, 60 bins over 0 < r < 3.0 sigma, and one structural sample per 2 (t^*) production block. The test reports (g(r)) over (0.8\le r/\sigma\le2.5) for each density, combining the three seeds. This is a structural diagnostic only; it does not itself classify a liquid or crystal.
 
 The first CI attempt stopped at `cargo fmt --check` because the helper signatures needed rustfmt line wrapping. That formatting correction is committed as `d9b2addf8eec23a1b1cc6c0379ffd30412e62622`. The corrected run is pending. No NIST acceptance criterion or physical parameter was changed.
