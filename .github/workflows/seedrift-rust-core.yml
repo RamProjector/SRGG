@@ -1,5 +1,7 @@
 name: ISOVYRA Rust Core
 
+# Keep this workflow explicitly push-triggerable alongside engine changes.
+
 on:
   push:
     branches: [main]
