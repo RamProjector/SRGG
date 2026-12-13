@@ -688,3 +688,20 @@ This is broader than the ASCII header's explicit note about some final branch in
 **Primary source:** F.G. Kondev et al., *The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties*, Chinese Physics C 50 (2026) 120001, DOI 10.1088/1674-1137/aebced, Sections 2.5 and 2.7.
 
 **Remaining:** the parser preserves raw branch tokens but does not carry a complete direct/normalized/inferred provenance classification. A complete source-row audit and a structured provenance source are still required before branch intensities can drive a validated decay-network import. No such audit or importer is claimed here.
+
+
+## 27. Reproducible NUBASE2026 whole-file audit utility — 2026-12-13
+
+Added `engine/crates/seedrift-core/src/bin/nubase-audit.rs`, a dependency-free CLI that invokes the same production `parse_nubase2026_table` parser used by the library. It reports:
+- source byte length, physical lines, and comment/header lines;
+- parsed evaluated-state records;
+- decay-mode versus isotopic-abundance datum totals;
+- exact, approximate, unknown, unspecified, less-than, greater-than, and unparsed intensity classes;
+- frequency of each raw mode label;
+- total unparsed intensity tokens and up to 20 source-line-numbered examples.
+
+It warns when the parsed record count differs from the expected 6,151 for the cited NUBASE2026 ASCII distribution. Usage and official-source download/checksum commands are documented in the AME/NUBASE research note.
+
+**Status:** utility committed; no full-source audit result or source SHA-256 is claimed yet. The official source is available from Argonne and the original evaluation must be cited (Kondev et al., Chinese Physics C 50 (2026) 120001, DOI 10.1088/1674-1137/aebced). A future audit record must include exact source URL, retrieval timestamp, SHA-256, byte count, physical-line count, parsed-record count, intensity-class totals, and unparsed examples. Do not treat the 6,151 expected count alone as a provenance check.
+
+**Next:** compile and lint the new CLI through Rust Core CI; then execute it against a byte-exact official source file and store a versioned audit report/manifest without silently modifying source data.
