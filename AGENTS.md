@@ -1,10 +1,10 @@
-# Instructions for Future Seed Rift Work
+# Instructions for Future ISOVYRA Work
 
 Read this file first, then read [`docs/SEEDRIFT_MASTER_PLAN.md`](docs/SEEDRIFT_MASTER_PLAN.md) and the current scientific dependency/completion ledger before editing the project.
 
 ## Mission and scientific priority
 
-Seed Rift's long-term objective is a scientifically grounded reconstruction and forward simulation of physical reality, from explicitly declared cosmological boundary conditions through physical structure, stars, planetary systems, chemistry, and potentially life. The Godot 4.7.2 experience is a visualization and interactive exploration layer; it is not the authority that defines physical laws.
+ISOVYRA's long-term objective is a scientifically grounded reconstruction and forward simulation of physical reality, from explicitly declared cosmological boundary conditions through physical structure, stars, planetary systems, chemistry, and potentially life. The Godot 4.7.2 experience is a visualization and interactive exploration layer; it is not the authority that defines physical laws.
 
 Prioritize completing and cross-validating the scientific foundations before generating a universe. Work in dependency order: mathematical/numerical foundations (Gate 0), fundamental physical laws and matter, quantum foundations, cosmology, stellar physics, planetary physics, chemistry, and biological evolution. Metaphysics and philosophy of physics are important parallel research tracks, but philosophical propositions must not be presented as experimentally established physical mechanisms.
 
