@@ -373,26 +373,26 @@ mod tests {
             "H",
             1,
             [
+                ("*", ""),
+                ("2224.57", "0.00"),
+                ("*", ""),
+                ("*", ""),
+                ("*", ""),
                 ("", ""),
-                ("*", ""),
-                ("2224.57", ""),
-                ("*", ""),
-                ("*", ""),
-                ("*", ""),
             ],
         );
         let parsed = parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table2)
-            .expect("blank fields remain explicit states");
+            .expect("trailing blank fields remain explicit states");
         assert_eq!(
             parsed[0].values()[0].status(),
-            Ame2026ReactionValueStatus::Unspecified
-        );
-        assert_eq!(
-            parsed[0].values()[1].status(),
             Ame2026ReactionValueStatus::Unavailable
         );
-        assert_eq!(parsed[0].values()[2].value_kev(), Some(2224.57));
-        assert_eq!(parsed[0].values()[2].uncertainty_kev(), None);
+        assert_eq!(parsed[0].values()[1].value_kev(), Some(2224.57));
+        assert_eq!(parsed[0].values()[1].uncertainty_kev(), Some(0.0));
+        assert_eq!(
+            parsed[0].values()[5].status(),
+            Ame2026ReactionValueStatus::Unspecified
+        );
     }
 
     #[test]
