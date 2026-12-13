@@ -548,3 +548,39 @@ Unit tests cover symmetric reconstruction, signed negative covariance preservati
 **CI status (2026-12-13):** commit `1bed68727e4386d35492c93cc2cfd1fbb0b33ed3` passed `cargo fmt --all -- --check`, the full workspace test suite, Clippy with warnings denied, scientific CLI smoke tests, release CLI build, and Linux artifact upload. The NIST Lennard-Jones benchmark and official nuclear-data audits also ran. The NIST comparison failed its pressure screening threshold at density 0.900; the failure is recorded separately and does not invalidate the successful covariance-block unit tests. The official NUBASE2026 audit, both AME2026 reaction-table audits, the full covariance archive structural audit, and the global covariance eigenvalue check all completed successfully. The Rust workflow is therefore **failed overall due to the independent NIST particle benchmark**, not due to covariance parsing or mass-covariance tests.
 
 The API also exposes `from_reader`, which scans a `BufRead` source once, parses every numeric record fail-closed, retains only selected covariance pairs, and preserves physical source line numbers. Its memory use scales with the requested block rather than the full 1,491-by-1,491 archive. A reader regression test covers header skipping, unrelated records, signed selected covariance, and original line-number retention. The next step is to run the extractor against the pinned official archive and connect a real extracted three-mass block to the mass-derived reaction benchmarks. No claim is made that an arbitrary selected block is globally PSD merely because the full rounded archive passed its separate numerical audit.
+
+
+## 14. Official archive extraction: first real three-mass block
+
+**CI evidence:** Rust Core run [49118966504](https://github.com/RamProjector/SRGG/actions/runs/49118966504), commit `ea83d1babb8864863d64ada1e83a0023d6a11a35`. The workflow downloaded the official AME2026 covariance archive, completed the full streaming structural audit, and executed the new `ame-covariance-block-audit` against the real `covariance.mas26` file.
+
+Selected AME nuclide codes:
+- Tritium, `30010`
+- Helium-3, `30020`
+- Neutron, `10000`
+
+The extractor returned a complete symmetric 3 × 3 block, retained the physical source lines, converted \\(\\nu^2\\) to \\(u^2\\) using the explicit \\(10^{-18}\\) factor, and mapped all three off-diagonal terms into `MassCovariance3`.
+
+| Pair | Covariance (\\(\\nu^2\\)) | Covariance (\\(u^2\\)) | Source line |
+|---|---:|---:|---:|
+| Tritium–tritium | \\(6.9260708\\times10^{-4}\\) | \\(6.9260708\\times10^{-22}\\) | 15 |
+| Tritium–helium-3 | \\(4.6663699\\times10^{-4}\\) | \\(4.6663699\\times10^{-22}\\) | 19 |
+| Tritium–neutron | \\(8.3633946\\times10^{-5}\\) | \\(8.3633946\\times10^{-23}\\) | 12 |
+| Helium-3–helium-3 | \\(5.5600220\\times10^{-4}\\) | \\(5.5600220\\times10^{-22}\\) | 20 |
+| Helium-3–neutron | \\(7.3778610\\times10^{-5}\\) | \\(7.3778610\\times10^{-23}\\) | 16 |
+| Neutron–neutron | \\(2.2302790\\times10^{-1}\\) | \\(2.2302790\\times10^{-19}\\) | 6 |
+
+The mirrored matrix entries retain the same originating source line. The mapped terms were:
+- first–second: \\(4.6663699\\times10^{-22}\\,u^2\\)
+- first–third: \\(8.3633946\\times10^{-23}\\,u^2\\)
+- second–third: \\(7.3778610\\times10^{-23}\\,u^2\\)
+
+This closes the previous gap between synthetic reader fixtures and a real official archive extraction. It validates selected-block retrieval, symmetry, provenance, unit conversion, and API mapping for this block. It does **not** by itself validate every selected block, prove the block's PSD independently, or yet constitute a complete end-to-end three-mass reaction-energy benchmark.
+
+The same CI run also reconfirmed:
+- NUBASE2026: 6,151 parsed records, 9,203 decay-mode tokens, zero unparsed tokens in the audited intensity classes.
+- AME2026 reaction tables: both full-table audits passed.
+- Full AME2026 covariance archive: 1,112,286 records and 1,491 diagonal variances; no missing diagonal codes or pairwise Cauchy–Schwarz violations.
+- Global rounded covariance matrix: `PASS_WITH_NUMERICAL_TOLERANCE`, with zero materially negative eigenvalues. This remains a numerical audit of the rounded published matrix, not a claim about the unavailable unrounded fit matrix.
+
+The overall Rust workflow remains failed only at the independent NIST Lennard-Jones acceptance gate. The particle benchmark reports \\(p^*=2.26173865\\) against \\(2.544\\) at \\(\\rho^*=0.900\\), residual \\(-0.28226135\\), outside the unchanged \\(0.20\\) screening tolerance. Temperature and potential energy at that point remain close to the reference. The current finite-time MSD diagnostic is not a converged diffusion coefficient. The next particle work must investigate equilibrium structure, RDF/crystalline order, virial sampling, and correlation-aware uncertainty rather than relaxing the acceptance threshold.
