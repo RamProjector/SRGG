@@ -76,6 +76,7 @@ fn main() -> ExitCode {
                 NubaseDecayIntensity::Approximate { .. } => "approximate",
                 NubaseDecayIntensity::LessThan { .. } => "less-than",
                 NubaseDecayIntensity::GreaterThan { .. } => "greater-than",
+                NubaseDecayIntensity::NumericWithMarker { .. } => "numeric-with-marker",
                 NubaseDecayIntensity::Unparsed { raw } => {
                     unparsed_total += 1;
                     if unparsed_examples.len() < 20 {
