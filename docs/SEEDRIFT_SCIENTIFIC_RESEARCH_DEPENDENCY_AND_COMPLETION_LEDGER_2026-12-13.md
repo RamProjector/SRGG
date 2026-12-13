@@ -596,3 +596,22 @@ The visual-review workflow completed successfully and captured startup, planetar
 The latest visual-review run (`49096197967`) no longer reports ObjectDB leaks after the runner removes/frees the main scene and waits two frames. The compatibility renderer still cannot set V-Sync; this is an environment warning, not a capture failure.
 
 The scientific website and Rust core remain the primary research workbench. The Godot prototype must not be presented as the validated simulation.
+
+
+## 22. NUBASE2026 half-life and decay-field metadata — 2026-12-13
+
+### Half-life normalization
+
+Implemented in `engine/crates/seedrift-core/src/nubase2026.rs` and exported through the Rust core API. The parser distinguishes stable, finite, and unparsed half-lives; normalizes supported units to SI seconds; preserves original text/unit/uncertainty; and retains estimated (`#`) and approximate (`~`) flags. Supported units cover the subsecond yoctosecond/zeptosecond/attosecond through ordinary time units and SI-scaled years. Limit notation is not coerced into an exact value. A non-scalar uncertainty annotation does not erase an otherwise valid central half-life.
+
+**Verification:** Rust Core run `49096864137`, source commit `e78e14190192882c2aa2283690cf347301dedebb`: formatting passed, 110 workspace tests passed, and Clippy passed with warnings denied.
+
+### Decay-mode and abundance metadata
+
+A conservative semicolon-token parser now retains each raw datum, mode label, intensity syntax, and optional bracket annotation. It distinguishes `IS` isotopic abundance from decay modes and recognizes exact, approximate, less-than, greater-than, unknown, and unspecified intensity forms. Trailing uncertainty digits remain raw text; they are not converted to absolute uncertainty by guesswork.
+
+**Validation pending:** the extension's Rust Core workflow has not yet completed. Current source commits are `732929d7f5c0b472b4496488348e9cda6d78a019` and qualifier-matching correction `dfa3a1baed2ea3744d12198a88711379a7cfc423`; run `49096992192` remains in progress without published job logs and the follow-up run `49097092198` is pending. Do not count the new parser tests as passing until CI completes.
+
+### Scientific boundary
+
+The NUBASE ASCII header warns that some final branch intensities are inferred as the remainder to 100%. The ASCII rows do not provide a reliable per-token inferred-vs-direct flag. Therefore this parser does not claim every numeric intensity is a direct measurement, does not infer omitted modes, does not renormalize partial branch sets, and does not construct daughter-product inventories or `DecayBranchScheme` transitions. Those steps require explicit provenance and evaluated transition-product semantics.
