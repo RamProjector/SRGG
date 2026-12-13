@@ -11,6 +11,7 @@ pub mod coordinates;
 pub mod decay_network;
 pub mod decay_scheme;
 pub mod exchange;
+pub mod gravity;
 pub mod identity;
 pub mod mass;
 pub mod math;
@@ -42,6 +43,10 @@ pub use decay_scheme::{
     decay_product_quantum_numbers, BranchSchemeCompleteness, DecayBranch, DecayBranchError,
     DecayBranchScheme, DecayBranchSchemeError, DecayConservationError, DecayParticle, DecayProduct,
     DecayQuantumNumbers, NuclearState, NuclearStateId, BRANCH_PROBABILITY_TOLERANCE,
+};
+pub use gravity::{
+    newtonian_two_body_interaction, GravityError, NewtonianGravityPair,
+    GRAVITATIONAL_CONSTANT_ID, GRAVITATIONAL_CONSTANT_SI_UNIT,
 };
 pub use exchange::{
     ConservationLedger, ConservedQuantity, ExchangeError, ReservoirId, ReservoirScope, TransferId,
