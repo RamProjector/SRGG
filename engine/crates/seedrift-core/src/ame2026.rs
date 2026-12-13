@@ -224,8 +224,7 @@ mod tests {
         let mut estimated_bytes = format!("{NEUTRON_ROW:<135}").into_bytes();
         estimated_bytes[28..42].copy_from_slice(b" 8071#        ");
         estimated_bytes[110..123].copy_from_slice(b"008664.91590#");
-        let estimated_row =
-            String::from_utf8(estimated_bytes).expect("ASCII AME2026 fixture");
+        let estimated_row = String::from_utf8(estimated_bytes).expect("ASCII AME2026 fixture");
         let parsed = parse_ame2026_mass_table(&estimated_row).expect("valid estimated row");
         assert_eq!(parsed.len(), 1);
         assert_eq!(
