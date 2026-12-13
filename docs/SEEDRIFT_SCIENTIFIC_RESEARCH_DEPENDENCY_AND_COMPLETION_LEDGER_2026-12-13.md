@@ -610,8 +610,30 @@ Implemented in `engine/crates/seedrift-core/src/nubase2026.rs` and exported thro
 
 A conservative semicolon-token parser now retains each raw datum, mode label, intensity syntax, and optional bracket annotation. It distinguishes `IS` isotopic abundance from decay modes and recognizes exact, approximate, less-than, greater-than, unknown, and unspecified intensity forms. Trailing uncertainty digits remain raw text; they are not converted to absolute uncertainty by guesswork.
 
-**Validation pending:** the extension's Rust Core workflow has not yet completed. Current source commits are `732929d7f5c0b472b4496488348e9cda6d78a019` and qualifier-matching correction `dfa3a1baed2ea3744d12198a88711379a7cfc423`; run `49096992192` remains in progress without published job logs and the follow-up run `49097092198` is pending. Do not count the new parser tests as passing until CI completes.
+**Verification:** the NUBASE decay-metadata parser is now included in a passing Rust Core workflow. The final source commit for this increment is `0ace570520c688c65db3e108ca7b381cc1c4c3d8`; workflow run `49097797094` passed formatting, all 117 workspace tests, and Clippy with warnings denied. The cancelled and failed intermediate runs are not counted as passing verification.
 
 ### Scientific boundary
 
 The NUBASE ASCII header warns that some final branch intensities are inferred as the remainder to 100%. The ASCII rows do not provide a reliable per-token inferred-vs-direct flag. Therefore this parser does not claim every numeric intensity is a direct measurement, does not infer omitted modes, does not renormalize partial branch sets, and does not construct daughter-product inventories or `DecayBranchScheme` transitions. Those steps require explicit provenance and evaluated transition-product semantics.
+
+
+## 23. NUBASE2026 source-row integration verification — 2026-12-13
+
+Added source-row integration tests using verbatim records from the official NUBASE2026 ASCII table, rather than relying only on isolated parser helper inputs. The fixtures exercise:
+- a yoctosecond resonance record;
+- a (^{40}mathrm{K}) gigayear record with isotopic abundance and multiple decay branches;
+- a (^{128}mathrm{Te}) yottayear record;
+- a multi-branch (^{14}mathrm{Be}) record with a less-than intensity limit.
+
+The first integration-test attempt exposed a test-fixture separator mistake (literal backslash-n instead of newline), not a parser defect. The fixture was corrected and the complete suite then passed.
+
+**Verified source commit:** `0ace570520c688c65db3e108ca7b381cc1c4c3d8`.
+
+**Rust Core workflow run 49097797094 passed:**
+- `cargo fmt --all -- --check`;
+- `cargo test --workspace`: 117 passed, 0 failed;
+- `cargo clippy --workspace --all-targets -- -D warnings`.
+
+**Authoritative source semantics:** the official NUBASE2026 ASCII header documents the fixed-width columns, supported state-symbol classes, time units, and the fact that some final branch intensities are inferred by remainder subtraction in the ASCII file. The implementation preserves raw evaluated data and does not invent a per-branch direct/inferred flag that the ASCII representation does not carry. Cite the original evaluation paper, F. G. Kondev et al., *The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties*, Chinese Physics C 50 (2026) 120001, DOI 10.1088/1674-1137/aebced, when using the data.
+
+**Remaining:** audit all 6,197 source rows for unhandled decay-field grammar; obtain structured provenance for direct versus inferred intensities; add transition/product mapping and branch-completeness validation against evaluated schemes; then implement a source-pinned data importer. No complete NUBASE importer or general decay-network solver is claimed.
