@@ -8,8 +8,7 @@
 use std::collections::HashMap;
 
 use crate::decay_scheme::{
-    DecayBranchScheme, DecayConservationError, DecayProduct,
-    NuclearState,
+    DecayBranchScheme, DecayConservationError, DecayProduct, NuclearState,
 };
 
 /// One tracked nuclear state and its constant total decay rate in s^-1.
@@ -28,12 +27,22 @@ pub enum DecayNetworkNodeError {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DecayNetworkError {
     EmptyNodes,
-    InvalidDecayConstant { node_index: usize },
-    DuplicateState { node_index: usize },
+    InvalidDecayConstant {
+        node_index: usize,
+    },
+    DuplicateState {
+        node_index: usize,
+    },
     UnknownParentState,
-    DuplicateParentScheme { parent_index: usize },
-    MissingScheme { parent_index: usize },
-    SchemeForStableNode { parent_index: usize },
+    DuplicateParentScheme {
+        parent_index: usize,
+    },
+    MissingScheme {
+        parent_index: usize,
+    },
+    SchemeForStableNode {
+        parent_index: usize,
+    },
     BranchConservation {
         parent_index: usize,
         branch_index: usize,
@@ -47,9 +56,16 @@ pub enum DecayNetworkError {
         parent_index: usize,
         branch_index: usize,
     },
-    PopulationCountMismatch { expected: usize, actual: usize },
-    InvalidPopulation { index: usize },
-    DerivativeOverflow { row: usize },
+    PopulationCountMismatch {
+        expected: usize,
+        actual: usize,
+    },
+    InvalidPopulation {
+        index: usize,
+    },
+    DerivativeOverflow {
+        row: usize,
+    },
 }
 
 impl DecayNetworkNode {
@@ -138,13 +154,13 @@ impl DecayNetwork {
             }
 
             for (branch_index, branch) in scheme.branches().iter().enumerate() {
-                branch.validate_conservation(parent_state).map_err(|source| {
-                    DecayNetworkError::BranchConservation {
+                branch
+                    .validate_conservation(parent_state)
+                    .map_err(|source| DecayNetworkError::BranchConservation {
                         parent_index,
                         branch_index,
                         source,
-                    }
-                })?;
+                    })?;
 
                 let mut daughter_count = 0_usize;
                 for product in branch.products() {
@@ -173,7 +189,6 @@ impl DecayNetwork {
             // decay rate, regardless of how much of the evaluated scheme is
             // currently accounted for.
             generator_s_inv[parent_index][parent_index] -= decay_constant;
-
         }
 
         for (parent_index, node) in nodes.iter().enumerate() {
@@ -200,10 +215,7 @@ impl DecayNetwork {
 
     /// Evaluates the instantaneous expected-population derivative in s^-1
     /// times the supplied population vector.
-    pub fn derivative(
-        &self,
-        populations: &[f64],
-    ) -> Result<Vec<f64>, DecayNetworkError> {
+    pub fn derivative(&self, populations: &[f64]) -> Result<Vec<f64>, DecayNetworkError> {
         if populations.len() != self.nodes.len() {
             return Err(DecayNetworkError::PopulationCountMismatch {
                 expected: self.nodes.len(),
@@ -259,7 +271,10 @@ mod tests {
         .expect("valid beta-minus branch")
     }
 
-    fn scheme(branches: Vec<DecayBranch>, completeness: BranchSchemeCompleteness) -> DecayBranchScheme {
+    fn scheme(
+        branches: Vec<DecayBranch>,
+        completeness: BranchSchemeCompleteness,
+    ) -> DecayBranchScheme {
         DecayBranchScheme::new(branches, completeness).expect("valid scheme")
     }
 
@@ -312,7 +327,9 @@ mod tests {
         )
         .expect("valid competing-branch network");
 
-        let derivative = network.derivative(&[10.0, 0.0, 0.0]).expect("valid population");
+        let derivative = network
+            .derivative(&[10.0, 0.0, 0.0])
+            .expect("valid population");
         assert!((derivative[0] + 4.0).abs() < 1.0e-12);
         assert!((derivative[1] - 3.0).abs() < 1.0e-12);
         assert!((derivative[2] - 1.0).abs() < 1.0e-12);
@@ -375,8 +392,8 @@ mod tests {
     #[test]
     fn rejects_population_shape_and_invalid_values() {
         let stable = state(27, 33, NuclearStateId::Ground);
-        let network = DecayNetwork::new(vec![node(stable, 0.0)], vec![])
-            .expect("stable one-node network");
+        let network =
+            DecayNetwork::new(vec![node(stable, 0.0)], vec![]).expect("stable one-node network");
         assert_eq!(
             network.derivative(&[]),
             Err(DecayNetworkError::PopulationCountMismatch {
