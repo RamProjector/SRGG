@@ -1940,3 +1940,20 @@ Research/validation record:
 `docs/ISOVYRA_NEWTONIAN_POINT_MASS_GRAVITY_IMPLEMENTATION_AND_VALIDATION_2026-12-13.md`
 
 **Critical boundary:** this is a local Newtonian point-mass interaction kernel, not an orbital integrator, N-body solver, relativistic gravity implementation, or cosmological gravity solver. Its caller must establish weak-field and non-relativistic applicability. Gate 0 remains open. The Rust Core workflow for the export/format correction commit `c51bc0d53e8e5ce7db833cc3bd9214620953ba74` is running; no test-pass claim is made in this note.
+
+
+## 13. Fixed-step Newtonian two-body velocity-Verlet propagator (2026-12-13)
+
+Added engine/crates/seedrift-core/src/gravity_integrator.rs as a separate numerical layer consuming the Newtonian pair-force kernel. A frame-tagged Velocity3d quantity now complements frame-tagged SI positions. The immutable two-body state requires positive masses and one shared frame for both positions and velocities.
+
+velocity_verlet_two_body_step implements the kick-drift-kick velocity-Verlet update with force evaluations at both endpoints. It accepts a positive timestep in seconds and a provenance-bearing G. Successful results include initial/final kinetic, potential, and total mechanical energy, linear momentum, centre-of-mass angular momentum, separation, and the new state/time. A failed step does not mutate its borrowed input state.
+
+The verification suite adds an analytic circular binary benchmark with three timestep resolutions (64, 128, and 256 steps per orbit), three-orbit invariant-drift measurements, one-orbit closure refinement, frame mismatch rejection, invalid timestep rejection, and endpoint singularity rejection. The test emits measured energy, angular-momentum, linear-momentum, and closure errors; no measured CI result is claimed until the new workflow completes.
+
+**Limits:** this is fixed-step Newtonian propagation in a caller-selected inertial Cartesian frame. The coordinate-frame ID only enforces identity consistency; it does not prove inertiality. No adaptive timestep controller, continuous collision detection, close-encounter regularization, N-body solver, post-Newtonian correction, or cosmological gravity method is included.
+
+### Validation status — run 49126471362
+
+The corrected pre-integrator commit edb2687404c7404ae031c6db9ee6fdde1408a367 passed formatting, workspace tests, Clippy with warnings denied, CLI smoke tests, release CLI build, Linux game export, GitHub release publication, and rendered visual review. The NIST Lennard-Jones release benchmark **failed** at reduced density \(0.900\): pressure \(2.2617\) versus reference \(2.544\), a deviation larger than the configured \(0.20\) screening tolerance. NUBASE2026, AME2026 reaction-table, and AME2026 covariance audits passed. The NIST discrepancy is a separate seedrift-particles matter-model issue and remains open; it must not be attributed to the gravity kernel.
+
+The new integrator remains pending CI validation. Gate 0 and the gravity dependency remain open.

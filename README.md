@@ -5,7 +5,7 @@ ISOVYRA is the working name for this evidence-first framework for reconstructing
 The repository currently contains three distinct layers:
 
 - **Scientific research and evidence library:** research documents, source references, assumptions, validity limits, and a dependency/completion ledger. The published workbench and in-site research readers are under [site/](site/).
-- **Rust scientific core:** platform-independent physical primitives and conservation contracts under [engine/](engine/). Recent work includes evaluated-decay branch accounting, a constant-rate decay-network generator operator, neutral-atomic beta-decay Q-value kernels, and fixed-width AME2026 and NUBASE2026 parsers. The decay-network operator is not yet a time integrator; the NUBASE2026 parser preserves evaluated state metadata, SI-normalizes supported half-lives, and parses decay-intensity syntax without inventing daughter products or inferred branch probabilities; covariance data is not imported yet.
+- **Rust scientific core:** platform-independent physical primitives and conservation contracts under [engine/](engine/). Recent work includes a provenance-aware Newtonian two-body force kernel and fixed-step velocity-Verlet propagator, evaluated-decay branch accounting, a constant-rate decay-network generator operator, neutral-atomic beta-decay Q-value kernels, and fixed-width AME2026 and NUBASE2026 parsers. The decay-network operator is not yet a time integrator; the NUBASE2026 parser preserves evaluated state metadata, SI-normalizes supported half-lives, and parses decay-intensity syntax without inventing daughter products or inferred branch probabilities; covariance data is not imported yet.
 - **Godot exploration prototype:** the existing interactive 3D planetary experience is a visualization and exploration layer. It is not the authority that defines physical laws and is not a validated universe generator.
 
 The name ISOVYRA is coined for this project; it is not an established scientific term. Naming clearance is provisional, as recorded in [the project identity and name-clearance note](docs/ISOVYRA_PROJECT_IDENTITY_AND_NAME_CLEARANCE.md). The GitHub repository slug remains `SRGG` for now.
@@ -15,6 +15,7 @@ The name ISOVYRA is coined for this project; it is not an established scientific
 ## Research and implementation status
 
 - [Scientific dependency and completion ledger](docs/SEEDRIFT_SCIENTIFIC_RESEARCH_DEPENDENCY_AND_COMPLETION_LEDGER_2026-12-13.md)
+- [Newtonian two-body gravity and velocity-Verlet implementation record](docs/ISOVYRA_NEWTONIAN_TWO_BODY_VELOCITY_VERLET_IMPLEMENTATION_AND_VALIDATION_2026-12-13.md)
 - [Research library](site/research/)
 - [Quantum foundations research](docs/SEEDRIFT_QUANTUM_MECHANICS_FIELD_THEORY_EFFECTIVE_THEORIES_AND_METAPHYSICS_BOUNDARY_RESEARCH_2026-12-13.md)
 - [Nuclear physics and nucleosynthesis research](docs/SEEDRIFT_NUCLEAR_PHYSICS_REACTION_NETWORKS_STELLAR_BURNING_AND_BIG_BANG_NUCLEOSYNTHESIS_RESEARCH_2026-12-13.md)

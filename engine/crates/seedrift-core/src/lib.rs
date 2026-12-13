@@ -12,6 +12,7 @@ pub mod decay_network;
 pub mod decay_scheme;
 pub mod exchange;
 pub mod gravity;
+pub mod gravity_integrator;
 pub mod identity;
 pub mod mass;
 pub mod math;
@@ -37,7 +38,7 @@ pub use ame_reactions2026::{
     parse_ame2026_reaction_table, Ame2026ReactionEntry, Ame2026ReactionParseError,
     Ame2026ReactionTable, Ame2026ReactionValue, Ame2026ReactionValueStatus,
 };
-pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d};
+pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d, Velocity3d};
 pub use decay_network::{DecayNetwork, DecayNetworkError, DecayNetworkNode, DecayNetworkNodeError};
 pub use decay_scheme::{
     decay_product_quantum_numbers, BranchSchemeCompleteness, DecayBranch, DecayBranchError,
@@ -51,6 +52,10 @@ pub use exchange::{
 pub use gravity::{
     newtonian_two_body_interaction, GravityError, NewtonianGravityPair, GRAVITATIONAL_CONSTANT_ID,
     GRAVITATIONAL_CONSTANT_SI_UNIT,
+};
+pub use gravity_integrator::{
+    two_body_gravity_invariants, velocity_verlet_two_body_step, GravityIntegratorError,
+    TwoBodyGravityState, TwoBodyInvariants, TwoBodyVerletStep,
 };
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use mass::{
