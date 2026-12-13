@@ -900,4 +900,67 @@ mod tests {
             }
         );
     }
+    #[test]
+    fn preserves_real_nubase_approximate_and_unknown_branch_qualifiers() {
+        // NUBASE2026 entries use '~' for approximate intensities and '?' for
+        // branches whose intensity is not quantified.
+        let data = parse_decay_data("B+~100;B+p=?;p~0;SF ?");
+        assert_eq!(data.len(), 4);
+        assert_eq!(
+            data[0].intensity(),
+            &NubaseDecayIntensity::Approximate {
+                percent: 100.0,
+                uncertainty_raw: None,
+            }
+        );
+        assert_eq!(data[1].intensity(), &NubaseDecayIntensity::Unknown);
+        assert_eq!(
+            data[2].intensity(),
+            &NubaseDecayIntensity::Approximate {
+                percent: 0.0,
+                uncertainty_raw: None,
+            }
+        );
+        assert_eq!(data[3].mode(), "SF");
+        assert_eq!(data[3].intensity(), &NubaseDecayIntensity::Unknown);
+    }
+
+    #[test]
+    fn preserves_scientific_notation_and_asymmetric_evaluated_uncertainty_raw() {
+        // Syntax occurs in the published table, e.g. e+<5.7e-6 and
+        // B+3p=0.029 +38-19. The asymmetric uncertainty is intentionally raw.
+        let data = parse_decay_data("e+<5.7e-6;B+3p=0.029 +38-19");
+        assert_eq!(
+            data[0].intensity(),
+            &NubaseDecayIntensity::LessThan {
+                limit_percent: 5.7e-6,
+                uncertainty_raw: None,
+            }
+        );
+        assert_eq!(
+            data[1].intensity(),
+            &NubaseDecayIntensity::Exact {
+                percent: 0.029,
+                uncertainty_raw: Some("+38-19".to_owned()),
+            }
+        );
+    }
+
+    #[test]
+    fn preserves_official_state_specific_branch_annotation() {
+        // The NUBASE ASCII table includes bracketed state-specific notes such
+        // as B-=100[gs=0,m=100].
+        let data = parse_decay_data("B-=100[gs=0,m=100]");
+        assert_eq!(data.len(), 1);
+        assert_eq!(data[0].mode(), "B-");
+        assert_eq!(data[0].annotation_raw(), Some("[gs=0,m=100]"));
+        assert_eq!(
+            data[0].intensity(),
+            &NubaseDecayIntensity::Exact {
+                percent: 100.0,
+                uncertainty_raw: None,
+            }
+        );
+    }
+
 }
