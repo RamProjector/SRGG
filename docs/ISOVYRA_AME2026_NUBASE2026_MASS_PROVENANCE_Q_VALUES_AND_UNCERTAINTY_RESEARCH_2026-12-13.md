@@ -82,9 +82,11 @@ NUBASE field semantics include:
 - spin/parity and isospin annotations;
 - decay modes and branching intensities.
 
-The file explicitly marks values estimated from the trend in mass surface (TMS) or neighboring-nuclei systematics (TNN). It also notes that, in some ASCII entries, the final branch intensity is inferred by subtracting the listed intensities from 100%. Preserve this inferred-vs-explicit distinction: a residual branch probability reconstructed for tabular completeness must not be presented as a directly measured branch.
+The file explicitly marks values estimated from the trend in mass surface (TMS) or neighboring-nuclei systematics (TNN). Its header notes that some final branch intensities are inferred as the remainder to 100%. The published NUBASE2026 paper adds a broader ASCII-versus-printed-table caveat: for nuclides with multiple decay modes, branches shown as unobserved (`?`) or not directly measured (`=?`) in the printed table can be represented in the ASCII file after the primary decay branches have been normalized to 100%. Therefore a numeric ASCII intensity is not, by itself, proof that the branch was directly measured. The paper also states that listed percentages are expressed per 100 decays of the parent nuclide, not relative to a primary branch; partial branch probabilities are converted to absolute parent-decay intensities where possible. Preserve the raw ASCII token and evaluation provenance, and do not infer direct measurement, reconstruct missing modes, or silently renormalize a partial set from the flat file alone.
 
 Official file: https://www.anl.gov/sites/www/files/2026-11/nubase.mas26.txt
+
+Primary evaluation: F.G. Kondev et al., *The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties*, Chinese Physics C 50 (2026) 120001, DOI: https://doi.org/10.1088/1674-1137/aebced. See Section 2.7 for the ASCII dissemination caveat and Section 2.5 for parent-decay normalization.
 
 The covariance archive is a separate ZIP resource; it must be pinned and parsed independently. Do not infer covariance coverage from the presence of an uncertainty value in the mass table.
 
