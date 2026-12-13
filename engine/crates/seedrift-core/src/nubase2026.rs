@@ -28,6 +28,52 @@ impl NubaseNumericField {
     }
 }
 
+
+/// SI conversion for a NUBASE half-life unit. The year uses the Julian-year
+/// convention (365.25 days); the original unit and text remain available.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum NubaseTimeUnit {
+    Year, Day, Hour, Minute, Second, Millisecond, Microsecond,
+    Nanosecond, Picosecond, Femtosecond, Attosecond,
+}
+
+impl NubaseTimeUnit {
+    pub const fn seconds_per_unit(self) -> f64 {
+        match self {
+            Self::Year => 31_557_600.0,
+            Self::Day => 86_400.0,
+            Self::Hour => 3_600.0,
+            Self::Minute => 60.0,
+            Self::Second => 1.0,
+            Self::Millisecond => 1.0e-3,
+            Self::Microsecond => 1.0e-6,
+            Self::Nanosecond => 1.0e-9,
+            Self::Picosecond => 1.0e-12,
+            Self::Femtosecond => 1.0e-15,
+            Self::Attosecond => 1.0e-18,
+        }
+    }
+
+    fn parse(raw: &str) -> Option<Self> {
+        match raw.trim() {
+            "y" => Some(Self::Year), "d" => Some(Self::Day),
+            "h" => Some(Self::Hour), "m" => Some(Self::Minute),
+            "s" => Some(Self::Second), "ms" => Some(Self::Millisecond),
+            "us" => Some(Self::Microsecond), "ns" => Some(Self::Nanosecond),
+            "ps" => Some(Self::Picosecond), "fs" => Some(Self::Femtosecond),
+            "as" => Some(Self::Attosecond), _ => None,
+        }
+    }
+}
+
+/// Stable, finite SI-normalized, or deliberately unparsed half-life value.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum NubaseHalfLife {
+    Stable,
+    Finite { seconds: f64, uncertainty_seconds: Option<f64>, unit: NubaseTimeUnit },
+    Unparsed,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Nubase2026Entry {
     state: NuclearState,
@@ -44,6 +90,7 @@ pub struct Nubase2026Entry {
     half_life_raw: String,
     half_life_unit_raw: String,
     half_life_uncertainty_raw: String,
+    half_life: NubaseHalfLife,
     spin_parity_raw: String,
     ensdf_year_raw: String,
     decay_data_raw: String,
@@ -105,6 +152,10 @@ impl Nubase2026Entry {
 
     pub fn half_life_uncertainty_raw(&self) -> &str {
         &self.half_life_uncertainty_raw
+    }
+
+    pub const fn half_life(&self) -> NubaseHalfLife {
+        self.half_life
     }
 
     pub fn spin_parity_raw(&self) -> &str {
@@ -190,6 +241,11 @@ pub fn parse_nubase2026_table(input: &str) -> Result<Vec<Nubase2026Entry>, Nubas
             .map_err(|_| Nubase2026ParseError::InvalidNuclide { line_number })?;
         let state = NuclearState::new(nuclide, state_id);
 
+        let half_life_raw = field(line, 69, 78).unwrap_or_default().trim().to_owned();
+        let half_life_unit_raw = field(line, 78, 80).unwrap_or_default().trim().to_owned();
+        let half_life_uncertainty_raw = field(line, 81, 88).unwrap_or_default().trim().to_owned();
+        let half_life = parse_half_life(&half_life_raw, &half_life_unit_raw, &half_life_uncertainty_raw);
+
         entries.push(Nubase2026Entry {
             state,
             state_index,
@@ -204,9 +260,10 @@ pub fn parse_nubase2026_table(input: &str) -> Result<Vec<Nubase2026Entry>, Nubas
             excitation_origin: field(line, 65, 67).unwrap_or_default().trim().to_owned(),
             isomer_order_uncertain: field(line, 67, 68).unwrap_or_default().contains('*'),
             isomer_order_reversed: field(line, 68, 69).unwrap_or_default().contains('&'),
-            half_life_raw: field(line, 69, 78).unwrap_or_default().trim().to_owned(),
-            half_life_unit_raw: field(line, 78, 80).unwrap_or_default().trim().to_owned(),
-            half_life_uncertainty_raw: field(line, 81, 88).unwrap_or_default().trim().to_owned(),
+            half_life_raw,
+            half_life_unit_raw,
+            half_life_uncertainty_raw,
+            half_life,
             spin_parity_raw: field(line, 88, 102).unwrap_or_default().trim().to_owned(),
             ensdf_year_raw: field(line, 102, 104).unwrap_or_default().trim().to_owned(),
             decay_data_raw: field(line, 119, 209).unwrap_or_default().trim().to_owned(),
@@ -215,6 +272,35 @@ pub fn parse_nubase2026_table(input: &str) -> Result<Vec<Nubase2026Entry>, Nubas
     }
 
     Ok(entries)
+}
+
+
+fn parse_half_life(value_raw: &str, unit_raw: &str, uncertainty_raw: &str) -> NubaseHalfLife {
+    if value_raw.eq_ignore_ascii_case("stbl") {
+        return NubaseHalfLife::Stable;
+    }
+    let Some(unit) = NubaseTimeUnit::parse(unit_raw) else {
+        return NubaseHalfLife::Unparsed;
+    };
+    let Ok(value) = value_raw.parse::<f64>() else {
+        return NubaseHalfLife::Unparsed;
+    };
+    if !value.is_finite() || value <= 0.0 {
+        return NubaseHalfLife::Unparsed;
+    }
+    let uncertainty = if uncertainty_raw.is_empty() || uncertainty_raw == "-" {
+        None
+    } else {
+        match uncertainty_raw.parse::<f64>() {
+            Ok(value) if value.is_finite() && value >= 0.0 => Some(value * unit.seconds_per_unit()),
+            _ => return NubaseHalfLife::Unparsed,
+        }
+    };
+    let seconds = value * unit.seconds_per_unit();
+    if !seconds.is_finite() || seconds <= 0.0 {
+        return NubaseHalfLife::Unparsed;
+    }
+    NubaseHalfLife::Finite { seconds, uncertainty_seconds: uncertainty, unit }
 }
 
 fn parse_state_code(value: &str) -> Result<(u16, u16), ()> {
@@ -314,4 +400,33 @@ mod tests {
         assert_eq!(parsed[0].mass_excess_kev().value(), Some(28670.0));
         assert_eq!(parsed[0].excitation_energy_kev().value(), None);
     }
+    #[test]
+    fn normalizes_seconds_and_uncertainty_to_si() {
+        let parsed = parse_nubase2026_table(NEUTRON_ROW).expect("valid neutron row");
+        assert_eq!(parsed[0].half_life(), NubaseHalfLife::Finite {
+            seconds: 608.84, uncertainty_seconds: Some(0.17), unit: NubaseTimeUnit::Second,
+        });
+    }
+
+    #[test]
+    fn normalizes_subsecond_isomer_half_life() {
+        let parsed = parse_nubase2026_table(BE12_ISOMER_ROW).expect("valid isomer row");
+        assert_eq!(parsed[0].half_life(), NubaseHalfLife::Finite {
+            seconds: 233.0e-9, uncertainty_seconds: Some(7.0e-9), unit: NubaseTimeUnit::Nanosecond,
+        });
+    }
+
+    #[test]
+    fn stable_marker_is_not_mistaken_for_a_finite_half_life() {
+        let parsed = parse_nubase2026_table(C12_STABLE_ROW).expect("valid stable row");
+        assert_eq!(parsed[0].half_life(), NubaseHalfLife::Stable);
+    }
+
+    #[test]
+    fn unknown_or_limit_notation_is_preserved_without_numeric_guessing() {
+        assert_eq!(parse_half_life("<1.2", "s", ""), NubaseHalfLife::Unparsed);
+        assert_eq!(parse_half_life("1.2", "??", ""), NubaseHalfLife::Unparsed);
+        assert_eq!(parse_half_life("?", "s", ""), NubaseHalfLife::Unparsed);
+    }
+
 }
