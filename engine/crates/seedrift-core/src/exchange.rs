@@ -208,6 +208,8 @@ pub enum ExchangeError {
     QuantityValueMismatch,
     MissingOrUnexpectedFrame,
     DuplicateTransfer,
+    DuplicateReservoir,
+    FrameMismatch,
     NonFiniteAccumulation,
 }
 
@@ -243,32 +245,47 @@ impl ConservationLedger {
         &self,
         reservoir: &ReservoirId,
         quantity: &ConservedQuantity,
+        frame: Option<CoordinateFrameId>,
     ) -> Result<TransferValue, ExchangeError> {
+        if quantity.is_vector() != frame.is_some() {
+            return Err(ExchangeError::MissingOrUnexpectedFrame);
+        }
         let mut net = TransferValue::zero_for(quantity);
         for transfer in &self.transfers {
             if &transfer.quantity != quantity {
                 continue;
             }
-            if &transfer.destination == reservoir {
-                net = net.checked_add(transfer.amount)?;
-            } else if &transfer.source == reservoir {
-                net = net.checked_add(transfer.amount.signed(-1.0))?;
+            if &transfer.destination == reservoir || &transfer.source == reservoir {
+                if transfer.frame != frame {
+                    return Err(ExchangeError::FrameMismatch);
+                }
+                if &transfer.destination == reservoir {
+                    net = net.checked_add(transfer.amount)?;
+                } else {
+                    net = net.checked_add(transfer.amount.signed(-1.0))?;
+                }
             }
         }
         Ok(net)
     }
 
     /// Sum of net changes across the named reservoirs. For a closed set that
-    /// includes every endpoint, internal transfers cancel exactly up to
-    /// floating-point accumulation error.
+    /// includes every endpoint, internal transfers cancel up to floating-point
+    /// accumulation error. Vector quantities are never combined across frames.
     pub fn net_change_across(
         &self,
         reservoirs: &[ReservoirId],
         quantity: &ConservedQuantity,
+        frame: Option<CoordinateFrameId>,
     ) -> Result<TransferValue, ExchangeError> {
+        for (index, reservoir) in reservoirs.iter().enumerate() {
+            if reservoirs[..index].contains(reservoir) {
+                return Err(ExchangeError::DuplicateReservoir);
+            }
+        }
         let mut total = TransferValue::zero_for(quantity);
         for reservoir in reservoirs {
-            total = total.checked_add(self.net_change(reservoir, quantity)?)?;
+            total = total.checked_add(self.net_change(reservoir, quantity, frame)?)?;
         }
         Ok(total)
     }
@@ -302,17 +319,18 @@ mod tests {
         let mut ledger = ConservationLedger::new();
         ledger.record(scalar_transfer("t1", "gas", "star", 2.5)).unwrap();
         assert_eq!(
-            ledger.net_change(&reservoir("gas"), &ConservedQuantity::Mass),
+            ledger.net_change(&reservoir("gas"), &ConservedQuantity::Mass, None),
             Ok(TransferValue::Scalar { value_si: -2.5 })
         );
         assert_eq!(
-            ledger.net_change(&reservoir("star"), &ConservedQuantity::Mass),
+            ledger.net_change(&reservoir("star"), &ConservedQuantity::Mass, None),
             Ok(TransferValue::Scalar { value_si: 2.5 })
         );
         assert_eq!(
             ledger.net_change_across(
                 &[reservoir("gas"), reservoir("star")],
-                &ConservedQuantity::Mass
+                &ConservedQuantity::Mass,
+                None
             ),
             Ok(TransferValue::Scalar { value_si: 0.0 })
         );
@@ -384,7 +402,8 @@ mod tests {
         assert_eq!(
             ledger.net_change_across(
                 &[reservoir("body-a"), reservoir("body-b")],
-                &ConservedQuantity::LinearMomentum
+                &ConservedQuantity::LinearMomentum,
+                Some(frame)
             ),
             Ok(TransferValue::Vector { value_si: Vec3d::ZERO })
         );
@@ -428,11 +447,11 @@ mod tests {
             nitrogen.clone(), TransferValue::Scalar { value_si: 3.0 }, None, 1, 2, "chemistry@1"
         ).unwrap()).unwrap();
         assert_eq!(
-            ledger.net_change(&reservoir("cloud"), &nitrogen),
+            ledger.net_change(&reservoir("cloud"), &nitrogen, None),
             Ok(TransferValue::Scalar { value_si: 3.0 })
         );
         assert_eq!(
-            ledger.net_change(&reservoir("cloud"), &ConservedQuantity::SpeciesAmount { species_id: "O2".into() }),
+            ledger.net_change(&reservoir("cloud"), &ConservedQuantity::SpeciesAmount { species_id: "O2".into() }, None),
             Ok(TransferValue::Scalar { value_si: 0.0 })
         );
     }
