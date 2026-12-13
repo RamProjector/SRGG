@@ -121,9 +121,9 @@ fn is_positive_semidefinite(matrix: &[Vec<f64>], tolerance: f64) -> bool {
     for _ in 0..maximum_iterations {
         let mut pivot = (0, 0);
         let mut largest = 0.0_f64;
-        for row in 0..dimension {
-            for column in (row + 1)..dimension {
-                let magnitude = diagonalized[row][column].abs();
+        for (row, values) in diagonalized.iter().enumerate() {
+            for (column, value) in values.iter().enumerate().skip(row + 1) {
+                let magnitude = value.abs();
                 if magnitude > largest {
                     largest = magnitude;
                     pivot = (row, column);
