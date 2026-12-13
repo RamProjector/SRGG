@@ -653,7 +653,10 @@ mod tests {
         assert_eq!(domain.classify(99.9), DomainStatus::OutOfDomain);
         assert_eq!(domain.classify(f64::NAN), DomainStatus::UnknownDomain);
         assert_eq!(domain.classify(f64::INFINITY), DomainStatus::UnknownDomain);
-        assert_eq!(domain.classify(f64::NEG_INFINITY), DomainStatus::UnknownDomain);
+        assert_eq!(
+            domain.classify(f64::NEG_INFINITY),
+            DomainStatus::UnknownDomain
+        );
     }
 
     #[test]
