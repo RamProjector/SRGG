@@ -476,3 +476,42 @@ Commit: `920494d55b231c97ca3054b8a1ec20474cf462c4` — `Fix decay test Clippy ca
 The earlier run 112 must remain recorded as failed; it was not a successful verification. The new run 113 is the successful verification for the corrected source. Build and Release and Rendered Visual Review were still running at the time of this ledger update; their results are not inferred from Rust Core.
 
 This closes the immediate formatting/lint/test blocker for the single-state and two-member analytic decay kernels. It does not constitute independent scientific validation against an external reference implementation, nor does it implement a multi-branch network.
+
+
+## 15. Multi-branch decay product conservation implementation — 2026-12-13
+
+The Rust core now has a typed, branch-level product conservation validator in `engine/crates/seedrift-core/src/decay_scheme.rs`.
+
+Implemented contract:
+
+- Nuclear-state products contribute integer (A=Z+N) and nuclear charge (Z).
+- Neutrons/protons and antinucleons have signed baryon-number contributions; charged baryons also contribute signed electric charge.
+- Electrons/positrons contribute signed electric charge and electron-flavor lepton number.
+- Electron neutrinos/antineutrinos contribute signed electron-flavor lepton number.
+- Photons contribute zero to these additive totals.
+- Each branch can be checked against one parent state for baryon number, electric charge, and electron-flavor lepton number using exact integer arithmetic.
+- The public API names the lepton quantity `electron_flavor_lepton_number` and the corresponding error `ElectronFlavorLeptonNumberNotConserved`, making its scope explicit.
+
+**Scientific boundary:** this is local decay-vertex flavor bookkeeping. It does not model neutrino flavor oscillation, neutrino mass eigenstates, Majorana neutrinos, muon/tau flavors, or general lepton-number-violating processes. Electron capture is not accepted by the final-products-only validator because its captured electron belongs on the initial side and requires explicit atomic/ionic-state treatment. The validator is not a complete physical admissibility test: angular momentum, parity, energy thresholds/Q values, excitation energies, and atomic effects remain outside it.
+
+Added acceptance tests cover beta-minus and beta-plus product sets, isomer-to-ground gamma transition, neutron emission, and independent baryon, electric-charge, and electron-flavor-lepton-number violations.
+
+**Verified source commit:** `9808619b6124f880d0762446685268bf649ccf67` — `Format electron-flavor conservation code`.
+
+**Rust Core workflow run 125 passed**:
+- `cargo fmt --all -- --check`;
+- `cargo test --workspace`: 82 passed, 0 failed;
+- `cargo clippy --workspace --all-targets -- -D warnings`.
+
+The first implementation/rename attempts exposed formatting-only CI failures; they were corrected before this passing run. The failed runs are not counted as successful verification.
+
+| Dependency | Status | Remaining work |
+|---|---|---|
+| Nuclear-state identity and explicit decay products | Implemented; Rust Core verified | Attach source provenance and excitation-energy metadata |
+| Branch probability/completeness validation | Implemented; Rust Core verified | Import pinned evaluated schemes and compare source rounding/uncertainties |
+| Branch-level baryon/charge/electron-flavor accounting | Implemented; Rust Core verified | Add explicit incoming participants for electron capture; broaden particle/flavor model carefully |
+| Constant-rate multi-branch network | Research/specification only | Implement typed network matrix and exact synthetic-network tests |
+| Evaluated masses and Q values | Research only | Versioned mass tables, convention-safe Q engine, uncertainty propagation |
+| Stiff decay/reaction network solver | Not implemented | Select method only after exact-oracle and refinement benchmark suite |
+
+No general decay-network solver, evaluated-data importer, Q-value engine, or nucleosynthesis simulator is claimed.
