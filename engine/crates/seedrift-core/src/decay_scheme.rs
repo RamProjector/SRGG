@@ -41,6 +41,8 @@ impl NuclearState {
 pub enum DecayParticle {
     Neutron,
     Proton,
+    Antineutron,
+    Antiproton,
     Electron,
     Positron,
     ElectronNeutrino,
@@ -67,6 +69,21 @@ pub struct DecayBranch {
 pub enum DecayBranchError {
     InvalidProbability,
     EmptyProducts,
+}
+
+/// Exact additive quantum-number totals for the currently modeled products.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DecayQuantumNumbers {
+    pub baryon_number: i64,
+    pub electric_charge: i64,
+    pub electron_lepton_number: i64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DecayConservationError {
+    BaryonNumberNotConserved { parent: i64, products: i64 },
+    ElectricChargeNotConserved { parent: i64, products: i64 },
+    ElectronLeptonNumberNotConserved { parent: i64, products: i64 },
 }
 
 /// Whether the listed branch probabilities account for the full decay scheme.
@@ -115,6 +132,98 @@ impl DecayBranch {
 
     pub fn products(&self) -> &[DecayProduct] {
         &self.products
+    }
+}
+
+
+/// Derives additive baryon number, electric charge (in units of e), and
+/// electron-family lepton number for the supported decay-product vocabulary.
+/// Nuclear-state contributions use integer Z and A; no atomic-electron
+/// bookkeeping is implied.
+pub fn decay_product_quantum_numbers(products: &[DecayProduct]) -> DecayQuantumNumbers {
+    products.iter().fold(
+        DecayQuantumNumbers {
+            baryon_number: 0,
+            electric_charge: 0,
+            electron_lepton_number: 0,
+        },
+        |mut totals, product| {
+            match product {
+                DecayProduct::NuclearState(state) => {
+                    let nuclide = state.nuclide();
+                    totals.baryon_number += i64::from(nuclide.mass_number());
+                    totals.electric_charge += i64::from(nuclide.proton_number());
+                }
+                DecayProduct::Particle(particle) => match particle {
+                    DecayParticle::Neutron => totals.baryon_number += 1,
+                    DecayParticle::Proton => {
+                        totals.baryon_number += 1;
+                        totals.electric_charge += 1;
+                    }
+                    DecayParticle::Antineutron => totals.baryon_number -= 1,
+                    DecayParticle::Antiproton => {
+                        totals.baryon_number -= 1;
+                        totals.electric_charge -= 1;
+                    }
+                    DecayParticle::Electron => {
+                        totals.electric_charge -= 1;
+                        totals.electron_lepton_number += 1;
+                    }
+                    DecayParticle::Positron => {
+                        totals.electric_charge += 1;
+                        totals.electron_lepton_number -= 1;
+                    }
+                    DecayParticle::ElectronNeutrino => {
+                        totals.electron_lepton_number += 1;
+                    }
+                    DecayParticle::ElectronAntineutrino => {
+                        totals.electron_lepton_number -= 1;
+                    }
+                    DecayParticle::Gamma => {}
+                },
+            }
+            totals
+        },
+    )
+}
+
+impl DecayBranch {
+    /// Checks baryon number, electric charge, and electron-family lepton
+    /// number between one parent nuclear state and this branch's products.
+    /// This is nuclear charge bookkeeping, not neutral-atom bookkeeping;
+    /// electron-capture records need their captured initial electron modeled
+    /// explicitly and are not validated by this final-products-only method.
+    pub fn validate_conservation(
+        &self,
+        parent: NuclearState,
+    ) -> Result<(), DecayConservationError> {
+        let parent_nuclide = parent.nuclide();
+        let parent_totals = DecayQuantumNumbers {
+            baryon_number: i64::from(parent_nuclide.mass_number()),
+            electric_charge: i64::from(parent_nuclide.proton_number()),
+            electron_lepton_number: 0,
+        };
+        let products = decay_product_quantum_numbers(&self.products);
+
+        if parent_totals.baryon_number != products.baryon_number {
+            return Err(DecayConservationError::BaryonNumberNotConserved {
+                parent: parent_totals.baryon_number,
+                products: products.baryon_number,
+            });
+        }
+        if parent_totals.electric_charge != products.electric_charge {
+            return Err(DecayConservationError::ElectricChargeNotConserved {
+                parent: parent_totals.electric_charge,
+                products: products.electric_charge,
+            });
+        }
+        if parent_totals.electron_lepton_number != products.electron_lepton_number {
+            return Err(DecayConservationError::ElectronLeptonNumberNotConserved {
+                parent: parent_totals.electron_lepton_number,
+                products: products.electron_lepton_number,
+            });
+        }
+        Ok(())
     }
 }
 
