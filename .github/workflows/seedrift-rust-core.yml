@@ -161,6 +161,9 @@ jobs:
             echo
             echo 'Streaming covariance audit:'
             cargo run -p seedrift-core --bin ame-covariance-audit -- "$extracted/covariance.mas26"
+            echo
+            echo "Selected real three-mass block: tritium (30010), helium-3 (30020), neutron (10000)"
+            cargo run -p seedrift-core --bin ame-covariance-block-audit -- "$extracted/covariance.mas26" 30010 30020 10000
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Validate global AME2026 covariance eigenvalue spectrum
