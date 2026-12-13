@@ -348,10 +348,13 @@ mod tests {
                 ("*", ""),
             ],
         );
-        let parsed = parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table1)
-            .expect("valid row");
+        let parsed =
+            parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table1).expect("valid row");
         assert_eq!(parsed[0].values()[0].value_kev(), None);
         assert_eq!(parsed[0].values()[2].value_kev(), Some(0.0));
-        assert_eq!(parsed[0].values()[2].status(), Ame2026ReactionValueStatus::Evaluated);
+        assert_eq!(
+            parsed[0].values()[2].status(),
+            Ame2026ReactionValueStatus::Evaluated
+        );
     }
 }
