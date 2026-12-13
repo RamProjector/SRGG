@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>ISOVYRA · Scale Ladder</title>
+<meta name="description" content="ISOVYRA experimental scale ladder: independent molecular, quantum, and orbital solver demonstrations.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--fg:#1d1d1b;--mut:#6b6a63;--card:#fff;--line:#ddd9cd;--acc:#0b7a6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141412;--fg:#ecebe5;--mut:#9a988e;--card:#1e1e1b;--line:#33322d;--acc:#4fd1bd;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141412;--fg:#ecebe5;--mut:#9a988e;--card:#1e1e1b;--line:#33322d;--acc:#4fd1bd;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.05rem;margin:0 0 2px}
+p.s{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 16px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+canvas{background:#0d0f12;border-radius:8px;max-width:100%;height:auto}
+.ui{flex:1;min-width:230px}
+.ui label{display:block;font-size:.85rem;color:var(--mut);margin-top:8px}
+.ui input[type=range],.ui select{width:100%}.ui input[type=number]{width:100%;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+button,select{font:inherit;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
+table{border-collapse:collapse;margin-top:10px;width:100%;font-variant-numeric:tabular-nums}
+td{padding:3px 0;border-bottom:1px solid var(--line)}td+td{text-align:right;font-weight:600}
+.ok{color:var(--acc)}
+.note{font-size:.82rem;color:var(--mut);margin-top:10px}
+</style></head><body><main>
+<p class="s"><a href="../../">← ISOVYRA workbench</a> · EXPERIMENTAL MULTI-SCALE DEMONSTRATION</p><h1>Scale ladder</h1>
+<p class="s">Three independent physics solver demonstrations: a 2D molecular model, an analytic hydrogen state, and a fixed-Sun orbital model. Each computes its own equations; the panels do not exchange state.</p>
+
+<section class="card"><h2>1 · Molecular scale: 2D Lennard-Jones fluid (molecular dynamics)</h2>
+<p class="s">144 particles in 2D, velocity Verlet, reduced units. A recorded seed initializes the state; temperature and pressure are measured after a 1000-step thermostat warm-up, which does not prove equilibrium.</p>
+<div class="row"><canvas id="md" width="340" height="340"></canvas><div class="ui">
+<label>Density ρ* <span id="rv"></span></label><input id="rho" type="range" min="0.05" max="0.7" step="0.01" value="0.3"><label>Random seed (LCG32 v1)</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="20261213">
+<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button id="heat">Heat ×1.3</button><button id="cool">Cool ×0.7</button><button id="rst">Reset</button></div>
+<table><tr><td>Kinetic temperature T* (2N−2 DOF)</td><td id="mT"></td></tr>
+<tr><td>Argon ε/k scale (illustrative)</td><td id="mAr"></td></tr>
+<tr><td>Pressure P* (from virial)</td><td id="mP"></td></tr>
+<tr><td>Ideal pressure (finite-N corrected)</td><td id="mI"></td></tr>
+<tr><td>Z = P / Pideal</td><td id="mZ"></td></tr>
+<tr><td>Energy drift per particle</td><td id="mE"></td></tr></table>
+<p class="note">Z compares measured virial pressure with the finite-N ideal-gas kinetic pressure. The argon ε/k = 120 K conversion is illustrative only: this is a two-dimensional model, not a physical argon sample.</p></div></div></section>
+
+<section class="card"><h2>2 · Quantum scale: hydrogen orbital |ψ|²</h2>
+<p class="s">Exact solutions of the Schrödinger equation for one electron (radial part with associated Laguerre polynomials, angular part with spherical harmonics). A slice through the nucleus; this is |ψ|² in a plane, not a projected probability distribution.</p>
+<div class="row"><canvas id="qc" width="320" height="320"></canvas><div class="ui">
+<label>n (principal)</label><select id="qn"></select><label>l (angular momentum)</label><select id="ql"></select><label>|m| (magnetic quantum number)</label><select id="qm"></select>
+<table><tr><td>Orbital</td><td id="qName"></td></tr><tr><td>Energy</td><td id="qE"></td></tr><tr><td>Radial nodes / angular nodes</td><td id="qNod"></td></tr><tr><td>Mean radius ⟨r⟩</td><td id="qR"></td></tr><tr><td>Image width</td><td id="qW"></td></tr></table>
+<p class="note">This is an analytic solution for one electron, not a many-electron simulation. Molecules would need approximate methods such as Hartree-Fock or DFT.</p></div></div></section>
+
+<section class="card"><h2>3 · Planetary scale: orbit in SI units</h2>
+<p class="s">Newtonian gravity with a fixed-Sun approximation, G, and a 1 au semimajor axis. Compare a symplectic leapfrog with explicit Euler.</p>
+<div class="row"><canvas id="oc" width="340" height="340"></canvas><div class="ui">
+<label>Integrator</label><select id="oi"><option value="lf">Leapfrog (symplectic)</option><option value="eu">Explicit Euler</option></select>
+<label>Step size</label><select id="od"><option value="6">6 hours</option><option value="24" selected>1 day</option><option value="72">3 days</option></select>
+<label>Eccentricity e <span id="ev"></span></label><input id="oe" type="range" min="0" max="0.8" step="0.01" value="0.4">
+<button id="orst" style="margin-top:10px">Restart</button>
+<table><tr><td>Energy error</td><td id="oEn"></td></tr><tr><td>Angular momentum error</td><td id="oL"></td></tr>
+<tr><td>Kepler period</td><td id="oTk"></td></tr><tr><td>Measured period</td><td id="oTm"></td></tr><tr><td>Elapsed</td><td id="oT"></td></tr></table>
+<p class="note">Leapfrog keeps energy error bounded and oscillating. Euler gains energy every orbit and spirals outward.</p></div></div></section>
+
+<section class="card"><h2>What this is, and what it isn’t</h2>
+<p class="note" style="margin-top:0">The molecular panel uses standard velocity-Verlet and virial diagnostics, but this 2D model is not a direct reproduction of the 3D NIST Lennard-Jones reference; hydrogen wavefunctions from the standard R<sub>nl</sub>·Y<sub>l</sub><sup>m</sup> form; kick-drift-kick leapfrog as used in cosmological N-body codes. The three scales do not yet exchange data. Future coupling requires dimensional consistency, calibrated constitutive relations, and validated transfer models. A 2D Lennard-Jones equation of state cannot be inserted directly into a 3D continuum model, and hydrogen orbitals alone do not provide reaction-rate or opacity tables.</p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+/* ---------- 1. Lennard-Jones MD (2D, reduced units) ---------- */
+const N=144,DT=0.004,RC=2.5,UC=4*(Math.pow(RC,-12)-Math.pow(RC,-6));
+const px=new Float64Array(N),py=new Float64Array(N),vx=new Float64Array(N),vy=new Float64Array(N),fx=new Float64Array(N),fy=new Float64Array(N);
+let L=12,pot=0,vir=0,E0=0,Ta=1,Pa=0,rngState=1;
+function random(){rngState=(Math.imul(1664525,rngState)+1013904223)>>>0;return rngState/4294967296}
+function gauss(){return Math.sqrt(-2*Math.log(1-random()))*Math.cos(6.283185307*random())}
+function forces(){fx.fill(0);fy.fill(0);pot=0;vir=0;
+ for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){let dx=px[i]-px[j],dy=py[i]-py[j];dx-=L*Math.round(dx/L);dy-=L*Math.round(dy/L);const r2=dx*dx+dy*dy;
+  if(r2<RC*RC){const a=1/r2,b=a*a*a,w=24*b*(2*b-1),f=w*a;fx[i]+=f*dx;fy[i]+=f*dy;fx[j]-=f*dx;fy[j]-=f*dy;pot+=4*b*(b-1)-UC;vir+=w}}}
+function kin(){let s=0;for(let i=0;i<N;i++)s+=vx[i]*vx[i]+vy[i]*vy[i];return s/2}
+function kineticTemperature(){return kin()/(N-1)}
+function idealPressure(){return (N-1)*Ta/(L*L)}
+function rescaleMD(target){const current=kineticTemperature();if(current<=0)return;const k=Math.sqrt(target/current);for(let i=0;i<N;i++){vx[i]*=k;vy[i]*=k}}
+function energyRef(){forces();E0=kin()+pot;Ta=kineticTemperature();Pa=(2*kin()+vir)/(2*L*L)}
+function initMD(T0){rngState=Number($('seed').value)>>>0;L=Math.sqrt(N/+$('rho').value);const g=12,s=L/g;let mx=0,my=0;
+ for(let i=0;i<N;i++){px[i]=(i%g+0.5)*s;py[i]=(Math.floor(i/g)+0.5)*s;vx[i]=gauss();vy[i]=gauss();mx+=vx[i];my+=vy[i]}
+ for(let i=0;i<N;i++){vx[i]-=mx/N;vy[i]-=my/N}
+ rescaleMD(T0);for(let step=0;step<1000;step++){stepMD();if(step%5===0)rescaleMD(T0)}energyRef()}
+function stepMD(){for(let i=0;i<N;i++){vx[i]+=0.5*DT*fx[i];vy[i]+=0.5*DT*fy[i];px[i]=(px[i]+DT*vx[i]+L)%L;py[i]=(py[i]+DT*vy[i]+L)%L}
+ forces();for(let i=0;i<N;i++){vx[i]+=0.5*DT*fx[i];vy[i]+=0.5*DT*fy[i]}
+ const T=kineticTemperature(),P=(2*kin()+vir)/(2*L*L);Ta+=(T-Ta)*0.002;Pa+=(P-Pa)*0.002}
+function drawMD(){const c=$('md'),g=c.getContext('2d'),s=c.width/L;g.clearRect(0,0,c.width,c.height);
+ for(let i=0;i<N;i++){const v=Math.hypot(vx[i],vy[i]);g.fillStyle='hsl('+Math.max(0,210-v*70)+',80%,58%)';g.beginPath();g.arc(px[i]*s,py[i]*s,0.5*s,0,6.2832);g.fill()}
+ const rho=N/(L*L),id=idealPressure(),e=(kin()+pot-E0)/N;
+ $('mT').textContent=Ta.toFixed(3);$('mAr').textContent=Math.round(Ta*120)+' K';$('mP').textContent=Pa.toFixed(3);$('mI').textContent=id.toFixed(3);
+ $('mZ').textContent=(Pa/id).toFixed(3);$('mE').textContent=e.toExponential(1);$('rv').textContent=rho.toFixed(2)}
+function setRho(){initMD(Ta)}
+function scaleV(f){const k=Math.sqrt(f);for(let i=0;i<N;i++){vx[i]*=k;vy[i]*=k}energyRef()}
+$('rho').onchange=setRho;$('seed').onchange=()=>initMD(Ta);$('heat').onclick=()=>scaleV(1.3);$('cool').onclick=()=>scaleV(0.7);$('rst').onclick=()=>initMD(1);
+/* ---------- 2. Hydrogen orbitals ---------- */
+function fact(n){let f=1;for(let i=2;i<=n;i++)f*=i;return f}
+function lag(k,a,x){if(k===0)return 1;let p=1,q=1+a-x;for(let j=1;j<k;j++){const r=((2*j+1+a-x)*q-(j+a)*p)/(j+1);p=q;q=r}return q}
+function plm(l,m,x){let pmm=1;if(m>0){const s=Math.sqrt((1-x)*(1+x));let f=1;for(let i=1;i<=m;i++){pmm*=f*s;f+=2}}
+ if(l===m)return pmm;let p1=x*(2*m+1)*pmm;if(l===m+1)return p1;let pl=0;
+ for(let k=m+2;k<=l;k++){pl=(x*(2*k-1)*p1-(k+m-1)*pmm)/(k-m);pmm=p1;p1=pl}return pl}
+function psi2(n,l,m,r,ct){const q=2*r/n,R=Math.sqrt(Math.pow(2/n,3)*fact(n-l-1)/(2*n*fact(n+l)))*Math.pow(q,l)*Math.exp(-q/2)*lag(n-l-1,2*l+1,q);
+ const P=plm(l,m,ct);return R*R*(2*l+1)/(4*Math.PI)*fact(l-m)/fact(l+m)*P*P}
+const LET='spdf';
+function fillSel(el,a,b,v){el.innerHTML='';for(let i=a;i<=b;i++){const o=document.createElement('option');o.value=i;o.textContent=i;el.appendChild(o)}el.value=Math.min(Math.max(v,a),b)}
+function drawQ(){const n=+$('qn').value,l=+$('ql').value,m=+$('qm').value,c=$('qc'),g=c.getContext('2d'),S=c.width,W=1.8*n*n+3,img=g.createImageData(S,S),d=new Float64Array(S*S);let mx=0;
+ for(let j=0;j<S;j++)for(let i=0;i<S;i++){const X=(i/S-0.5)*2*W,Z=-(j/S-0.5)*2*W,r=Math.hypot(X,Z)+1e-9,v=psi2(n,l,m,r,Z/r);d[j*S+i]=v;if(v>mx)mx=v}
+ for(let k=0;k<S*S;k++){const t=Math.pow(d[k]/mx,0.35);img.data[4*k]=20+235*t;img.data[4*k+1]=40+190*t*t+20*t;img.data[4*k+2]=60+170*(1-t)*t+80*t*t;img.data[4*k+3]=255}
+ g.putImageData(img,0,0);
+ $('qName').textContent=n+LET[l]+(l>0?' (|m|='+m+')':'');$('qE').textContent=(-13.6057/(n*n)).toFixed(3)+' eV';
+ $('qNod').textContent=(n-l-1)+' / '+l;$('qR').textContent=(0.5*(3*n*n-l*(l+1))*52.918).toFixed(0)+' pm';$('qW').textContent=(2*W*52.918/100).toFixed(1)+' nm'}
+function onN(){fillSel($('ql'),0,+$('qn').value-1,+$('ql').value||0);onL()}
+function onL(){fillSel($('qm'),0,+$('ql').value,+$('qm').value||0);drawQ()}
+fillSel($('qn'),1,4,2);$('qn').onchange=onN;$('ql').onchange=onL;$('qm').onchange=drawQ;
+/* ---------- 3. Orbit (SI units, leapfrog vs Euler) ---------- */
+const G=6.674e-11,M=1.989e30,GM=G*M,A=1.496e11,TK=2*Math.PI*Math.sqrt(A*A*A/GM);
+let o={x:0,y:0,vx:0,vy:0,t:0,E0:0,L0:0,per:0,lastX:0,trail:[]};
+function accel(x,y){const r=Math.hypot(x,y),k=-GM/(r*r*r);return[k*x,k*y]}
+function energy(){return 0.5*(o.vx*o.vx+o.vy*o.vy)-GM/Math.hypot(o.x,o.y)}
+function initO(){const e=+$('oe').value,r=A*(1-e);o={x:r,y:0,vx:0,vy:Math.sqrt(GM*(1+e)/r),t:0,per:0,lastX:-1,trail:[]};o.E0=energy();o.L0=o.x*o.vy-o.y*o.vx;$('ev').textContent=e.toFixed(2);
+ $('oTk').textContent=(TK/86400).toFixed(2)+' days'}
+function stepO(dt){const lf=$('oi').value==='lf',py0=o.y;
+ if(lf){let a=accel(o.x,o.y);o.vx+=0.5*dt*a[0];o.vy+=0.5*dt*a[1];o.x+=dt*o.vx;o.y+=dt*o.vy;a=accel(o.x,o.y);o.vx+=0.5*dt*a[0];o.vy+=0.5*dt*a[1]}
+ else{const a=accel(o.x,o.y);o.x+=dt*o.vx;o.y+=dt*o.vy;o.vx+=dt*a[0];o.vy+=dt*a[1]}
+ const t0=o.t;o.t+=dt;if(py0<0&&o.y>=0&&o.x>0){const tc=t0+dt*(-py0)/(o.y-py0);if(o.lastX>=0)o.per=tc-o.lastX;o.lastX=tc}}
+function drawO(){const dt=+$('od').value*3600,n=Math.max(1,Math.ceil(65700/dt)),c=$('oc'),g=c.getContext('2d');
+ for(let i=0;i<n;i++)stepO(dt);
+ if(!isFinite(o.x)||Math.hypot(o.x,o.y)>5e12){initO();return}
+ o.trail.push([o.x,o.y]);if(o.trail.length>500)o.trail.shift();
+ const e=+$('oe').value,s=150/(A*(1+e)),cx=c.width/2,cy=c.height/2;g.clearRect(0,0,c.width,c.height);
+ g.strokeStyle='#4fd1bd';g.lineWidth=1.3;g.beginPath();o.trail.forEach((p,i)=>{const X=cx+p[0]*s,Y=cy-p[1]*s;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();
+ g.fillStyle='#ffcf5a';g.beginPath();g.arc(cx,cy,7,0,6.2832);g.fill();g.fillStyle='#7ab8ff';g.beginPath();g.arc(cx+o.x*s,cy-o.y*s,4,0,6.2832);g.fill();
+ const dE=(energy()-o.E0)/Math.abs(o.E0),dL=((o.x*o.vy-o.y*o.vx)-o.L0)/o.L0;
+ $('oEn').textContent=dE.toExponential(1);$('oL').textContent=dL.toExponential(1);$('oT').textContent=(o.t/86400).toFixed(0)+' days';
+ $('oTm').textContent=o.per?(o.per/86400).toFixed(2)+' days':'measuring...'}
+$('orst').onclick=initO;$('oe').oninput=initO;$('oi').onchange=initO;$('od').onchange=initO;
+/* ---------- run ---------- */
+initMD(1);onN();initO();
+function frame(){for(let k=0;k<8;k++)stepMD();drawMD();drawO();requestAnimationFrame(frame)}
+frame();
+</script></body></html>
