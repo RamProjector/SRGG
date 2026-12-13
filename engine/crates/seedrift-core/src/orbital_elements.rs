@@ -95,8 +95,8 @@ pub fn osculating_orbital_elements(
         .displacement_from(state.first_position())
         .map_err(|_| OrbitalElementsError::NonFiniteResult)?
         .meters();
-    let relative_velocity = state.second_velocity().meters_per_second()
-        - state.first_velocity().meters_per_second();
+    let relative_velocity =
+        state.second_velocity().meters_per_second() - state.first_velocity().meters_per_second();
 
     let separation = interaction.separation_meters;
     let speed_squared = relative_velocity.dot(relative_velocity);
@@ -166,8 +166,8 @@ pub fn osculating_orbital_elements(
         }
     };
 
-    let semi_latus_rectum = angular_momentum_magnitude
-        * (angular_momentum_magnitude / gravitational_parameter);
+    let semi_latus_rectum =
+        angular_momentum_magnitude * (angular_momentum_magnitude / gravitational_parameter);
     let periapsis_distance = semi_latus_rectum / (1.0 + eccentricity);
     if !semi_latus_rectum.is_finite()
         || !periapsis_distance.is_finite()
@@ -202,19 +202,22 @@ pub fn osculating_orbital_elements(
         return Err(OrbitalElementsError::NonFiniteResult);
     }
 
-    let node_is_defined =
-        node_magnitude > ANGLE_DEGENERACY_TOLERANCE * angular_momentum_magnitude;
+    let node_is_defined = node_magnitude > ANGLE_DEGENERACY_TOLERANCE * angular_momentum_magnitude;
     let eccentricity_is_defined = eccentricity > ANGLE_DEGENERACY_TOLERANCE;
 
     let longitude_of_ascending_node = if node_is_defined {
-        Some(node_vector.y.atan2(node_vector.x).rem_euclid(std::f64::consts::TAU))
+        Some(
+            node_vector
+                .y
+                .atan2(node_vector.x)
+                .rem_euclid(std::f64::consts::TAU),
+        )
     } else {
         None
     };
 
     let argument_of_periapsis = if node_is_defined && eccentricity_is_defined {
-        let cosine = (node_vector.dot(eccentricity_vector)
-            / (node_magnitude * eccentricity))
+        let cosine = (node_vector.dot(eccentricity_vector) / (node_magnitude * eccentricity))
             .clamp(-1.0, 1.0);
         let angle = cosine.acos();
         Some(if eccentricity_vector.z < 0.0 {
@@ -227,8 +230,7 @@ pub fn osculating_orbital_elements(
     };
 
     let true_anomaly = if eccentricity_is_defined {
-        let cosine = (eccentricity_vector.dot(relative_position)
-            / (eccentricity * separation))
+        let cosine = (eccentricity_vector.dot(relative_position) / (eccentricity * separation))
             .clamp(-1.0, 1.0);
         let angle = cosine.acos();
         Some(if relative_position.dot(relative_velocity) < 0.0 {
@@ -371,7 +373,13 @@ mod tests {
         let inclination = 0.7;
         let ascending_node = 1.1;
         let argument = 0.4;
-        let state = state_at_periapsis(eccentricity, periapsis, inclination, ascending_node, argument);
+        let state = state_at_periapsis(
+            eccentricity,
+            periapsis,
+            inclination,
+            ascending_node,
+            argument,
+        );
         let elements = osculating_orbital_elements(&state, &gravitational_constant()).unwrap();
 
         assert_eq!(elements.regime, OrbitalRegime::Elliptic);
@@ -382,14 +390,24 @@ mod tests {
             2.0e-7,
             "semi-major axis",
         );
-        assert_near(elements.periapsis_distance_meters, periapsis, 2.0e-7, "periapsis");
+        assert_near(
+            elements.periapsis_distance_meters,
+            periapsis,
+            2.0e-7,
+            "periapsis",
+        );
         assert_near(
             elements.apoapsis_distance_meters.unwrap(),
             periapsis * (1.0 + eccentricity) / (1.0 - eccentricity),
             4.0e-7,
             "apoapsis",
         );
-        assert_near(elements.inclination_radians, inclination, 2.0e-14, "inclination");
+        assert_near(
+            elements.inclination_radians,
+            inclination,
+            2.0e-14,
+            "inclination",
+        );
         assert_near(
             elements.longitude_of_ascending_node_radians.unwrap(),
             ascending_node,
@@ -402,7 +420,12 @@ mod tests {
             2.0e-14,
             "argument of periapsis",
         );
-        assert_near(elements.true_anomaly_radians.unwrap(), 0.0, 2.0e-7, "true anomaly");
+        assert_near(
+            elements.true_anomaly_radians.unwrap(),
+            0.0,
+            2.0e-7,
+            "true anomaly",
+        );
         assert!(elements.orbital_period_seconds.unwrap().is_finite());
     }
 
@@ -413,7 +436,12 @@ mod tests {
 
         assert_eq!(elements.regime, OrbitalRegime::Elliptic);
         assert!(elements.eccentricity < 2.0e-14);
-        assert_near(elements.semi_major_axis_meters.unwrap(), 1.0e7, 2.0e-7, "semi-major axis");
+        assert_near(
+            elements.semi_major_axis_meters.unwrap(),
+            1.0e7,
+            2.0e-7,
+            "semi-major axis",
+        );
         assert!(elements.longitude_of_ascending_node_radians.is_none());
         assert!(elements.argument_of_periapsis_radians.is_none());
         assert!(elements.true_anomaly_radians.is_none());
@@ -429,7 +457,12 @@ mod tests {
         )
         .unwrap();
         assert_eq!(hyperbolic.regime, OrbitalRegime::Hyperbolic);
-        assert_near(hyperbolic.eccentricity, 1.4, 2.0e-14, "hyperbolic eccentricity");
+        assert_near(
+            hyperbolic.eccentricity,
+            1.4,
+            2.0e-14,
+            "hyperbolic eccentricity",
+        );
         assert_near(
             hyperbolic.semi_major_axis_meters.unwrap(),
             -periapsis / 0.4,
@@ -438,7 +471,12 @@ mod tests {
         );
         assert!(hyperbolic.orbital_period_seconds.is_none());
         assert!(hyperbolic.apoapsis_distance_meters.is_none());
-        assert_near(hyperbolic.true_anomaly_radians.unwrap(), 0.0, 2.0e-7, "hyperbolic periapsis anomaly");
+        assert_near(
+            hyperbolic.true_anomaly_radians.unwrap(),
+            0.0,
+            2.0e-7,
+            "hyperbolic periapsis anomaly",
+        );
 
         let parabolic = osculating_orbital_elements(
             &state_at_periapsis(1.0, periapsis, 0.2, 0.8, 0.3),
@@ -446,7 +484,12 @@ mod tests {
         )
         .unwrap();
         assert_eq!(parabolic.regime, OrbitalRegime::Parabolic);
-        assert_near(parabolic.eccentricity, 1.0, 3.0e-14, "parabolic eccentricity");
+        assert_near(
+            parabolic.eccentricity,
+            1.0,
+            3.0e-14,
+            "parabolic eccentricity",
+        );
         assert!(parabolic.semi_major_axis_meters.is_none());
         assert!(parabolic.orbital_period_seconds.is_none());
         assert!(parabolic.apoapsis_distance_meters.is_none());
@@ -457,10 +500,8 @@ mod tests {
         let frame = CoordinateFrameId::new(202);
         let first_mass = Mass::from_kilograms(FIRST_MASS_KG).unwrap();
         let second_mass = Mass::from_kilograms(SECOND_MASS_KG).unwrap();
-        let first_position =
-            Position3d::from_meters(frame, Vec3d::new(-5.0e6, 0.0, 0.0)).unwrap();
-        let second_position =
-            Position3d::from_meters(frame, Vec3d::new(5.0e6, 0.0, 0.0)).unwrap();
+        let first_position = Position3d::from_meters(frame, Vec3d::new(-5.0e6, 0.0, 0.0)).unwrap();
+        let second_position = Position3d::from_meters(frame, Vec3d::new(5.0e6, 0.0, 0.0)).unwrap();
         let first_velocity =
             Velocity3d::from_meters_per_second(frame, Vec3d::new(-10.0, 0.0, 0.0)).unwrap();
         let second_velocity =

@@ -13,12 +13,12 @@ pub mod decay_scheme;
 pub mod exchange;
 pub mod gravity;
 pub mod gravity_integrator;
-pub mod orbital_elements;
 pub mod identity;
 pub mod mass;
 pub mod math;
 pub mod nubase2026;
 pub mod nuclear;
+pub mod orbital_elements;
 pub mod provenance;
 pub mod random;
 pub mod runtime;
@@ -58,10 +58,6 @@ pub use gravity_integrator::{
     two_body_gravity_invariants, velocity_verlet_two_body_step, GravityIntegratorError,
     TwoBodyGravityState, TwoBodyInvariants, TwoBodyVerletStep,
 };
-pub use orbital_elements::{
-    osculating_orbital_elements, OrbitalElementsError, OrbitalRegime,
-    OsculatingOrbitalElements,
-};
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use mass::{
     alpha_decay_q_value, beta_minus_q_value, beta_plus_q_value, electron_capture_q_value,
@@ -77,6 +73,9 @@ pub use nubase2026::{
 pub use nuclear::{
     two_member_decay_chain, BatemanError, DecayError, NuclearReaction, Nuclide, NuclideError,
     RadioactiveDecay, ReactionError, ReactionTerm, ReactionTermError,
+};
+pub use orbital_elements::{
+    osculating_orbital_elements, OrbitalElementsError, OrbitalRegime, OsculatingOrbitalElements,
 };
 pub use random::{SeededRng, RNG_ALGORITHM_VERSION};
 pub use runtime::{EngineConfig, EngineRuntime, TickBatch};

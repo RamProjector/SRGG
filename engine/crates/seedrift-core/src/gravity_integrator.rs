@@ -515,8 +515,7 @@ mod tests {
         }
 
         let position_scale = ORBIT_RADIUS_M;
-        let velocity_scale =
-            (G_SI * (FIRST_MASS_KG + SECOND_MASS_KG) / ORBIT_RADIUS_M).sqrt();
+        let velocity_scale = (G_SI * (FIRST_MASS_KG + SECOND_MASS_KG) / ORBIT_RADIUS_M).sqrt();
         assert!(
             (returned.first_position().meters() - initial.first_position().meters()).length()
                 / position_scale
@@ -530,14 +529,14 @@ mod tests {
         assert!(
             (returned.first_velocity().meters_per_second()
                 + initial.first_velocity().meters_per_second())
-                .length()
+            .length()
                 / velocity_scale
                 < 1.0e-12
         );
         assert!(
             (returned.second_velocity().meters_per_second()
                 + initial.second_velocity().meters_per_second())
-                .length()
+            .length()
                 / velocity_scale
                 < 1.0e-12
         );
@@ -547,13 +546,10 @@ mod tests {
     fn circular_binary_keeps_bounded_energy_and_angular_momentum_over_100_orbits() {
         let (mut state, period_seconds) = circular_orbit_state();
         let g = gravitational_constant();
-        let initial =
-            two_body_gravity_invariants(&state, &g).expect("initial circular state");
+        let initial = two_body_gravity_invariants(&state, &g).expect("initial circular state");
         let initial_energy_scale = initial.total_energy_joules.abs();
-        let initial_angular_momentum =
-            initial.angular_momentum_about_center_of_mass_kg_m2_s;
-        let relative_speed =
-            (G_SI * (FIRST_MASS_KG + SECOND_MASS_KG) / ORBIT_RADIUS_M).sqrt();
+        let initial_angular_momentum = initial.angular_momentum_about_center_of_mass_kg_m2_s;
+        let relative_speed = (G_SI * (FIRST_MASS_KG + SECOND_MASS_KG) / ORBIT_RADIUS_M).sqrt();
         let momentum_scale = (FIRST_MASS_KG + SECOND_MASS_KG) * relative_speed;
         let timestep = period_seconds / 128.0;
         let mut maximum_energy_drift = 0.0_f64;
@@ -569,20 +565,24 @@ mod tests {
                     / initial_energy_scale,
             );
             maximum_angular_momentum_drift = maximum_angular_momentum_drift.max(
-                (step.final_invariants.angular_momentum_about_center_of_mass_kg_m2_s
+                (step
+                    .final_invariants
+                    .angular_momentum_about_center_of_mass_kg_m2_s
                     - initial_angular_momentum)
                     .length()
                     / initial_angular_momentum.length(),
             );
-            maximum_linear_momentum_drift = maximum_linear_momentum_drift.max(
-                step.final_invariants.linear_momentum_kg_m_s.length() / momentum_scale,
-            );
+            maximum_linear_momentum_drift = maximum_linear_momentum_drift
+                .max(step.final_invariants.linear_momentum_kg_m_s.length() / momentum_scale);
         }
 
         println!(
             "100-orbit VV: max relative energy drift={maximum_energy_drift:.6e}, angular-momentum drift={maximum_angular_momentum_drift:.6e}, linear-momentum drift={maximum_linear_momentum_drift:.6e}"
         );
-        assert!(maximum_energy_drift < 2.0e-6, "energy drift {maximum_energy_drift}");
+        assert!(
+            maximum_energy_drift < 2.0e-6,
+            "energy drift {maximum_energy_drift}"
+        );
         assert!(maximum_angular_momentum_drift < 5.0e-12);
         assert!(maximum_linear_momentum_drift < 1.0e-13);
     }
