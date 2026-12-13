@@ -44,13 +44,13 @@ pub use decay_scheme::{
     DecayBranchScheme, DecayBranchSchemeError, DecayConservationError, DecayParticle, DecayProduct,
     DecayQuantumNumbers, NuclearState, NuclearStateId, BRANCH_PROBABILITY_TOLERANCE,
 };
-pub use gravity::{
-    newtonian_two_body_interaction, GravityError, NewtonianGravityPair,
-    GRAVITATIONAL_CONSTANT_ID, GRAVITATIONAL_CONSTANT_SI_UNIT,
-};
 pub use exchange::{
     ConservationLedger, ConservedQuantity, ExchangeError, ReservoirId, ReservoirScope, TransferId,
     TransferRecord, TransferValue,
+};
+pub use gravity::{
+    newtonian_two_body_interaction, GravityError, NewtonianGravityPair, GRAVITATIONAL_CONSTANT_ID,
+    GRAVITATIONAL_CONSTANT_SI_UNIT,
 };
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use mass::{
