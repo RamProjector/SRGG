@@ -1,0 +1,178 @@
+# Seed Rift: Multi-Branch Radioactive Decay Networks, Weak-Process Accounting, and Numerical Acceptance Research
+
+**Date:** 2026-12-13  
+**Status:** Research and implementation specification; general network solver not yet implemented  
+**Scope:** Extend the existing single-state decay and two-member Bateman prototypes into a physically auditable nuclear transformation network.
+
+## 1. Purpose and boundary
+
+The current Rust core contains (a) a constant-half-life expected-population model and (b) an analytic parent-to-one-daughter Bateman solution. Those are useful verification kernels, but neither represents a complete evaluated decay scheme. Real nuclides can have multiple competing decay modes, multiple daughter levels, isomeric states, delayed particle emission, and uncertain branching fractions.
+
+This document defines the next scientifically defensible increment. It does not claim to provide a complete nuclear-data library, a validated general decay solver, or a full nuclear reaction network. It also does not infer missing branches or treat absent data as zero.
+
+## 2. State identity must be more precise than (Z, N)
+
+A nuclide key containing only proton number Z and neutron number N cannot distinguish a ground state from a metastable nuclear isomer. The network state identity therefore needs at least:
+
+- proton number Z and neutron number N;
+- a nuclear level/state identifier or explicit ground-state marker;
+- excitation energy when evaluated and available;
+- an evaluation/source identity and version;
+- an explicit unknown/unresolved state representation where the evaluated scheme is incomplete.
+
+Do not use a floating-point excitation energy as the sole identity key. It is a measured/evaluated attribute with uncertainty, not a stable identity token. Preserve source record identifiers so an isomer or level can be traced back to the adopted evaluation.
+
+Atomic charge state and electronic configuration can matter for some decay modes, particularly electron capture and internal conversion. A first nuclear-state network may declare an atomic-environment assumption, but must not silently imply that neutral-atom tabulations apply unchanged to every plasma or highly ionized environment.
+
+## 3. Branches are transitions, not just daughter labels
+
+Represent each decay branch as a directed transition from one parent state to a complete set of products. A branch record should distinguish:
+
+- decay mode and transition classification;
+- daughter nuclear state(s);
+- emitted particles and radiation where known;
+- evaluated branching probability and its uncertainty;
+- Q value and its mass convention;
+- source record, evaluation version, and any adopted/derived status;
+- validity assumptions, including atomic environment where relevant.
+
+A single parent may have several mutually exclusive branches. For a complete evaluated scheme, the adopted branch probabilities should sum to one within the evaluation's stated rounding and uncertainty conventions. A partial scheme must instead carry an explicit completeness status and an unaccounted probability/sink; it must not silently renormalize the listed branches to one.
+
+Branch fractions are conditional probabilities for a parent decay, not independent reaction rates. If the total decay constant is lambda and branch i has probability b_i, then the partial transition rate is lambda_i = b_i lambda, subject to the convention used by the source. Do not multiply by a second branching fraction if an imported partial rate already includes it.
+
+## 4. Continuous expected-population network
+
+For a fixed set of nuclear states and constant transition rates, let N_j(t) be the expected population of state j. For transition j -> i with partial rate lambda_(j->i), the linear system is
+
+    dN_i/dt = sum_j lambda_(j->i) N_j - N_i sum_k lambda_(i->k)
+
+or, in vector form,
+
+    dN/dt = A N.
+
+Off-diagonal entries of A are non-negative production rates; each diagonal entry is the negative sum of all represented outgoing rates, including explicitly represented sinks. The matrix is a continuous-time Markov generator under the column-vector convention above.
+
+For a closed set of tracked states with every decay product represented as a tracked state, total expected population is conserved by transitions that preserve one tracked nucleus per event. If a decay emits multiple tracked nuclei, changes the number of tracked nuclear objects, or sends products outside the represented network, conservation of the simple sum of N is not expected. Instead, validate the appropriate baryon, charge, and particle inventories across the full product set.
+
+For a network that records only selected nuclides, a disappearing parent is not automatically a physical loss. The model must identify whether it decays to an untracked daughter, a sink, a stable product outside the selected domain, or an unresolved branch.
+
+## 5. Weak decays require complete particle accounting
+
+The existing nuclide-only reaction contract correctly rejects weak reactions from its strong/electromagnetic conservation scope. A future weak-process representation must include explicit particle species and quantum-number bookkeeping.
+
+Examples of the required accounting include:
+
+- beta-minus: neutron -> proton + electron + electron antineutrino at the nucleon level;
+- beta-plus: proton -> neutron + positron + electron neutrino;
+- electron capture: proton + bound electron -> neutron + electron neutrino;
+- alpha decay: parent nucleus -> daughter nucleus + helium-4 nucleus;
+- gamma de-excitation: excited nuclear state -> lower nuclear state + photon.
+
+These are schematic transformations, not substitutes for nuclear-state-specific evaluated decay schemes. For weak transitions, check electric charge, baryon number, and the appropriate lepton-number bookkeeping, while representing neutrino flavor and particle/antiparticle identity explicitly. Atomic electrons, positrons, neutrinos, photons, and nuclear states must not be collapsed into one generic “emission” type.
+
+For alpha decay, the daughter and alpha particle together carry the parent baryon number and charge. For beta processes, the nuclear proton number changes while emitted leptons complete electric-charge accounting. A check performed on (Z,N) alone will therefore report an apparent violation and is not a valid complete weak-process test.
+
+## 6. Stochastic events versus deterministic expectations
+
+The ODE network evolves ensemble expectations. It does not produce individual decay histories. If individual events are later required, use a continuous-time stochastic event process with a declared random-stream contract.
+
+For a parent population n_j and partial rate lambda_(j->i), the event propensity is n_j lambda_(j->i) for a single-parent transition. The waiting-time distribution and branch selection must be consistent with the total hazard. A stochastic realization should be reproducible from a recorded algorithm version, seed, stream partitioning, event ordering policy, and checkpoint state.
+
+Do not mix an expected-population ODE with sampled individual events without a clearly defined hybrid coupling method. Such coupling can double-count or omit decay events.
+
+## 7. Numerical methods and acceptance tests
+
+A general network can become stiff when it combines very short-lived intermediates with long-lived parents. The implementation should not begin with an unqualified explicit integrator.
+
+Minimum method ladder:
+
+1. Exact scalar exponential decay as a unit test oracle.
+2. Exact two-member Bateman chain as a second oracle, including equal and nearly equal rates.
+3. Small triangular networks with analytically known solutions.
+4. Competing branches from one parent, with exact expected branch yields.
+5. Cyclic or coupled networks only when physically justified; do not invent cycles in radioactive decay data.
+6. Stiff synthetic networks with rate ratios spanning multiple orders of magnitude.
+7. Evaluated benchmark schemes with pinned data snapshots and independently calculated reference values.
+
+Acceptance criteria should include:
+
+- convergence under time-step/tolerance refinement;
+- non-negative populations within a documented numerical tolerance;
+- correct initial conditions and zero-time identity;
+- agreement with exact scalar and Bateman solutions;
+- conservation of the appropriate tracked inventories, accounting for explicit sinks and emitted products;
+- correct branch-yield ratios for competing branches;
+- finite behavior for very small and very large rates/times;
+- stable handling of repeated or nearly repeated decay constants;
+- explicit reporting of solver failure rather than silently clipping large errors;
+- reproducibility of deterministic runs.
+
+Positivity clipping is not a substitute for a positivity-preserving method or a quantified error bound. Any tiny negative round-off repair must be bounded, recorded, and shown not to change conserved inventories materially.
+
+## 8. Evaluated data ingestion and provenance
+
+Candidate sources include ENSDF, the IAEA Nuclear Data Services LiveChart, NNDC NuDat, and evaluated atomic/nuclear mass datasets such as AME/NUBASE. These sources overlap but are not interchangeable. Pin the evaluation version, retrieval date, record identifier, units, and mass convention.
+
+A robust importer must:
+
+- preserve source values and uncertainties separately from normalized internal values;
+- distinguish unknown, not applicable, unreported, and zero;
+- retain metastable-state labels and level identifiers;
+- preserve multiple decay modes and all reported branches;
+- record whether a branching fraction is measured, evaluated, adopted, inferred, or derived;
+- retain source precision and rounding;
+- reject malformed records rather than inventing defaults;
+- generate an immutable import manifest and content hash.
+
+No production simulation should silently fetch mutable live data at runtime. Build-time or explicit update-time imports should produce pinned, reviewable data artifacts.
+
+## 9. Q values and mass conventions
+
+For a reaction, Q is the initial rest energy minus the final rest energy, with emitted particles included and a consistent mass convention. Atomic masses may be used for some beta-decay calculations only when electron accounting and the convention are handled correctly. Nuclear masses, neutral-atom masses, ionic masses, and excited-state masses must not be mixed casually.
+
+The future mass-data type should carry:
+
+- mass value and uncertainty;
+- atomic versus nuclear mass convention;
+- neutral-atom or ionic state assumptions where applicable;
+- excitation energy/state linkage;
+- source/evaluation/version;
+- unit and conversion provenance.
+
+A Q-value function must return both the central value and propagated uncertainty, and must reject incompatible conventions unless a justified conversion is applied. The exact conversion constant and its uncertainty should be versioned from an authoritative constants release.
+
+## 10. Uncertainty and correlated inputs
+
+Branch probabilities, half-lives, masses, and Q values can be correlated or share evaluation systematics. Treating every input uncertainty as independent can understate or overstate output uncertainty.
+
+The current Seed Rift covariance type validates matrix structure and positive semidefiniteness but does not propagate uncertainty. A decay-network uncertainty layer must define parameter identities, covariance ordering, units, source linkage, and a propagation strategy. Possible approaches include linearized sensitivity propagation for sufficiently smooth regimes and reproducible Monte Carlo for nonlinear or non-Gaussian cases. The chosen method and sampling algorithm must be recorded.
+
+Do not assign zero uncertainty to a value merely because the source omitted an uncertainty.
+
+## 11. Implementation sequence
+
+1. Introduce an explicit nuclear-state identity that distinguishes ground and isomeric states.
+2. Introduce typed emitted-particle identities and product stoichiometry.
+3. Add a decay-branch record with source provenance and completeness status.
+4. Validate branch probability sets without silently renormalizing incomplete data.
+5. Add weak-process quantum-number accounting in a separate, explicit validation path.
+6. Build a small constant-rate network matrix representation and test its sign/column convention.
+7. Add a solver only after the exact-oracle and synthetic-network benchmark suite exists.
+8. Add pinned evaluated-data ingestion and mass/Q-value contracts.
+9. Add uncertainty propagation and data-quality diagnostics.
+10. Only then connect nuclear networks to stellar evolution, nucleosynthesis, and larger-scale astrophysical histories.
+
+## 12. Explicit non-claims
+
+This work does not yet provide a general decay-network solver, an evaluated nuclear data importer, a validated nuclear mass table, a Q-value engine, a stellar evolution model, or a complete nucleosynthesis simulator. It does not establish the origin of the universe or a mechanism for creation from absolute nothingness. The current single-state and two-member analytic kernels remain limited verification components.
+
+## References and data resources
+
+- National Nuclear Data Center, Evaluated Nuclear Structure Data File (ENSDF): https://www.nndc.bnl.gov/ensdfarchivals/
+- International Atomic Energy Agency, ENSDF: https://nucleus.iaea.org/Pages/evaluated-nuclear-structure-data-file.aspx
+- NNDC NuDat 3 guide: https://www.nndc.bnl.gov/nudat3/guide/
+- IAEA Nuclear Data Services, LiveChart: https://nds.iaea.org/relnsd/vcharthtml/VChartHTML.html
+- IAEA LiveChart API notebook: https://iaea-nds.github.io/lc_api_notebook/
+- NNDC ENDF/B-VII.1 decay sublibrary: https://www.nndc.bnl.gov/endf-b7.1/decay.html
+- Atomic Mass Evaluation / AME and NUBASE evaluated nuclear properties: https://www-nds.iaea.org/amdc/
+- NIST, CODATA recommended values of the fundamental physical constants: https://physics.nist.gov/cuu/Constants/index.html
