@@ -262,18 +262,37 @@ The Q-value kernels retain a flag when an input is extrapolated. They do not imp
 
 **Verification:** Rust Core workflow run `49094987149` passed on source commit `a9a85fc79eb8469940f9a70410c9c701096edb00`: formatting passed, workspace tests passed (96 passed, 0 failed), and Clippy passed with warnings denied.
 
-## 10. Current implementation status
+## 10. AME2026 fixed-width atomic-mass parser — implemented 2026-12-13
+
+The Rust core now includes `engine/crates/seedrift-core/src/ame2026.rs`, a version-specific parser for the official AME2026 `mass_1.mas26.txt` fixed-width distribution.
+
+The parser:
+- reads the documented AME2026 fixed-width fields rather than splitting on whitespace;
+- validates the neutron number, proton number, and mass number identity;
+- reconstructs atomic mass from the separate integer-u and fractional-micro-u fields;
+- converts the quoted atomic-mass uncertainty from micro-u to u;
+- preserves element symbol and original source line number;
+- labels rows containing the AME `#` estimate marker as extrapolated estimates;
+- treats `*`/missing mass values as unavailable rather than converting them to zero;
+- pins parsed records to `MassEvaluation::Ame2026` and `MassConvention::NeutralAtom`.
+
+The parser is intentionally AME2026-specific because the source header warns that field widths differ from earlier AME formats. It does not parse the NUBASE2026 state table, covariance ZIP, mass-excess/binding-energy auxiliary columns, or older AME releases. It does not mirror the full official data file into the repository; the source URL and format are recorded above.
+
+**Verification:** Rust Core workflow run `49095355593` passed on source commit `d0ed0b6027ba480eaf499d18b05d8478ed528198`: formatting passed, 99 workspace tests passed, and Clippy passed with warnings denied. Parser tests include official-format neutron and carbon-12 rows, an estimate-marker fixture, inconsistent nuclide identity, and missing atomic mass.
+
+## 11. Current implementation status
 
 - Radioactive-decay expected-population and two-member Bateman kernels: implemented.
 - Typed multi-branch decay schemes and local conservation validation: implemented.
 - Constant-rate multi-branch decay-network generator/operator: implemented; CI verification pending in the current work sequence.
 - AME2026/NUBASE2026 research and source selection: documented here.
 - Initial neutral-atomic beta-minus, beta-plus, and electron-capture Q-value kernels: implemented and CI-verified.
-- AME/NUBASE fixed-width importer, covariance parser, atomic/nuclear mass conversion API, alpha/separation Q-values, and complete Q-value uncertainty model: not implemented.
+- AME2026 fixed-width atomic-mass parser: implemented and CI-verified.
+- NUBASE2026 state/decay importer, AME covariance ZIP parser, atomic/nuclear mass conversion API, alpha/separation Q-values, and complete Q-value uncertainty model: not implemented.
 - Stiff finite-time network solver: not implemented.
 - Full nuclear reaction network and BBN/stars integration: not implemented.
 
-## 11. References
+## 12. References
 
 - Argonne National Laboratory, Atomic Mass Data Resources (AME2026/NUBASE2026 file inventory and citation guidance): https://www.anl.gov/phy/atomic-mass-data-resources
 - AME2026, *Chinese Physics C* 50, 120002 (2026): https://doi.org/10.1088/1674-1137/aebcec
