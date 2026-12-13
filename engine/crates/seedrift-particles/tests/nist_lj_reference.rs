@@ -31,6 +31,47 @@ const T_TOL: f64 = 0.03;
 const U_TOL: f64 = 0.05;
 const P_TOL: f64 = 0.20;
 
+
+/// Accumulates an unnormalised radial pair histogram using minimum-image distances.
+/// Each sample contributes unordered pairs; normalisation is applied after sampling.
+fn accumulate_rdf(system: &LjSystem, counts: &mut [u64], sample_count: &mut usize, max_radius: f64) {
+    let box_len = system.box_len();
+    let bin_width = max_radius / counts.len() as f64;
+    let max_radius2 = max_radius * max_radius;
+    let positions = system.positions();
+    for i in 0..positions.len() {
+        for j in (i + 1)..positions.len() {
+            let mut distance2 = 0.0;
+            for axis in 0..3 {
+                let mut delta = positions[i][axis] - positions[j][axis];
+                delta -= box_len * (delta / box_len).round();
+                distance2 += delta * delta;
+            }
+            if distance2 < max_radius2 {
+                let bin = (distance2.sqrt() / bin_width) as usize;
+                counts[bin] += 1;
+            }
+        }
+    }
+    *sample_count += 1;
+}
+
+/// Converts an unordered-pair histogram to g(r) for a uniform 3-D fluid.
+fn normalized_rdf(counts: &[u64], samples: usize, particle_count: usize, density: f64, max_radius: f64) -> Vec<(f64, f64)> {
+    let bin_width = max_radius / counts.len() as f64;
+    counts
+        .iter()
+        .enumerate()
+        .map(|(index, &count)| {
+            let inner = index as f64 * bin_width;
+            let outer = inner + bin_width;
+            let shell_volume = (4.0 / 3.0) * std::f64::consts::PI * (outer.powi(3) - inner.powi(3));
+            let ideal_pairs = samples as f64 * particle_count as f64 * density * 0.5 * shell_volume;
+            ((inner + outer) * 0.5, count as f64 / ideal_pairs)
+        })
+        .collect()
+}
+
 fn mean_and_block_sd(values: &[f64]) -> (f64, f64) {
     assert!(values.len() > 1);
     let mean = values.iter().sum::<f64>() / values.len() as f64;
@@ -50,6 +91,10 @@ fn lj_md_matches_nist_reference_isotherm() {
         let mut block_u = Vec::new();
         let mut block_p = Vec::new();
         let mut diffusion_estimates = Vec::new();
+        const RDF_MAX_RADIUS: f64 = 3.0;
+        const RDF_BINS: usize = 60;
+        let mut rdf_counts = vec![0_u64; RDF_BINS];
+        let mut rdf_samples = 0_usize;
 
         for seed in SEEDS {
             let mut system = LjSystem::fcc_lattice(5, rho, 1.5, NIST_CUTOFF, seed).unwrap();
@@ -112,6 +157,7 @@ fn lj_md_matches_nist_reference_isotherm() {
                     block_t.push(temperature_sum / count);
                     block_u.push(energy_sum / count);
                     block_p.push(pressure_sum / count);
+                    accumulate_rdf(&system, &mut rdf_counts, &mut rdf_samples, RDF_MAX_RADIUS);
                     temperature_sum = 0.0;
                     energy_sum = 0.0;
                     pressure_sum = 0.0;
@@ -145,6 +191,17 @@ fn lj_md_matches_nist_reference_isotherm() {
         );
         println!(
             "rho {rho:.3}: end-to-end MSD/(6t) diagnostic {diffusion:.5} (between-seed SD {diffusion_sd:.5}; not a converged diffusion coefficient)"
+        );
+        let rdf = normalized_rdf(&rdf_counts, rdf_samples, 500, rho, RDF_MAX_RADIUS);
+        let rdf_window: Vec<String> = rdf
+            .iter()
+            .filter(|(radius, _)| (0.8..=2.5).contains(radius))
+            .map(|(radius, value)| format!("{radius:.2}:{value:.3}"))
+            .collect();
+        println!(
+            "rho {rho:.3}: RDF g(r) samples={rdf_samples}, bin_width={:.3}, r/g(r) 0.8..2.5: {}",
+            RDF_MAX_RADIUS / RDF_BINS as f64,
+            rdf_window.join(" ")
         );
 
         assert!(
