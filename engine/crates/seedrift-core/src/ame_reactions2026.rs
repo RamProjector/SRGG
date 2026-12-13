@@ -130,6 +130,9 @@ pub fn parse_ame2026_reaction_table(
         let mass_field = tokens[control_offset];
         let element_field = tokens[control_offset + 1];
         let proton_field = tokens[control_offset + 2];
+        if element_field.len() > 3 || !element_field.chars().all(|character| character.is_ascii_alphabetic()) {
+            continue;
+        }
         let identity = (
             mass_field.parse::<u16>(),
             proton_field.parse::<u16>(),
