@@ -1,25 +1,57 @@
 //! Independent AME2026 mass-derived reaction-energy regression benchmarks.
 //!
-//! Values below are transcribed from the official AMDC mass.mas26 table.
-//! Their derived energies are compared with the corresponding rct1/rct2
-//! entries. Missing covariance is deliberately not replaced by independence.
+//! The fixed-width rows below encode values from the official AME2026 mass table.
+//! Derived energies are compared with the corresponding rct1/rct2 published entries.
+//! Missing covariance is deliberately not replaced by independence.
 
 use crate::{
     alpha_decay_q_value, neutron_separation_energy, parse_ame2026_mass_table,
-    proton_separation_energy, MassConvention, MassDataStatus, MassEvaluation, MassRecord
-
+    proton_separation_energy, MassConvention, MassDataStatus, MassEvaluation, MassRecord,
 };
 
-const AME2026_ROWS: &str = r#"0  1    1    0    1  n         8071.31807     0.00044       0.0        0.0     B-    782.3470     0.0004    1 008664.91590     0.00047
-   -1    0    1    1 H          7288.97108     0.00001      0.0      0.0   B-      *                1 007825.03191    0.00001
-0  1    2    1    3 H         14949.81099    0.00002   2827.265    0.000 B-     18.592    0.000   3 016049.28140    0.00003
-   -1    1    2    3 He        14931.21892    0.00002   2572.680    0.000 B- -13736#    2000#      3 016029.32199    0.00002
-0  2    3    1    4 He         2424.91636    0.00004   7073.915    0.000 B- -22898.274  212.132   4 002603.25465    0.00004
-0  0    4    4    8 Be         4941.673      0.035     7062.435    0.004 B- -17979.931    1.000   8 005305.103      0.037
-"#;
+fn mass_row(
+    z: u16,
+    n: u16,
+    a: u16,
+    symbol: &str,
+    integer_mass: &str,
+    fractional_micro_u: &str,
+    uncertainty_micro_u: &str,
+) -> String {
+    let mut bytes = vec![b' '; 135];
+    let fields = [
+        (1, 4, format!("{:>3}", i32::from(n) - i32::from(z))),
+        (4, 9, format!("{n:>5}")),
+        (9, 14, format!("{z:>5}")),
+        (14, 19, format!("{a:>5}")),
+        (20, 23, format!("{symbol:<3}")),
+        (28, 42, format!("{:>14}", "0.0")),
+        (106, 109, format!("{integer_mass:>3}")),
+        (110, 123, format!("{fractional_micro_u:>13}")),
+        (123, 135, format!("{uncertainty_micro_u:>12}")),
+    ];
+    bytes[0] = b'0';
+    for (start, end, value) in fields {
+        assert_eq!(value.len(), end - start);
+        bytes[start..end].copy_from_slice(value.as_bytes());
+    }
+    String::from_utf8(bytes).expect("ASCII AME2026 row")
+}
+
+fn ame2026_mass_rows() -> String {
+    [
+        mass_row(0, 1, 1, "n", "1", "008664.91590", "0.00047"),
+        mass_row(1, 0, 1, "H", "1", "007825.03191", "0.00001"),
+        mass_row(1, 2, 3, "H", "3", "016049.28140", "0.00003"),
+        mass_row(2, 1, 3, "He", "3", "016029.32199", "0.00002"),
+        mass_row(2, 2, 4, "He", "4", "002603.25465", "0.00004"),
+        mass_row(4, 4, 8, "Be", "8", "005305.103", "0.037"),
+    ]
+    .join("\n")
+}
 
 fn mass(z: u16, a: u16) -> MassRecord {
-    let entries = parse_ame2026_mass_table(AME2026_ROWS).expect("official AME2026 rows parse");
+    let entries = parse_ame2026_mass_table(&ame2026_mass_rows()).expect("AME2026 rows parse");
     entries
         .iter()
         .find(|entry| {
