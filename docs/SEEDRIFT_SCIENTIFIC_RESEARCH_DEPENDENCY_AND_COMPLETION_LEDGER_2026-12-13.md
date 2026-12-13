@@ -585,3 +585,14 @@ The parser preserves A/Z/state index and symbol, explicit m/n isomer identity, a
 **Verification:** Rust Core workflow run `49095665253` passed on source commit `10af0ee72892e496ab432586b8da48503db4aaeb`: formatting passed, 103 tests passed, and Clippy passed with warnings denied.
 
 **Remaining:** normalize half-life units with explicit time-unit semantics; parse decay-mode/intensity grammar while preserving inferred-versus-explicit branch provenance; map each channel to a product inventory; and validate branch probability sets against the network contracts.
+
+
+## 21. Legacy Godot prototype visual review — 2026-12-13
+
+The visual-review workflow completed successfully and captured startup, planetary-wrap, and movement frames at 1280×720 under the ISOVYRA project name.
+
+**Capture pass is not visual acceptance.** The screenshots still expose a game-oriented HUD (task/objective, locked loadout, rank, biome and charted-progress indicators, specimen card) with crowded top-edge controls. This is not accepted as the scientific interface and does not validate a physical planet, biosphere, or universe simulation. Findings and the required scientific-inspector direction are recorded in `docs/ISOVYRA_LEGACY_GODOT_PROTOTYPE_VISUAL_REVIEW_2026-12-13.md`.
+
+The cleanup change reduced the Godot exit warning from 51 to 46 leaked ObjectDB instances, but the leak warning remains open. The compatibility renderer also cannot set V-Sync; this is an environment warning, not a capture failure.
+
+The scientific website and Rust core remain the primary research workbench. The Godot prototype must not be presented as the validated simulation.
