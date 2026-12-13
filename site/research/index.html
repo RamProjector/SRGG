@@ -12,7 +12,7 @@
 <header class="top"><a class="brand" href="../">∿ SEED RIFT</a><a href="../">Workbench home ←</a></header>
 <main>
 <section class="hero"><div class="eyebrow">Research archive · Reader</div><h1>Research library</h1><p>Browse Seed Rift's technical research documents and open them in the on-site reader. Foundational papers from external archives are linked to their original publishers or repositories. Document type and evidence status are kept explicit.</p></section>
-<div class="tools"><input id="search" type="search" placeholder="Search topics, equations, or document titles…" aria-label="Search research library"><select id="category" aria-label="Filter by research area"><option value="all">All research areas</option><option>Cosmology</option><option>Quantum & fundamental physics</option><option>Mechanics & numerical methods</option><option>Planetary & astrophysics</option><option>Chemistry & origins of life</option><option>Verification & uncertainty</option></select></div>
+<div class="tools"><input id="search" type="search" placeholder="Search topics, equations, or document titles…" aria-label="Search research library"><select id="category" aria-label="Filter by research area"><option value="all">All research areas</option><option>Cosmology & fundamental physics</option><option>Physics & numerical methods</option><option>Planetary & astrophysics</option><option>Chemistry & origins of life</option><option>Verification & uncertainty</option><option>Foundations & emergence</option><option>Systems research</option></select></div>
 <p class="count" id="count" aria-live="polite"></p><section class="grid" id="papers"></section><div class="empty" id="empty">No documents match this search. Try a broader term.</div>
 <aside class="note"><strong>How to read this archive:</strong> Seed Rift research notes are internally authored synthesis and engineering specifications, not automatically peer-reviewed publications. External scientific papers are linked separately to their source repositories. A citation is not proof that a model has been independently validated.</aside>
 <section><div class="eyebrow">Primary literature · External repositories</div><h2>Reference papers</h2><p style="color:var(--muted);font-size:13px">These links open the original arXiv records and PDF versions, preserving their authorship and publication metadata.</p><div class="grid">
@@ -22,21 +22,25 @@
 </div></section>
 </main><footer>SEED RIFT · Research library is a growing index, not a claim of completeness.</footer></div>
 <script>
-const papers=[
-{title:"Cosmic origins, quantum cosmology, initial conditions and emergence of spacetime",file:"SEEDRIFT_COSMIC_ORIGINS_QUANTUM_COSMOLOGY_INITIAL_CONDITIONS_AND_EMERGENCE_OF_SPACETIME_RESEARCH_2026-12-13.md",category:"Cosmology",kind:"Research synthesis",summary:"Early-universe models, quantum cosmology, initial conditions, inflationary hypotheses and limits on claims about an absolute beginning."},
-{title:"Reverse-engineering the observable universe",file:"SEEDRIFT_REVERSE_ENGINEERING_OBSERVABLE_UNIVERSE_BAYESIAN_RECONSTRUCTION_COSMIC_ARCHAEOLOGY_AND_IDENTIFIABILITY_RESEARCH_2026-12-13.md",category:"Cosmology",kind:"Research synthesis",summary:"Bayesian reconstruction, observable constraints, identifiability and forward-model comparison."},
-{title:"Statistical mechanics and non-equilibrium thermodynamics",file:"SEEDRIFT_STATISTICAL_MECHANICS_NON_EQUILIBRIUM_THERMODYNAMICS_AND_MULTISCALE_PHYSICS_RESEARCH_2026-12-13.md",category:"Mechanics & numerical methods",kind:"Research synthesis",summary:"Kinetic and continuum descriptions, Boltzmann assumptions, transport regimes and non-equilibrium systems."},
-{title:"Hamiltonian mechanics, Noether symmetries and conservation",file:"SEEDRIFT_HAMILTONIAN_MECHANICS_NOETHER_SYMMETRIES_FIELD_MOMENTUM_AND_CONSERVATION_CONTRACTS_RESEARCH_2026-12-13.md",category:"Mechanics & numerical methods",kind:"Research synthesis",summary:"Symmetries, conserved quantities, field momentum exchange and conservative coupling contracts."},
-{title:"Numerical error budgets, stability and convergence",file:"SEEDRIFT_NUMERICAL_ERROR_BUDGETS_STABILITY_CONVERGENCE_AND_MULTIPHYSICS_SOLVER_CONTROL_RESEARCH_2026-12-13.md",category:"Verification & uncertainty",kind:"Engineering research",summary:"Discretization error, stability, stiffness, solver tolerances, refinement and multiphysics coupling."},
-{title:"Integrated VVUQ acceptance matrix and covariance propagation",file:"SEEDRIFT_GATE0_INTEGRATED_VVUQ_ACCEPTANCE_MATRIX_AND_COVARIANCE_PROPAGATION_2026-12-13.md",category:"Verification & uncertainty",kind:"Acceptance specification",summary:"Code verification, solution verification, physical validation, covariance and Gate 0 exit criteria."},
-{title:"Constitutive models and physical-parameter provenance",file:"SEEDRIFT_CONSTITUTIVE_MODELS_PHYSICAL_PARAMETER_PROVENANCE_CALIBRATION_DOMAINS_AND_UNCERTAINTY_CONTRACTS_RESEARCH_2026-12-13.md",category:"Verification & uncertainty",kind:"Research synthesis",summary:"Parameter evidence, calibration, units, uncertainty and validity domains."},
-{title:"Protoplanetary disk physics and planet formation",file:"SEEDRIFT_PROTOPLANETARY_DISK_PHYSICS_DUST_EVOLUTION_AND_PLANETARY_SYSTEM_EMERGENCE_RESEARCH_2026-12-13.md",category:"Planetary & astrophysics",kind:"Research synthesis",summary:"Disk evolution, dust growth, planetesimal formation, accretion and planetary-system emergence."},
-{title:"Planetary accretion, giant impacts and differentiation",file:"SEEDRIFT_PLANETARY_ACCRETION_GIANT_IMPACTS_DIFFERENTIATION_AND_EARLY_EVOLUTION_RESEARCH_2026-12-13.md",category:"Planetary & astrophysics",kind:"Research synthesis",summary:"Accretion regimes, impact energetics, differentiation, volatile delivery and early planetary evolution."},
-{title:"Prebiotic geochemical reactors and mineral interfaces",file:"SEEDRIFT_PREBIOTIC_GEOCHEMICAL_REACTORS_MINERAL_INTERFACES_CHEMICAL_CONTINUITY_AND_EMERGENCE_OF_EVOLUTION_RESEARCH_2026-12-13.md",category:"Chemistry & origins of life",kind:"Research synthesis",summary:"Open chemical systems, mineral interfaces, reaction networks and the unresolved transition to evolution."},
-{title:"Molecular heredity, replicator ecology and protocells",file:"SEEDRIFT_MOLECULAR_HEREDITY_REPLICATOR_ECOLOGY_PROTOCELL_SELECTION_AND_EMERGENCE_OF_TRANSLATION_RESEARCH_2026-12-13.md",category:"Chemistry & origins of life",kind:"Research synthesis",summary:"Replication fidelity, parasites, compartments, selection and hypotheses for early heredity."},
-{title:"Prebiotic bioenergetics and ion gradients",file:"SEEDRIFT_PREBIOTIC_BIOENERGETICS_ION_GRADIENTS_MEMBRANE_EVOLUTION_AND_ENERGY_COUPLING_RESEARCH_2026-12-13.md",category:"Chemistry & origins of life",kind:"Research synthesis",summary:"Chemical gradients, membrane permeability, energy coupling and unresolved prebiotic pathways."}
-];
+let papers=[];
 const root=document.getElementById("papers"),search=document.getElementById("search"),category=document.getElementById("category"),count=document.getElementById("count"),empty=document.getElementById("empty");
-function render(){const q=search.value.trim().toLowerCase(),cat=category.value;const shown=papers.filter(p=>(cat==="all"||p.category===cat)&&(!q||(p.title+" "+p.summary+" "+p.category).toLowerCase().includes(q)));root.innerHTML=shown.map(p=>'<article class="paper"><span class="tag">'+p.category+' · '+p.kind+'</span><h2>'+p.title+'</h2><p>'+p.summary+'</p><div class="links"><a href="reader.html?doc='+encodeURIComponent(p.file)+'">Read inside Seed Rift →</a><a href="papers/'+encodeURIComponent(p.file)+'" target="_blank" rel="noopener">Original Markdown ↗</a></div></article>').join("");count.textContent=shown.length+" of "+papers.length+" indexed research documents";empty.style.display=shown.length?"none":"block"}
+function render(){
+ const q=search.value.trim().toLowerCase(),cat=category.value;
+ const shown=papers.filter(p=>(cat==="all"||p.category===cat)&&(!q||(p.title+" "+p.summary+" "+p.category).toLowerCase().includes(q)));
+ root.replaceChildren();
+ for(const p of shown){
+  const card=document.createElement("article");card.className="paper";
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=p.category+" · "+p.kind;
+  const h=document.createElement("h2");h.textContent=p.title;
+  const desc=document.createElement("p");desc.textContent=p.summary;
+  const links=document.createElement("div");links.className="links";
+  const read=document.createElement("a");read.href="reader.html?doc="+encodeURIComponent(p.file);read.textContent="Read inside Seed Rift →";
+  const source=document.createElement("a");source.href="papers/"+encodeURIComponent(p.file);source.target="_blank";source.rel="noopener";source.textContent="Original Markdown ↗";
+  links.append(read,source);card.append(tag,h,desc,links);root.append(card);
+ }
+ count.textContent=shown.length+" of "+papers.length+" indexed research documents";
+ empty.style.display=shown.length?"none":"block";
+}
+fetch("papers-index.json").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(data=>{papers=data;render()}).catch(e=>{count.textContent="Research index could not be loaded: "+e.message});
 search.addEventListener("input",render);category.addEventListener("change",render);render();
 </script></body></html>
