@@ -105,8 +105,7 @@ fn ame2026_mass_derived_proton_separation_matches_rct2_helium_four() {
     let parent = mass(2, 4);
     let residual = mass(1, 3);
     let hydrogen = mass(1, 1);
-    let q = proton_separation_energy(parent, residual, hydrogen, None)
-        .expect("proton separation");
+    let q = proton_separation_energy(parent, residual, hydrogen, None).expect("proton separation");
     let rct2_sp_kev = 19_813.87;
     let difference_kev = (q.q_mev() * 1_000.0 - rct2_sp_kev).abs();
 
