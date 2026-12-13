@@ -4,6 +4,7 @@
 //! not own rendering, operating-system integration, or gameplay policy.
 
 pub mod coordinates;
+pub mod decay_scheme;
 pub mod identity;
 pub mod math;
 pub mod nuclear;
@@ -16,6 +17,11 @@ pub mod units;
 pub mod world;
 
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d};
+pub use decay_scheme::{
+    BranchSchemeCompleteness, DecayBranch, DecayBranchError, DecayBranchScheme,
+    DecayBranchSchemeError, DecayParticle, DecayProduct, NuclearState, NuclearStateId,
+    BRANCH_PROBABILITY_TOLERANCE,
+};
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use math::Vec3d;
 pub use nuclear::{
