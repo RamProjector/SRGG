@@ -1,4 +1,4 @@
-name: Seedrift Build and Release
+name: ISOVYRA Build and Release
 
 on:
   push:
