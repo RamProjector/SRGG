@@ -88,11 +88,11 @@ impl Ame2026ReactionEntry {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Ame2026ReactionParseError {
     InvalidIdentity { line_number: usize },
-    InvalidReactionValue { line_number: usize, column: usize },
-    InvalidReactionUncertainty { line_number: usize, column: usize },
+    InvalidReactionValue { line_number: usize, column: usize, raw: String },
+    InvalidReactionUncertainty { line_number: usize, column: usize, raw: String },
 }
 
 /// Parses an official AME2026 rct1/rct2 fixed-width table.
@@ -139,6 +139,7 @@ pub fn parse_ame2026_reaction_table(
                     Ame2026ReactionParseError::InvalidReactionValue {
                         line_number,
                         column: column + 1,
+                        raw: value_raw.to_owned(),
                     },
                 )?;
                 (value, estimated, false)
@@ -367,7 +368,8 @@ mod tests {
             parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table2),
             Err(Ame2026ReactionParseError::InvalidReactionValue {
                 line_number: 1,
-                column: 1
+                column: 1,
+                raw: "not-a-number".to_owned()
             })
         );
     }
