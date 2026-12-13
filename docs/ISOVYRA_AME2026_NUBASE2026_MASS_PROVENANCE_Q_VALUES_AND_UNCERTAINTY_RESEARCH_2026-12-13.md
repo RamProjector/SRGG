@@ -247,17 +247,33 @@ Avoid a generic `sum(initial masses)-sum(final masses)` API until it can prove t
 
 A positive Q-value is an energy-availability condition, not a decay-rate prediction. It does not establish that a transition is allowed by angular momentum/parity rules, that it has a measurable rate, or that it will dominate competing branches.
 
-## 9. Current implementation status
+## 9. Initial Rust Q-value kernels — implemented 2026-12-13
+
+The Rust core now contains `engine/crates/seedrift-core/src/mass.rs` with provenance-bearing `MassRecord` values and explicit mass conventions (`NeutralAtom`, `BareNucleus`, `FreeParticle`). Each record retains its evaluation family and whether the value is evaluated, extrapolated, or user-supplied.
+
+Implemented neutral-atomic-mass central-value functions:
+- beta-minus Q value;
+- beta-plus Q value, including the required `2 m_e c^2` correction;
+- electron-capture Q value, without the beta-plus correction.
+
+The functions validate the required parent/daughter (Z,A) relationship and reject non-neutral-atomic mass conventions. They accept an explicit parent/daughter covariance in `u^2`. If either mass uncertainty or covariance is missing, the central Q value remains available but no uncertainty is reported; the implementation does not assume independence or silently set covariance to zero. The returned uncertainty is mass-covariance-only: CODATA conversion-constant uncertainties, shell-specific electron-capture neutrino energies, recoil, and atomic rearrangement are not yet propagated.
+
+The Q-value kernels retain a flag when an input is extrapolated. They do not import AME/NUBASE files, perform atomic-to-nuclear conversion, calculate alpha/separation energies, or supply full covariance matrices.
+
+**Verification:** Rust Core workflow run `49094987149` passed on source commit `a9a85fc79eb8469940f9a70410c9c701096edb00`: formatting passed, workspace tests passed (96 passed, 0 failed), and Clippy passed with warnings denied.
+
+## 10. Current implementation status
 
 - Radioactive-decay expected-population and two-member Bateman kernels: implemented.
 - Typed multi-branch decay schemes and local conservation validation: implemented.
 - Constant-rate multi-branch decay-network generator/operator: implemented; CI verification pending in the current work sequence.
 - AME2026/NUBASE2026 research and source selection: documented here.
-- Mass importer, covariance parser, atomic/nuclear mass conversion API, and Q-value engine: not implemented.
+- Initial neutral-atomic beta-minus, beta-plus, and electron-capture Q-value kernels: implemented and CI-verified.
+- AME/NUBASE fixed-width importer, covariance parser, atomic/nuclear mass conversion API, alpha/separation Q-values, and complete Q-value uncertainty model: not implemented.
 - Stiff finite-time network solver: not implemented.
 - Full nuclear reaction network and BBN/stars integration: not implemented.
 
-## 10. References
+## 11. References
 
 - Argonne National Laboratory, Atomic Mass Data Resources (AME2026/NUBASE2026 file inventory and citation guidance): https://www.anl.gov/phy/atomic-mass-data-resources
 - AME2026, *Chinese Physics C* 50, 120002 (2026): https://doi.org/10.1088/1674-1137/aebcec
