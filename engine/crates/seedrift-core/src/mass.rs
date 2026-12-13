@@ -250,8 +250,8 @@ fn build_q_value(
             {
                 return Err(QValueError::InvalidCovariance);
             }
-            let variance_u2 = parent_sigma * parent_sigma + daughter_sigma * daughter_sigma
-                - 2.0 * covariance;
+            let variance_u2 =
+                parent_sigma * parent_sigma + daughter_sigma * daughter_sigma - 2.0 * covariance;
             if !variance_u2.is_finite() || variance_u2 < -f64::EPSILON {
                 return Err(QValueError::InvalidCombinedVariance);
             }
@@ -280,8 +280,8 @@ fn build_q_value(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nuclear::Nuclide;
     use crate::decay_scheme::NuclearStateId;
+    use crate::nuclear::Nuclide;
 
     fn record(
         z: u16,
@@ -305,8 +305,22 @@ mod tests {
 
     #[test]
     fn beta_minus_uses_neutral_atomic_mass_difference() {
-        let parent = record(27, 33, 59.999, None, MassConvention::NeutralAtom, MassDataStatus::Evaluated);
-        let daughter = record(28, 32, 59.998, None, MassConvention::NeutralAtom, MassDataStatus::Evaluated);
+        let parent = record(
+            27,
+            33,
+            59.999,
+            None,
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
+        let daughter = record(
+            28,
+            32,
+            59.998,
+            None,
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
         let q = beta_minus_q_value(parent, daughter, None).expect("valid beta-minus Q");
         assert!((q.q_mev() - U_C2_MEV_CODATA_2022 * 0.001).abs() < 1.0e-12);
         assert_eq!(
@@ -317,51 +331,137 @@ mod tests {
 
     #[test]
     fn beta_plus_includes_two_electron_rest_energies() {
-        let parent = record(28, 32, 59.999, None, MassConvention::NeutralAtom, MassDataStatus::Evaluated);
-        let daughter = record(27, 33, 59.998, None, MassConvention::NeutralAtom, MassDataStatus::Evaluated);
+        let parent = record(
+            28,
+            32,
+            59.999,
+            None,
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
+        let daughter = record(
+            27,
+            33,
+            59.998,
+            None,
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
         let q = beta_plus_q_value(parent, daughter, None).expect("valid beta-plus Q");
-        let expected = 0.001 * U_C2_MEV_CODATA_2022
-            - 2.0 * ELECTRON_REST_ENERGY_MEV_CODATA_2022;
+        let expected = 0.001 * U_C2_MEV_CODATA_2022 - 2.0 * ELECTRON_REST_ENERGY_MEV_CODATA_2022;
         assert!((q.q_mev() - expected).abs() < 1.0e-12);
     }
 
     #[test]
     fn electron_capture_does_not_subtract_two_electron_masses() {
-        let parent = record(28, 32, 59.999, None, MassConvention::NeutralAtom, MassDataStatus::Evaluated);
-        let daughter = record(27, 33, 59.998, None, MassConvention::NeutralAtom, MassDataStatus::Evaluated);
+        let parent = record(
+            28,
+            32,
+            59.999,
+            None,
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
+        let daughter = record(
+            27,
+            33,
+            59.998,
+            None,
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
         let q = electron_capture_q_value(parent, daughter, None).expect("valid EC Q");
         assert!((q.q_mev() - 0.001 * U_C2_MEV_CODATA_2022).abs() < 1.0e-12);
     }
 
     #[test]
     fn propagates_two_mass_uncertainty_with_explicit_covariance() {
-        let parent = record(27, 33, 59.999, Some(1.0e-6), MassConvention::NeutralAtom, MassDataStatus::Evaluated);
-        let daughter = record(28, 32, 59.998, Some(2.0e-6), MassConvention::NeutralAtom, MassDataStatus::Evaluated);
+        let parent = record(
+            27,
+            33,
+            59.999,
+            Some(1.0e-6),
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
+        let daughter = record(
+            28,
+            32,
+            59.998,
+            Some(2.0e-6),
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
         let q = beta_minus_q_value(parent, daughter, Some(0.5e-12)).expect("valid covariance");
         let expected_sigma = 2.0e-6 * U_C2_MEV_CODATA_2022;
         assert!((q.mass_uncertainty_mev().expect("propagated") - expected_sigma).abs() < 1.0e-12);
-        assert_eq!(q.uncertainty_status(), QValueUncertaintyStatus::MassCovariancePropagated);
+        assert_eq!(
+            q.uncertainty_status(),
+            QValueUncertaintyStatus::MassCovariancePropagated
+        );
     }
 
     #[test]
     fn does_not_assume_missing_covariance_is_zero() {
-        let parent = record(27, 33, 59.999, Some(1.0e-6), MassConvention::NeutralAtom, MassDataStatus::Evaluated);
-        let daughter = record(28, 32, 59.998, Some(2.0e-6), MassConvention::NeutralAtom, MassDataStatus::Evaluated);
+        let parent = record(
+            27,
+            33,
+            59.999,
+            Some(1.0e-6),
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
+        let daughter = record(
+            28,
+            32,
+            59.998,
+            Some(2.0e-6),
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
         let q = beta_minus_q_value(parent, daughter, None).expect("central value available");
         assert_eq!(q.mass_uncertainty_mev(), None);
     }
 
     #[test]
     fn rejects_incompatible_mass_conventions_and_transitions() {
-        let parent = record(27, 33, 59.999, None, MassConvention::BareNucleus, MassDataStatus::Evaluated);
-        let daughter = record(28, 32, 59.998, None, MassConvention::NeutralAtom, MassDataStatus::Evaluated);
+        let parent = record(
+            27,
+            33,
+            59.999,
+            None,
+            MassConvention::BareNucleus,
+            MassDataStatus::Evaluated,
+        );
+        let daughter = record(
+            28,
+            32,
+            59.998,
+            None,
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
         assert_eq!(
             beta_minus_q_value(parent, daughter, None),
             Err(QValueError::WrongMassConvention)
         );
 
-        let parent = record(27, 33, 59.999, None, MassConvention::NeutralAtom, MassDataStatus::Evaluated);
-        let wrong_daughter = record(28, 31, 59.998, None, MassConvention::NeutralAtom, MassDataStatus::Evaluated);
+        let parent = record(
+            27,
+            33,
+            59.999,
+            None,
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
+        let wrong_daughter = record(
+            28,
+            31,
+            59.998,
+            None,
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
         assert_eq!(
             beta_minus_q_value(parent, wrong_daughter, None),
             Err(QValueError::WrongBetaMinusTransition)
@@ -370,18 +470,46 @@ mod tests {
 
     #[test]
     fn preserves_extrapolated_input_status_and_rejects_bad_records() {
-        let parent = record(27, 33, 59.999, None, MassConvention::NeutralAtom, MassDataStatus::ExtrapolatedEstimate);
-        let daughter = record(28, 32, 59.998, None, MassConvention::NeutralAtom, MassDataStatus::Evaluated);
+        let parent = record(
+            27,
+            33,
+            59.999,
+            None,
+            MassConvention::NeutralAtom,
+            MassDataStatus::ExtrapolatedEstimate,
+        );
+        let daughter = record(
+            28,
+            32,
+            59.998,
+            None,
+            MassConvention::NeutralAtom,
+            MassDataStatus::Evaluated,
+        );
         let q = beta_minus_q_value(parent, daughter, None).expect("valid Q");
         assert!(q.contains_extrapolated_input());
 
         let state = parent.state();
         assert_eq!(
-            MassRecord::new(state, MassConvention::NeutralAtom, f64::NAN, None, MassEvaluation::Ame2026, MassDataStatus::Evaluated),
+            MassRecord::new(
+                state,
+                MassConvention::NeutralAtom,
+                f64::NAN,
+                None,
+                MassEvaluation::Ame2026,
+                MassDataStatus::Evaluated
+            ),
             Err(MassRecordError::InvalidMass)
         );
         assert_eq!(
-            MassRecord::new(state, MassConvention::NeutralAtom, 60.0, Some(-1.0), MassEvaluation::Ame2026, MassDataStatus::Evaluated),
+            MassRecord::new(
+                state,
+                MassConvention::NeutralAtom,
+                60.0,
+                Some(-1.0),
+                MassEvaluation::Ame2026,
+                MassDataStatus::Evaluated
+            ),
             Err(MassRecordError::InvalidUncertainty)
         );
     }
