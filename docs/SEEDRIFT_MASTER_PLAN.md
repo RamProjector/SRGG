@@ -5,11 +5,15 @@
 **Current branch:** `main`  
 **Working rule:** one focused change, one validation pass, one published commit
 
-## 1. Mission
+## 1. Mission and scientific priority
 
-Seedrift is a third-person/first-person sci-fi exploration sandbox on a seamless cyclic planet. The player explores, scans biological and environmental discoveries, collects samples, crafts splices, and progressively charts a spherical planetary map. The game should feel like one continuous living planet rather than a collection of disconnected levels.
+Seed Rift's primary long-term objective is a scientifically grounded reconstruction and forward simulation of physical reality. The intended causal chain begins with explicitly declared and evidence-constrained cosmological boundary conditions, then proceeds through spacetime and fields, particles and matter, cosmic structure, stars, planetary systems, geochemistry, and potentially life. The Godot 4.7.2 exploration experience is a visualization and interactive investigation layer; it is not the authority that defines physical laws or creates physical outcomes.
 
-The immediate objective is **stability before expansion**. Do not add new biomes, creatures, quests, or visual systems until the current playable slice loads reliably, the player can stand and move on the generated surface, scanning works, save/load works, and the manual audit can report failures without parser or null-reference cascades.
+**Scientific foundations take priority over universe generation.** Do not initialize a new universe or present a generated cosmos as scientifically meaningful until the prerequisite physics, mathematical calculations, assumptions, constants/data provenance, numerical methods, uncertainty, verification, and validation have been researched and implemented to their declared acceptance levels. Gate 0 and fundamental physical/quantum foundations must be closed before an authoritative cosmological generator is started. Metaphysics and philosophy of physics are maintained as a distinct research track: they clarify concepts such as existence, causality, time, laws, and nothingness, but are not to be mislabeled as experimentally established mechanisms.
+
+The existing spherical-planet exploration slice remains part of the repository and should be kept stable. Its current terrain, ecology, scanning, persistence, and presentation systems are an existing interactive prototype, not evidence that the physical universe model is complete. Maintain that slice without allowing gameplay expansion or visual polish to displace the physics-first dependency order.
+
+Repository workflow: make focused commits directly to `main`. Do not create pull requests or feature branches for this project workflow.
 
 ## 2. Current architecture
 
