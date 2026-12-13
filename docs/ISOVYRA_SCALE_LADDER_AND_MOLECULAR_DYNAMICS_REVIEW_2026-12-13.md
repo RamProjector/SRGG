@@ -84,7 +84,7 @@ Correctness and validation work still required before calling it a validated sol
 3. **Temperature rescaling:** `rescale_temperature` silently does nothing for invalid targets and cannot raise a zero-kinetic-energy state to a positive temperature. It should return an explicit error for invalid or undefined operations.
 4. **State/error contract:** force evaluation and integration should expose numerical failure rather than allowing non-finite forces or state to propagate silently.
 5. **Neighbour-list displacement:** the rebuild test uses minimum-image displacement from the reference positions. A sufficiently large single-step displacement can wrap and alias; the integration contract should prevent that case or track unwrapped displacement.
-6. **NIST evidence:** the original uploaded test used 12,000 production steps (60 t*). It has been extended to 20,000 steps (100 t*) with three deterministic seeds and 2 t* block summaries. It remains `#[ignore]` in ordinary fast workspace tests, but the Rust CI workflow now executes it explicitly in release mode. The acceptance tolerances remain wider than NIST's reported uncertainties, so a passing result is a consistency gate rather than formal statistical equivalence.
+6. **NIST evidence:** the original uploaded test used 12,000 production steps (60 t*). It was extended to 20,000 steps (100 t*) with three deterministic seeds and 2 t* block summaries. It remains `#[ignore]` in ordinary fast workspace tests, but the Rust CI workflow executes it explicitly in release mode. The first extended run failed the pressure screening tolerance at density 0.900; the solver is not validated.
 7. **Validation wording:** the crate-level documentation calls this the “first validated solver,” which is stronger than the evidence currently encoded in default CI. Until the reference run is executed and its statistical protocol and uncertainty are documented, describe it as a candidate or prototype solver.
 
 The existing unit tests are valuable. The extended CI benchmark adds multi-seed, block-based evidence, but the broad regression tolerances do not establish formal statistical equivalence or validate the solver outside the tested states.
@@ -114,7 +114,7 @@ The existing unit tests are valuable. The extended CI benchmark adds multi-seed,
 | Hydrogen panel | Analytic single-electron prototype; normalization tests absent |
 | Orbital panel | Newtonian fixed-primary prototype; not general N-body |
 | 3D browser MD page | Prototype; independent JavaScript implementation |
-| Rust LJ crate | Candidate 3D solver; overlap, time-step, temperature-rescaling and non-finite-state guards added; extended NIST comparison is running in CI |
+| Rust LJ crate | Candidate 3D solver; numerical input guards added; 100 t* multi-seed NIST comparison exposed an unresolved high-density pressure deviation |
 | Unified Rust CLI | Implemented for `labs` and `md run`; deterministic JSON output and Linux CI artifact available; quantum/orbit commands remain unimplemented |
 | Cross-scale coupling | Not specified sufficiently for implementation |
 | Universe-generation gate | Remains closed |
@@ -126,5 +126,18 @@ No universe-generation step should consume these prototypes as validated constit
 
 - The experimental Scale Ladder page is published at `/labs/scale-ladder/`; the separate 3D molecular-dynamics page is published at `/labs/molecular-dynamics/`.
 - The Rust CLI is available as `isovyra labs` and `isovyra md run`. Its default command is a raw NVE trajectory from an FCC lattice with seeded Maxwellian velocities; it does not perform equilibration and must not be treated as an equilibrium-property or NIST run.
-- CI has passed formatting, workspace tests, Clippy with warnings denied, CLI smoke execution, and release CLI compilation. The extended NIST comparison (three seeds, 100 t* production per seed and density) is the current long-running CI step.
+- CI passed formatting, workspace tests, Clippy with warnings denied, CLI smoke execution, and release CLI compilation. The first extended NIST run completed in 295.86 seconds. At ρ*=0.900, p*=2.3052 versus NIST 2.544, Δp*=-0.2388, outside the ±0.20 screening tolerance. The comparison is not a validation pass.
 - The browser panels and Rust solver are still independent implementations. Cross-scale coupling and universe generation remain gated.
+
+
+## First extended NIST comparison result
+
+CI run: [49112500520](https://github.com/RamProjector/SRGG/actions/runs/49112500520). The benchmark used three deterministic seeds, 100 t* production per seed and density, and 2 t* block means. The values below are means; the parenthesized values are the standard deviation of the pooled block means, not NIST confidence limits.
+
+| ρ* | T* mean (block SD) | U* mean (block SD) | p* mean (block SD) | NIST p* | Δp* |
+|---:|---:|---:|---:|---:|---:|
+| 0.776 | 0.8415 (0.0059) | -5.5173 (0.0065) | -0.0347 (0.0422) | 0.030(6) | -0.0647 |
+| 0.840 | 0.8448 (0.0123) | -5.9196 (0.0135) | 0.8501 (0.0762) | 0.910(6) | -0.0599 |
+| 0.900 | 0.8584 (0.0184) | -6.2247 (0.0237) | 2.3052 (0.1338) | 2.544(6) | -0.2388 |
+
+The temperature and potential-energy means remain within the project's coarse regression tolerances. Pressure is systematically low in this run and exceeds the screening tolerance at ρ*=0.900. The cause is unresolved; do not widen the tolerance merely to turn this result green. Next diagnostics should inspect radial distribution, phase/structural equilibration, and independent virial-pressure calculations before changing the physical model.

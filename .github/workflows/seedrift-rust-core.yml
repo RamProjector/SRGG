@@ -73,6 +73,8 @@ jobs:
           if-no-files-found: error
 
       - name: Run NIST reference comparison benchmark
+        id: nist_benchmark
+        continue-on-error: true
         working-directory: engine
         run: cargo test --release -p seedrift-particles --test nist_lj_reference -- --ignored --nocapture
 
@@ -168,3 +170,9 @@ jobs:
           python3 -m pip install --disable-pip-version-check numpy==2.2.6
           python3 scripts/audit_ame2026_covariance_psd.py --self-test
           python3 scripts/audit_ame2026_covariance_psd.py "$RUNNER_TEMP/covariance/covariance.mas26" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail after remaining audits if NIST comparison deviates
+        if: always() && steps.nist_benchmark.outcome == 'failure'
+        run: |
+          echo "::error::NIST Lennard-Jones reference comparison failed its screening tolerance. Review the benchmark summary before claiming validation."
+          exit 1
