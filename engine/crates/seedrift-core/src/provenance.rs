@@ -122,6 +122,98 @@ pub enum DomainStatus {
     UnknownDomain,
 }
 
+/// One independent state variable used to delimit a model's validity.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DomainAxis {
+    pub state_variable: String,
+    pub si_unit: String,
+    pub range: ValidityDomain,
+}
+
+impl DomainAxis {
+    pub fn new(
+        state_variable: impl Into<String>,
+        si_unit: impl Into<String>,
+        range: ValidityDomain,
+    ) -> Result<Self, ParameterError> {
+        let state_variable = state_variable.into();
+        let si_unit = si_unit.into();
+        if state_variable.trim().is_empty() || si_unit.trim().is_empty() {
+            return Err(ParameterError::MissingIdentityOrUnit);
+        }
+        Ok(Self {
+            state_variable,
+            si_unit,
+            range,
+        })
+    }
+}
+
+/// A state coordinate supplied when checking a multidimensional validity domain.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StateCoordinate<'a> {
+    pub state_variable: &'a str,
+    pub value: f64,
+    pub si_unit: &'a str,
+}
+
+/// A rectangular validity region in a declared set of independent variables.
+///
+/// This first implementation intentionally uses axis-aligned ranges. It does
+/// not represent coupled constraints, phase boundaries, or non-rectangular
+/// regions; those require a richer model-specific predicate.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MultiValidityDomain {
+    axes: Vec<DomainAxis>,
+}
+
+impl MultiValidityDomain {
+    pub fn new(axes: Vec<DomainAxis>) -> Result<Self, ParameterError> {
+        if axes.is_empty() {
+            return Err(ParameterError::EmptyValidityDomain);
+        }
+        for (index, axis) in axes.iter().enumerate() {
+            if axes[..index]
+                .iter()
+                .any(|previous| previous.state_variable == axis.state_variable)
+            {
+                return Err(ParameterError::DuplicateDomainAxis);
+            }
+        }
+        Ok(Self { axes })
+    }
+
+    pub fn classify(&self, state: &[StateCoordinate<'_>]) -> DomainStatus {
+        let mut near_boundary = false;
+        for axis in &self.axes {
+            let Some(coordinate) = state
+                .iter()
+                .find(|coordinate| coordinate.state_variable == axis.state_variable)
+            else {
+                return DomainStatus::UnknownDomain;
+            };
+            if coordinate.si_unit != axis.si_unit {
+                return DomainStatus::UnknownDomain;
+            }
+            match axis.range.classify(coordinate.value) {
+                DomainStatus::OutOfDomain => return DomainStatus::OutOfDomain,
+                DomainStatus::NearBoundary => near_boundary = true,
+                DomainStatus::InDomain => {}
+                DomainStatus::UnknownDomain => return DomainStatus::UnknownDomain,
+            }
+        }
+        if near_boundary {
+            DomainStatus::NearBoundary
+        } else {
+            DomainStatus::InDomain
+        }
+    }
+
+    pub fn axes(&self) -> &[DomainAxis] {
+        &self.axes
+    }
+}
+
 /// A named physical input with units, evidence, uncertainty and validity.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhysicalParameter {
@@ -132,6 +224,7 @@ pub struct PhysicalParameter {
     pub uncertainty: Uncertainty,
     pub evidence: EvidenceRef,
     pub validity: Option<ValidityDomain>,
+    pub multidimensional_validity: Option<MultiValidityDomain>,
 }
 
 impl PhysicalParameter {
@@ -179,10 +272,11 @@ impl PhysicalParameter {
             uncertainty,
             evidence,
             validity,
+            multidimensional_validity: None,
         })
     }
 
-    pub fn domain_status(&self, state_value: f64) -> DomainStatus {
+    pub fn multidimensional_domain_status(\n        &self,\n        state: &[StateCoordinate<'_>],\n    ) -> DomainStatus {\n        self.multidimensional_validity\n            .as_ref()\n            .map(|domain| domain.classify(state))\n            .unwrap_or(DomainStatus::UnknownDomain)\n    }\n\n    pub fn domain_status(&self, state_value: f64) -> DomainStatus {
         self.validity
             .map(|domain| domain.classify(state_value))
             .unwrap_or(DomainStatus::UnknownDomain)
@@ -198,6 +292,8 @@ pub enum ParameterError {
     InvalidBoundaryFraction,
     InvalidUncertainty,
     InconsistentEvidenceAndUncertainty,
+    EmptyValidityDomain,
+    DuplicateDomainAxis,
 }
 
 #[cfg(test)]
@@ -320,6 +416,88 @@ mod tests {
         )
         .expect("valid parameter");
         assert_eq!(parameter.domain_status(1.0e30), DomainStatus::UnknownDomain);
+    }
+
+
+    #[test]
+    fn multidimensional_domain_requires_every_axis_and_matching_units() {
+        let temperature = DomainAxis::new(
+            "temperature",
+            "K",
+            ValidityDomain::new(250.0, 400.0, 0.05).expect("temperature range"),
+        )
+        .expect("temperature axis");
+        let pressure = DomainAxis::new(
+            "pressure",
+            "Pa",
+            ValidityDomain::new(1.0e5, 5.0e5, 0.05).expect("pressure range"),
+        )
+        .expect("pressure axis");
+        let domain = MultiValidityDomain::new(vec![temperature, pressure])
+            .expect("multidimensional domain");
+
+        let interior = [
+            StateCoordinate { state_variable: "temperature", value: 300.0, si_unit: "K" },
+            StateCoordinate { state_variable: "pressure", value: 2.0e5, si_unit: "Pa" },
+        ];
+        assert_eq!(domain.classify(&interior), DomainStatus::InDomain);
+
+        let missing_pressure = [interior[0]];
+        assert_eq!(domain.classify(&missing_pressure), DomainStatus::UnknownDomain);
+
+        let wrong_unit = [
+            interior[0],
+            StateCoordinate { state_variable: "pressure", value: 2.0, si_unit: "bar" },
+        ];
+        assert_eq!(domain.classify(&wrong_unit), DomainStatus::UnknownDomain);
+
+        let pressure_outside = [
+            interior[0],
+            StateCoordinate { state_variable: "pressure", value: 6.0e5, si_unit: "Pa" },
+        ];
+        assert_eq!(domain.classify(&pressure_outside), DomainStatus::OutOfDomain);
+    }
+
+    #[test]
+    fn multidimensional_domain_rejects_empty_and_duplicate_axes() {
+        assert_eq!(
+            MultiValidityDomain::new(vec![]),
+            Err(ParameterError::EmptyValidityDomain)
+        );
+        let axis = DomainAxis::new(
+            "temperature",
+            "K",
+            ValidityDomain::new(1.0, 2.0, 0.1).expect("range"),
+        )
+        .expect("axis");
+        assert_eq!(
+            MultiValidityDomain::new(vec![axis.clone(), axis]),
+            Err(ParameterError::DuplicateDomainAxis)
+        );
+    }
+
+    #[test]
+    fn multidimensional_domain_marks_any_near_axis_as_near_boundary() {
+        let domain = MultiValidityDomain::new(vec![
+            DomainAxis::new(
+                "temperature",
+                "K",
+                ValidityDomain::new(100.0, 200.0, 0.1).expect("range"),
+            )
+            .expect("axis"),
+            DomainAxis::new(
+                "density",
+                "kg/m^3",
+                ValidityDomain::new(1.0, 10.0, 0.1).expect("range"),
+            )
+            .expect("axis"),
+        ])
+        .expect("domain");
+        let state = [
+            StateCoordinate { state_variable: "temperature", value: 105.0, si_unit: "K" },
+            StateCoordinate { state_variable: "density", value: 5.0, si_unit: "kg/m^3" },
+        ];
+        assert_eq!(domain.classify(&state), DomainStatus::NearBoundary);
     }
 
     #[test]
