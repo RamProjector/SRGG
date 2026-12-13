@@ -99,11 +99,13 @@ pub enum Ame2026ReactionParseError {
         line_number: usize,
         column: usize,
         raw: String,
+        raw_line: String,
     },
     InvalidReactionUncertainty {
         line_number: usize,
         column: usize,
         raw: String,
+        raw_line: String,
     },
 }
 
@@ -136,7 +138,8 @@ pub fn parse_ame2026_reaction_table(
             return Err(Ame2026ReactionParseError::InvalidIdentity { line_number });
         }
 
-        let padded = format!("{line:<144}");
+        let source_line = line;
+        let padded = format!("{source_line:<144}");
         let line = padded.as_str();
         let mut values = Vec::with_capacity(6);
         for column in 0..6 {
@@ -170,6 +173,7 @@ pub fn parse_ame2026_reaction_table(
                             line_number,
                             column: column + 1,
                             raw: uncertainty_raw.to_owned(),
+                            raw_line: source_line.to_owned(),
                         },
                     )?;
                     (value, estimated, false)
@@ -415,7 +419,8 @@ mod tests {
             Err(Ame2026ReactionParseError::InvalidReactionValue {
                 line_number: 1,
                 column: 1,
-                raw: "not-a-number".to_owned()
+                raw: "not-a-number".to_owned(),
+                raw_line: row.clone()
             })
         );
     }
