@@ -3,12 +3,26 @@ extends Node3D
 ## Assembled low-poly Bloomfields grazer visual with emissive crystal antlers.
 
 var _time := 0.0
+var _simulation_interval := 0.0
+var _simulation_accumulator := 0.0
+
+func set_simulation_interval(value: float) -> void:
+    if not is_finite(value):
+        return
+    _simulation_interval = clampf(value, 0.0, 1.0)
+    set_process(_simulation_interval <= 0.0)
+
 var _body: Node3D
 
 func _ready() -> void:
     _build_model()
 
 func _process(delta: float) -> void:
+    advance_visual(delta)
+
+func advance_visual(delta: float) -> void:
+    if not is_finite(delta) or delta <= 0.0:
+        return
     _time += delta
     if _body != null:
         _body.position.y = sin(_time * 2.2) * 0.035

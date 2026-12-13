@@ -22,7 +22,7 @@
 
 ## Published builds
 
-The build workflow uses `export_presets.cfg` to export a Godot 4.3 Linux/X11 executable. Pull-request and manual runs retain the compressed build for 30 days as a workflow artifact. Main-branch pushes publish the same build as a GitHub Release asset.
+The build workflow uses `export_presets.cfg` to export a Godot 4.7.2 Linux/X11 executable. Pull-request and manual runs retain the compressed build for 30 days as a workflow artifact. Main-branch pushes publish the same build as a GitHub Release asset.
 
 ## Local reproduction
 
@@ -37,4 +37,4 @@ The terrain workflow uses the same commands. Matching local and CI commands make
 
 ## Godot version policy
 
-The workflows currently pin Godot to `4.3.0`, matching the project's declared feature version. Change the version deliberately when upgrading Godot. Run the parser check, automated suite, terrain suite, and rendered review before changing the pin.
+The workflows pin Godot to `4.7.2`, while `project.godot` declares the `4.7` feature version. Keep all CI jobs and the art-pipeline validator on the same exact patch. For an engine upgrade, run the import/parser check, automated suite, terrain suite, rendered Compatibility review, art-pipeline validation, and Linux export before calling the migration verified.

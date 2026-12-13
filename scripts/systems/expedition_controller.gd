@@ -167,6 +167,10 @@ func _complete_action() -> void:
         var item_id := current_target.sample_item_id
         var added := inventory.add_item(item_id, 1, 1.0)
         if added > 0:
+            # Finite resource nodes consume a charge only after inventory accepts
+            # the sample; a full inventory must never deplete the world source.
+            if current_target.has_method("on_sampled"):
+                current_target.call("on_sampled")
             _call_game_state("record_sample", [])
             _emit_event("sample_completed", [target_id, item_id, 1.0])
             _notify("Collected high-quality sample: %s" % item_id)

@@ -78,7 +78,9 @@ func _process(delta: float) -> void:
 		set_weather(_roll_next(_current_tier()))
 
 func _current_tier() -> int:
-	var ecosystem := get_node_or_null("/root/Ecosystem")
+	var ecosystem := get_tree().get_first_node_in_group("ecosystem")
+	if ecosystem == null:
+		ecosystem = get_node_or_null("/root/Ecosystem")
 	if ecosystem != null and ecosystem.has_method("current_tier"):
 		return int(ecosystem.call("current_tier"))
 	return 1
@@ -136,7 +138,16 @@ func weather_label() -> String:
 func get_snapshot() -> Dictionary:
 	return {"weather": String(current_weather), "time_remaining": time_remaining}
 
+func validate_snapshot(snapshot: Dictionary) -> bool:
+	if snapshot.is_empty():
+		return true
+	var weather := StringName(str(snapshot.get("weather", "clear")))
+	var time_remaining := float(snapshot.get("time_remaining", -1.0))
+	return STATES.has(weather) and is_finite(time_remaining) and time_remaining >= 0.0
+
 func restore(snapshot: Dictionary) -> void:
+	if not validate_snapshot(snapshot):
+		return
 	if snapshot.is_empty():
 		return
 	var weather := StringName(str(snapshot.get("weather", "clear")))

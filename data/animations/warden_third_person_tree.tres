@@ -32,6 +32,8 @@ advance_mode = 2
 switch_mode = 2
 xfade_time = 0.15
 
+[resource]
+
 states/idle/node = SubResource("AnimationNode_idle")
 states/idle/position = Vector2(220, 80)
 states/walk/node = SubResource("AnimationNode_walk")

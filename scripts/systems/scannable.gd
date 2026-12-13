@@ -24,6 +24,16 @@ func get_interaction_prompt() -> String:
         return "Sample %s" % display_name
     return "Scan %s" % display_name
 
+func mark_owner_identity_persistent() -> bool:
+    var organism := get_parent()
+    while organism != null and not organism.is_in_group("creatures"):
+        organism = organism.get_parent()
+    if organism == null:
+        return false
+    organism.set_meta("seedrift_persistent_identity", true)
+    return true
+
 func interact(actor: Node) -> void:
     if actor.has_method("start_scan"):
+        mark_owner_identity_persistent()
         actor.start_scan(self)

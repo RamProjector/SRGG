@@ -4,6 +4,11 @@ extends CanvasLayer
 var prompt_label: Label
 var progress_label: Label
 var status_label: Label
+var oxygen_label: Label
+var splice_panel: PanelContainer
+var splice_list: VBoxContainer
+var splice_hint: Label
+var _splice_buttons: Dictionary = {}
 var notification_label: Label
 var objective_label: Label
 var mode_label: Label
@@ -32,6 +37,7 @@ var _notification_icon: TextureRect
 var _animated_icons: Array[TextureRect] = []
 var _notification_visible := false
 var _pulse_time := 0.0
+var _oxygen_refresh_timer := 0.0
 var _map_panel: Control
 var _map_viewport: SubViewport
 var _map_player_marker: MeshInstance3D
@@ -67,6 +73,7 @@ func _ready() -> void:
     _on_progress_changed(0.0, "")
     _refresh_status()
     _refresh_objective()
+    _refresh_splice_loadout()
     _refresh_camera_mode()
 
 func _build_hud() -> void:
@@ -104,7 +111,8 @@ func _build_hud() -> void:
     _make_icon(ICON_FUNGUS, Vector2(188, 112), Vector2(22, 22))
     _make_icon(ICON_SHARD, Vector2(264, 112), Vector2(22, 22))
     _make_icon(ICON_WEAVE, Vector2(340, 112), Vector2(22, 22))
-    status_label = _make_label(Vector2(36, 142), Vector2(390, 28), 14)
+    status_label = _make_label(Vector2(36, 142), Vector2(390, 24), 13)
+    oxygen_label = _make_label(Vector2(36, 166), Vector2(390, 22), 13)
     mode_label = _make_label(Vector2(1030, 22), Vector2(220, 86), 15)
     mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     _make_icon(ICON_SCAN, Vector2(624, 336), Vector2(32, 32))
@@ -117,6 +125,7 @@ func _build_hud() -> void:
     _notification_icon = _make_icon(ICON_WARNING, Vector2(18, 560), Vector2(26, 26))
     notification_label = _make_label(Vector2(54, 560), Vector2(700, 36), 18)
     _build_terrain_map()
+    _build_splice_loadout()
 
 func _build_terrain_map() -> void:
     _map_panel = Control.new()
@@ -204,6 +213,10 @@ func _build_terrain_map() -> void:
     _map_cube_sphere.process_mode = Node.PROCESS_MODE_DISABLED
 
 func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo:
+        var slot := _splice_slot_for_key(event.keycode)
+        if slot >= 0:
+            _toggle_splice_slot(slot)
     if event.is_action_pressed(&"map_toggle"):
         _map_panel.visible = not _map_panel.visible
         if _map_cube_sphere != null:
@@ -256,6 +269,10 @@ func _process(delta: float) -> void:
             _map_label.text = "CHARTED  " + str(int(_state_value("map_coverage", 0.0))).pad_zeros(3) + "%"
     _refresh_camera_mode()
     _refresh_objective()
+    _oxygen_refresh_timer -= delta
+    if _oxygen_refresh_timer <= 0.0:
+        _oxygen_refresh_timer = 0.25
+        _refresh_oxygen_status()
 
 func _on_target_changed(target: Node) -> void:
     var next_prompt: String = "E  " + target.get_interaction_prompt() if target != null else ""
@@ -280,6 +297,7 @@ func _on_inventory_changed(_snapshot: Dictionary) -> void:
 func _on_splice_changed(_unlocked: Array[StringName], _equipped: Array[StringName]) -> void:
     _refresh_status()
     _refresh_objective()
+    _refresh_splice_loadout()
 
 func _refresh_status() -> void:
     if inventory == null or splice_manager == null:
@@ -310,6 +328,114 @@ func _refresh_objective() -> void:
         return
     _last_objective = objective
     objective_label.text = objective
+
+
+## A compact, directly usable splice loadout. Number keys and buttons share
+## the same validated equip/unequip path; locked entries explain their source.
+func _build_splice_loadout() -> void:
+    splice_panel = PanelContainer.new()
+    splice_panel.position = Vector2(18, 210)
+    splice_panel.size = Vector2(360, 250)
+    add_child(splice_panel)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 4)
+    splice_panel.add_child(column)
+    var heading := Label.new()
+    heading.text = "WEAVE LOADOUT  •  1–7 TO TOGGLE"
+    heading.add_theme_font_size_override("font_size", 15)
+    heading.add_theme_color_override("font_color", Color(0.45, 1.0, 0.86, 1))
+    column.add_child(heading)
+    splice_list = VBoxContainer.new()
+    splice_list.add_theme_constant_override("separation", 2)
+    column.add_child(splice_list)
+    splice_hint = Label.new()
+    splice_hint.text = "Capacity 0 / 3"
+    splice_hint.add_theme_font_size_override("font_size", 12)
+    column.add_child(splice_hint)
+    _refresh_splice_loadout()
+
+func _refresh_splice_loadout() -> void:
+    if splice_list == null or splice_manager == null:
+        return
+    for child in splice_list.get_children():
+        child.queue_free()
+    _splice_buttons.clear()
+    var splice_ids: Array[StringName] = [
+        &"glide_weave", &"spore_filter", &"lumen_sense", &"thermal_weave",
+        &"pressure_shell", &"toxin_scrubber", &"resonance_map"
+    ]
+    var definitions: Dictionary = splice_manager.get("definitions")
+    var unlocked: Array = splice_manager.get("unlocked")
+    var equipped: Array = splice_manager.get("equipped")
+    for index in range(splice_ids.size()):
+        var splice_id := splice_ids[index]
+        var definition: Dictionary = definitions.get(splice_id, {})
+        var is_unlocked := unlocked.has(splice_id)
+        var is_equipped := equipped.has(splice_id)
+        var button := Button.new()
+        button.custom_minimum_size = Vector2(320, 25)
+        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        var display_name := str(definition.get("display_name", splice_id))
+        var cost := int(definition.get("cost", 0))
+        var state := "EQUIPPED" if is_equipped else ("READY" if is_unlocked else "LOCKED")
+        var source := str(definition.get("source", "unknown")).replace("_", " ")
+        button.text = "[%d] %s  •  %s  •  %d" % [index + 1, display_name, state, cost]
+        button.tooltip_text = str(definition.get("effect", "")) + ("\nUnlock source: " + source if not is_unlocked else "")
+        button.disabled = not is_unlocked
+        button.pressed.connect(_on_splice_button_pressed.bind(splice_id))
+        splice_list.add_child(button)
+        _splice_buttons[splice_id] = button
+    if splice_hint != null:
+        splice_hint.text = "Capacity %d / %d   •   Click or press 1–7" % [splice_manager.get_equipped_capacity(), int(splice_manager.get("capacity"))]
+
+func _on_splice_button_pressed(splice_id: StringName) -> void:
+    _toggle_splice(splice_id)
+
+func _splice_slot_for_key(keycode: Key) -> int:
+    match keycode:
+        KEY_1: return 0
+        KEY_2: return 1
+        KEY_3: return 2
+        KEY_4: return 3
+        KEY_5: return 4
+        KEY_6: return 5
+        KEY_7: return 6
+    return -1
+
+func _toggle_splice_slot(slot: int) -> void:
+    var splice_ids: Array[StringName] = [
+        &"glide_weave", &"spore_filter", &"lumen_sense", &"thermal_weave",
+        &"pressure_shell", &"toxin_scrubber", &"resonance_map"
+    ]
+    if slot >= 0 and slot < splice_ids.size():
+        _toggle_splice(splice_ids[slot])
+
+func _toggle_splice(splice_id: StringName) -> void:
+    if splice_manager == null or not splice_manager.get("unlocked").has(splice_id):
+        return
+    if splice_manager.has_equipped(splice_id):
+        splice_manager.unequip(splice_id)
+    else:
+        splice_manager.equip(splice_id)
+
+func _refresh_oxygen_status() -> void:
+    if oxygen_label == null or player == null or not is_instance_valid(player):
+        return
+    var survival: Dictionary = player.call("get_survival_snapshot") if player.has_method("get_survival_snapshot") else {}
+    var reserve := maxf(float(survival.get("oxygen_reserve_seconds", 0.0)), 0.0)
+    var canisters := inventory.count(&"oxygen_canister") if inventory != null else 0
+    var partial_pressure := float(survival.get("oxygen_partial_pressure_kpa", 21.2))
+    if partial_pressure < 16.0 and reserve <= 0.0:
+        oxygen_label.text = "OXYGEN CRITICAL  •  NO RESERVE  •  CANISTERS " + str(canisters).pad_zeros(2)
+        oxygen_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.28, 1.0))
+    elif reserve > 0.0:
+        var seconds := int(ceil(reserve))
+        var time_text := "%02d:%02d" % [int(seconds / 60), seconds % 60]
+        oxygen_label.text = "O2 RESERVE  " + time_text + "   •   CANISTERS " + str(canisters).pad_zeros(2)
+        oxygen_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.86, 1.0))
+    else:
+        oxygen_label.text = "O2 STABLE  •  CANISTERS " + str(canisters).pad_zeros(2)
+        oxygen_label.add_theme_color_override("font_color", Color(0.72, 0.98, 0.94, 1.0))
 
 func _refresh_camera_mode() -> void:
     if mode_label != null:

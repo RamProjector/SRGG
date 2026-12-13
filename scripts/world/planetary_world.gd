@@ -9,6 +9,9 @@ signal biome_changed(name: StringName, blend: float)
 @export var biome_cycle_offset := 0.0
 @export var planet_radius := 18.0
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
+@export_range(1, 2, 1) var generation_version := SeedriftPlanetSampler.CURRENT_GENERATION_VERSION
+
+const TerrainEditJournal = preload("res://scripts/world/terrain_edit_journal.gd")
 
 const BIOME_NAMES: Array[StringName] = [&"bloomfields", &"fungal_wetland", &"relay_scar", &"twilight_ridge", &"crystal_canopy", &"ember_mire", &"saltwind_dunes", &"aurora_tundra", &"tidewater_expanse", &"deepsea_shelf", &"hollowroot_caverns", &"crystal_grotto"]
 const BIOME_COLORS := [
@@ -45,8 +48,12 @@ var _floor_material: StandardMaterial3D
 var _environment: Environment
 var _sampler: SeedriftPlanetSampler
 
+## Canonical editable-terrain ledger. Render and collision remain derived/unchanged.
+var terrain_edit_journal: RefCounted = TerrainEditJournal.new()
+
 func _ready() -> void:
-    _sampler = SeedriftPlanetSampler.new(planet_seed)
+    add_to_group("planetary_world")
+    _sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     var floor_mesh := get_node_or_null("Floor/Mesh") as MeshInstance3D
     if floor_mesh != null:
         _floor_material = floor_mesh.material_override as StandardMaterial3D
@@ -73,7 +80,7 @@ func wrap_coordinate(value: float, limit: float = -1.0) -> float:
     var span := effective_limit * 2.0
     return fposmod(value + effective_limit, span) - effective_limit
 
-func wrapped_distance(from_position: Vector3, to_position: Vector3) -> float:
+func wrapped_delta(from_position: Vector3, to_position: Vector3) -> Vector3:
     var limit := world_half_extent - wrap_margin
     var span := limit * 2.0
     var delta := to_position - from_position
@@ -81,7 +88,10 @@ func wrapped_distance(from_position: Vector3, to_position: Vector3) -> float:
         delta.x -= sign(delta.x) * span
     if abs(delta.z) > limit:
         delta.z -= sign(delta.z) * span
-    return delta.length()
+    return delta
+
+func wrapped_distance(from_position: Vector3, to_position: Vector3) -> float:
+    return wrapped_delta(from_position, to_position).length()
 
 func world_to_planetary(position: Vector3) -> Vector2:
     var longitude: float = clamp(position.x / max(world_half_extent, 0.001), -1.0, 1.0) * PI
@@ -95,11 +105,118 @@ func planetary_to_world(coordinates: Vector2, height: float = 0.0) -> Vector3:
 
 func sample_biome(position: Vector3) -> Dictionary:
     if _sampler == null:
-        _sampler = SeedriftPlanetSampler.new(planet_seed)
+        _sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     var coordinates := world_to_planetary(position)
     var sample := _sampler.sample(coordinates.x + biome_cycle_offset, coordinates.y)
     var index: int = sample["biome_index"]
     return {"name": BIOME_NAMES[index], "blend": float(sample["biome_blend"]), "index": index, "terrain": sample}
+
+func validate_world_definition(definition: Dictionary, supported_generation_version: int = SeedriftPlanetSampler.CURRENT_GENERATION_VERSION) -> bool:
+    var generation_version := int(definition.get("generation_version", 0))
+    var seed_value: Variant = definition.get("planet_seed", null)
+    if generation_version < 1 or generation_version > supported_generation_version:
+        return false
+    # JSON numeric decoding may represent a large integral seed as a float.
+    # Accept only exactly integral, safely representable numeric values so a
+    # save/load round trip does not reject an otherwise valid world definition.
+    var seed_is_valid := typeof(seed_value) == TYPE_INT
+    if typeof(seed_value) == TYPE_FLOAT:
+        seed_is_valid = is_finite(seed_value) and absf(seed_value) <= 9007199254740991.0 and is_equal_approx(seed_value, roundf(seed_value))
+    if not seed_is_valid:
+        return false
+    var radius := float(definition.get("planet_radius", planet_radius))
+    var half_extent := float(definition.get("world_half_extent", world_half_extent))
+    var margin := float(definition.get("wrap_margin", wrap_margin))
+    return is_finite(radius) and radius > 0.0 and radius <= 100000.0 and is_finite(half_extent) and half_extent > 1.0 and half_extent <= 10000.0 and is_finite(margin) and margin >= 0.0 and margin < half_extent
+
+func apply_world_definition(definition: Dictionary) -> bool:
+    if not validate_world_definition(definition):
+        return false
+    planet_seed = int(definition.get("planet_seed", planet_seed))
+    generation_version = clampi(int(definition.get("generation_version", 1)), 1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION)
+    planet_radius = float(definition.get("planet_radius", planet_radius))
+    world_half_extent = float(definition.get("world_half_extent", world_half_extent))
+    wrap_margin = float(definition.get("wrap_margin", wrap_margin))
+    _sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
+    var playable_terrain := get_node_or_null("PlayableTerrain")
+    if playable_terrain != null and playable_terrain.has_method("set_planet_seed"):
+        playable_terrain.call("set_planet_seed", planet_seed, generation_version)
+    for consumer in get_tree().get_nodes_in_group("planet_generation_consumers"):
+        if is_instance_valid(consumer) and consumer.has_method("set_planet_generation"):
+            consumer.call("set_planet_generation", planet_seed, generation_version)
+    _refresh_biome(Vector3.ZERO)
+    return true
+
+## Returns the regional freshwater state at a world position together with
+## the resolved contact material. Water quantities are water-equivalent mm;
+## this is a regional contact approximation, not a local fluid-depth sample.
+func get_liquid_state_at(position: Vector3) -> Dictionary:
+    var sample := sample_biome(position)
+    var terrain: Dictionary = sample.get("terrain", {})
+    var material_id := StringName(terrain.get("surface_material", &"dry_soil"))
+    var region_simulation := get_node_or_null("/root/RegionSimulation")
+    if region_simulation == null or not region_simulation.has_method("region_key_for_position"):
+        return {
+            "region_key": "",
+            "fluid_id": &"water",
+            "surface_liquid_mm": 0.0,
+            "surface_ice_mm": 0.0,
+            "groundwater_mm": 0.0,
+            "surface_phase": &"none",
+            "temperature_c": 20.0,
+            "salinity_ppt": 0.0,
+            "surface_material": material_id,
+            "is_surface_wet": false,
+            "is_surface_frozen": false,
+        }
+    var region_key := String(region_simulation.call("region_key_for_position", position))
+    var liquid_state: Dictionary = {}
+    if region_simulation.has_method("get_liquid_state"):
+        liquid_state = region_simulation.call("get_liquid_state", region_key)
+    elif region_simulation.has_method("get_region_state"):
+        var legacy_state: Dictionary = region_simulation.call("get_region_state", region_key)
+        if not legacy_state.is_empty():
+            liquid_state = {
+                "fluid_id": &"water",
+                "surface_liquid_mm": maxf(float(legacy_state.get("surface_water_mm", 0.0)), 0.0),
+                "surface_ice_mm": maxf(float(legacy_state.get("surface_ice_mm", 0.0)), 0.0),
+                "groundwater_mm": maxf(float(legacy_state.get("groundwater_storage_mm", 0.0)), 0.0),
+                "surface_phase": &"none",
+                "temperature_c": float(legacy_state.get("temperature", 20.0)),
+                "salinity_ppt": 0.0,
+            }
+    if liquid_state.is_empty():
+        liquid_state = {
+            "fluid_id": &"water",
+            "surface_liquid_mm": 0.0,
+            "surface_ice_mm": 0.0,
+            "groundwater_mm": 0.0,
+            "surface_phase": &"none",
+            "temperature_c": 20.0,
+            "salinity_ppt": 0.0,
+        }
+    var surface_water := maxf(float(liquid_state.get("surface_liquid_mm", 0.0)), 0.0)
+    var surface_ice := maxf(float(liquid_state.get("surface_ice_mm", 0.0)), 0.0)
+    var region_state: Dictionary = region_simulation.call("get_region_state", region_key) if region_simulation.has_method("get_region_state") else {}
+    var soil_water := maxf(float(region_state.get("water_storage_mm", 0.0)), 0.0)
+    var soil_capacity := 90.0 + clampf(float(region_state.get("soil_porosity", 0.48)), 0.0, 1.0) * 180.0
+    var saturation := clampf(soil_water / maxf(soil_capacity, 1.0), 0.0, 1.0)
+    var resolved_material := material_id
+    if surface_ice >= 8.0:
+        resolved_material = &"ice"
+    elif surface_water >= 8.0:
+        resolved_material = &"water"
+    elif surface_ice >= 0.15 or surface_water >= 0.15 or saturation >= 0.78:
+        resolved_material = &"wet_soil"
+    liquid_state["region_key"] = region_key
+    liquid_state["surface_material"] = resolved_material
+    liquid_state["is_surface_wet"] = surface_water >= 8.0
+    liquid_state["is_surface_frozen"] = surface_ice >= 8.0
+    return liquid_state
+
+## Shared gameplay contact material used by traction, footsteps and impacts.
+func get_surface_material_at(position: Vector3) -> StringName:
+    return StringName(get_liquid_state_at(position).get("surface_material", &"dry_soil"))
 
 func _refresh_biome(position: Vector3) -> void:
     var sample := sample_biome(position)

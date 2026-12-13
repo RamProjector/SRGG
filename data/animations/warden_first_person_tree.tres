@@ -29,6 +29,8 @@ advance_mode = 2
 switch_mode = 2
 xfade_time = 0.12
 
+[resource]
+
 states/neutral/node = SubResource("AnimationNode_neutral")
 states/neutral/position = Vector2(220, 80)
 states/sway/node = SubResource("AnimationNode_sway")

@@ -1,18 +1,26 @@
 class_name SeedriftPlanetSampler
 extends RefCounted
+
+const PhysicalMaterials := preload("res://scripts/world/physical_material_library.gd")
+const PlanetaryGeology := preload("res://scripts/world/planetary_geology.gd")
 ## Deterministic planet data source shared by gameplay, terrain, and the globe map.
 
 const BIOME_COUNT := 12
 const DEFAULT_SEED := 731947
+const CURRENT_GENERATION_VERSION := 2
 
 var seed: int
 var continental_noise: FastNoiseLite
 var detail_noise: FastNoiseLite
 var climate_noise: FastNoiseLite
 var moisture_noise: FastNoiseLite
+var geology
+var generation_version := CURRENT_GENERATION_VERSION
 
-func _init(world_seed: int = DEFAULT_SEED) -> void:
+func _init(world_seed: int = DEFAULT_SEED, world_generation_version: int = CURRENT_GENERATION_VERSION) -> void:
     seed = world_seed
+    generation_version = clampi(world_generation_version, 1, CURRENT_GENERATION_VERSION)
+    geology = PlanetaryGeology.new(seed)
     continental_noise = _make_noise(0.85, 3)
     detail_noise = _make_noise(2.8, 4)
     climate_noise = _make_noise(0.42, 3)
@@ -29,18 +37,22 @@ func _make_noise(frequency: float, octaves: int) -> FastNoiseLite:
 
 func sample(longitude: float, latitude: float) -> Dictionary:
     var direction := Vector3(cos(latitude) * cos(longitude), sin(latitude), cos(latitude) * sin(longitude))
+    var tectonics: Dictionary = geology.sample(direction)
+    var tectonic_relief := 0.0
+    if generation_version >= 2:
+        tectonic_relief = (float(tectonics.get("uplift", 0.0)) - float(tectonics.get("trench", 0.0)) + float(tectonics.get("rift", 0.0))) * 0.18
     var continental: float = continental_noise.get_noise_3d(direction.x, direction.y, direction.z)
     var detail: float = detail_noise.get_noise_3d(direction.x, direction.y, direction.z)
     var latitude_factor: float = abs(sin(latitude))
     var climate: float = climate_noise.get_noise_3d(direction.x, direction.y, direction.z)
     var moisture_field: float = moisture_noise.get_noise_3d(direction.x, direction.y, direction.z)
-    var elevation: float = continental * 2.8 + detail * 0.55 + (latitude_factor * 0.35)
+    var elevation: float = continental * 2.8 + detail * 0.55 + (latitude_factor * 0.35) + tectonic_relief
     var ocean_depth: float = max(0.0, -elevation - 0.25)
     var cave_signal: float = clamp((detail + 1.0) * 0.5 * (1.0 - ocean_depth), 0.0, 1.0)
     var elevation_band: float = clamp((elevation + 1.4) / 3.2, 0.0, 1.0)
-    var temperature: float = clamp(0.58 - latitude_factor * 0.42 + climate * 0.16 - elevation_band * 0.18, 0.0, 1.0)
+    var temperature: float = clamp(0.58 - latitude_factor * 0.42 + climate * 0.16 - elevation_band * 0.18 + float(tectonics.get("volcanism", 0.0)) * 0.045, 0.0, 1.0)
     var moisture: float = clamp(0.52 + moisture_field * 0.28 + ocean_depth * 0.65 - elevation_band * 0.12, 0.0, 1.0)
-    var erosion: float = clamp((1.0 - abs(climate)) * 0.5 + abs(detail) * 0.25, 0.0, 1.0)
+    var erosion: float = clamp((1.0 - abs(climate)) * 0.5 + abs(detail) * 0.25 + float(tectonics.get("boundary_strength", 0.0)) * 0.12, 0.0, 1.0)
     var biome_scores := _biome_scores(temperature, moisture, elevation_band, ocean_depth, cave_signal)
     var ranked: Array = biome_scores.keys()
     ranked.sort_custom(func(a: int, b: int) -> bool: return float(biome_scores[a]) > float(biome_scores[b]))
@@ -48,7 +60,9 @@ func sample(longitude: float, latitude: float) -> Dictionary:
     var second_score: float = float(biome_scores[ranked[1]])
     var best_score: float = float(biome_scores[ranked[0]])
     var biome_blend: float = clamp(1.0 - (best_score - second_score) * 4.0, 0.0, 1.0)
-    return {"biome_index": biome_index, "biome_blend": biome_blend, "biome_scores": biome_scores, "elevation": elevation, "elevation_band": elevation_band, "temperature": temperature, "moisture": moisture, "erosion": erosion, "ocean_depth": ocean_depth, "cave_signal": cave_signal}
+    var result := {"biome_index": biome_index, "biome_blend": biome_blend, "biome_scores": biome_scores, "elevation": elevation, "elevation_band": elevation_band, "temperature": temperature, "moisture": moisture, "erosion": erosion, "ocean_depth": ocean_depth, "cave_signal": cave_signal, "tectonic_relief": tectonic_relief, "tectonics": tectonics}
+    result["surface_material"] = PhysicalMaterials.resolve_surface(result)
+    return result
 
 func _biome_scores(temperature: float, moisture: float, elevation: float, ocean_depth: float, cave: float) -> Dictionary:
     var scores := {}

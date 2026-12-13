@@ -1,9 +1,12 @@
 class_name SeedriftCubeSphereTerrain
 extends Node3D
+
+const PhysicalMaterials := preload("res://scripts/world/physical_material_library.gd")
 ## Cube-sphere planetary terrain with quadtree tiles and distance-based LOD.
 
 @export var planet_radius := 6.2
 @export var planet_seed := SeedriftPlanetSampler.DEFAULT_SEED
+@export_range(1, 2, 1) var generation_version := SeedriftPlanetSampler.CURRENT_GENERATION_VERSION
 @export var max_level := 2
 @export var root_level := 0
 @export var tile_resolution := 8
@@ -23,11 +26,35 @@ var _focus_direction := Vector3(0, 0, 1)
 var _last_focus := Vector3.ZERO
 
 func _ready() -> void:
-    sampler = SeedriftPlanetSampler.new(planet_seed)
+    # Keep exported tessellation settings inside a predictable generation budget.
+    max_level = clampi(max_level, 0, 6)
+    root_level = clampi(root_level, 0, max_level)
+    tile_resolution = clampi(tile_resolution, 2, 64)
+    add_to_group("planet_generation_consumers")
+    sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
     stream_at(Vector3(0, 0, 1))
 
+func set_planet_generation(world_seed: int, next_generation_version: int) -> void:
+    var next_version := clampi(next_generation_version, 1, SeedriftPlanetSampler.CURRENT_GENERATION_VERSION)
+    if planet_seed == world_seed and generation_version == next_version and sampler != null:
+        return
+    planet_seed = world_seed
+    generation_version = next_version
+    sampler = SeedriftPlanetSampler.new(planet_seed, generation_version)
+    for tile in _tiles.values():
+        if is_instance_valid(tile):
+            tile.queue_free()
+    _tiles.clear()
+    _last_focus = Vector3.ZERO
+    stream_at(_focus_direction)
+
 func stream_at(direction: Vector3) -> void:
-    _focus_direction = direction.normalized() if direction.length_squared() > 0.001 else Vector3(0, 0, 1)
+    if not _is_finite_vector(direction):
+        return
+    var direction_length_squared := direction.length_squared()
+    if not is_finite(direction_length_squared):
+        return
+    _focus_direction = direction / sqrt(direction_length_squared) if direction_length_squared > 0.001 else Vector3(0, 0, 1)
     if _last_focus.distance_squared_to(_focus_direction) < 0.0004 and not _tiles.is_empty():
         return
     _last_focus = _focus_direction
@@ -62,7 +89,8 @@ func _create_tile(face: int, level: int, tile_x: int, tile_y: int) -> MeshInstan
     var sample := _sample_direction(center)
     material.albedo_color = BIOME_COLORS[int(sample["biome_index"])]
     material.vertex_color_use_as_albedo = true
-    material.roughness = 0.88
+    var material_profile := PhysicalMaterials.get_profile(StringName(sample.get("surface_material", &"dry_soil")))
+    material.roughness = clampf(float(material_profile.get("roughness", 0.88)), 0.04, 1.0)
     material.emission_enabled = true
     material.emission = material.albedo_color * 0.14
     material.emission_energy_multiplier = 0.8
@@ -126,6 +154,9 @@ func _tile_direction(face: int, level: int, tile_x: int, tile_y: int, local_u: f
     var u := ((float(tile_x) + local_u) / scale) * 2.0 - 1.0
     var v := ((float(tile_y) + local_v) / scale) * 2.0 - 1.0
     return (normal + axis_u * u + axis_v * v).normalized()
+
+func _is_finite_vector(value: Vector3) -> bool:
+    return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
 
 func _sample_direction(direction: Vector3) -> Dictionary:
     var longitude := atan2(direction.z, direction.x)

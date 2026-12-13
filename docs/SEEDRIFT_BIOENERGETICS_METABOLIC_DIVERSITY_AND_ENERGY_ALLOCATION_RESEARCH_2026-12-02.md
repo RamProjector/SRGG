@@ -1,0 +1,277 @@
+# Seedrift Research: Bioenergetics, Metabolic Diversity and Evolutionary Energy Allocation
+
+**Date:** 2026-12-02  
+**Scope:** Research synthesis and proposed simulation architecture. This document does not claim that new metabolic pathways, photosynthesis, chemosynthesis, symbiosis, or energy-allocation systems have been implemented in Seedrift.
+
+## Executive synthesis
+
+Life does not simply consume a generic energy bar. Organisms acquire energy through distinct pathways, transform it through redox chemistry and membrane gradients, allocate it among maintenance, movement, growth, repair, defense and reproduction, and lose part of it as heat or unusable products. Different environments make different electron donors, electron acceptors, light regimes, nutrients and terminal pathways available.
+
+The central implication for Seedrift is to distinguish **energy source**, **electron donor**, **electron acceptor**, **carbon source**, **biosynthetic inputs**, and **organism-level allocation**. Photosynthesis, chemosynthesis, fermentation, aerobic respiration, anaerobic respiration, methanogenesis and symbiotic nutrient exchange are not interchangeable labels. Each has different environmental requirements, yields, by-products and ecological consequences.
+
+A credible simulation need not reproduce every enzyme. It should preserve the main thermodynamic and ecological constraints: energy must come from a source; redox reactions require compatible donors and acceptors; ATP/proton-motive-force generation has costs and inefficiencies; biosynthesis requires matter as well as energy; and a trait persists only when its benefits compensate for its energetic burden.
+
+## 1. Energy is not the same as carbon or nutrients
+
+Organisms need energy to drive endergonic processes, but carbon and mineral nutrients supply matter for biomass. An organism can obtain energy from light while fixing inorganic carbon; obtain energy by oxidizing inorganic compounds while fixing CO2; or consume organic matter as both carbon and energy. Nitrogen, phosphorus, sulfur, iron and trace metals can limit growth even when energy is abundant.
+
+Keep separate ledgers for:
+- **Energy flux:** usable chemical free energy or an abstract energy currency.
+- **Carbon flux:** inorganic fixation, organic uptake, respiration and storage.
+- **Electron flow:** donors, acceptors, redox couples and reducing equivalents.
+- **Nutrient flux:** N, P, S, Fe and other required elements.
+- **Water and ion balance:** transport, osmotic costs and pH regulation.
+- **Waste flux:** CO2, reduced products, oxidized products, heat and excreted matter.
+
+This separation prevents a common simulation error: treating abundant sunlight as sufficient for growth even when nitrogen, phosphorus, water or suitable electron acceptors are absent.
+
+## 2. Thermodynamic limits and redox energy
+
+The maximum useful work from a reaction is related to Gibbs free-energy change:
+
+\[
+\Delta G = \Delta G^{\circ'} + RT\ln Q
+\]
+
+For a redox reaction:
+
+\[
+\Delta G = -nF\Delta E
+\]
+
+where n is the number of transferred electrons, F is Faraday's constant, and Delta E is the difference in reduction potential under the relevant conditions. Actual energy yield depends on concentrations, pH, temperature, pressure, products and reaction coupling. A pathway with a favorable standard potential can become less favorable as substrates are depleted or products accumulate.
+
+**Seedrift implication:** energy yield should depend on environmental chemistry, not only on pathway identity. A microbe using sulfide, hydrogen, ferrous iron, ammonia, methane or organic substrates needs the corresponding donor and a viable acceptor. The presence of a gas or mineral alone does not guarantee high ATP yield.
+
+## 3. Membrane gradients, electron transport and ATP
+
+Many organisms conserve energy through membrane-associated electron transport. Electron flow through protein complexes can drive ion translocation, generating an electrochemical gradient. The proton-motive force combines chemical and electrical components:
+
+\[
+\Delta p = \Delta\psi - \frac{2.303RT}{F}\Delta pH
+\]
+
+(sign convention varies by definition). ATP synthase couples ion movement down the gradient to ATP production. The gradient can also power transport, motility and other cellular work.
+
+Electron transport chains vary across bacteria and archaea. Different complexes, carriers, ion coupling and terminal acceptors alter energy conservation and ecological fitness. A recent 2026 review emphasizes that chain composition influences proton-motive-force generation and the ecology of bacteria across ocean and soil environments. A 2025 review of methanogenic archaea describes modular respiratory-chain innovations that can support metabolic flexibility, including pathways associated with methane production and oxidation.
+
+**Important correction for Seedrift:** a membrane gradient is not a free-standing energy source. It must be generated by light-driven or chemical processes, maintained against leakage, and consumed by ATP synthesis or transport. A mineral surface conducting electrons does not automatically create a sustained proton gradient; compartmentalization, ion selectivity and coupling machinery matter.
+
+## 4. Photosynthesis: light capture, carbon fixation and photoprotection
+
+Photosynthesis converts absorbed photons into chemical energy through photochemical charge separation, electron transport, proton gradients and carbon assimilation. Oxygenic photosynthesis uses water as an electron donor and releases oxygen; anoxygenic phototrophs use alternative donors and do not produce oxygen through the same water-splitting process.
+
+Photosynthetic efficiency is not a fixed species constant. It depends on:
+- incident spectrum and intensity;
+- canopy/colony geometry and self-shading;
+- pigment content and antenna architecture;
+- temperature and CO2 availability;
+- water and nutrient status;
+- stomatal/diffusive limitations in plants;
+- photoinhibition and photoprotective dissipation;
+- maintenance and respiration costs.
+
+Excess light can damage photosystems, so photoprotection dissipates energy and repairs damaged components. High light therefore does not translate linearly into biomass. A 2025 study finds plant traits such as chlorophyll content, leaf longevity and leaf mass per area explain substantial global variation in photosynthetic efficiency beyond climate variables alone. A 2026 review of CO2–temperature interactions emphasizes acclimation, diffusion and enzyme kinetics.
+
+**Seedrift implication:** photosynthetic productivity should saturate and may decline under heat, drought, nutrient limitation or photodamage. Different organisms should vary in spectral use, light compensation point, saturation, photoprotection and tissue maintenance. Shaded habitats can support low-light specialists; bright exposed habitats can favor photoprotection and heat management.
+
+## 5. Chemosynthesis and inorganic energy sources
+
+Chemosynthesis uses chemical energy, commonly from oxidation of reduced inorganic compounds, to support carbon fixation. Potential electron donors include hydrogen, sulfide, elemental sulfur, ferrous iron, ammonia, nitrite, methane and other reduced compounds. Viable electron acceptors may include oxygen, nitrate, sulfate, carbon dioxide or other compounds depending on pathway and organism.
+
+A 2025 hypersaline microbial-mat study recovered hundreds of microbial genomes and found widespread potential for using inorganic substrates; experiments demonstrated oxidation of iron, ammonia, sulfide and reduced trace gases under oxic and anoxic conditions. Carbon-isotope evidence showed chemosynthetic pathways contributed to carbon fixation alongside phototrophy. This is strong evidence for metabolically diverse microbial communities, but it is not a claim that chemosynthesis universally dominates all ecosystems.
+
+**Seedrift implication:** geothermal vents, volcanic soils, mineral springs, anoxic sediments, caves and subsurface fractures can support localized primary production without sunlight. Production should be constrained by substrate flux, acceptor availability, pH, temperature and nutrient supply. Redox boundaries can create sharp ecological niches.
+
+## 6. Fermentation, anaerobic respiration and methanogenesis
+
+When oxygen is absent, organisms do not all stop metabolism. Fermentation balances redox internally and often yields less ATP per substrate than respiration. Anaerobic respiration uses an external electron acceptor other than oxygen, with yields dependent on the donor–acceptor pair. Methanogenesis is a specialized archaeal metabolism in which methane production is part of energy conservation; it is not simply generic fermentation.
+
+Methane can also be consumed anaerobically by specialized microbial consortia, often coupled to sulfate reduction or other electron-accepting processes. Methanogenesis and anaerobic methane oxidation are therefore ecologically linked but biochemically distinct.
+
+**Seedrift implication:** anoxic environments should not be dead zones. They can host specialized communities, but their productivity and by-products differ from oxygen-rich habitats. Methane production should require specific substrates and conditions; methane oxidation should require compatible acceptors and microbial capability. Gas fluxes should feed atmosphere and climate systems without treating all anaerobic metabolism as one process.
+
+## 7. Extremophile metabolism and energetic constraints
+
+Extremophiles survive high or low temperature, extreme pH, salinity, pressure, radiation, desiccation or toxic chemistry through specialized membranes, enzymes, ion regulation, compatible solutes, repair systems and metabolic pathways. Tolerance is not free: maintaining protein stability, membrane integrity, osmotic balance and ion gradients can consume energy.
+
+A 2026 review surveys extremophile metabolic adaptations across temperature, pH, pressure and salinity extremes, including metabolism of compounds that are toxic to organisms from moderate environments. Such adaptations can enable activity in unusual chemical niches, but do not mean that extremophiles are universally efficient or unaffected by stress.
+
+**Seedrift implication:** extreme-environment species should pay maintenance costs for tolerance. High salinity may require osmotic regulation; extreme pH may require proton/ion homeostasis; high temperature may increase protein turnover; cold may slow reaction rates and membrane transport; radiation may increase repair demand. Tolerance ranges should have optima and failure boundaries, not binary immune flags.
+
+## 8. Symbiosis as metabolic exchange
+
+Symbiosis can connect organisms with complementary metabolic capabilities. Examples include animals hosting chemosynthetic bacteria at vents and seeps, photosymbioses, lichens, mycorrhizae, and microbial consortia in which one partner consumes another's waste. Exchange may involve reduced carbon, fixed nitrogen, vitamins, sulfur compounds, hydrogen, oxygen or other metabolites.
+
+Symbiosis is not automatically mutualistic under every condition. Exchange rates, partner control, host costs, transmission, partner fidelity, environmental variation and conflict affect stability. A host may provide habitat and substrates while receiving nutrition, detoxification or defense. The net benefit can reverse when conditions change.
+
+**Seedrift implication:** model symbiosis as explicit fluxes and dependencies, not a permanent bonus. A host–symbiont relationship should have:
+- partner identity and location;
+- exchanged resource types and rates;
+- host and symbiont maintenance costs;
+- environmental dependencies;
+- transmission/recruitment pathway;
+- failure or dysbiosis conditions;
+- measurable effects on growth, survival and reproduction.
+
+## 9. Microbial mats, biofilms and spatial metabolic networks
+
+Dense microbial communities create chemical gradients over millimeters or less. Light, oxygen, sulfide, pH and nutrients can vary sharply with depth and time. One group's waste becomes another group's substrate; photosynthesis may generate oxygen near the surface while deeper layers remain anoxic. Such spatial structure supports multiple metabolic guilds at once.
+
+The 2025 hypersaline mat study demonstrates spatially organized metabolic interactions and continuous nutrient cycling, with chemosynthesis supplementing phototrophy. This supports a key worldbuilding principle: community productivity can arise from coupled pathways rather than one dominant organism.
+
+**Seedrift implication:** represent microbial mats and biofilms as layered functional communities with exchange fluxes. Do not simulate every cell; use functional guilds and local resource pools. Microhabitats can support distinct redox niches, and disrupting one layer can alter the productivity of others.
+
+## 10. Energy allocation within organisms
+
+Usable energy is allocated among basal maintenance, ion regulation, repair, movement, foraging, growth, immune defense, reproduction, storage and stress responses. Allocation is state-dependent. Starvation can reduce growth and reproduction before basal maintenance fails. Infection can redirect resources toward defense. Reproduction may be delayed when energy reserves are low.
+
+A simplified energy budget is:
+
+\[
+P_{assim}=P_{maint}+P_{activity}+P_{growth}+P_{repair}+P_{defense}+P_{reproduction}+P_{storage}+P_{loss}
+\]
+
+All terms are rates in consistent energy units. For organisms that acquire chemical energy from food, assimilation efficiency must account for unassimilated material and digestive/processing costs. For autotrophs, fixed energy must be reduced by respiration, maintenance and turnover before net production remains.
+
+A 2025 Annual Review emphasizes that cellular traits carry baseline energetic burdens, which must be considered when evaluating their contribution to fitness. This matters for evolutionary simulation: a trait may provide a benefit but still be selected against if its maintenance burden is too large.
+
+**Seedrift implication:** every persistent capability should have a maintenance cost. Large brains, sensory organs, armor, detoxification systems, symbionts, elaborate movement, and rapid repair should compete for energy. Avoid a free stack of upgrades.
+
+## 11. Metabolic scaling, reserves and starvation
+
+Metabolic rate varies with body size, temperature, activity, taxon, ecological strategy and physiological state. Simple power-law scaling can be useful empirically but should not be treated as a universal mechanistic law. Maintenance and activity costs may scale differently; active locomotion can create large transient demands; small organisms can have rapid turnover and high mass-specific rates.
+
+Energy stores buffer fluctuating intake. Lipids, carbohydrates, glycogen-like stores and other reserves differ in density, mobilization speed and biosynthetic role. Stored energy also has costs: maintaining storage tissue, transport and protection; excessive stores may reduce mobility.
+
+**Seedrift implication:** separate reserve amount from current energy flux and from body condition. Starvation should progress through state transitions: reduced optional activity, reduced growth/reproduction, tissue catabolism, impaired repair/defense, and eventual mortality. Species should differ in reserve strategy and fasting tolerance.
+
+## 12. Metabolic plasticity and pathway switching
+
+Some organisms can switch electron donors, acceptors or carbon sources as environmental conditions change. Others are specialized and cannot rapidly switch. Regulatory networks and enzyme expression impose response delays and costs. A sudden change in oxygen or substrate does not instantaneously install a new pathway.
+
+**Seedrift implication:** represent metabolic capabilities as a pathway repertoire plus regulation state. Pathway switching should have induction delay, enzyme synthesis cost, and compatibility constraints. Some taxa are generalists with lower peak efficiency; specialists may achieve higher yield in narrow niches but fail outside them.
+
+## 13. Evolution of energy systems
+
+The evolution of bioenergetics is an active research area. The history from prebiotic chemistry to membrane-based energy conservation, diverse electron transport chains and complex cells is not fully settled. Proposed reconstructions of early metabolism should be labeled as hypotheses. What is secure for simulation design is the general principle that energy-conserving traits arise in particular chemical and ecological contexts and carry costs.
+
+Evolution acts on heritable variation in pathways, regulation, transport, membrane composition, storage and symbiotic dependence. Selection does not necessarily maximize instantaneous ATP yield; ecological stability, resource scarcity, toxicity, repair, reproduction and competition all matter.
+
+**Seedrift implication:** avoid a linear technology tree from fermentation to respiration to photosynthesis. Pathways occupy ecological niches and can coexist. A lower-yield metabolism may be favored where substrates are abundant, oxygen is absent, or enzyme/maintenance costs are lower. High-yield pathways may be costly or chemically inaccessible.
+
+## 14. Proposed Seedrift architecture
+
+### A. Metabolic capability descriptor
+
+Store a bounded repertoire:
+- energy acquisition mode: phototrophy, chemotrophy, organotrophy, mixed;
+- carbon source: autotrophic, heterotrophic, mixotrophic;
+- electron donors and acceptors;
+- oxygen dependence/tolerance;
+- fermentation and respiratory options;
+- temperature, pH, salinity and pressure operating envelopes;
+- nutrient requirements;
+- pathway induction and switching costs;
+- maintenance and repair burden;
+- waste/by-product profile.
+
+Do not reduce all of this to a single “metabolism type” enum.
+
+### B. Resource and redox pools
+
+Use local, bounded pools for relevant substrates and products. Each metabolic flux consumes donor and acceptor, transforms carbon and nutrients, and produces explicit by-products. Ensure no reaction runs when a required substrate is absent or when thermodynamic yield is nonviable under the chosen approximation.
+
+### C. Energy allocation manager
+
+At organism level, allocate assimilated energy to maintenance first or according to a species-specific priority policy, then activity, growth, repair, defense, reproduction and storage. Priorities should change under starvation, injury, infection and reproduction windows.
+
+### D. Symbiosis and community exchange
+
+Represent partners and microbial guilds through explicit resource flux contracts. Spatial proximity, transport and environmental gradients determine whether exchange is possible. Include partner failure, recruitment and resource competition.
+
+### E. Fidelity tiers
+
+| Tier | Representation | Cadence |
+|---|---|---|
+| Near | Active pathway state, substrate uptake, respiration, allocation and local exchange | Seconds to minutes |
+| Mid | Aggregated metabolic fluxes, reserve change and stress response | Several seconds to minutes |
+| Far | Guild-level production, resource limitation and population energy balance | Regional fixed steps |
+| Dormant | Compact reserve, condition, pathway capability and symbiosis state | Event-driven/coarse |
+
+### F. Existing Seedrift integration points
+
+- AtmosphereController can supply oxygen, CO2, methane, ammonia, hydrogen sulfide, sulfur dioxide and water vapor; it should receive metabolic emissions only through explicit bounded fluxes.
+- RegionSimulation can aggregate nutrient pools, microbial guild productivity, detrital decomposition and dormant organism energy budgets.
+- PlanetSampler and biome profiles can define light, temperature, water and substrate availability, but should not hard-code a guaranteed energy yield.
+- Hydrology can transport dissolved nutrients, electron donors/acceptors and waste products.
+- Fungal and microbial ecology can connect decomposition, nutrient mineralization and symbiotic exchange.
+- Creature physiology can consume energy budgets for locomotion, repair, immune defense and reproduction.
+- SaveManager should persist stable reserves, pathway regulation and symbiotic dependencies, not transient reaction intermediates unless required.
+
+These are proposed integration points, not claims of completed implementation.
+
+## 15. Numerical, thermodynamic and conservation safeguards
+
+1. Keep energy, carbon, electron equivalents and elemental nutrients in separate ledgers.
+2. Enforce donor and acceptor availability before applying a reaction flux.
+3. Do not allow a pathway to produce more usable energy than its modeled free-energy budget permits.
+4. Include maintenance and membrane-leak costs for energy-conserving machinery.
+5. Avoid instant metabolic switching; include regulation and induction delays.
+6. Keep photoprotection and heat stress coupled to light/temperature rather than assuming light always helps.
+7. Track gas and dissolved by-products so atmosphere and hydrology remain coupled.
+8. Bound all local pools and use positivity-preserving updates to prevent negative concentrations.
+9. Preserve elemental mass across organism, detritus, atmosphere and water compartments.
+10. Separate gross primary production from net production after respiration and turnover.
+11. Make symbiotic exchanges reciprocal and resource-limited; prevent free energy transfer.
+12. Use regional aggregation for far-field populations and detailed pathway state only for a small active subset.
+13. Persist state changes deterministically across save/restore and residency transitions.
+14. Calibrate abstract yields against ecological plausibility rather than claiming exact ATP yields for fictional species.
+
+## 16. Proposed validation scenarios
+
+Not run in this research task.
+
+- **Energy conservation:** no organism gains usable energy without a modeled source flux.
+- **Redox compatibility:** a pathway cannot operate without compatible donor and acceptor pools.
+- **Thermodynamic gradient:** changing substrate/product concentrations changes available reaction energy in the expected direction.
+- **Photosynthesis saturation:** increasing light eventually saturates productivity; excess light can invoke photoprotection or damage.
+- **Nutrient limitation:** abundant light with insufficient N or P does not yield unlimited biomass.
+- **Anoxic ecology:** anaerobic guilds remain viable where oxygen is absent if suitable alternative chemistry exists.
+- **Chemosynthetic niche:** reduced substrates plus compatible acceptors support localized production; removing either reduces flux.
+- **Symbiosis accounting:** host benefit and symbiont cost both appear in energy and matter ledgers.
+- **Pathway switching:** induction delay and synthesis cost prevent instantaneous optimal switching.
+- **Extremophile trade-off:** tolerance improves survival within a range but incurs maintenance costs and does not confer universal superiority.
+- **Energy allocation:** increased repair or defense reduces energy available for growth/reproduction under fixed intake.
+- **Trait cost:** adding an energetically expensive organ or material system can reduce fitness when its benefit is insufficient.
+- **Mass balance:** carbon and elemental nutrients remain conserved across biomass, detritus, gas and dissolved pools.
+- **Tier consistency:** far-field population-level energy statistics approximate sampled high-fidelity trajectories.
+- **Save/restore:** reserves, pathway state and symbiosis persist without duplicated flux or resource creation.
+
+## 17. Evidence boundaries
+
+**Well-supported foundations:** energy acquisition depends on environmental resources; electron transport can generate ion gradients used for ATP synthesis; photosynthesis is constrained by light, temperature, CO2, water and nutrients; chemosynthesis can support carbon fixation in dark environments; anaerobic metabolism is diverse; cellular traits impose energetic maintenance costs; microbial communities can couple spatially organized metabolisms.
+
+**Active research/context-dependent:** early evolutionary history of bioenergetic systems; the relative importance of chemosynthesis across different global ecosystems; detailed energy yields and ecological roles of diverse electron transport chains; scaling laws across all taxa; long-term stability and evolutionary origins of particular symbioses.
+
+**Game-design abstractions:** pathway yield coefficients, compact redox pools, fixed allocation priorities, and regional metabolic guilds. They are coarse causal models, not enzyme-level predictions.
+
+## 18. Sources
+
+1. Schavemaker, P. E. & Lynch, M. (2025). “Bioenergetics and the Evolution of Cellular Traits.” *Annual Review of Biophysics*, 54, 81–99. [Annual Reviews](https://doi.org/10.1146/annurev-biophys-070524-090334) · [PubMed](https://pubmed.ncbi.nlm.nih.gov/40327439/). Baseline energetic costs of cellular traits and evolutionary fitness.
+2. Xie, N. et al. (2026). “Energetics and Ecological Implications of Bacterial Electron Transport Chains.” *Environmental Microbiology Reports*. [Open full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC13053071/). ETC diversity, proton-motive-force generation and ecological implications.
+3. Garcia, P. S. et al. (2026). “Evolution and diversity of oxidoreductases involved in redox balance and energy conservation.” *Nature Ecology & Evolution*, 10, 550–565. [Nature](https://www.nature.com/articles/s41559-025-02969-0). Evolutionary diversity of redox and energy-conservation complexes.
+4. Trotter, C. L. et al. (2026). “Interfacing solar energy with bacterial metabolism for sustainable chemical synthesis.” *Nature Reviews Clean Technology*, 2, 123–150. [Nature](https://www.nature.com/articles/s44359-025-00141-2). Phototrophic bacterial energy capture and metabolic production.
+5. “Chemosynthesis enhances net primary production and nutrient cycling in a hypersaline microbial mat” (2025). *The ISME Journal*, 19, wraf117. [Oxford Academic](https://doi.org/10.1093/ismejo/wraf117) · [PubMed](https://pubmed.ncbi.nlm.nih.gov/40488405/). Spatially organized chemosynthetic and phototrophic production.
+6. “Chemosynthesis: a neglected foundation of marine ecology and biogeochemistry” (2024). *Trends in Microbiology*. [PubMed](https://pubmed.ncbi.nlm.nih.gov/38296716/). Review arguing for broader ecological significance; its global dominance framing should be treated as a proposal, not settled consensus.
+7. “Innovations in the electron transport chain fuel archaeal methane metabolism” (2025). *Trends in Biochemical Sciences*, 50(5), 425–437. [ScienceDirect](https://doi.org/10.1016/j.tibs.2025.02.004). Archaeal ETC modularity and methane metabolism.
+8. Krempaská, V., Murgašová, M. & Vesteg, M. (2026). “Metabolic adaptations of extremophiles and their applications in environmental biotechnology.” *World Journal of Microbiology and Biotechnology*, 42, 402. [Springer](https://doi.org/10.1007/s11274-026-05124-4) · [Open full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC13354681/). Metabolic adaptation across temperature, pH, pressure and salinity extremes.
+9. “Photosynthetic Responses to Rising CO2 and Temperature: Mechanisms, Models, and Field Evidence” (2026). *Global Change Biology*. [Wiley](https://doi.org/10.1111/gcb.71076). CO2–temperature interactions, acclimation and diffusion constraints.
+10. “Plant traits shape global spatiotemporal variations in photosynthetic efficiency” (2025). *Nature Plants*. [Nature](https://www.nature.com/articles/s41477-025-01958-2). Trait and climate controls on photosynthetic efficiency.
+11. Zuo, G., Wang, Y. & Zheng, D. (2025). “Regulation of energy production and photoprotection in photosynthesis: Theories, mechanisms, and Implications for crop improvement.” *Plant Physiology and Biochemistry*, 229, 110799. [ScienceDirect](https://doi.org/10.1016/j.plaphy.2025.110799). Photoprotection and energy balance.
+12. Marques, H. M. (2024). “Electron transfer in biological systems.” *JBIC Journal of Biological Inorganic Chemistry*, 29, 641–683. [Springer](https://doi.org/10.1007/s00775-024-02076-8). Metalloproteins and biological electron transfer.
+13. “The evolutionary arch of bioenergetics from prebiotic mechanisms to the emergence of a cellular respiratory chain” (2024). *BioSystems*, 244, 105288. [ScienceDirect](https://doi.org/10.1016/j.biosystems.2024.105288). A proposed evolutionary scenario; early metabolic history remains contested.
+
+## Conclusion
+
+Seedrift's metabolic simulation should be built around constrained flows rather than a universal energy bar. Light and chemical substrates provide different routes into metabolism; electron donors and acceptors define redox opportunities; membrane gradients couple chemistry to cellular work; nutrients constrain biomass; symbiosis connects otherwise separate metabolisms; and maintenance costs shape evolution. A tiered resource-and-flux model can express these relationships while remaining computationally tractable.
