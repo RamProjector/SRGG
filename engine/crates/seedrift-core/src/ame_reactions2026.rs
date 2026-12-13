@@ -111,15 +111,12 @@ pub fn parse_ame2026_reaction_table(
         let element_field = line.get(5..8).unwrap_or_default().trim();
         let proton_field = line.get(8..11).unwrap_or_default().trim();
 
-        let identity = (
-            mass_field.parse::<u16>(),
-            proton_field.parse::<u16>(),
-            !element_field.is_empty(),
-        );
-        let (mass_number, proton_number) = match identity {
-            (Ok(a), Ok(z), true) => (a, z),
-            (Err(_), Err(_), false) => continue,
-            _ => continue,
+        let mass_number = mass_field.parse::<u16>();
+        let proton_number = proton_field.parse::<u16>();
+        let (mass_number, proton_number) = match (mass_number, proton_number) {
+            (Ok(a), Ok(z)) if !element_field.is_empty() => (a, z),
+            (Err(_), Err(_)) => continue,
+            _ => return Err(Ame2026ReactionParseError::InvalidIdentity { line_number }),
         };
         if mass_number < proton_number || element_field.len() > 3 {
             return Err(Ame2026ReactionParseError::InvalidIdentity { line_number });
@@ -236,6 +233,50 @@ mod tests {
         assert_eq!(parsed[0].values()[1].value_kev(), Some(2224.57));
         assert_eq!(parsed[0].values()[2].status(), Ame2026ReactionValueStatus::Unavailable);
         assert_eq!(parsed[0].values()[0].uncertainty_kev(), Some(0.0));
+    }
+
+    #[test]
+    fn parses_helium_four_alpha_q_zero_from_official_table_one_convention() {
+        // AME2026 rct1 lists Q(alpha)=0.0 keV for the helium-4 reference row.
+        let row = table_row(
+            4,
+            "He",
+            2,
+            [
+                ("*", ""),
+                ("*", ""),
+                ("0.0", "0.0"),
+                ("*", ""),
+                ("*", ""),
+                ("-34313#", "2000#"),
+            ],
+        );
+        let parsed = parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table1)
+            .expect("valid row");
+        assert_eq!(parsed[0].values()[2].value_kev(), Some(0.0));
+        assert_eq!(parsed[0].values()[2].status(), Ame2026ReactionValueStatus::Evaluated);
+    }
+
+    #[test]
+    fn parses_helium_four_neutron_and_proton_separation_benchmarks() {
+        // AME2026 rct2, 4He: S(n)=20577.62 keV, S(p)=19813.87 keV.
+        let row = table_row(
+            4,
+            "He",
+            2,
+            [
+                ("20577.62", "0.00"),
+                ("19813.87", "0.00"),
+                ("*", ""),
+                ("0.0", "0.0"),
+                ("0.0", "0.0"),
+                ("0.0", "0.0"),
+            ],
+        );
+        let parsed = parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table2)
+            .expect("valid row");
+        assert_eq!(parsed[0].values()[0].value_kev(), Some(20577.62));
+        assert_eq!(parsed[0].values()[1].value_kev(), Some(19813.87));
     }
 
     #[test]
