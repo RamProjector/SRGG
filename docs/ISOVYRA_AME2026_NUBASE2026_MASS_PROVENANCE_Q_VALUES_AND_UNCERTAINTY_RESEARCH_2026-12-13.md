@@ -1,7 +1,7 @@
 # ISOVYRA — AME2026/NUBASE2026 Mass Data, Q-Values, and Uncertainty Research
 
 **Review date:** 2026-12-13  
-**Status:** Research plus implemented Rust foundations: AME2026 mass-table and reaction-table parsers, NUBASE2026 evaluated-state/half-life parser, and neutral-atomic decay/separation-energy kernels. Covariance import, complete decay-mode interpretation, and general Q-value uncertainty remain open.  
+**Status:** Research plus implemented Rust foundations: AME2026 mass-table, reaction-table, and covariance parsers; selected covariance-block extraction; NUBASE2026 evaluated-state/half-life parser; and neutral-atomic decay/separation-energy kernels. Complete decay-mode interpretation, full evaluated-data integration, and general Q-value uncertainty remain open.  
 **Scope:** Establish the current evaluated nuclear-mass sources, mass-convention rules, decay/reaction energy equations, uncertainty propagation, and implementation acceptance tests.
 
 ## 1. Why this is the next nuclear-laboratory dependency
@@ -523,7 +523,7 @@ A two-matrix self-test checks that the numerical routine distinguishes a positiv
 
 **Important limitation:** the AME file contains rounded published decimal covariance values. A positive-semidefinite result for this rounded matrix is evidence about this pinned numerical representation, not proof that the unrounded fitted covariance estimates are exactly PSD. Conversely, a small negative eigenvalue may reflect source rounding as well as numerical conditioning; the script only excuses the explicitly computed floating-point eigensolver tolerance and does not silently broaden it to absorb source-rounding effects.
 
-The workflow integration was committed in \`76b252c1788f7c040cce3c3f7ca99fe91506af22\`. Its full-source eigenvalue result is pending CI; no global PSD conclusion is claimed until that run completes.
+The workflow integration was committed in \`76b252c1788f7c040cce3c3f7ca99fe91506af22\`. Full-source workflow run `49108564784` (job `151062835339`) completed successfully for the pinned rounded archive. The minimum eigenvalue was `-2.21796e-5 nu^2`, against an explicitly calculated floating-point tolerance of `4.84897 nu^2`; materially negative eigenvalues: `0`. Result: `PASS_WITH_NUMERICAL_TOLERANCE`. This is a pass for the pinned rounded published matrix under the stated numerical tolerance, not proof that the unrounded fitted covariance estimates are exactly positive semidefinite.
 
 ## 14. Selected AME2026 covariance-block API — implementation added
 
