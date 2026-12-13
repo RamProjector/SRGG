@@ -75,8 +75,7 @@ impl Ame2026CovarianceBlock {
             }
         }
 
-        Self::from_entries(selected_codes, entries)
-            .map_err(Ame2026CovarianceBlockReadError::Block)
+        Self::from_entries(selected_codes, entries).map_err(Ame2026CovarianceBlockReadError::Block)
     }
 
     /// Builds a complete symmetric block in the exact order of selected_codes.
@@ -116,7 +115,10 @@ impl Ame2026CovarianceBlock {
             if !value.is_finite() || (first == second && value < 0.0) {
                 return Err(Ame2026CovarianceBlockError::InvalidCovarianceValue { first, second });
             }
-            if selected_pairs.insert(key, (value, entry.source_line_number())).is_some() {
+            if selected_pairs
+                .insert(key, (value, entry.source_line_number()))
+                .is_some()
+            {
                 return Err(Ame2026CovarianceBlockError::DuplicateCovariancePair {
                     first: key.0,
                     second: key.1,
@@ -249,11 +251,8 @@ mod tests {
             "30020 30010 -0.2\n",
             "30010 30010 0.6\n",
         );
-        let block = Ame2026CovarianceBlock::from_reader(
-            &codes,
-            std::io::Cursor::new(source),
-        )
-        .unwrap();
+        let block =
+            Ame2026CovarianceBlock::from_reader(&codes, std::io::Cursor::new(source)).unwrap();
 
         assert_eq!(block.dimension(), 2);
         assert_eq!(block.source_line_number(0, 1), Some(4));
@@ -307,7 +306,9 @@ mod tests {
         )
         .unwrap();
 
-        let mapped = block.mass_covariance3(codes[2], codes[0], codes[1]).unwrap();
+        let mapped = block
+            .mass_covariance3(codes[2], codes[0], codes[1])
+            .unwrap();
         assert!((mapped.first_second_u2() + 2.0e-19).abs() < 1.0e-34);
         assert!((mapped.first_third_u2() - 1.0e-19).abs() < 1.0e-34);
         assert!((mapped.second_third_u2() - 4.0e-19).abs() < 1.0e-34);
@@ -330,7 +331,8 @@ mod tests {
                 entry(30010, 10000, 0.1, 5),
                 entry(10000, 10000, 0.5, 6),
             ],
-        ).unwrap();
+        )
+        .unwrap();
 
         let absent = Ame2026CovarianceCode::from_raw(20010).unwrap();
         assert_eq!(
