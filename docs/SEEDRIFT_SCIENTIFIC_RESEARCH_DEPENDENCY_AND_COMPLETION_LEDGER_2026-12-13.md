@@ -700,8 +700,27 @@ Added `engine/crates/seedrift-core/src/bin/nubase-audit.rs`, a dependency-free C
 - frequency of each raw mode label;
 - total unparsed intensity tokens and up to 20 source-line-numbered examples.
 
-It warns when the parsed record count differs from the expected 6,151 for the cited NUBASE2026 ASCII distribution. Usage and official-source download/checksum commands are documented in the AME/NUBASE research note.
+It fails closed if the parsed record count differs from the expected 6,151 or any intensity token remains unparsed. Usage, source retrieval, checksum, and the complete audit result are documented in the AME/NUBASE research note.
 
-**Status:** utility committed; no full-source audit result or source SHA-256 is claimed yet. The official source is available from Argonne and the original evaluation must be cited (Kondev et al., Chinese Physics C 50 (2026) 120001, DOI 10.1088/1674-1137/aebced). A future audit record must include exact source URL, retrieval timestamp, SHA-256, byte count, physical-line count, parsed-record count, intensity-class totals, and unparsed examples. Do not treat the 6,151 expected count alone as a provenance check.
+**Status:** complete-source audit passed in Rust Core workflow run `49103561680`; 128 tests passed, formatting passed, and Clippy passed with warnings denied. The exact source SHA-256 and all syntax-class totals are pinned in `engine/data/nuclear/nubase2026-audit-manifest.json`. The Argonne endpoint returned HTTP 403 to the CI runner, so the workflow successfully fell back to the official AMDC/IAEA mirror. The raw source is not committed.
 
-**Next:** compile and lint the new CLI through Rust Core CI; then execute it against a byte-exact official source file and store a versioned audit report/manifest without silently modifying source data.
+**Remaining:** audit future source revisions as separate versions; do not overwrite this manifest or silently change the source digest.
+
+
+## 28. NUBASE2026 complete-source audit and marked-intensity handling — 2026-12-13
+
+The official AMDC/IAEA mirror was downloaded byte-for-byte in CI and parsed through the production Rust parser. The full source has 6,197 physical lines, 46 comment/header lines, 6,151 evaluated records, and 802,741 bytes. SHA-256: `59844e2a4b4f4e54e467912fb76ad6d589b4866b5e4aad537b12ecdea8305c4b`.
+
+The complete audit counted 9,203 decay-mode tokens and 289 isotopic-abundance tokens (9,492 intensity tokens total):
+- exact 6,910; approximate 508; greater-than 18; less-than 85;
+- unknown 1,960; unspecified 2;
+- numeric with preserved trailing marker 9;
+- unparsed 0.
+
+The initial full audit exposed nine numeric intensities with a trailing `#` marker. The parser now uses `NubaseDecayIntensity::NumericWithMarker` to retain the numeric value, any leading qualifier, raw marker, and raw uncertainty without assigning an unsupported semantic meaning to `#`. The two unspecified and 1,960 unknown intensity entries remain explicit states, never silently mapped to zero.
+
+The audit command is fail-closed on record-count drift and unparsed intensity syntax. The machine-readable pin is `engine/data/nuclear/nubase2026-audit-manifest.json`. The source file itself remains external and is not copied into the repository.
+
+**Verification:** Rust Core run `49103561680` passed on code commit `20a9e7941d35f0a4d39f78d01af7def29fed5d40`: 128 tests passed, 0 failed; formatting passed; Clippy passed with warnings denied; and the complete-source audit passed.
+
+**Remaining:** compare branch-intensity markers and ambiguous/asymmetric uncertainty conventions against the printed evaluation before assigning semantics; map decay modes to product inventories only with authoritative evidence; preserve unknown/unspecified branch sets without renormalization. This audit is parser-coverage evidence, not a validated nuclear decay-network importer.
