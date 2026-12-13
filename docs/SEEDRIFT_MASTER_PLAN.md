@@ -1746,3 +1746,12 @@ This research connects star formation and disk fluid/MHD physics to planetary-sy
 The architectural conclusion is that dust growth, transport, chemistry, gas dynamics, and gravitational assembly must be coupled through conservative interfaces. A hierarchical representation is proposed: disk-scale gas fields, dust size/composition populations, local high-fidelity instability patches, statistical planetesimals, and individually integrated consequential bodies. Synthetic observations must include radiative transfer and instrument effects; meteorites provide complementary but incomplete historical constraints.
 
 The research preserves uncertainty and competing models. Streaming instability is not guaranteed; observed rings are not automatically planets; pebble accretion is not universally dominant; and Solar System terrestrial-planet formation remains debated. The document defines verification benchmarks, conservation contracts, uncertainty categories, and a staged implementation order. Research only: no runtime disk, dust, planetesimal, pebble-accretion, or migration solver is claimed.
+
+
+### Research update — planetary accretion, giant impacts, differentiation, and early evolution (2026-12-13)
+
+Added docs/SEEDRIFT_PLANETARY_ACCRETION_GIANT_IMPACTS_DIFFERENTIATION_AND_EARLY_EVOLUTION_RESEARCH_2026-12-13.md.
+
+This research connects planetesimal/embryo growth to complete planetary bodies. It covers gravitational focusing and non-merging collision outcomes, impact energetics, late accretion, metal–silicate segregation, element partitioning, magma-ocean crystallization, crust production, volatile partitioning and degassing, impact-driven atmospheric loss, Moon-formation uncertainty, and long-term thermal evolution.
+
+The architecture treats accretion, impact, thermal, chemical, and atmospheric reservoirs as coupled systems with explicit mass, elemental/isotopic, momentum, angular-momentum, and energy ledgers. It preserves material provenance and competing impact/differentiation models. The document defines validation benchmarks and a staged implementation order. Research only: no runtime collision, impact, magma-ocean, differentiation, or atmosphere solver is claimed.
