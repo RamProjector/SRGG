@@ -71,6 +71,11 @@ impl Ame2026CovarianceEntry {
         self.covariance_nu2
     }
 
+    /// Converts nano-amu squared (nu^2) to unified atomic mass unit squared.
+    pub const fn covariance_u2(self) -> f64 {
+        self.covariance_nu2 * 1e-18
+    }
+
     pub const fn source_line_number(self) -> usize {
         self.source_line_number
     }
@@ -172,6 +177,7 @@ mod tests {
         assert_eq!(covariance.first().raw(), 30020);
         assert_eq!(covariance.second().raw(), 30010);
         assert!((covariance.covariance_nu2() - 0.00046663699).abs() < 1e-15);
+        assert!((covariance.covariance_u2() - 4.6663699e-22).abs() < 1e-36);
     }
 
     #[test]
