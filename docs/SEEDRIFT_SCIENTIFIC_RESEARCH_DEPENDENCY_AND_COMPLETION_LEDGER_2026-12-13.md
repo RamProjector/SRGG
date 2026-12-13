@@ -421,7 +421,15 @@ This does **not** yet implement stochastic decay-event sampling, Bateman chains,
 | Dependency | Status | Remaining work |
 |---|---|---|
 | Single-state analytic radioactive decay | Initial deterministic expectation kernel committed | CI pass; independent numerical/reference audit |
-| Two-member Bateman chain | Equations and tests specified | Stable equal/near-equal rate implementation and validation |
+| Two-member Bateman chain | Analytic Rust implementation committed | CI pass; independent equal/near-equal-rate reference audit; explicit multi-branch networks |
 | Evaluated decay data | Source/provenance research committed | Pin ENSDF/IAEA snapshot; import schema; preserve branches and isomer states |
 | Decay uncertainty | Requirements specified | Propagate half-life/branch uncertainty and represent limits/missing values |
 | Nuclear reaction network | Research + identity/conservation kernel | Rate laws, mass data, weak reactions/leptons, stiff solver and benchmarks |
+
+
+The nuclear kernel has advanced to the analytic two-member Bateman chain:
+
+- `two_member_decay_chain` evolves parent and daughter expected populations for constant decay constants and a declared branch fraction.
+- It uses the analytic equal-rate limit and `expm1`-based forms on either side of the equal-rate case to avoid a naive near-equal denominator cancellation.
+- Tests cover equal rates, unequal rates, near-equal continuity, zero branching, stable nuclides, and invalid inputs.
+- This two-member function represents only one daughter branch. It does not account for all other daughter channels, emitted leptons/radiation, or energy deposition; it is not yet a general decay-network solver.
