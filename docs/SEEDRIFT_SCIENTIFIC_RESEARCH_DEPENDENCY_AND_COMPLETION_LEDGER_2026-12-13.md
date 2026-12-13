@@ -300,3 +300,38 @@ Added \`docs/SEEDRIFT_DETERMINISTIC_STOCHASTIC_EXECUTION_EVENT_ORDERING_RANDOM_S
 **Decision:** Gate 0 remains open. The next dependency is constitutive-model and material-property provenance: how every equation closure, material property, reaction rate, EOS, opacity, transport coefficient, and biological/chemical parameter is identified, calibrated, versioned, bounded by validity conditions, and connected to uncertainty. Then integrate those contracts into a single VVUQ acceptance matrix. No new scientific domain should be started before these foundational contracts are reconciled.
 
 This increment is research/specification only. It does not implement a counter-based RNG, event engine, rollback, PDES, stochastic solver, checkpoint system, or reproducibility test suite.
+
+
+## 12. Integrated VVUQ acceptance and correlated-uncertainty increment (2026-12-13)
+
+Added `docs/SEEDRIFT_GATE0_INTEGRATED_VVUQ_PHYSICAL_MODEL_ACCEPTANCE_FRAMEWORK_2026-12-13.md`. It consolidates conceptual/mathematical assessment, code and solution verification, validation, uncertainty propagation, sensitivity, conservation/admissibility, coupled-model transitions, stochastic reproducibility, extrapolation restrictions, and run provenance into one acceptance matrix. It includes quantitative contracts for dimensional analysis, balance residuals, algebraic residuals, observed convergence order, covariance propagation, and multivariate validation comparisons. It also defines domain-specific acceptance profiles rather than imposing one universal tolerance.
+
+Primary references were checked against the active NASA-STD-7009B standard and its 2026 implementation handbook, ASME's current VVUQ standards portfolio and V&V 20 scope, and NIST TN 1297 uncertainty propagation guidance. The framework explicitly distinguishes code verification, solution verification, validation, and fitness for use.
+
+### Rust core increment
+
+Updated `engine/crates/seedrift-core/src/provenance.rs` with an immutable `CorrelatedUncertainty` value:
+- binds covariance rows/columns to unique parameter identities and declared SI units;
+- validates non-empty and matching dimensions, non-empty identities/units, finite matrix values, and finite non-negative relative tolerance;
+- checks covariance symmetry within the declared relative tolerance;
+- checks positive semidefiniteness using a symmetric Jacobi eigenvalue iteration;
+- exposes read-only parameter identities, unit declarations, and matrix accessors;
+- does not perform unit conversion or covariance propagation.
+
+Regression tests cover a valid correlated matrix, duplicate identities, shape errors, asymmetry, negative variance, and a symmetric but non-positive-semidefinite matrix. The scalar `Uncertainty` enum remains a per-parameter uncertainty representation; cross-parameter covariance is separate.
+
+### Gate 0 status update
+
+| Dependency | Status | Remaining work |
+|---|---|---|
+| Statistical/kinetic/continuum hierarchy | Researched | Cross-domain closure review and benchmark |
+| Mechanics and conservation contracts | Researched/specification | Executable prototypes and acceptance thresholds |
+| Numerical error/stability/convergence | Researched/specification | Method-family benchmarks and measured error budgets |
+| Deterministic/stochastic semantics | Researched/specification | Event engine, stochastic solvers, checkpoint/replay prototypes |
+| Constitutive model/data provenance | Research + initial Rust contracts | Versioned model registry, typed units, calibration and validity predicates |
+| Correlated parameter uncertainty | Initial Rust representation | Propagation, provenance linkage, larger-matrix numerical tests |
+| Integrated VVUQ acceptance matrix | Specified | Implement executable evidence tracking and domain-specific benchmark suite |
+| Event-specific stochastic path coupling | Incomplete | SSA/tau-leap/SDE method-specific validation |
+
+**Decision:** Gate 0 remains open. The covariance type is a validated data contract, not a complete UQ system. The integrated VVUQ matrix is specified, not yet enforced by a benchmark harness. Next, verify the Rust covariance implementation under CI, then add a minimal benchmark harness and a typed immutable model/run manifest. Do not begin universe generation or claim Gate 0 completion.
+
