@@ -1,11 +1,12 @@
-name: Publish orbital mechanics preview
+name: Publish Seed Rift scientific workbench
 
 on:
   push:
     branches:
       - main
     paths:
-      - "simulations/orbital-mechanics/**"
+      - "site/**"
+      - "simulations/**"
       - ".github/workflows/orbital-mechanics-pages.yml"
   workflow_dispatch:
 
@@ -15,7 +16,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: orbital-mechanics-pages
+  group: seedrift-pages
   cancel-in-progress: true
 
 jobs:
@@ -31,11 +32,18 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload simulation site
+      - name: Assemble website
+        run: |
+          set -euo pipefail
+          mkdir -p _site/labs/orbital-mechanics
+          cp site/index.html _site/index.html
+          cp simulations/orbital-mechanics/index.html _site/labs/orbital-mechanics/index.html
+
+      - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: simulations/orbital-mechanics
+          path: _site
 
-      - name: Deploy simulation site
+      - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
