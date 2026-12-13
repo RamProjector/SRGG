@@ -510,8 +510,23 @@ The first implementation/rename attempts exposed formatting-only CI failures; th
 | Nuclear-state identity and explicit decay products | Implemented; Rust Core verified | Attach source provenance and excitation-energy metadata |
 | Branch probability/completeness validation | Implemented; Rust Core verified | Import pinned evaluated schemes and compare source rounding/uncertainties |
 | Branch-level baryon/charge/electron-flavor accounting | Implemented; Rust Core verified | Add explicit incoming participants for electron capture; broaden particle/flavor model carefully |
-| Constant-rate multi-branch network | Research/specification only | Implement typed network matrix and exact synthetic-network tests |
+| Constant-rate multi-branch network | Generator/operator implemented; CI verification pending | Add time integration only after exact-oracle, positivity, accounting, stiffness, and refinement benchmarks |
 | Evaluated masses and Q values | Research only | Versioned mass tables, convention-safe Q engine, uncertainty propagation |
 | Stiff decay/reaction network solver | Not implemented | Select method only after exact-oracle and refinement benchmark suite |
 
 No general decay-network solver, evaluated-data importer, Q-value engine, or nucleosynthesis simulator is claimed.
+
+
+## 16. Constant-rate radioactive decay network operator — 2026-12-13
+
+Implemented `engine/crates/seedrift-core/src/decay_network.rs` and exported its public types from `lib.rs`.
+
+The operator constructs the constant-rate expected-population matrix with the explicit convention `A[daughter_row][parent_column]` for \(d\mathbf N/dt=A\mathbf N\). It requires a scheme for every unstable tracked state, rejects schemes on stable states, validates each branch against the currently supported local conservation contract, and maps all nuclear-state products to tracked nodes. Incomplete branch schemes preserve the omitted probability as an untracked sink; known branches are never silently renormalized.
+
+Added tests cover a one-step decay derivative, competing branches to distinct ground/isomer states, incomplete-scheme sink accounting, missing/invalid schemes, invalid population vectors, and untracked daughter rejection.
+
+**Implementation boundary:** this is a matrix/operator assembly and derivative evaluation API, not a time integrator. Finite-time propagation, stiff solver selection, positivity under integration, exact-oracle comparisons, refinement, and independent reference-solver validation remain open. Electron capture and other processes outside the present local product vocabulary remain unsupported.
+
+| Dependency | Status | Remaining work |
+|---|---|---|
+| Constant-rate multi-branch network operator | Implemented; CI verification pending | Run Rust Core workflow; add exact propagation oracles and validated stiff integration only after benchmark design |
