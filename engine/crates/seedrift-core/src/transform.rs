@@ -56,16 +56,14 @@ impl FrameTransform3d {
         }
 
         let unit_axes = [x_axis_in_target, y_axis_in_target, z_axis_in_target];
-        let orthonormal = unit_axes.iter().all(|axis| {
-            (axis.length() - 1.0).abs() <= ORTHONORMAL_TOLERANCE
-        });
-        let perpendicular = x_axis_in_target.dot(y_axis_in_target).abs()
-            <= ORTHONORMAL_TOLERANCE
-            && x_axis_in_target.dot(z_axis_in_target).abs()
-                <= ORTHONORMAL_TOLERANCE
-            && y_axis_in_target.dot(z_axis_in_target).abs()
-                <= ORTHONORMAL_TOLERANCE;
-        let right_handed = (x_axis_in_target.cross(y_axis_in_target)
+        let orthonormal = unit_axes
+            .iter()
+            .all(|axis| (axis.length() - 1.0).abs() <= ORTHONORMAL_TOLERANCE);
+        let perpendicular = x_axis_in_target.dot(y_axis_in_target).abs() <= ORTHONORMAL_TOLERANCE
+            && x_axis_in_target.dot(z_axis_in_target).abs() <= ORTHONORMAL_TOLERANCE
+            && y_axis_in_target.dot(z_axis_in_target).abs() <= ORTHONORMAL_TOLERANCE;
+        let right_handed = (x_axis_in_target
+            .cross(y_axis_in_target)
             .dot(z_axis_in_target)
             - 1.0)
             .abs()
@@ -114,10 +112,7 @@ impl FrameTransform3d {
             + self.z_axis_in_target * vector.z
     }
 
-    pub fn transform_position(
-        self,
-        position: Position3d,
-    ) -> Result<Position3d, TransformError> {
+    pub fn transform_position(self, position: Position3d) -> Result<Position3d, TransformError> {
         if position.frame() != self.source {
             return Err(TransformError::FrameMismatch);
         }
@@ -190,7 +185,11 @@ impl FrameTransform3d {
 #[cfg(test)]
 mod tests {
     use super::{FrameTransform3d, TransformError};
-    use crate::{coordinates::{Direction3d, Displacement3d, Position3d}, identity::CoordinateFrameId, math::Vec3d};
+    use crate::{
+        coordinates::{Direction3d, Displacement3d, Position3d},
+        identity::CoordinateFrameId,
+        math::Vec3d,
+    };
 
     fn close(a: Vec3d, b: Vec3d) {
         assert!((a.x - b.x).abs() < 1.0e-10);
@@ -202,15 +201,25 @@ mod tests {
     fn translation_maps_positions_but_not_directions_or_displacements() {
         let world = CoordinateFrameId::new(1);
         let local = CoordinateFrameId::new(2);
-        let transform = FrameTransform3d::translation(world, local, Vec3d::new(-100.0, 0.0, 25.0)).unwrap();
+        let transform =
+            FrameTransform3d::translation(world, local, Vec3d::new(-100.0, 0.0, 25.0)).unwrap();
         let point = Position3d::from_meters(world, Vec3d::new(110.0, 5.0, 5.0)).unwrap();
         let mapped = transform.transform_position(point).unwrap();
         close(mapped.meters(), Vec3d::new(10.0, 5.0, 30.0));
 
         let delta = Displacement3d::from_meters(world, Vec3d::X).unwrap();
-        close(transform.transform_displacement(delta).unwrap().meters(), Vec3d::X);
+        close(
+            transform.transform_displacement(delta).unwrap().meters(),
+            Vec3d::X,
+        );
         let direction = Direction3d::from_vector(world, Vec3d::Y).unwrap();
-        close(transform.transform_direction(direction).unwrap().unit_vector(), Vec3d::Y);
+        close(
+            transform
+                .transform_direction(direction)
+                .unwrap()
+                .unit_vector(),
+            Vec3d::Y,
+        );
     }
 
     #[test]
@@ -218,11 +227,21 @@ mod tests {
         let source = CoordinateFrameId::new(3);
         let target = CoordinateFrameId::new(4);
         let transform = FrameTransform3d::new(
-            source, target, Vec3d::Y, -Vec3d::X, Vec3d::Z, Vec3d::new(8.0, -2.0, 4.0),
-        ).unwrap();
+            source,
+            target,
+            Vec3d::Y,
+            -Vec3d::X,
+            Vec3d::Z,
+            Vec3d::new(8.0, -2.0, 4.0),
+        )
+        .unwrap();
         let point = Position3d::from_meters(source, Vec3d::new(2.0, 3.0, 5.0)).unwrap();
         let mapped = transform.transform_position(point).unwrap();
-        let restored = transform.inverse().unwrap().transform_position(mapped).unwrap();
+        let restored = transform
+            .inverse()
+            .unwrap()
+            .transform_position(mapped)
+            .unwrap();
         close(restored.meters(), point.meters());
     }
 
@@ -233,7 +252,10 @@ mod tests {
         let c = CoordinateFrameId::new(7);
         let transform = FrameTransform3d::translation(a, b, Vec3d::ZERO).unwrap();
         let foreign = Position3d::from_meters(c, Vec3d::ZERO).unwrap();
-        assert_eq!(transform.transform_position(foreign), Err(TransformError::FrameMismatch));
+        assert_eq!(
+            transform.transform_position(foreign),
+            Err(TransformError::FrameMismatch)
+        );
         assert_eq!(
             FrameTransform3d::translation(a, b, Vec3d::new(f64::NAN, 0.0, 0.0)),
             Err(TransformError::NonFinite)
