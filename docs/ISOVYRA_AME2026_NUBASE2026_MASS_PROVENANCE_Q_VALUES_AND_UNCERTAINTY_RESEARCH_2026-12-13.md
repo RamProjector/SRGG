@@ -280,19 +280,37 @@ The parser is intentionally AME2026-specific because the source header warns tha
 
 **Verification:** Rust Core workflow run `49095355593` passed on source commit `d0ed0b6027ba480eaf499d18b05d8478ed528198`: formatting passed, 99 workspace tests passed, and Clippy passed with warnings denied. Parser tests include official-format neutron and carbon-12 rows, an estimate-marker fixture, inconsistent nuclide identity, and missing atomic mass.
 
-## 11. Current implementation status
+## 11. NUBASE2026 evaluated-state parser — implemented 2026-12-13
+
+The Rust core now includes `engine/crates/seedrift-core/src/nubase2026.rs`, a fixed-width parser for the official `nubase.mas26.txt` data layout. The nuclear-state identity model was extended with `NuclearStateId::Evaluated { index, symbol }` so raw evaluated state codes can be preserved without forcing every state into a ground/isomer classification.
+
+The parser preserves:
+- nuclide (A,Z) identity and NUBASE state index/symbol;
+- explicit `m/n` isomer codes, while ambiguous `p/q/r/x` and IAS/resonance/level codes remain raw evaluated identities;
+- mass excess, mass uncertainty, excitation energy and excitation uncertainty in keV;
+- `#` estimated-value flags;
+- excitation-origin codes and isomer-order uncertainty/reversal flags;
+- half-life text, units, uncertainty text, spin/parity, ENSDF year, and the raw decay-data field;
+- original source line number and element label.
+
+The parser intentionally does **not** convert half-lives to seconds, infer missing decay branches, parse branch intensities into probabilities, or construct `DecayBranchScheme` values. NUBASE's own format notes that some final branch intensities are inferred as the remainder to 100%; raw text is retained so that inferred values are not misrepresented as direct measurements.
+
+**Verification:** Rust Core workflow run `49095665253` passed on source commit `10af0ee72892e496ab432586b8da48503db4aaeb`: formatting passed, 103 workspace tests passed, and Clippy passed with warnings denied.
+
+## 12. Current implementation status
 
 - Radioactive-decay expected-population and two-member Bateman kernels: implemented.
 - Typed multi-branch decay schemes and local conservation validation: implemented.
-- Constant-rate multi-branch decay-network generator/operator: implemented; CI verification pending in the current work sequence.
+- Constant-rate multi-branch decay-network generator/operator: implemented and CI-verified.
 - AME2026/NUBASE2026 research and source selection: documented here.
 - Initial neutral-atomic beta-minus, beta-plus, and electron-capture Q-value kernels: implemented and CI-verified.
 - AME2026 fixed-width atomic-mass parser: implemented and CI-verified.
-- NUBASE2026 state/decay importer, AME covariance ZIP parser, atomic/nuclear mass conversion API, alpha/separation Q-values, and complete Q-value uncertainty model: not implemented.
+- NUBASE2026 fixed-width evaluated-state metadata parser: implemented and CI-verified; decay-branch probability conversion and half-life normalization remain open.
+- AME covariance ZIP parser, atomic/nuclear mass conversion API, alpha/separation Q-values, and complete Q-value uncertainty model: not implemented.
 - Stiff finite-time network solver: not implemented.
 - Full nuclear reaction network and BBN/stars integration: not implemented.
 
-## 12. References
+## 13. References
 
 - Argonne National Laboratory, Atomic Mass Data Resources (AME2026/NUBASE2026 file inventory and citation guidance): https://www.anl.gov/phy/atomic-mass-data-resources
 - AME2026, *Chinese Physics C* 50, 120002 (2026): https://doi.org/10.1088/1674-1137/aebcec
