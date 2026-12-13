@@ -58,10 +58,7 @@ impl Ame2026CovarianceBlock {
             let key = (first.max(second), first.min(second));
             let value = entry.covariance_nu2();
             if !value.is_finite() || (first == second && value < 0.0) {
-                return Err(Ame2026CovarianceBlockError::InvalidCovarianceValue {
-                    first,
-                    second,
-                });
+                return Err(Ame2026CovarianceBlockError::InvalidCovarianceValue { first, second });
             }
             if selected_pairs.insert(key, value).is_some() {
                 return Err(Ame2026CovarianceBlockError::DuplicateCovariancePair {
@@ -108,7 +105,8 @@ impl Ame2026CovarianceBlock {
 
     /// Returns a covariance converted to unified atomic mass unit squared (u^2).
     pub fn covariance_u2(&self, row: usize, column: usize) -> Option<f64> {
-        self.covariance_nu2(row, column).map(|value| value * 1.0e-18)
+        self.covariance_nu2(row, column)
+            .map(|value| value * 1.0e-18)
     }
 
     pub fn dimension(&self) -> usize {
