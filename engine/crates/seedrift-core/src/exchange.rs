@@ -32,10 +32,7 @@ impl ReservoirId {
         Self::with_scope(value, ReservoirScope::ExternalBoundary)
     }
 
-    fn with_scope(
-        value: impl Into<String>,
-        scope: ReservoirScope,
-    ) -> Result<Self, ExchangeError> {
+    fn with_scope(value: impl Into<String>, scope: ReservoirScope) -> Result<Self, ExchangeError> {
         let value = value.into();
         if value.trim().is_empty() {
             return Err(ExchangeError::MissingIdentityOrProvenance);
@@ -439,11 +436,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(
-            ledger.net_change_for_scope(
-                ReservoirScope::Internal,
-                &ConservedQuantity::Mass,
-                None
-            ),
+            ledger.net_change_for_scope(ReservoirScope::Internal, &ConservedQuantity::Mass, None),
             Ok(TransferValue::Scalar { value_si: 4.0 })
         );
         assert_eq!(
@@ -465,11 +458,7 @@ mod tests {
         );
         let same = reservoir("gas");
         assert_eq!(
-            ledger.net_change_across(
-                &[same.clone(), same],
-                &ConservedQuantity::Mass,
-                None
-            ),
+            ledger.net_change_across(&[same.clone(), same], &ConservedQuantity::Mass, None),
             Err(ExchangeError::DuplicateReservoir)
         );
     }
