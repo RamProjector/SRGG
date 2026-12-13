@@ -115,7 +115,9 @@ impl TransferValue {
 
     fn zero_for(quantity: &ConservedQuantity) -> Self {
         if quantity.is_vector() {
-            Self::Vector { value_si: Vec3d::ZERO }
+            Self::Vector {
+                value_si: Vec3d::ZERO,
+            }
         } else {
             Self::Scalar { value_si: 0.0 }
         }
@@ -188,14 +190,30 @@ impl TransferRecord {
         })
     }
 
-    pub fn id(&self) -> &TransferId { &self.id }
-    pub fn source(&self) -> &ReservoirId { &self.source }
-    pub fn destination(&self) -> &ReservoirId { &self.destination }
-    pub fn quantity(&self) -> &ConservedQuantity { &self.quantity }
-    pub const fn amount(&self) -> TransferValue { self.amount }
-    pub const fn frame(&self) -> Option<CoordinateFrameId> { self.frame }
-    pub const fn time_interval(&self) -> (u64, u64) { (self.start_tick, self.end_tick) }
-    pub fn model_provenance(&self) -> &str { &self.model_provenance }
+    pub fn id(&self) -> &TransferId {
+        &self.id
+    }
+    pub fn source(&self) -> &ReservoirId {
+        &self.source
+    }
+    pub fn destination(&self) -> &ReservoirId {
+        &self.destination
+    }
+    pub fn quantity(&self) -> &ConservedQuantity {
+        &self.quantity
+    }
+    pub const fn amount(&self) -> TransferValue {
+        self.amount
+    }
+    pub const fn frame(&self) -> Option<CoordinateFrameId> {
+        self.frame
+    }
+    pub const fn time_interval(&self) -> (u64, u64) {
+        (self.start_tick, self.end_tick)
+    }
+    pub fn model_provenance(&self) -> &str {
+        &self.model_provenance
+    }
 }
 
 /// Errors raised by conservative transfer construction and accounting.
@@ -317,7 +335,9 @@ mod tests {
     #[test]
     fn internal_transfer_debits_and_credits_equal_amounts() {
         let mut ledger = ConservationLedger::new();
-        ledger.record(scalar_transfer("t1", "gas", "star", 2.5)).unwrap();
+        ledger
+            .record(scalar_transfer("t1", "gas", "star", 2.5))
+            .unwrap();
         assert_eq!(
             ledger.net_change(&reservoir("gas"), &ConservedQuantity::Mass, None),
             Ok(TransferValue::Scalar { value_si: -2.5 })
@@ -341,7 +361,10 @@ mod tests {
         let mut ledger = ConservationLedger::new();
         let transfer = scalar_transfer("same-event", "gas", "star", 1.0);
         ledger.record(transfer.clone()).unwrap();
-        assert_eq!(ledger.record(transfer), Err(ExchangeError::DuplicateTransfer));
+        assert_eq!(
+            ledger.record(transfer),
+            Err(ExchangeError::DuplicateTransfer)
+        );
         assert_eq!(ledger.transfers().len(), 1);
     }
 
@@ -358,7 +381,10 @@ mod tests {
                 reservoir("gas"),
                 ConservedQuantity::Mass,
                 TransferValue::Scalar { value_si: 1.0 },
-                None, 0, 1, "model@1"
+                None,
+                0,
+                1,
+                "model@1"
             ),
             Err(ExchangeError::SameReservoir)
         );
@@ -394,9 +420,15 @@ mod tests {
             reservoir("body-a"),
             reservoir("body-b"),
             ConservedQuantity::LinearMomentum,
-            TransferValue::Vector { value_si: Vec3d::new(1.0, -2.0, 3.0) },
-            Some(frame), 8, 8, "collision-model@2"
-        ).unwrap();
+            TransferValue::Vector {
+                value_si: Vec3d::new(1.0, -2.0, 3.0),
+            },
+            Some(frame),
+            8,
+            8,
+            "collision-model@2",
+        )
+        .unwrap();
         let mut ledger = ConservationLedger::new();
         ledger.record(transfer).unwrap();
         assert_eq!(
@@ -405,7 +437,9 @@ mod tests {
                 &ConservedQuantity::LinearMomentum,
                 Some(frame)
             ),
-            Ok(TransferValue::Vector { value_si: Vec3d::ZERO })
+            Ok(TransferValue::Vector {
+                value_si: Vec3d::ZERO
+            })
         );
     }
 
@@ -414,25 +448,44 @@ mod tests {
         assert_eq!(
             TransferRecord::new(
                 TransferId::new("bad-time").unwrap(),
-                reservoir("a"), reservoir("b"), ConservedQuantity::Mass,
-                TransferValue::Scalar { value_si: 1.0 }, None, 5, 4, "model@1"
+                reservoir("a"),
+                reservoir("b"),
+                ConservedQuantity::Mass,
+                TransferValue::Scalar { value_si: 1.0 },
+                None,
+                5,
+                4,
+                "model@1"
             ),
             Err(ExchangeError::InvalidTimeInterval)
         );
         assert_eq!(
             TransferRecord::new(
                 TransferId::new("bad-frame").unwrap(),
-                reservoir("a"), reservoir("b"), ConservedQuantity::LinearMomentum,
-                TransferValue::Vector { value_si: Vec3d::X }, None, 0, 1, "model@1"
+                reservoir("a"),
+                reservoir("b"),
+                ConservedQuantity::LinearMomentum,
+                TransferValue::Vector { value_si: Vec3d::X },
+                None,
+                0,
+                1,
+                "model@1"
             ),
             Err(ExchangeError::MissingOrUnexpectedFrame)
         );
         assert_eq!(
             TransferRecord::new(
                 TransferId::new("bad-vector").unwrap(),
-                reservoir("a"), reservoir("b"), ConservedQuantity::AngularMomentum,
-                TransferValue::Vector { value_si: Vec3d::new(f64::NAN, 0.0, 0.0) },
-                Some(CoordinateFrameId::new(1)), 0, 1, "model@1"
+                reservoir("a"),
+                reservoir("b"),
+                ConservedQuantity::AngularMomentum,
+                TransferValue::Vector {
+                    value_si: Vec3d::new(f64::NAN, 0.0, 0.0)
+                },
+                Some(CoordinateFrameId::new(1)),
+                0,
+                1,
+                "model@1"
             ),
             Err(ExchangeError::InvalidAmount)
         );
@@ -441,17 +494,37 @@ mod tests {
     #[test]
     fn species_transfers_are_identity_specific() {
         let mut ledger = ConservationLedger::new();
-        let nitrogen = ConservedQuantity::SpeciesAmount { species_id: "N2".into() };
-        ledger.record(TransferRecord::new(
-            TransferId::new("nitrogen").unwrap(), reservoir("gas"), reservoir("cloud"),
-            nitrogen.clone(), TransferValue::Scalar { value_si: 3.0 }, None, 1, 2, "chemistry@1"
-        ).unwrap()).unwrap();
+        let nitrogen = ConservedQuantity::SpeciesAmount {
+            species_id: "N2".into(),
+        };
+        ledger
+            .record(
+                TransferRecord::new(
+                    TransferId::new("nitrogen").unwrap(),
+                    reservoir("gas"),
+                    reservoir("cloud"),
+                    nitrogen.clone(),
+                    TransferValue::Scalar { value_si: 3.0 },
+                    None,
+                    1,
+                    2,
+                    "chemistry@1",
+                )
+                .unwrap(),
+            )
+            .unwrap();
         assert_eq!(
             ledger.net_change(&reservoir("cloud"), &nitrogen, None),
             Ok(TransferValue::Scalar { value_si: 3.0 })
         );
         assert_eq!(
-            ledger.net_change(&reservoir("cloud"), &ConservedQuantity::SpeciesAmount { species_id: "O2".into() }, None),
+            ledger.net_change(
+                &reservoir("cloud"),
+                &ConservedQuantity::SpeciesAmount {
+                    species_id: "O2".into()
+                },
+                None
+            ),
             Ok(TransferValue::Scalar { value_si: 0.0 })
         );
     }
