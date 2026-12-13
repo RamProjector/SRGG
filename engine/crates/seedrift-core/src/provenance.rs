@@ -276,7 +276,17 @@ impl PhysicalParameter {
         })
     }
 
-    pub fn multidimensional_domain_status(\n        &self,\n        state: &[StateCoordinate<'_>],\n    ) -> DomainStatus {\n        self.multidimensional_validity\n            .as_ref()\n            .map(|domain| domain.classify(state))\n            .unwrap_or(DomainStatus::UnknownDomain)\n    }\n\n    pub fn domain_status(&self, state_value: f64) -> DomainStatus {
+    pub fn multidimensional_domain_status(
+        &self,
+        state: &[StateCoordinate<'_>],
+    ) -> DomainStatus {
+        self.multidimensional_validity
+            .as_ref()
+            .map(|domain| domain.classify(state))
+            .unwrap_or(DomainStatus::UnknownDomain)
+    }
+
+    pub fn domain_status(&self, state_value: f64) -> DomainStatus {
         self.validity
             .map(|domain| domain.classify(state_value))
             .unwrap_or(DomainStatus::UnknownDomain)
