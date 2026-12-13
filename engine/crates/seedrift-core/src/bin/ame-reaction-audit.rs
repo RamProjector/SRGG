@@ -28,7 +28,7 @@ fn audit(path: &str, table: Ame2026ReactionTable) -> Result<(), String> {
     let mut other_marker_examples = Vec::new();
     let mut uncertainty_missing = 0usize;
     for entry in &entries {
-        for value in entry.values() {
+        for (column, value) in entry.values().iter().enumerate() {
             match value.status() {
                 Ame2026ReactionValueStatus::Evaluated => evaluated += 1,
                 Ame2026ReactionValueStatus::ExtrapolatedEstimate => estimated += 1,
@@ -43,7 +43,7 @@ fn audit(path: &str, table: Ame2026ReactionTable) -> Result<(), String> {
                             entry.mass_number(),
                             entry.element_symbol(),
                             entry.proton_number(),
-                            entry.values().iter().position(|candidate| std::ptr::eq(candidate, value)).unwrap_or(0) + 1,
+                            column + 1,
                             value.raw_value(),
                             value.raw_uncertainty(),
                         ));
