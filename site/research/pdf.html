@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d13"><title>Scientific paper PDF — Seed Rift</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d13"><title>Scientific paper PDF — ISOVYRA</title>
 <style>
 :root{color-scheme:dark;--bg:#080d13;--text:#e9f1f7;--muted:#9aabba;--line:#2a3c49;--cyan:#79d8e8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 system-ui,sans-serif}.bar{height:62px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px}.bar a{color:var(--cyan);text-decoration:none}.wrap{height:calc(100vh - 62px);display:flex;flex-direction:column}.heading{padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}.heading h1{font-size:16px;margin:0}.heading p{font-size:11px;color:var(--muted);margin:3px 0 0}.heading .open{color:var(--cyan);font-size:12px}.viewer{width:100%;flex:1;border:0;background:#18212a}.error{padding:30px;color:#f0bd8b}
-</style></head><body><header class="bar"><a href="./">← Research library</a><a href="../">SEED RIFT ∿</a></header><main class="wrap"><div class="heading"><div><h1 id="title">Loading scientific paper…</h1><p>PDF served by the original arXiv repository; displayed here in the Seed Rift reader.</p></div><a class="open" id="download" target="_blank" rel="noopener">Open original PDF ↗</a></div><iframe class="viewer" id="viewer" title="Scientific paper PDF viewer"></iframe></main>
+</style></head><body><header class="bar"><a href="./">← Research library</a><a href="../">ISOVYRA ∿</a></header><main class="wrap"><div class="heading"><div><h1 id="title">Loading scientific paper…</h1><p>PDF served by the original arXiv repository; displayed here in the ISOVYRA reader.</p></div><a class="open" id="download" target="_blank" rel="noopener">Open original PDF ↗</a></div><iframe class="viewer" id="viewer" title="Scientific paper PDF viewer"></iframe></main>
 <script>
 const records={
  "1807.06209":"Planck 2018 results. VI. Cosmological parameters",
@@ -13,6 +13,6 @@ const records={
  "2303.08802":"Review of the No-Boundary Wave Function"
 };
 const id=new URLSearchParams(location.search).get("id");
-if(records[id]){const url="https://arxiv.org/pdf/"+id;document.getElementById("title").textContent=records[id];document.getElementById("viewer").src=url;document.getElementById("download").href=url;document.title=records[id]+" — Seed Rift"}
+if(records[id]){const url="https://arxiv.org/pdf/"+id;document.getElementById("title").textContent=records[id];document.getElementById("viewer").src=url;document.getElementById("download").href=url;document.title=records[id]+" — ISOVYRA"}
 else{document.querySelector(".wrap").innerHTML='<p class="error">This PDF is not in the approved reference list. Return to the research library and choose a listed paper.</p>'}
 </script></body></html>
