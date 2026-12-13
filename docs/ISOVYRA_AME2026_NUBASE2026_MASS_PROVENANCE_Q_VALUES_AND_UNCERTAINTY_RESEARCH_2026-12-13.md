@@ -483,3 +483,27 @@ The Rust benchmark suite now derives:
 - (S_p(^{4}\mathrm{He})) using the neutral hydrogen atom and compares it with the `rct2` value 19,813.87 keV.
 
 Each of the three central-value comparisons is within 0.01 keV. The suite also validates a published correlated beta-minus uncertainty benchmark using AME2026 Part II Table B covariance matrix 2 for \(^{3}\mathrm H\rightarrow{}^{3}\mathrm{He}\). In the published order \(n, ^1H, ^2H, ^3H, ^3He, ^{16}O, ^{20}Ne, ^{23}Na, ^{28}Si\), the relevant entries are \(\mathrm{Var}(^{3}H)=0.00069261\,\nu^2\), \(\mathrm{Var}(^{3}He)=0.00055600\,\nu^2\), and \(\mathrm{Cov}(^{3}H,^{3}He)=0.00046664\,\nu^2\), where \(1\,\nu=10^{-9}\,u\). The test reproduces \(Q_{\beta^-}=18.59207\,\mathrm{keV}\) with mass-derived standard uncertainty approximately \(0.00001654\,\mathrm{keV}\), consistent with the published \(18.59207(2)\,\mathrm{keV}\). This confirms the sign and units of the two-mass covariance term for this benchmark. It does not yet parse the complete \`covariance.mas26\` archive or validate the full set of tabulated covariance matrices. These checks do not validate all 3,527 rows or every reaction column.
+
+
+## 12. AME2026 full covariance archive parsing and structural audit
+
+The official AMDC covariance ZIP contains one ASCII member, `covariance.mas26`. Its header defines values in nano-amu squared: (\nu^2), where (1\,\nu=10^{-9}\,u). Each record contains two encoded nuclide-state identifiers and one covariance value. The code convention is `AAA ZZZ i`: mass number, proton number, and isomer-state digit. The header defines special codes 11 and 12 for \(\pi^+\) and \(\pi^-\).
+
+Implemented:
+- `engine/crates/seedrift-core/src/ame_covariance2026.rs`: line parser, typed nuclide/special-particle code, covariance value, source line number, and structural validation.
+- `engine/crates/seedrift-core/src/bin/ame-covariance-audit.rs`: buffered streaming audit; it does not load the full matrix into memory.
+- Rust Core CI downloads the official AMDC ZIP, verifies its archive digest, extracts the ASCII member, hashes the extracted bytes, and runs the streaming audit.
+
+Verified complete-source audit — workflow `49106207017`, code commit `dca638dee329cad141ff540671d34acd5205a94e`:
+- ZIP archive: 9,840,759 bytes; SHA-256 `be0368c4bcd813916e2c1bb586feb9e285507dabe169a55203d252ea2f723f04`.
+- Extracted `covariance.mas26`: 62,288,220 bytes; SHA-256 `445210bd7ee925160a4167276de00af3aea59a383d8634ec5a203458055a43c0`.
+- 1,112,291 physical lines; 1,112,286 covariance records.
+- 1,491 unique codes and 1,491 diagonal variances.
+- Expected lower-triangle size (1491\times1492/2=1,112,286); observed count matches exactly.
+- Zero missing diagonal codes; all entries were ordered uniquely in the lower triangle.
+- 91,520 negative off-diagonal covariance values (valid signs, not parser errors).
+- No special-particle entries occur in this archive version, though the code vocabulary is supported.
+
+The machine-readable pin is `engine/data/nuclear/ame2026-covariance-audit-manifest.json`. The raw ZIP and extracted source are not committed.
+
+**Validation boundary:** this is a complete structural and parsing audit of the pinned covariance source. It checks finite values, code decoding, non-negative diagonal variances, lower-triangle orientation/order, uniqueness, complete triangular entry count, and diagonal coverage. It does **not** yet perform a global positive-semidefinite/eigenvalue test of the full 1,491-by-1,491 matrix. The negative off-diagonal entries must remain signed; they must never be clipped to zero. The selected (^{3}H/^{3}He) correlated beta-Q regression validates one published covariance calculation, not every matrix block.
