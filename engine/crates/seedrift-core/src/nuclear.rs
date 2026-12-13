@@ -246,7 +246,6 @@ mod tests {
     }
 }
 
-
 /// Deterministic expected-population model for one radioactive state.
 ///
 /// This represents the ensemble expectation under a constant, memoryless
