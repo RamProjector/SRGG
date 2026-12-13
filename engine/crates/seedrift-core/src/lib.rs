@@ -60,6 +60,9 @@ pub use world::{
 };
 
 /// Current public API version. This is not the save-file schema version.
+#[cfg(test)]
+mod ame2026_benchmarks;
+
 pub const ENGINE_CORE_API_VERSION: u32 = 1;
 const _: () = assert!(ENGINE_CORE_API_VERSION > 0);
 
