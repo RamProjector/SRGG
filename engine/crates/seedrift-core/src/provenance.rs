@@ -108,6 +108,59 @@ impl CorrelatedUncertainty {
     pub fn matrix(&self) -> &[Vec<f64>] {
         &self.covariance
     }
+
+    /// Propagate this covariance through a locally linear transformation.
+    ///
+    /// jacobian[output][input] is the derivative of an output quantity
+    /// with respect to an input quantity. Its units are the output unit
+    /// divided by the corresponding input unit. The result is J * C * J^T;
+    /// this first-order approximation does not account for nonlinear,
+    /// discontinuous, or multimodal effects.
+    pub fn propagate_linear(
+        &self,
+        output_parameter_ids: Vec<String>,
+        output_si_units: Vec<String>,
+        jacobian: &[Vec<f64>],
+        relative_tolerance: f64,
+    ) -> Result<Self, ParameterError> {
+        let output_dimension = output_parameter_ids.len();
+        let input_dimension = self.parameter_ids.len();
+        if output_dimension == 0
+            || output_si_units.len() != output_dimension
+            || jacobian.len() != output_dimension
+            || jacobian.iter().any(|row| row.len() != input_dimension)
+            || jacobian.iter().flatten().any(|value| !value.is_finite())
+        {
+            return Err(ParameterError::InvalidJacobian);
+        }
+
+        let mut intermediate = vec![vec![0.0; input_dimension]; output_dimension];
+        for output in 0..output_dimension {
+            for input in 0..input_dimension {
+                for other_input in 0..input_dimension {
+                    intermediate[output][input] +=
+                        jacobian[output][other_input] * self.covariance[other_input][input];
+                }
+            }
+        }
+
+        let mut propagated = vec![vec![0.0; output_dimension]; output_dimension];
+        for row in 0..output_dimension {
+            for column in 0..output_dimension {
+                for input in 0..input_dimension {
+                    propagated[row][column] +=
+                        intermediate[row][input] * jacobian[column][input];
+                }
+            }
+        }
+
+        Self::new(
+            output_parameter_ids,
+            output_si_units,
+            propagated,
+            relative_tolerance,
+        )
+    }
 }
 
 fn is_positive_semidefinite(matrix: &[Vec<f64>], tolerance: f64) -> bool {
@@ -447,6 +500,7 @@ pub enum ParameterError {
     DuplicateDomainAxis,
     InvalidCovarianceShape,
     InvalidCovarianceTolerance,
+    InvalidJacobian,
     DuplicateCovarianceParameter,
     NonSymmetricCovariance,
     NonPositiveSemidefiniteCovariance,
@@ -477,6 +531,61 @@ mod tests {
         .expect("valid covariance matrix");
         assert_eq!(covariance.parameter_ids(), &["mass_a", "mass_b"]);
         assert_eq!(covariance.matrix()[0][1], 1.0);
+    }
+
+    #[test]
+    fn correlated_uncertainty_propagates_linear_covariance_with_correlations() {
+        let input = CorrelatedUncertainty::new(
+            vec!["x".to_owned(), "y".to_owned()],
+            vec!["m".to_owned(), "m".to_owned()],
+            vec![vec![4.0, 1.0], vec![1.0, 9.0]],
+            1.0e-12,
+        )
+        .expect("valid input covariance");
+
+        let output = input
+            .propagate_linear(
+                vec!["sum".to_owned(), "difference".to_owned()],
+                vec!["m".to_owned(), "m".to_owned()],
+                &[vec![1.0, 1.0], vec![1.0, -1.0]],
+                1.0e-12,
+            )
+            .expect("valid propagated covariance");
+
+        assert!((output.matrix()[0][0] - 15.0).abs() < 1.0e-12);
+        assert!((output.matrix()[1][1] - 11.0).abs() < 1.0e-12);
+        assert!((output.matrix()[0][1] + 5.0).abs() < 1.0e-12);
+        assert!((output.matrix()[1][0] + 5.0).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn correlated_uncertainty_rejects_invalid_jacobian() {
+        let input = CorrelatedUncertainty::new(
+            vec!["x".to_owned()],
+            vec!["m".to_owned()],
+            vec![vec![1.0]],
+            1.0e-12,
+        )
+        .expect("valid input covariance");
+
+        assert_eq!(
+            input.propagate_linear(
+                vec!["y".to_owned()],
+                vec!["m".to_owned()],
+                &[vec![f64::NAN]],
+                1.0e-12,
+            ),
+            Err(ParameterError::InvalidJacobian)
+        );
+        assert_eq!(
+            input.propagate_linear(
+                vec!["y".to_owned()],
+                vec!["m".to_owned()],
+                &[vec![1.0, 2.0]],
+                1.0e-12,
+            ),
+            Err(ParameterError::InvalidJacobian)
+        );
     }
 
     #[test]
