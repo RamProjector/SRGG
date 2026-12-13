@@ -128,12 +128,12 @@ fn ame2026_mass_derived_proton_separation_matches_rct2_helium_four() {
 
 #[test]
 fn ame2026_h3_to_he3_beta_q_matches_published_correlated_uncertainty() {
-    // AME2026 Part II Table B, covariance matrix 2:
-    // order n, 1H, 2H, 3H, 3He, 16O, 20Ne, 23Na, 28Si.
-    // Covariances are in nu^2, with 1 nu = 1e-9 u.
-    let parent_sigma_u = 0.00069261_f64.sqrt() * 1e-9;
-    let daughter_sigma_u = 0.00055600_f64.sqrt() * 1e-9;
-    let covariance_u2 = 0.00046664e-18;
+    // AME2026 covariance.mas26 exact records for 3H and 3He.
+    // Values are in nu^2, with 1 nu = 1e-9 u. These agree with the
+    // rounded values published in Part II Table B, covariance matrix 2.
+    let parent_sigma_u = 0.00069260708_f64.sqrt() * 1e-9;
+    let daughter_sigma_u = 0.00055600220_f64.sqrt() * 1e-9;
+    let covariance_u2 = 0.00046663699e-18;
 
     let parent = mass_with_sigma(1, 3, parent_sigma_u);
     let daughter = mass_with_sigma(2, 3, daughter_sigma_u);
