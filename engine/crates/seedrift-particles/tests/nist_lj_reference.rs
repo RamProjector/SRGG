@@ -82,6 +82,74 @@ fn normalized_rdf(
         .collect()
 }
 
+/// Computes mean local q6 using the first-shell neighbor cutoff (1.45 sigma).
+///
+/// For each particle, q6^2 = (1/Nb^2) sum_jk P6(rhat_ij . rhat_ik),
+/// using the spherical-harmonic addition theorem. This is a rotationally
+/// invariant local-order diagnostic, not a standalone phase classifier.
+fn local_q6_and_coordination(system: &LjSystem, neighbor_cutoff: f64) -> (f64, f64) {
+    let positions = system.positions();
+    let box_len = system.box_len();
+    let cutoff2 = neighbor_cutoff * neighbor_cutoff;
+    let mut q6_sum = 0.0;
+    let mut q6_particles = 0_usize;
+    let mut coordination_sum = 0.0;
+
+    for i in 0..positions.len() {
+        let mut bonds = Vec::new();
+        for j in 0..positions.len() {
+            if i == j {
+                continue;
+            }
+            let mut delta = [0.0; 3];
+            let mut distance2 = 0.0;
+            for axis in 0..3 {
+                let mut value = positions[j][axis] - positions[i][axis];
+                value -= box_len * (value / box_len).round();
+                delta[axis] = value;
+                distance2 += value * value;
+            }
+            if distance2 > 0.0 && distance2 < cutoff2 {
+                let inverse_distance = distance2.sqrt().recip();
+                for component in &mut delta {
+                    *component *= inverse_distance;
+                }
+                bonds.push(delta);
+            }
+        }
+
+        let count = bonds.len();
+        coordination_sum += count as f64;
+        if count == 0 {
+            continue;
+        }
+        let mut invariant_sum = 0.0;
+        for first in &bonds {
+            for second in &bonds {
+                let cosine = first
+                    .iter()
+                    .zip(second)
+                    .map(|(a, b)| a * b)
+                    .sum::<f64>()
+                    .clamp(-1.0, 1.0);
+                let cosine2 = cosine * cosine;
+                let cosine4 = cosine2 * cosine2;
+                let cosine6 = cosine4 * cosine2;
+                let p6 = (231.0 * cosine6 - 315.0 * cosine4 + 105.0 * cosine2 - 5.0) / 16.0;
+                invariant_sum += p6;
+            }
+        }
+        let q6_squared = (invariant_sum / (count * count) as f64).max(0.0);
+        q6_sum += q6_squared.sqrt();
+        q6_particles += 1;
+    }
+
+    (
+        q6_sum / q6_particles.max(1) as f64,
+        coordination_sum / positions.len() as f64,
+    )
+}
+
 fn mean_and_block_sd(values: &[f64]) -> (f64, f64) {
     assert!(values.len() > 1);
     let mean = values.iter().sum::<f64>() / values.len() as f64;
@@ -105,6 +173,8 @@ fn lj_md_matches_nist_reference_isotherm() {
         const RDF_BINS: usize = 60;
         let mut rdf_counts = vec![0_u64; RDF_BINS];
         let mut rdf_samples = 0_usize;
+        let mut q6_samples = Vec::new();
+        let mut coordination_samples = Vec::new();
 
         for seed in SEEDS {
             let mut system = LjSystem::fcc_lattice(5, rho, 1.5, NIST_CUTOFF, seed).unwrap();
@@ -168,6 +238,9 @@ fn lj_md_matches_nist_reference_isotherm() {
                     block_u.push(energy_sum / count);
                     block_p.push(pressure_sum / count);
                     accumulate_rdf(&system, &mut rdf_counts, &mut rdf_samples, RDF_MAX_RADIUS);
+                    let (q6, coordination) = local_q6_and_coordination(&system, 1.45);
+                    q6_samples.push(q6);
+                    coordination_samples.push(coordination);
                     temperature_sum = 0.0;
                     energy_sum = 0.0;
                     pressure_sum = 0.0;
@@ -201,6 +274,11 @@ fn lj_md_matches_nist_reference_isotherm() {
         );
         println!(
             "rho {rho:.3}: end-to-end MSD/(6t) diagnostic {diffusion:.5} (between-seed SD {diffusion_sd:.5}; not a converged diffusion coefficient)"
+        );
+        let (mean_q6, q6_sd) = mean_and_block_sd(&q6_samples);
+        let (mean_coordination, coordination_sd) = mean_and_block_sd(&coordination_samples);
+        println!(
+            "rho {rho:.3}: local q6 (r_neighbor < 1.45 sigma) {mean_q6:.5} (snapshot SD {q6_sd:.5}); mean coordination {mean_coordination:.3} (snapshot SD {coordination_sd:.3}); diagnostic only"
         );
         let rdf = normalized_rdf(&rdf_counts, rdf_samples, 500, rho, RDF_MAX_RADIUS);
         let rdf_window: Vec<String> = rdf
