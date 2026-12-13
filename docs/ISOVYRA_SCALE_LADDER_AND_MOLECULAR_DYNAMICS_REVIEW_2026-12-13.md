@@ -25,9 +25,9 @@ The panel is a two-dimensional, 144-particle Lennard-Jones model in reduced unit
 Important limitations:
 
 - It is not the same physical model as the three-dimensional Rust solver or the three-dimensional NIST fluid reference. Its results must not be presented as direct NIST validation.
-- After removing centre-of-mass drift, the two-dimensional kinetic temperature should use (2N-2) degrees of freedom: (T=K/(N-1)). The current display uses (K/N), creating a small systematic bias.
-- Initial velocities use `Math.random()`; runs are not reproducible from a recorded seed.
-- The lattice is initialized and measurements begin immediately. There is no documented equilibration interval before the displayed temperature, pressure, and compressibility factor.
+- After removing centre-of-mass drift, the two-dimensional kinetic temperature uses (2N-2) degrees of freedom: (T=K/(N-1)). The finite-N ideal-gas pressure reference is also corrected for the removed centre-of-mass degrees of freedom.
+- Initial velocities now use a recorded 32-bit LCG seed selected in the UI; repeated initialization with the same seed reproduces the same starting velocities.
+- The page now applies a 1,000-step deterministic velocity-rescaling warm-up before recording its NVE energy baseline. This is a defined warm-up, not evidence that the state has reached equilibrium.
 - The “equivalent argon temperature” is only a scale conversion using the stated (epsilon/k=120,K). It does not make this two-dimensional model a physical argon sample.
 - The temperature and pressure readouts are exponentially smoothed. The page should distinguish instantaneous values from running averages.
 
@@ -36,7 +36,7 @@ Important limitations:
 The panel evaluates analytic one-electron hydrogenic bound-state wavefunctions using radial Laguerre polynomials and associated Legendre functions. This is a useful exact quantum-mechanics demonstration within its stated scope.
 
 - It is a single-electron Coulomb solution, not a many-electron atom or a molecular chemistry solver.
-- The `|m|` selector represents the magnitude of the magnetic quantum number. Calling it “orientation” is misleading for the complex spherical-harmonic eigenstates used here, whose probability density is azimuthally symmetric.
+- The selector is now labelled `|m|` (magnetic quantum number), not orientation. The page also identifies its canvas as a two-dimensional slice of the three-dimensional probability density, not a projected probability distribution.
 - The canvas is a two-dimensional slice through a three-dimensional probability density, not a projection or a normalized probability map over the canvas.
 - Numerical normalization and orthogonality checks are not included in this prototype.
 
@@ -84,10 +84,10 @@ Correctness and validation work still required before calling it a validated sol
 3. **Temperature rescaling:** `rescale_temperature` silently does nothing for invalid targets and cannot raise a zero-kinetic-energy state to a positive temperature. It should return an explicit error for invalid or undefined operations.
 4. **State/error contract:** force evaluation and integration should expose numerical failure rather than allowing non-finite forces or state to propagate silently.
 5. **Neighbour-list displacement:** the rebuild test uses minimum-image displacement from the reference positions. A sufficiently large single-step displacement can wrap and alias; the integration contract should prevent that case or track unwrapped displacement.
-6. **NIST evidence:** the reference test is marked `#[ignore]`, so ordinary workspace tests do not execute it. Its production section is 12,000 steps at (Delta t^*=0.005), i.e. (60,t^*). The test tolerances are deliberately much wider than the stated reference uncertainties, and a single seed does not provide sampling uncertainty.
+6. **NIST evidence:** the original uploaded test used 12,000 production steps (60 t*). It has been extended to 20,000 steps (100 t*) with three deterministic seeds and 2 t* block summaries. It remains `#[ignore]` in ordinary fast workspace tests, but the Rust CI workflow now executes it explicitly in release mode. The acceptance tolerances remain wider than NIST's reported uncertainties, so a passing result is a consistency gate rather than formal statistical equivalence.
 7. **Validation wording:** the crate-level documentation calls this the “first validated solver,” which is stronger than the evidence currently encoded in default CI. Until the reference run is executed and its statistical protocol and uncertainty are documented, describe it as a candidate or prototype solver.
 
-The existing unit tests are valuable, but they do not replace the ignored reference benchmark or a multi-seed uncertainty analysis.
+The existing unit tests are valuable. The extended CI benchmark adds multi-seed, block-based evidence, but the broad regression tolerances do not establish formal statistical equivalence or validate the solver outside the tested states.
 
 ## 4. Smoke checks performed on the scale-ladder file
 
@@ -109,14 +109,22 @@ The existing unit tests are valuable, but they do not replace the ignored refere
 
 | Component | Review status |
 |---|---|
-| Scale-ladder HTML | Prototype; startup smoke check passed |
-| 2D molecular panel | Educational model; not NIST-comparable |
+| Scale-ladder HTML | Deployed experimental page; Node syntax/startup and same-seed reproducibility smoke checks passed |
+| 2D molecular panel | Educational 2D model; finite-N estimator, seeded initialization and 1,000-step warm-up added; still not NIST-comparable |
 | Hydrogen panel | Analytic single-electron prototype; normalization tests absent |
 | Orbital panel | Newtonian fixed-primary prototype; not general N-body |
 | 3D browser MD page | Prototype; independent JavaScript implementation |
-| Rust LJ crate patch | Candidate solver; correctness hardening and benchmark evidence required |
-| Unified Rust CLI | Not yet implemented |
+| Rust LJ crate | Candidate 3D solver; overlap, time-step, temperature-rescaling and non-finite-state guards added; extended NIST comparison is running in CI |
+| Unified Rust CLI | Implemented for `labs` and `md run`; deterministic JSON output and Linux CI artifact available; quantum/orbit commands remain unimplemented |
 | Cross-scale coupling | Not specified sufficiently for implementation |
 | Universe-generation gate | Remains closed |
 
 No universe-generation step should consume these prototypes as validated constitutive physics.
+
+
+## Implementation update
+
+- The experimental Scale Ladder page is published at `/labs/scale-ladder/`; the separate 3D molecular-dynamics page is published at `/labs/molecular-dynamics/`.
+- The Rust CLI is available as `isovyra labs` and `isovyra md run`. Its default command is a raw NVE trajectory from an FCC lattice with seeded Maxwellian velocities; it does not perform equilibration and must not be treated as an equilibrium-property or NIST run.
+- CI has passed formatting, workspace tests, Clippy with warnings denied, CLI smoke execution, and release CLI compilation. The extended NIST comparison (three seeds, 100 t* production per seed and density) is the current long-running CI step.
+- The browser panels and Rust solver are still independent implementations. Cross-scale coupling and universe generation remain gated.
