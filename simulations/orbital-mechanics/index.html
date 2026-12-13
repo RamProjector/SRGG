@@ -78,7 +78,7 @@ a{color:var(--cyan)}
     <div class="metrics">
       <div class="metric"><small>Simulation time</small><strong id="timeValue">0.000 yr</strong><em>elapsed model time</em></div>
       <div class="metric"><small>Separation</small><strong id="distanceValue">1.000 AU</strong><em>center-to-center</em></div>
-      <div class="metric"><small>Specific energy drift</small><strong id="energyValue">0.000%</strong><em>relative to initial energy</em></div>
+      <div class="metric"><small>Total energy drift</small><strong id="energyValue">0.000%</strong><em>relative to initial energy</em></div>
       <div class="metric"><small>Angular momentum drift</small><strong id="momentumValue">0.000%</strong><em>relative to initial value</em></div>
     </div>
   </section>
@@ -238,7 +238,7 @@ a{color:var(--cyan)}
   }
   function play(){if(running){pause();return;}running=true;last=0;el("play").textContent="Ⅱ Pause";el("runState").textContent="RUNNING";requestAnimationFrame(tick);}
   function pause(){running=false;el("play").textContent="▶ Run";if(el("runState").textContent==="RUNNING")el("runState").textContent="PAUSED";}
-  inputs.forEach(id=>el(id).addEventListener("input",()=>{updateLabels();if(!running)createSystem();}));
+  inputs.forEach(id=>el(id).addEventListener("input",()=>{pause();updateLabels();createSystem();}));
   el("play").addEventListener("click",play);
   el("step").addEventListener("click",()=>{pause();try{stepOnce();draw();updateMetrics();el("runState").textContent="STEPPED · PAUSED";}catch(err){el("runState").textContent="STOPPED · "+err.message;}});
   el("reset").addEventListener("click",()=>{pause();createSystem();el("runState").textContent="PAUSED · RESET";});
