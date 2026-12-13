@@ -672,3 +672,19 @@ The regression suite covers nonzero alpha-decay and neutron/proton separation fo
 **Verification:** Rust Core workflow run `49102186172` passed on source commit `789d61e74a7df5995825271013a2fe958dccc169`: `cargo fmt --all -- --check` passed; `cargo test --workspace` passed **127 tests, 0 failed**; and `cargo clippy --workspace --all-targets -- -D warnings` passed.
 
 **Remaining:** benchmark alpha/Q and separation energies against pinned AME2026 evaluated reaction-energy data; pin source files and covariance data with hashes and retrieval metadata; improve numerical conditioning and boundary tests for covariance validation; add explicit nonzero and negative-result test oracles; and separately model excitation corrections, atomic rearrangement/recoil, and CODATA conversion-constant uncertainty. No complete AME/NUBASE importer, covariance archive parser, or general nuclear network solver is claimed.
+
+
+## 26. NUBASE2026 ASCII branch-intensity provenance clarification — 2026-12-13
+
+Rechecked the published NUBASE2026 evaluation paper against the flat-file header. Section 2.7 explains that the ASCII distribution can normalize primary branches to 100% for nuclides whose printed-table entries include unobserved (`?`) or not-directly-measured (`=?`) branches. Section 2.5 also states that branching percentages are expressed per 100 decays of the parent nuclide, not relative to the primary decay branch; reported partial branch probabilities are converted to absolute parent-decay intensities where possible.
+
+This is broader than the ASCII header's explicit note about some final branch intensities being inferred as a remainder to 100%. Consequently:
+- A numeric intensity in the ASCII file alone does not prove direct experimental measurement.
+- Preserve the exact raw token, row, state identity, and source version.
+- Do not infer direct-versus-normalized provenance from the numeric value or silently renormalize a partial branch set.
+- Do not interpret daughter-product inventories from a decay-mode label alone.
+- Treat the published paper and its printed tables/comments as the authority when resolving ambiguous branch provenance.
+
+**Primary source:** F.G. Kondev et al., *The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties*, Chinese Physics C 50 (2026) 120001, DOI 10.1088/1674-1137/aebced, Sections 2.5 and 2.7.
+
+**Remaining:** the parser preserves raw branch tokens but does not carry a complete direct/normalized/inferred provenance classification. A complete source-row audit and a structured provenance source are still required before branch intensities can drive a validated decay-network import. No such audit or importer is claimed here.
