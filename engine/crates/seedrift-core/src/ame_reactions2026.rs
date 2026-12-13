@@ -128,10 +128,7 @@ pub fn parse_ame2026_reaction_table(
         for column in 0..6 {
             let start = 12 + column * 22;
             let value_raw = line.get(start..start + 12).unwrap_or_default().trim();
-            let uncertainty_raw = line
-                .get(start + 12..start + 22)
-                .unwrap_or_default()
-                .trim();
+            let uncertainty_raw = line.get(start + 12..start + 22).unwrap_or_default().trim();
 
             let (value_kev, value_estimated) = parse_reaction_number(value_raw).ok_or(
                 Ame2026ReactionParseError::InvalidReactionValue {
@@ -139,17 +136,16 @@ pub fn parse_ame2026_reaction_table(
                     column: column + 1,
                 },
             )?;
-            let (uncertainty_kev, uncertainty_estimated) =
-                if value_kev.is_none() {
-                    (None, false)
-                } else {
-                    parse_reaction_number(uncertainty_raw).ok_or(
-                        Ame2026ReactionParseError::InvalidReactionUncertainty {
-                            line_number,
-                            column: column + 1,
-                        },
-                    )?
-                };
+            let (uncertainty_kev, uncertainty_estimated) = if value_kev.is_none() {
+                (None, false)
+            } else {
+                parse_reaction_number(uncertainty_raw).ok_or(
+                    Ame2026ReactionParseError::InvalidReactionUncertainty {
+                        line_number,
+                        column: column + 1,
+                    },
+                )?
+            };
 
             let status = if value_kev.is_none() {
                 Ame2026ReactionValueStatus::Unavailable
@@ -231,7 +227,10 @@ mod tests {
         assert_eq!(parsed[0].proton_number(), 1);
         assert_eq!(parsed[0].values()[0].value_kev(), Some(2224.57));
         assert_eq!(parsed[0].values()[1].value_kev(), Some(2224.57));
-        assert_eq!(parsed[0].values()[2].status(), Ame2026ReactionValueStatus::Unavailable);
+        assert_eq!(
+            parsed[0].values()[2].status(),
+            Ame2026ReactionValueStatus::Unavailable
+        );
         assert_eq!(parsed[0].values()[0].uncertainty_kev(), Some(0.0));
     }
 
@@ -251,10 +250,13 @@ mod tests {
                 ("-34313#", "2000#"),
             ],
         );
-        let parsed = parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table1)
-            .expect("valid row");
+        let parsed =
+            parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table1).expect("valid row");
         assert_eq!(parsed[0].values()[2].value_kev(), Some(0.0));
-        assert_eq!(parsed[0].values()[2].status(), Ame2026ReactionValueStatus::Evaluated);
+        assert_eq!(
+            parsed[0].values()[2].status(),
+            Ame2026ReactionValueStatus::Evaluated
+        );
     }
 
     #[test]
@@ -273,8 +275,8 @@ mod tests {
                 ("0.0", "0.0"),
             ],
         );
-        let parsed = parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table2)
-            .expect("valid row");
+        let parsed =
+            parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table2).expect("valid row");
         assert_eq!(parsed[0].values()[0].value_kev(), Some(20577.62));
         assert_eq!(parsed[0].values()[1].value_kev(), Some(19813.87));
     }
@@ -299,7 +301,10 @@ mod tests {
         let value = parsed[0].values()[0];
         assert_eq!(value.value_kev(), Some(-25907.0));
         assert_eq!(value.uncertainty_kev(), Some(2003.0));
-        assert_eq!(value.status(), Ame2026ReactionValueStatus::ExtrapolatedEstimate);
+        assert_eq!(
+            value.status(),
+            Ame2026ReactionValueStatus::ExtrapolatedEstimate
+        );
         assert_eq!(value.raw_value(), "-25907#");
         assert_eq!(value.raw_uncertainty(), "2003#");
     }
