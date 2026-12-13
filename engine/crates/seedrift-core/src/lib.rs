@@ -5,6 +5,7 @@
 
 pub mod ame2026;
 pub mod ame_covariance2026;
+pub mod ame_covariance_block2026;
 pub mod ame_reactions2026;
 pub mod coordinates;
 pub mod decay_network;
@@ -26,6 +27,9 @@ pub use ame2026::{parse_ame2026_mass_table, Ame2026MassEntry, Ame2026ParseError}
 pub use ame_covariance2026::{
     parse_ame2026_covariance_line, Ame2026CovarianceCode, Ame2026CovarianceEntry,
     Ame2026CovarianceParseError,
+};
+pub use ame_covariance_block2026::{
+    Ame2026CovarianceBlock, Ame2026CovarianceBlockError,
 };
 pub use ame_reactions2026::{
     parse_ame2026_reaction_table, Ame2026ReactionEntry, Ame2026ReactionParseError,
