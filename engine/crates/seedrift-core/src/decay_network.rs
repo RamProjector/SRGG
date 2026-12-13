@@ -7,9 +7,7 @@
 
 use std::collections::HashMap;
 
-use crate::decay_scheme::{
-    DecayBranchScheme, DecayConservationError, DecayProduct, NuclearState,
-};
+use crate::decay_scheme::{DecayBranchScheme, DecayConservationError, DecayProduct, NuclearState};
 
 /// One tracked nuclear state and its constant total decay rate in s^-1.
 #[derive(Clone, Copy, Debug, PartialEq)]
