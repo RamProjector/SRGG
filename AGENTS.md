@@ -1,20 +1,26 @@
-# Instructions for Future Seedrift Agents
+# Instructions for Future Seed Rift Work
 
-Read this file first, then read [`docs/SEEDRIFT_MASTER_PLAN.md`](docs/SEEDRIFT_MASTER_PLAN.md), before editing the project.
+Read this file first, then read [`docs/SEEDRIFT_MASTER_PLAN.md`](docs/SEEDRIFT_MASTER_PLAN.md) and the current scientific dependency/completion ledger before editing the project.
 
-## Mission
+## Mission and scientific priority
 
-Continue the Seedrift Godot 4.7.2 game as a stable spherical-planet exploration experience. Prioritize complete, integrated gameplay systems and a trustworthy playable loop over disconnected prototypes, placeholder features, or cosmetic progress.
+Seed Rift's long-term objective is a scientifically grounded reconstruction and forward simulation of physical reality, from explicitly declared cosmological boundary conditions through physical structure, stars, planetary systems, chemistry, and potentially life. The Godot 4.7.2 experience is a visualization and interactive exploration layer; it is not the authority that defines physical laws.
+
+Prioritize completing and cross-validating the scientific foundations before generating a universe. Work in dependency order: mathematical/numerical foundations (Gate 0), fundamental physical laws and matter, quantum foundations, cosmology, stellar physics, planetary physics, chemistry, and biological evolution. Metaphysics and philosophy of physics are important parallel research tracks, but philosophical propositions must not be presented as experimentally established physical mechanisms.
+
+Do not generate a new universe, populate stars/planets/life, or claim a domain solver is scientifically ready until its required research, equations, calculations, implementation, verification, validation, uncertainty, and provenance requirements have passed. Preserve explicit unknowns and competing hypotheses; never invent certainty to fill gaps.
+
+Prioritize complete, integrated scientific systems over disconnected prototypes, placeholder features, cosmetic progress, or game-like shortcuts. Existing gameplay systems may be maintained, but they must not displace the physics-first dependency order.
 
 Work through related unfinished work in coherent feature slices. A feature is not complete merely because its files, data structures, or public methods exist: its behavior must be integrated with the systems that own and consume it.
 
 ## Repository and workspace
 
-1. Work on the explicitly selected existing feature branch or user-designated branch. Do not assume `main` is the working branch.
+1. The user-designated target is `main`. Make repository changes directly on `main`; do not create or use pull requests or feature branches for this workflow.
 2. Read `docs/SEEDRIFT_MASTER_PLAN.md` and inspect the relevant implementation before changing code.
 3. Use the available authorized repository workspace and editing tools. A particular machine path, sandbox directory, GitHub CLI installation, or external publishing script is not a prerequisite.
-4. If the local workspace is unavailable, an authorized GitHub repository editing interface may be used to update files directly on the selected existing branch. Fetch the current file and its blob SHA immediately before replacing it.
-5. Do not create a new branch, pull request, or merge unless the user explicitly asks. Keep related changes on the existing designated branch.
+4. If the local workspace is unavailable, an authorized GitHub repository editing interface may be used to update files directly on `main`. Fetch the current file and its blob SHA immediately before replacing it.
+5. Do not create pull requests or feature branches. Commit directly to `main`. Never force-push, rewrite history, or bypass repository protections.
 
 ## Feature completion
 
@@ -49,8 +55,8 @@ Work through related unfinished work in coherent feature slices. A feature is no
 
 ## Safe repository updates
 
-- Make changes only on the user-designated existing branch.
-- For repository API edits, fetch the latest target file and its current blob SHA immediately before updating it; use the exact branch name and a clear commit message.
+- Make changes directly on `main`; do not create PRs or feature branches.
+- For repository API edits, fetch the latest target file and its current blob SHA immediately before updating it; use branch `main` and a clear commit message.
 - Never overwrite unrelated changes or use stale file content/SHA.
 - Never expose credentials, tokens, secrets, or private environment values in code, logs, commits, or responses.
 - Do not force-push, rewrite history, bypass branch protections, or merge without explicit user authorization.
