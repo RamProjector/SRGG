@@ -1,0 +1,59 @@
+{
+  "dataset": "AME2026 covariance archive",
+  "retrieval_date_utc": "2026-12-13",
+  "source_url": "https://amdc.impcas.ac.cn/masstables/Ame2026/covariance.zip",
+  "archive": {
+    "bytes": 9840759,
+    "sha256": "be0368c4bcd813916e2c1bb586feb9e285507dabe169a55203d252ea2f723f04",
+    "member": "covariance.mas26"
+  },
+  "extracted_source": {
+    "bytes": 62288220,
+    "sha256": "445210bd7ee925160a4167276de00af3aea59a383d8634ec5a203458055a43c0",
+    "physical_lines": 1112291,
+    "data_entries": 1112286,
+    "unit": "nu^2",
+    "nu_definition": "1e-9 u"
+  },
+  "audit": {
+    "workflow": "ISOVYRA Rust Core",
+    "run_id": 49106207017,
+    "code_commit": "dca638dee329cad141ff540671d34acd5205a94e",
+    "result": "passed",
+    "rust_tests": 145,
+    "rust_tests_failed": 0,
+    "formatting": "passed",
+    "clippy": "passed",
+    "unique_codes": 1491,
+    "diagonal_variances": 1491,
+    "expected_lower_triangle_entries": 1112286,
+    "missing_diagonal_codes": 0,
+    "negative_off_diagonal_covariances": 91520,
+    "special_particle_entries": 0,
+    "minimum_covariance_nu2": -103501880,
+    "maximum_covariance_nu2": 81665860000
+  },
+  "semantics": {
+    "code_format": "AAA ZZZ i, where AAA is mass number, ZZZ is proton number, and i is isomer-state digit",
+    "special_codes": {
+      "11": "pi+",
+      "12": "pi-"
+    },
+    "stored_triangle": "one ordered lower-triangular orientation; each diagonal is a variance",
+    "negative_off_diagonal": "valid covariance sign; not an error",
+    "validation_scope": "record grammar, code decoding, finite values, non-negative diagonal variances, lower-triangle order, sorted unique pair order, complete triangular entry count, and diagonal coverage",
+    "not_validated": "global positive-semidefiniteness/eigenvalue spectrum of the full 1491x1491 covariance matrix"
+  },
+  "citation": {
+    "part_ii": {
+      "title": "The AME2026 atomic mass evaluation (II). Tables, graphs and references",
+      "journal": "Chinese Physics C",
+      "volume": 50,
+      "issue": 12,
+      "article": "120003",
+      "year": 2026,
+      "doi": "10.1088/1674-1137/aebceb"
+    }
+  },
+  "note": "The archive and extracted data are not committed. Their exact byte identities are pinned here. The parser audits the complete lower triangle but does not certify global positive semidefiniteness."
+}
