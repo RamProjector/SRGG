@@ -110,7 +110,6 @@ pub enum NubaseHalfLife {
     Unparsed,
 }
 
-
 /// Whether a NUBASE intensity describes a decay mode or isotopic abundance.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum NubaseDecayDatumKind {
@@ -409,7 +408,6 @@ fn parse_half_life(value_raw: &str, unit_raw: &str, uncertainty_raw: &str) -> Nu
     }
 }
 
-
 fn parse_decay_data(raw: &str) -> Vec<NubaseDecayDatum> {
     raw.split(';')
         .map(str::trim)
@@ -432,9 +430,7 @@ fn parse_decay_datum(raw: &str) -> NubaseDecayDatum {
             .find(|(index, ch)| *index > 0 && matches!(*ch, '~' | '<' | '>'))
             .map(|(index, _)| (index, 0))
     });
-    let separator = separator.or_else(|| {
-        token.find(char::is_whitespace).map(|index| (index, 1))
-    });
+    let separator = separator.or_else(|| token.find(char::is_whitespace).map(|index| (index, 1)));
 
     let (mode, intensity_raw) = match separator {
         Some((index, separator_width)) => (
@@ -480,17 +476,25 @@ fn parse_decay_intensity(raw: &str) -> NubaseDecayIntensity {
 
     let mut parts = numeric_raw.split_whitespace();
     let Some(value_raw) = parts.next() else {
-        return NubaseDecayIntensity::Unparsed { raw: raw.to_owned() };
+        return NubaseDecayIntensity::Unparsed {
+            raw: raw.to_owned(),
+        };
     };
     let Ok(value) = value_raw.parse::<f64>() else {
-        return NubaseDecayIntensity::Unparsed { raw: raw.to_owned() };
+        return NubaseDecayIntensity::Unparsed {
+            raw: raw.to_owned(),
+        };
     };
     if !value.is_finite() || value < 0.0 {
-        return NubaseDecayIntensity::Unparsed { raw: raw.to_owned() };
+        return NubaseDecayIntensity::Unparsed {
+            raw: raw.to_owned(),
+        };
     }
     let uncertainty_raw = parts.next().map(str::to_owned);
     if parts.next().is_some() {
-        return NubaseDecayIntensity::Unparsed { raw: raw.to_owned() };
+        return NubaseDecayIntensity::Unparsed {
+            raw: raw.to_owned(),
+        };
     }
 
     match qualifier {
@@ -739,27 +743,47 @@ mod tests {
         let data = parse_decay_data("B-=100;B-n=16 1;B-2n ?");
         assert_eq!(data.len(), 3);
         assert_eq!(data[0].mode(), "B-");
-        assert_eq!(data[0].intensity(), &NubaseDecayIntensity::Exact {
-            percent: 100.0, uncertainty_raw: None,
-        });
-        assert_eq!(data[1].intensity(), &NubaseDecayIntensity::Exact {
-            percent: 16.0, uncertainty_raw: Some("1".to_owned()),
-        });
+        assert_eq!(
+            data[0].intensity(),
+            &NubaseDecayIntensity::Exact {
+                percent: 100.0,
+                uncertainty_raw: None,
+            }
+        );
+        assert_eq!(
+            data[1].intensity(),
+            &NubaseDecayIntensity::Exact {
+                percent: 16.0,
+                uncertainty_raw: Some("1".to_owned()),
+            }
+        );
         assert_eq!(data[2].intensity(), &NubaseDecayIntensity::Unknown);
     }
 
     #[test]
     fn parses_approximate_and_limit_qualifiers() {
         let data = parse_decay_data("IT~98.3;B+<1e-6;A>2.0");
-        assert_eq!(data[0].intensity(), &NubaseDecayIntensity::Approximate {
-            percent: 98.3, uncertainty_raw: None,
-        });
-        assert_eq!(data[1].intensity(), &NubaseDecayIntensity::LessThan {
-            limit_percent: 1.0e-6, uncertainty_raw: None,
-        });
-        assert_eq!(data[2].intensity(), &NubaseDecayIntensity::GreaterThan {
-            limit_percent: 2.0, uncertainty_raw: None,
-        });
+        assert_eq!(
+            data[0].intensity(),
+            &NubaseDecayIntensity::Approximate {
+                percent: 98.3,
+                uncertainty_raw: None,
+            }
+        );
+        assert_eq!(
+            data[1].intensity(),
+            &NubaseDecayIntensity::LessThan {
+                limit_percent: 1.0e-6,
+                uncertainty_raw: None,
+            }
+        );
+        assert_eq!(
+            data[2].intensity(),
+            &NubaseDecayIntensity::GreaterThan {
+                limit_percent: 2.0,
+                uncertainty_raw: None,
+            }
+        );
     }
 
     #[test]
@@ -767,9 +791,13 @@ mod tests {
         let data = parse_decay_data("IS=99.9855 78;B-=100");
         assert_eq!(data[0].kind(), NubaseDecayDatumKind::IsotopicAbundance);
         assert_eq!(data[1].kind(), NubaseDecayDatumKind::DecayMode);
-        assert_eq!(data[0].intensity(), &NubaseDecayIntensity::Exact {
-            percent: 99.9855, uncertainty_raw: Some("78".to_owned()),
-        });
+        assert_eq!(
+            data[0].intensity(),
+            &NubaseDecayIntensity::Exact {
+                percent: 99.9855,
+                uncertainty_raw: Some("78".to_owned()),
+            }
+        );
     }
 
     #[test]
@@ -778,9 +806,13 @@ mod tests {
         assert_eq!(data[0].raw(), "IT=100[gs=0,m=100]");
         assert_eq!(data[0].mode(), "IT");
         assert_eq!(data[0].annotation_raw(), Some("[gs=0,m=100]"));
-        assert_eq!(data[0].intensity(), &NubaseDecayIntensity::Exact {
-            percent: 100.0, uncertainty_raw: None,
-        });
+        assert_eq!(
+            data[0].intensity(),
+            &NubaseDecayIntensity::Exact {
+                percent: 100.0,
+                uncertainty_raw: None,
+            }
+        );
     }
 
     #[test]
@@ -791,5 +823,4 @@ mod tests {
         assert_eq!(data[1].mode(), "A");
         assert_eq!(data[1].intensity(), &NubaseDecayIntensity::Unspecified);
     }
-
 }
