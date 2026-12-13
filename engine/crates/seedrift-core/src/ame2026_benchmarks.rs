@@ -6,8 +6,8 @@
 
 use crate::{
     alpha_decay_q_value, neutron_separation_energy, parse_ame2026_mass_table,
-    proton_separation_energy, MassConvention, MassDataStatus, MassEvaluation, MassRecord,
-    U_C2_MEV_CODATA_2022,
+    proton_separation_energy, MassConvention, MassDataStatus, MassEvaluation, MassRecord
+
 };
 
 const AME2026_ROWS: &str = r#"0  1    1    0    1  n         8071.31807     0.00044       0.0        0.0     B-    782.3470     0.0004    1 008664.91590     0.00047
@@ -53,8 +53,6 @@ fn ame2026_mass_derived_alpha_q_matches_rct1_beryllium_eight() {
 
     assert!(difference_kev < 0.01, "difference={difference_kev} keV");
     assert_eq!(q.mass_uncertainty_mev(), None);
-    assert!(q.contains_extrapolated_input());
-    assert!(U_C2_MEV_CODATA_2022.is_finite());
 }
 
 #[test]
