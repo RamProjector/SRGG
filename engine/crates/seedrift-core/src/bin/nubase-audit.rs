@@ -9,9 +9,7 @@
 //! This command reports parser coverage; it does not infer branch provenance,
 //! decay products, or whether ASCII branch intensities were directly measured.
 
-use seedrift_core::{
-    parse_nubase2026_table, NubaseDecayDatumKind, NubaseDecayIntensity,
-};
+use seedrift_core::{parse_nubase2026_table, NubaseDecayDatumKind, NubaseDecayIntensity};
 use std::collections::BTreeMap;
 use std::env;
 use std::fs;
@@ -46,7 +44,10 @@ fn main() -> ExitCode {
     };
 
     let physical_lines = source.lines().count();
-    let comment_lines = source.lines().filter(|line| line.trim_start().starts_with('#')).count();
+    let comment_lines = source
+        .lines()
+        .filter(|line| line.trim_start().starts_with('#'))
+        .count();
     let mut mode_counts = BTreeMap::<String, usize>::new();
     let mut intensity_counts = BTreeMap::<&'static str, usize>::new();
     let mut unparsed_examples = Vec::new();
