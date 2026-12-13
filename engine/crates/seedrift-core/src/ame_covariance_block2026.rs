@@ -141,15 +141,24 @@ impl Ame2026CovarianceBlock {
         let requested = [first, second, third];
         let mut indices = [0usize; 3];
         for (slot, code) in requested.iter().enumerate() {
-            indices[slot] = self.codes.iter().position(|candidate| candidate == code)
+            indices[slot] = self
+                .codes
+                .iter()
+                .position(|candidate| candidate == code)
                 .ok_or(Ame2026CovarianceBlockError::MissingSelectedCode { code: code.raw() })?;
         }
         if indices[0] == indices[1] || indices[0] == indices[2] || indices[1] == indices[2] {
             return Err(Ame2026CovarianceBlockError::InvalidThreeMassSelection);
         }
-        let c01 = self.covariance_u2(indices[0], indices[1]).expect("validated block index");
-        let c02 = self.covariance_u2(indices[0], indices[2]).expect("validated block index");
-        let c12 = self.covariance_u2(indices[1], indices[2]).expect("validated block index");
+        let c01 = self
+            .covariance_u2(indices[0], indices[1])
+            .expect("validated block index");
+        let c02 = self
+            .covariance_u2(indices[0], indices[2])
+            .expect("validated block index");
+        let c12 = self
+            .covariance_u2(indices[1], indices[2])
+            .expect("validated block index");
         MassCovariance3::new(c01, c02, c12)
             .map_err(|_| Ame2026CovarianceBlockError::InvalidThreeMassSelection)
     }
@@ -219,7 +228,8 @@ mod tests {
                 entry(30010, 10000, 0.1, 5),
                 entry(10000, 10000, 0.5, 6),
             ],
-        ).unwrap();
+        )
+        .unwrap();
 
         let mapped = block.mass_covariance3(codes[2], codes[0], codes[1]).unwrap();
         assert!((mapped.first_second_u2() + 2.0e-19).abs() < 1.0e-34);
