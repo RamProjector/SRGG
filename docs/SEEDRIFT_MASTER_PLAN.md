@@ -1728,3 +1728,10 @@ This research establishes the statistical and thermodynamic bridge between micro
 The architectural conclusion is that Seedrift needs a hierarchy of compatible models rather than one universal solver or brute-force particle simulation. Every subsystem must declare its governing equations, units, conservation contracts, boundary conditions, constitutive assumptions, validity range, numerical method, uncertainty, and representation-transition losses. Entropy production and energy dissipation are not life-generation rules; they can sustain non-equilibrium chemistry but do not establish heredity or evolution.
 
 The document defines standalone benchmark ladders for statistical mechanics, transport, chemical thermodynamics, stochastic chemistry and phase transitions, plus a proposed implementation order. This is research/design guidance only: no runtime statistical-mechanics, transport, phase-transition, or abiogenesis implementation is claimed.
+
+
+### Research update — fluid dynamics, heat transfer, turbulence, multiphase flow and MHD (2026-12-13)
+
+Added `docs/SEEDRIFT_FLUID_DYNAMICS_HEAT_TRANSFER_TURBULENCE_MULTIPHASE_FLOW_AND_MHD_RESEARCH_2026-12-13.md`.
+
+This research covers continuum conservation laws, Navier–Stokes/Euler regimes, dimensionless analysis, turbulence (DNS/LES/RANS), conduction/convection/radiation, ideal and non-ideal MHD, multiphase and porous-media flow, finite-volume and alternative numerical methods, and domain-specific validation. The architectural conclusion is a shared conservation-oriented interface with specialized solvers for compressible flows, MHD, radiation hydrodynamics, convection, multiphase transport, and reactive porous systems. Scientific, numerical, and visual resolution must remain distinct. The document provides a staged implementation order and benchmark plan. Research only; no runtime solver is claimed.
