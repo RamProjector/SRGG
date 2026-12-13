@@ -2,7 +2,7 @@
 name = "seedrift-core"
 version = "0.1.0"
 edition = "2021"
-description = "Dependency-free foundational runtime primitives for the Seedrift engine"
+description = "Dependency-free foundational runtime primitives for the ISOVYRA scientific engine"
 license = "MIT"
 
 [lib]
