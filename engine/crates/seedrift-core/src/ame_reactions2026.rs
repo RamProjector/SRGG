@@ -371,6 +371,31 @@ mod tests {
     }
 
     #[test]
+    fn preserves_unclassified_dash_marker_without_assigning_meaning() {
+        let row = table_row(
+            4,
+            "Li",
+            3,
+            [
+                ("*", ""),
+                ("2390.48", "212.13"),
+                ("-", ""),
+                ("*", ""),
+                ("3084.41", "212.13"),
+                ("*", ""),
+            ],
+        );
+        let parsed = parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table1)
+            .expect("unclassified dash marker is preserved");
+        assert_eq!(
+            parsed[0].values()[2].status(),
+            Ame2026ReactionValueStatus::OtherMarker
+        );
+        assert_eq!(parsed[0].values()[2].raw_value(), "-");
+        assert_eq!(parsed[0].values()[2].value_kev(), None);
+    }
+
+    #[test]
     fn rejects_malformed_numeric_values_in_data_rows() {
         let row = table_row(
             2,
