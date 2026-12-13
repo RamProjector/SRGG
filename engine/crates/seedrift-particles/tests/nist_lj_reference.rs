@@ -75,9 +75,7 @@ fn normalized_rdf(
         .map(|(index, &count)| {
             let inner = index as f64 * bin_width;
             let outer = inner + bin_width;
-            let shell_volume = (4.0 / 3.0)
-                * std::f64::consts::PI
-                * (outer.powi(3) - inner.powi(3));
+            let shell_volume = (4.0 / 3.0) * std::f64::consts::PI * (outer.powi(3) - inner.powi(3));
             let ideal_pairs = samples as f64 * particle_count as f64 * density * 0.5 * shell_volume;
             ((inner + outer) * 0.5, count as f64 / ideal_pairs)
         })
