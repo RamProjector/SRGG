@@ -53,10 +53,7 @@ pub enum ReactionTermError {
 }
 
 impl ReactionTerm {
-    pub const fn new(
-        nuclide: Nuclide,
-        multiplicity: u32,
-    ) -> Result<Self, ReactionTermError> {
+    pub const fn new(nuclide: Nuclide, multiplicity: u32) -> Result<Self, ReactionTermError> {
         if multiplicity == 0 {
             return Err(ReactionTermError::ZeroMultiplicity);
         }
