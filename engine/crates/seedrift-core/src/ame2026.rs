@@ -83,9 +83,8 @@ pub fn parse_ame2026_mass_table(
             return Err(Ame2026ParseError::InconsistentMassNumber { line_number });
         }
 
-        if line.len() < 135 {
-            return Err(Ame2026ParseError::InvalidRow { line_number });
-        }
+        let padded_line = format!("{line:<135}");
+        let line = padded_line.as_str();
 
         let element_symbol = field(line, 20, 23)
             .unwrap_or_default()
@@ -121,7 +120,8 @@ pub fn parse_ame2026_mass_table(
                 None => return Err(Ame2026ParseError::InvalidMassUncertainty { line_number }),
             };
 
-        let estimated = mass_fraction_estimated
+        let estimated = mass_integer_field.contains('#')
+            || mass_fraction_estimated
             || uncertainty_estimated
             || mass_excess_field.contains('#');
         let data_status = if estimated {
