@@ -339,7 +339,7 @@ Official field map and examples: https://www.anl.gov/sites/www/files/2026-11/nub
 
 ## 14. NUBASE2026 decay-field grammar audit — 2026-12-13
 
-The official ASCII source header (lines 20–45) defines the fixed-width BR field and explicitly warns that the final branch in some two- or three-mode entries is calculated as a remainder to 100% in the ASCII representation. The file contains 6,197 physical lines including the header and 6,152 evaluated data records after the comment/header block; consumers must count parsed records rather than equating total file lines with nuclear states. The source header is authoritative for column boundaries and notation.
+The official ASCII source header (lines 20–45) defines the fixed-width BR field and explicitly warns that the final branch in some two- or three-mode entries is calculated as a remainder to 100% in the ASCII representation. The file contains 6,197 physical lines including the header and 6,151 evaluated data records after the comment/header block; consumers must count parsed records rather than equating total file lines with nuclear states. The source header is authoritative for column boundaries and notation.
 
 Official source: https://www.anl.gov/sites/www/files/2026-11/nubase.mas26.txt  
 Original evaluation: F. G. Kondev et al., *The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties*, Chinese Physics C 50 (2026) 120001, DOI: https://doi.org/10.1088/1674-1137/aebced.
