@@ -775,7 +775,7 @@ Pinned archive SHA-256: `be0368c4bcd813916e2c1bb586feb9e285507dabe169a55203d252e
 Pinned extracted source SHA-256: `445210bd7ee925160a4167276de00af3aea59a383d8634ec5a203458055a43c0`.
 Manifest: `engine/data/nuclear/ame2026-covariance-audit-manifest.json`.
 
-**Verification:** Rust Core workflow `49106207017` passed on code commit `dca638dee329cad141ff540671d34acd5205a94e`: 145 tests passed, formatting passed, Clippy passed, NUBASE audit passed, both AME reaction table audits passed, and the covariance archive audit passed.
+**Verification:** Rust Core workflow `49106465246` passed on code commit `416120f42fcec16b1454a7dca1a1fa2e1257595b`: 145 tests passed, formatting passed, Clippy passed, NUBASE audit passed, both AME reaction table audits passed, and the covariance archive audit passed. This run also includes the end-to-end (^{3}H\rightarrow{}^{3}He) benchmark using parsed covariance entries and the explicit \(\nu^2\rightarrow u^2\) conversion.
 
 **Additional exact covariance benchmark:** `Ame2026CovarianceEntry::covariance_u2()` now converts the parsed source unit ν² to u². The tritium-to-helium-3 beta-Q test parses the exact `covariance.mas26` diagonal and cross-covariance records, derives the standard uncertainties from the diagonal variances, and reproduces the published Q value and uncertainty. This connects source parsing, unit conversion, and the covariance-aware Q kernel in one regression test.
 
