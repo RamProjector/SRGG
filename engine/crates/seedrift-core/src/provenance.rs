@@ -32,6 +32,140 @@ pub enum Uncertainty {
     Unknown,
 }
 
+/// A validated covariance matrix for a named set of physical parameters.
+///
+/// Matrix entry (i, j) is expressed in the product of the declared SI units
+/// for parameters i and j. This type validates shape, identity, finiteness,
+/// symmetry, and positive semidefiniteness; it does not perform unit conversion
+/// or uncertainty propagation.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CorrelatedUncertainty {
+    parameter_ids: Vec<String>,
+    si_units: Vec<String>,
+    covariance: Vec<Vec<f64>>,
+}
+
+impl CorrelatedUncertainty {
+    pub fn new(
+        parameter_ids: Vec<String>,
+        si_units: Vec<String>,
+        covariance: Vec<Vec<f64>>,
+        relative_tolerance: f64,
+    ) -> Result<Self, ParameterError> {
+        let dimension = parameter_ids.len();
+        if dimension == 0 || si_units.len() != dimension || covariance.len() != dimension {
+            return Err(ParameterError::InvalidCovarianceShape);
+        }
+        if !relative_tolerance.is_finite() || relative_tolerance < 0.0 {
+            return Err(ParameterError::InvalidCovarianceTolerance);
+        }
+        if parameter_ids.iter().any(|id| id.trim().is_empty())
+            || si_units.iter().any(|unit| unit.trim().is_empty())
+        {
+            return Err(ParameterError::MissingIdentityOrUnit);
+        }
+        for (index, id) in parameter_ids.iter().enumerate() {
+            if parameter_ids[..index].iter().any(|previous| previous == id) {
+                return Err(ParameterError::DuplicateCovarianceParameter);
+            }
+        }
+        if covariance.iter().any(|row| row.len() != dimension) {
+            return Err(ParameterError::InvalidCovarianceShape);
+        }
+        if covariance.iter().flatten().any(|value| !value.is_finite()) {
+            return Err(ParameterError::NonFinite);
+        }
+        let scale = covariance
+            .iter()
+            .flatten()
+            .fold(0.0_f64, |maximum, value| maximum.max(value.abs()));
+        let tolerance = relative_tolerance * scale.max(f64::MIN_POSITIVE);
+        for row in 0..dimension {
+            for column in 0..row {
+                if (covariance[row][column] - covariance[column][row]).abs() > tolerance {
+                    return Err(ParameterError::NonSymmetricCovariance);
+                }
+            }
+        }
+        if !is_positive_semidefinite(&covariance, tolerance) {
+            return Err(ParameterError::NonPositiveSemidefiniteCovariance);
+        }
+        Ok(Self {
+            parameter_ids,
+            si_units,
+            covariance,
+        })
+    }
+
+    pub fn parameter_ids(&self) -> &[String] {
+        &self.parameter_ids
+    }
+
+    pub fn si_units(&self) -> &[String] {
+        &self.si_units
+    }
+
+    pub fn matrix(&self) -> &[Vec<f64>] {
+        &self.covariance
+    }
+}
+
+fn is_positive_semidefinite(matrix: &[Vec<f64>], tolerance: f64) -> bool {
+    let dimension = matrix.len();
+    let mut diagonalized = matrix.to_vec();
+    let maximum_iterations = 64_usize.saturating_mul(dimension).saturating_mul(dimension).max(1);
+
+    for _ in 0..maximum_iterations {
+        let mut pivot = (0, 0);
+        let mut largest = 0.0_f64;
+        for row in 0..dimension {
+            for column in (row + 1)..dimension {
+                let magnitude = diagonalized[row][column].abs();
+                if magnitude > largest {
+                    largest = magnitude;
+                    pivot = (row, column);
+                }
+            }
+        }
+        if largest <= tolerance {
+            return diagonalized
+                .iter()
+                .enumerate()
+                .all(|(index, row)| row[index] >= -tolerance);
+        }
+
+        let (p, q) = pivot;
+        let app = diagonalized[p][p];
+        let aqq = diagonalized[q][q];
+        let apq = diagonalized[p][q];
+        let angle = 0.5 * (2.0 * apq).atan2(aqq - app);
+        let cosine = angle.cos();
+        let sine = angle.sin();
+
+        for index in 0..dimension {
+            if index != p && index != q {
+                let aip = diagonalized[index][p];
+                let aiq = diagonalized[index][q];
+                let new_ip = cosine * aip - sine * aiq;
+                let new_iq = sine * aip + cosine * aiq;
+                diagonalized[index][p] = new_ip;
+                diagonalized[p][index] = new_ip;
+                diagonalized[index][q] = new_iq;
+                diagonalized[q][index] = new_iq;
+            }
+        }
+        diagonalized[p][p] = cosine * cosine * app
+            - 2.0 * sine * cosine * apq
+            + sine * sine * aqq;
+        diagonalized[q][q] = sine * sine * app
+            + 2.0 * sine * cosine * apq
+            + cosine * cosine * aqq;
+        diagonalized[p][q] = 0.0;
+        diagonalized[q][p] = 0.0;
+    }
+    false
+}
+
 /// Immutable reference to the evidence used to define or estimate a parameter.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EvidenceRef {
@@ -312,6 +446,11 @@ pub enum ParameterError {
     InconsistentEvidenceAndUncertainty,
     EmptyValidityDomain,
     DuplicateDomainAxis,
+    InvalidCovarianceShape,
+    InvalidCovarianceTolerance,
+    DuplicateCovarianceParameter,
+    NonSymmetricCovariance,
+    NonPositiveSemidefiniteCovariance,
 }
 
 #[cfg(test)]
@@ -326,6 +465,67 @@ mod tests {
             Some("sha256:abc123".to_owned()),
         )
         .expect("valid evidence reference")
+    }
+
+    #[test]
+    fn correlated_uncertainty_accepts_symmetric_positive_semidefinite_matrix() {
+        let covariance = CorrelatedUncertainty::new(
+            vec!["mass_a".to_owned(), "mass_b".to_owned()],
+            vec!["kg".to_owned(), "kg".to_owned()],
+            vec![vec![4.0, 1.0], vec![1.0, 9.0]],
+            1.0e-12,
+        )
+        .expect("valid covariance matrix");
+        assert_eq!(covariance.parameter_ids(), &["mass_a", "mass_b"]);
+        assert_eq!(covariance.matrix()[0][1], 1.0);
+    }
+
+    #[test]
+    fn correlated_uncertainty_rejects_invalid_shape_identity_and_asymmetry() {
+        assert_eq!(
+            CorrelatedUncertainty::new(vec![], vec![], vec![], 1.0e-12),
+            Err(ParameterError::InvalidCovarianceShape)
+        );
+        assert_eq!(
+            CorrelatedUncertainty::new(
+                vec!["x".to_owned(), "x".to_owned()],
+                vec!["m".to_owned(), "m".to_owned()],
+                vec![vec![1.0, 0.0], vec![0.0, 1.0]],
+                1.0e-12,
+            ),
+            Err(ParameterError::DuplicateCovarianceParameter)
+        );
+        assert_eq!(
+            CorrelatedUncertainty::new(
+                vec!["x".to_owned(), "y".to_owned()],
+                vec!["m".to_owned(), "s".to_owned()],
+                vec![vec![1.0, 0.2], vec![0.1, 1.0]],
+                1.0e-12,
+            ),
+            Err(ParameterError::NonSymmetricCovariance)
+        );
+    }
+
+    #[test]
+    fn correlated_uncertainty_rejects_negative_variance_and_non_psd_matrix() {
+        assert_eq!(
+            CorrelatedUncertainty::new(
+                vec!["x".to_owned()],
+                vec!["m".to_owned()],
+                vec![vec![-1.0]],
+                1.0e-12,
+            ),
+            Err(ParameterError::NonPositiveSemidefiniteCovariance)
+        );
+        assert_eq!(
+            CorrelatedUncertainty::new(
+                vec!["x".to_owned(), "y".to_owned()],
+                vec!["m".to_owned(), "m".to_owned()],
+                vec![vec![1.0, 2.0], vec![2.0, 1.0]],
+                1.0e-12,
+            ),
+            Err(ParameterError::NonPositiveSemidefiniteCovariance)
+        );
     }
 
     #[test]
