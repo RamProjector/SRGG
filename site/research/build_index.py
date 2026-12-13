@@ -46,9 +46,9 @@ def classify(name: str) -> str:
     # Planetary subdisciplines are intentionally disaggregated; the old single
     # Planetary & astrophysics bucket obscured distinct research programmes.
     if "planetary" in n:
-        if any(k in n for k in ("seismic", "geophysical", "geophysics", "gravity_field",
-                                "magnetic_anomal", "impactor", "subsurface",
-                                "seismo", "observatory")):
+        if any(k in n for k in ("seismic", "geophysical", "geophysics", "gravity_field", "geopotential", "magnetism", "dynamo",
+                                "magnetosphere", "magnetohydro", "impactor", "subsurface",
+                                "seismo", "observatory", "radiation_physics", "geothermal")):
             return "Planetary geophysics & seismology"
         if any(k in n for k in ("atmospher", "climate", "ocean", "water_cycle",
                                 "hydrolog", "weather", "cloud", "precipitation")):
