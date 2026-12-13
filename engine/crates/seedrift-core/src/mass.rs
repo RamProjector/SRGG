@@ -549,6 +549,18 @@ impl MassCovariance3 {
             second_third_u2,
         })
     }
+
+    pub const fn first_second_u2(self) -> f64 {
+        self.first_second_u2
+    }
+
+    pub const fn first_third_u2(self) -> f64 {
+        self.first_third_u2
+    }
+
+    pub const fn second_third_u2(self) -> f64 {
+        self.second_third_u2
+    }
 }
 
 /// Alpha-decay total Q value using neutral atomic masses:
