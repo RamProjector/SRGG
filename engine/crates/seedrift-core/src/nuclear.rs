@@ -401,3 +401,144 @@ mod radioactive_decay_tests {
         assert!(values.windows(2).all(|pair| pair[1] <= pair[0]));
     }
 }
+
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BatemanError {
+    InvalidPopulation,
+    InvalidDecayConstant,
+    InvalidBranchingFraction,
+    InvalidElapsedTime,
+}
+
+/// Analytic two-member parent -> daughter decay chain for constant rates.
+///
+/// The branching fraction is the fraction of parent decays feeding this
+/// daughter. Other branches are not represented by this two-member result.
+pub fn two_member_decay_chain(
+    parent_initial: f64,
+    daughter_initial: f64,
+    parent_decay_constant_per_second: f64,
+    daughter_decay_constant_per_second: f64,
+    branching_fraction: f64,
+    elapsed_seconds: f64,
+) -> Result<(f64, f64), BatemanError> {
+    if !parent_initial.is_finite()
+        || parent_initial < 0.0
+        || !daughter_initial.is_finite()
+        || daughter_initial < 0.0
+    {
+        return Err(BatemanError::InvalidPopulation);
+    }
+    if !parent_decay_constant_per_second.is_finite()
+        || parent_decay_constant_per_second < 0.0
+        || !daughter_decay_constant_per_second.is_finite()
+        || daughter_decay_constant_per_second < 0.0
+    {
+        return Err(BatemanError::InvalidDecayConstant);
+    }
+    if !branching_fraction.is_finite() || !(0.0..=1.0).contains(&branching_fraction) {
+        return Err(BatemanError::InvalidBranchingFraction);
+    }
+    if !elapsed_seconds.is_finite() || elapsed_seconds < 0.0 {
+        return Err(BatemanError::InvalidElapsedTime);
+    }
+
+    let parent_rate = parent_decay_constant_per_second;
+    let daughter_rate = daughter_decay_constant_per_second;
+    let parent_survival = (-parent_rate * elapsed_seconds).exp();
+    let daughter_survival = (-daughter_rate * elapsed_seconds).exp();
+    let parent_final = parent_initial * parent_survival;
+    let rate_difference = daughter_rate - parent_rate;
+
+    let integrated_parent = if rate_difference == 0.0 {
+        elapsed_seconds * parent_survival
+    } else if rate_difference > 0.0 {
+        parent_survival * (-(-rate_difference * elapsed_seconds).exp_m1())
+            / rate_difference
+    } else {
+        daughter_survival * (rate_difference * elapsed_seconds).exp_m1()
+            / rate_difference
+    };
+
+    let daughter_source =
+        branching_fraction * parent_rate * parent_initial * integrated_parent;
+    let daughter_final = daughter_initial * daughter_survival + daughter_source;
+
+    Ok((parent_final, daughter_final))
+}
+
+#[cfg(test)]
+mod bateman_tests {
+    use super::*;
+
+    fn evolve(
+        parent_rate: f64,
+        daughter_rate: f64,
+        branch: f64,
+        elapsed: f64,
+    ) -> (f64, f64) {
+        two_member_decay_chain(100.0, 0.0, parent_rate, daughter_rate, branch, elapsed)
+            .expect("valid decay chain")
+    }
+
+    #[test]
+    fn equal_decay_constants_use_analytic_limit() {
+        let (parent, daughter) = evolve(0.2, 0.2, 1.0, 3.0);
+        let expected_parent = 100.0 * (-0.6_f64).exp();
+        let expected_daughter = 100.0 * 0.2 * 3.0 * (-0.6_f64).exp();
+        assert!((parent - expected_parent).abs() < 1e-13);
+        assert!((daughter - expected_daughter).abs() < 1e-13);
+    }
+
+    #[test]
+    fn unequal_rates_match_bateman_solution() {
+        let (parent, daughter) = evolve(0.5, 0.1, 1.0, 2.0);
+        let expected_parent = 100.0 * (-1.0_f64).exp();
+        let expected_daughter =
+            100.0 * 0.5 / (0.1 - 0.5) * ((-1.0_f64).exp() - (-0.2_f64).exp());
+        assert!((parent - expected_parent).abs() < 1e-13);
+        assert!((daughter - expected_daughter).abs() < 1e-13);
+    }
+
+    #[test]
+    fn near_equal_rates_remain_finite_and_continuous() {
+        let equal = evolve(0.2, 0.2, 1.0, 3.0).1;
+        let near = evolve(0.2, 0.2 + 1e-12, 1.0, 3.0).1;
+        assert!(near.is_finite());
+        assert!((near - equal).abs() < 1e-9);
+    }
+
+    #[test]
+    fn zero_branching_produces_no_daughter_from_parent() {
+        let (_, daughter) = evolve(0.5, 0.1, 0.0, 2.0);
+        assert_eq!(daughter, 0.0);
+    }
+
+    #[test]
+    fn zero_parent_rate_preserves_parent_and_daughter() {
+        let (parent, daughter) = two_member_decay_chain(10.0, 4.0, 0.0, 0.0, 1.0, 50.0)
+            .expect("valid stable chain");
+        assert_eq!((parent, daughter), (10.0, 4.0));
+    }
+
+    #[test]
+    fn invalid_chain_inputs_are_rejected() {
+        assert_eq!(
+            two_member_decay_chain(-1.0, 0.0, 1.0, 1.0, 1.0, 1.0),
+            Err(BatemanError::InvalidPopulation)
+        );
+        assert_eq!(
+            two_member_decay_chain(1.0, 0.0, -1.0, 1.0, 1.0, 1.0),
+            Err(BatemanError::InvalidDecayConstant)
+        );
+        assert_eq!(
+            two_member_decay_chain(1.0, 0.0, 1.0, 1.0, 1.1, 1.0),
+            Err(BatemanError::InvalidBranchingFraction)
+        );
+        assert_eq!(
+            two_member_decay_chain(1.0, 0.0, 1.0, 1.0, 1.0, -1.0),
+            Err(BatemanError::InvalidElapsedTime)
+        );
+    }
+}
