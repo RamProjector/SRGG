@@ -165,10 +165,7 @@ pub fn parse_nubase2026_table(input: &str) -> Result<Vec<Nubase2026Entry>, Nubas
 
         let padded_line = format!("{line:<209}");
         let line = padded_line.as_str();
-        let element_label = field(line, 11, 16)
-            .unwrap_or_default()
-            .trim()
-            .to_owned();
+        let element_label = field(line, 11, 16).unwrap_or_default().trim().to_owned();
         if element_label.is_empty() {
             return Err(Nubase2026ParseError::InvalidRow { line_number });
         }
@@ -181,9 +178,7 @@ pub fn parse_nubase2026_table(input: &str) -> Result<Vec<Nubase2026Entry>, Nubas
         let state_id = if state_index == 0 {
             NuclearStateId::Ground
         } else if matches!(state_symbol, Some('m' | 'n')) {
-            NuclearStateId::Isomer {
-                index: state_index,
-            }
+            NuclearStateId::Isomer { index: state_index }
         } else {
             NuclearStateId::Evaluated {
                 index: state_index,
@@ -201,43 +196,20 @@ pub fn parse_nubase2026_table(input: &str) -> Result<Vec<Nubase2026Entry>, Nubas
             state_symbol,
             element_label,
             mass_excess_kev: numeric_field(field(line, 18, 31).unwrap_or_default()),
-            mass_excess_uncertainty_kev: numeric_field(
-                field(line, 31, 42).unwrap_or_default(),
-            ),
+            mass_excess_uncertainty_kev: numeric_field(field(line, 31, 42).unwrap_or_default()),
             excitation_energy_kev: numeric_field(field(line, 42, 54).unwrap_or_default()),
             excitation_energy_uncertainty_kev: numeric_field(
                 field(line, 54, 65).unwrap_or_default(),
             ),
-            excitation_origin: field(line, 65, 67)
-                .unwrap_or_default()
-                .trim()
-                .to_owned(),
+            excitation_origin: field(line, 65, 67).unwrap_or_default().trim().to_owned(),
             isomer_order_uncertain: field(line, 67, 68).unwrap_or_default().contains('*'),
             isomer_order_reversed: field(line, 68, 69).unwrap_or_default().contains('&'),
-            half_life_raw: field(line, 69, 78)
-                .unwrap_or_default()
-                .trim()
-                .to_owned(),
-            half_life_unit_raw: field(line, 78, 80)
-                .unwrap_or_default()
-                .trim()
-                .to_owned(),
-            half_life_uncertainty_raw: field(line, 81, 88)
-                .unwrap_or_default()
-                .trim()
-                .to_owned(),
-            spin_parity_raw: field(line, 88, 102)
-                .unwrap_or_default()
-                .trim()
-                .to_owned(),
-            ensdf_year_raw: field(line, 102, 104)
-                .unwrap_or_default()
-                .trim()
-                .to_owned(),
-            decay_data_raw: field(line, 119, 209)
-                .unwrap_or_default()
-                .trim()
-                .to_owned(),
+            half_life_raw: field(line, 69, 78).unwrap_or_default().trim().to_owned(),
+            half_life_unit_raw: field(line, 78, 80).unwrap_or_default().trim().to_owned(),
+            half_life_uncertainty_raw: field(line, 81, 88).unwrap_or_default().trim().to_owned(),
+            spin_parity_raw: field(line, 88, 102).unwrap_or_default().trim().to_owned(),
+            ensdf_year_raw: field(line, 102, 104).unwrap_or_default().trim().to_owned(),
+            decay_data_raw: field(line, 119, 209).unwrap_or_default().trim().to_owned(),
             source_line_number: line_number,
         });
     }
@@ -265,7 +237,10 @@ fn numeric_field(raw: &str) -> NubaseNumericField {
     let value = if normalized.is_empty() || normalized.contains('*') {
         None
     } else {
-        normalized.parse::<f64>().ok().filter(|value| value.is_finite())
+        normalized
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite())
     };
     NubaseNumericField {
         raw,
@@ -289,10 +264,9 @@ mod tests {
 
     #[test]
     fn parses_ground_state_mass_half_life_and_decay_text() {
-        let parsed = parse_nubase2026_table(&format!(
-            "# NUBASE header\n{NEUTRON_ROW}\n{C12_STABLE_ROW}"
-        ))
-        .expect("valid NUBASE rows");
+        let parsed =
+            parse_nubase2026_table(&format!("# NUBASE header\n{NEUTRON_ROW}\n{C12_STABLE_ROW}"))
+                .expect("valid NUBASE rows");
 
         assert_eq!(parsed.len(), 2);
         assert_eq!(parsed[0].state().state_id(), NuclearStateId::Ground);
