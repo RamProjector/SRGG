@@ -385,8 +385,8 @@ mod radioactive_decay_tests {
     #[test]
     fn exponential_decay_obeys_semigroup_property() {
         let law = decay(3.0);
-        let sequential = law.remaining_fraction(2.0).unwrap()
-            * law.remaining_fraction(7.0).unwrap();
+        let sequential =
+            law.remaining_fraction(2.0).unwrap() * law.remaining_fraction(7.0).unwrap();
         let combined = law.remaining_fraction(9.0).unwrap();
         assert!((sequential - combined).abs() < 1e-15);
     }
