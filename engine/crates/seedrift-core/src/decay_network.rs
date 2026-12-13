@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use crate::decay_scheme::{
-    BranchSchemeCompleteness, DecayBranchScheme, DecayConservationError, DecayProduct,
+    DecayBranchScheme, DecayConservationError, DecayProduct,
     NuclearState,
 };
 
@@ -174,11 +174,6 @@ impl DecayNetwork {
             // currently accounted for.
             generator_s_inv[parent_index][parent_index] -= decay_constant;
 
-            // Read completeness explicitly to make the untracked-sink
-            // semantics part of the implementation contract.
-            if let BranchSchemeCompleteness::Incomplete { .. } = scheme.completeness() {
-                // The unaccounted fraction is intentionally not distributed.
-            }
         }
 
         for (parent_index, node) in nodes.iter().enumerate() {
