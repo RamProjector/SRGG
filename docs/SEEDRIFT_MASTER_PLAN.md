@@ -1911,21 +1911,34 @@ The initial contract provides:
 - validation for invalid identities, same-reservoir transfers, non-finite/negative scalar amounts, mismatched scalar/vector representations, invalid intervals, and non-finite accumulation;
 - tests for internal cancellation, duplicate-event rejection, invalid metadata/amounts, frame-tagged momentum transfer, and species identity separation.
 
-This is a first in-memory accounting primitive, not a completed conservation framework. It is not yet integrated with a physical solver, transactional rollback/checkpointing, persistent event storage, explicit external-boundary endpoint types, transfer uncertainty/covariance, reservoir inventories, or automated mass/energy/charge/elemental balance acceptance. It does not derive the physical transfer amounts; domain solvers remain responsible for that derivation. Do not claim global conservation merely because transfers can be recorded.
+The ledger remains an in-memory accounting primitive, not a completed conservation framework. It does not derive physically correct transfer amounts; domain solvers remain responsible for that derivation. Do not claim global conservation merely because transfers can be recorded.
 
-### Validation state
+### 2026-12-14 correction — explicit boundary accounting
 
-For commit `35728a1008827ea62eda70af426243281020265c`, the Rust Core workflow reported formatting, workspace tests, Clippy with warnings denied, scientific CLI smoke tests, release CLI build, and artifact staging/upload as successful. The NIST reference benchmark was still running at the time of this update, so the full Rust workflow conclusion and official data audits remain pending. Rendered Visual Review passed. Build and Release was still running; no final release/deployment claim is made here.
+The initial implementation above has since been extended with explicit endpoint scope:
+- `ReservoirScope::Internal` and `ReservoirScope::ExternalBoundary`;
+- `ReservoirId::external_boundary` for a named external boundary reservoir;
+- `net_change_for_scope` so internal and boundary exchange can be audited separately;
+- tests for boundary flux, empty/duplicate reservoir selections, and scope-level accounting.
+
+The Newtonian pair-force test also records the equal-and-opposite `F Δt` impulse as an internal momentum exchange. This is a focused accounting integration test, not general solver coupling.
+
+Still absent: persistent event storage, transactional rollback/checkpoint semantics, transfer uncertainty/covariance, reservoir inventories, and automated global mass/energy/charge/elemental acceptance. The ledger does not by itself establish conservation for any physical model.
+
+### Validation state — 2026-12-14
+
+The latest Rust Core run on `5f381e75557014bdc3a287c9b9f65a829453cadc` (`49170301048`) passed formatting, workspace tests, Clippy with warnings denied, scientific CLI smoke tests, release CLI build, NIST benchmark execution, NUBASE2026 source audit, AME2026 reaction-table audit, covariance archive audit, and the rounded covariance matrix PSD check. The workflow intentionally failed at its final NIST acceptance gate: the `ρ*=0.900` pressure comparison remains outside the `0.20` screening tolerance (previously measured residual `-0.2823`). No tolerance was widened. The covariance archive check passed with numerical tolerance; it does not reconstruct the pre-rounding fitted covariance.
+
+Rendered Visual Review and Build/Release completed successfully for the current main line. The exchange ledger remains an infrastructure prototype.
 
 ### Next Gate 0 work
 
-1. Make boundary reservoirs explicit and prevent accidental omission of external fluxes from closed-system audits.
-2. Add uncertainty metadata appropriate to scalar and vector transfers; do not assume independence or invent covariance.
-3. Define transaction/checkpoint semantics so failed solver steps cannot leave partial transfers or consume event IDs irreversibly.
-4. Introduce a versioned physical-model manifest that pins governing equations, assumptions, units, evidence, validity predicates, required invariants, and solver compatibility.
-5. Integrate the contract with one small analytic mechanics or thermodynamics benchmark before expanding to cross-domain solver coupling.
+1. Add uncertainty metadata appropriate to scalar and vector transfers; preserve correlation and source provenance.
+2. Define transaction/checkpoint semantics so failed solver steps cannot leave partial transfers or consume event IDs irreversibly.
+3. Introduce a versioned physical-model manifest that pins governing equations, assumptions, units, evidence, validity predicates, required invariants, and solver compatibility.
+4. Integrate exchange accounting with solver steps using explicit commit/rollback boundaries, then validate closed-system and open-system balance independently.
 
-The ledger remains an infrastructure prototype. Gate 0 remains open; no new universe-generation or measurement-laboratory stage is authorized by this increment.
+Gate 0 remains open; no new universe-generation or measurement-laboratory stage is authorized by this increment.
 
 
 ## 12. First executable classical-gravity kernel (2026-12-13)
