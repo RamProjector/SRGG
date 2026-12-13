@@ -876,7 +876,10 @@ mod tests {
         assert_eq!(unit, NubaseTimeUnit::ScaledYear { multiplier: 1.0e24 });
         assert!((seconds - 2.17 * 1.0e24 * 31_557_600.0).abs() < 1.0e20);
         assert_eq!(entries[1].decay_data().len(), 3);
-        assert_eq!(entries[1].decay_data()[0].kind(), NubaseDecayDatumKind::IsotopicAbundance);
+        assert_eq!(
+            entries[1].decay_data()[0].kind(),
+            NubaseDecayDatumKind::IsotopicAbundance
+        );
         assert_eq!(entries[1].decay_data()[1].mode(), "B-");
         assert_eq!(entries[1].decay_data()[2].mode(), "EC");
     }
@@ -897,5 +900,4 @@ mod tests {
             }
         );
     }
-
 }
