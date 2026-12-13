@@ -56,7 +56,7 @@ fn mass(z: u16, a: u16) -> MassRecord {
         .iter()
         .find(|entry| {
             let nuclide = entry.record().state().nuclide();
-            nuclide.proton_number() == z && nuclide.mass_number() == a
+            nuclide.proton_number() == z && nuclide.mass_number() == u32::from(a)
         })
         .unwrap_or_else(|| panic!("missing AME2026 nuclide Z={z}, A={a}"))
         .record()
