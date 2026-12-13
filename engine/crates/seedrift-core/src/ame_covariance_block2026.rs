@@ -4,9 +4,13 @@
 //! nu = 1e-9 u. This API assembles only the requested block, preserves signed
 //! off-diagonal values, and refuses incomplete or duplicated selected pairs.
 
-use crate::ame_covariance2026::{Ame2026CovarianceCode, Ame2026CovarianceEntry};
+use crate::ame_covariance2026::{
+    parse_ame2026_covariance_line, Ame2026CovarianceCode, Ame2026CovarianceEntry,
+    Ame2026CovarianceParseError,
+};
 use crate::mass::MassCovariance3;
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::BufRead;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Ame2026CovarianceBlockError {
@@ -19,6 +23,13 @@ pub enum Ame2026CovarianceBlockError {
     InvalidThreeMassSelection,
 }
 
+#[derive(Debug)]
+pub enum Ame2026CovarianceBlockReadError {
+    Io(std::io::Error),
+    Parse(Ame2026CovarianceParseError),
+    Block(Ame2026CovarianceBlockError),
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ame2026CovarianceBlock {
     codes: Vec<Ame2026CovarianceCode>,
@@ -27,6 +38,49 @@ pub struct Ame2026CovarianceBlock {
 }
 
 impl Ame2026CovarianceBlock {
+    /// Scans a covariance source once while retaining only records needed for
+    /// the requested block. Memory use is proportional to the selected block,
+    /// not the full AME2026 archive.
+    pub fn from_reader<R: BufRead>(
+        selected_codes: &[Ame2026CovarianceCode],
+        reader: R,
+    ) -> Result<Self, Ame2026CovarianceBlockReadError> {
+        if selected_codes.is_empty() {
+            return Err(Ame2026CovarianceBlockReadError::Block(
+                Ame2026CovarianceBlockError::EmptySelection,
+            ));
+        }
+
+        let mut selected = BTreeSet::new();
+        for code in selected_codes {
+            if !selected.insert(code.raw()) {
+                return Err(Ame2026CovarianceBlockReadError::Block(
+                    Ame2026CovarianceBlockError::DuplicateSelectedCode { code: code.raw() },
+                ));
+            }
+        }
+
+        let mut entries = Vec::with_capacity(
+            selected_codes.len() * (selected_codes.len() + 1) / 2,
+        );
+        for (index, line) in reader.lines().enumerate() {
+            let line = line.map_err(Ame2026CovarianceBlockReadError::Io)?;
+            let line_number = index + 1;
+            if let Some(entry) = parse_ame2026_covariance_line(&line, line_number)
+                .map_err(Ame2026CovarianceBlockReadError::Parse)?
+            {
+                let first = entry.first().raw();
+                let second = entry.second().raw();
+                if selected.contains(&first) && selected.contains(&second) {
+                    entries.push(entry);
+                }
+            }
+        }
+
+        Self::from_entries(selected_codes, entries)
+            .map_err(Ame2026CovarianceBlockReadError::Block)
+    }
+
     /// Builds a complete symmetric block in the exact order of selected_codes.
     ///
     /// Entries outside the requested block are ignored. Every diagonal and
@@ -182,6 +236,30 @@ mod tests {
         parse_ame2026_covariance_line(&text, line)
             .expect("valid covariance syntax")
             .expect("covariance record")
+    }
+
+    #[test]
+    fn reader_extracts_only_selected_records_and_keeps_source_lines() {
+        let codes = [
+            Ame2026CovarianceCode::from_raw(30020).unwrap(),
+            Ame2026CovarianceCode::from_raw(30010).unwrap(),
+        ];
+        let source = concat!(
+            "AME covariance header\\n",
+            "30020 30020 0.7\\n",
+            "40020 40020 9.9\\n",
+            "30020 30010 -0.2\\n",
+            "30010 30010 0.6\\n",
+        );
+        let block = Ame2026CovarianceBlock::from_reader(
+            &codes,
+            std::io::Cursor::new(source),
+        )
+        .unwrap();
+
+        assert_eq!(block.dimension(), 2);
+        assert_eq!(block.source_line_number(0, 1), Some(4));
+        assert_eq!(block.covariance_nu2(0, 1), Some(-0.2));
     }
 
     #[test]
