@@ -33,14 +33,16 @@ impl NubaseNumericField {
 /// convention (365.25 days); the original unit and text remain available.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum NubaseTimeUnit {
-    Year, Day, Hour, Minute, Second, Millisecond, Microsecond,
-    Nanosecond, Picosecond, Femtosecond, Attosecond,
+    Year, ScaledYear { multiplier: f64 }, Day, Hour, Minute, Second,
+    Millisecond, Microsecond, Nanosecond, Picosecond, Femtosecond,
+    Attosecond, Zeptosecond, Yoctosecond,
 }
 
 impl NubaseTimeUnit {
     pub const fn seconds_per_unit(self) -> f64 {
         match self {
             Self::Year => 31_557_600.0,
+            Self::ScaledYear { multiplier } => 31_557_600.0 * multiplier,
             Self::Day => 86_400.0,
             Self::Hour => 3_600.0,
             Self::Minute => 60.0,
@@ -56,12 +58,24 @@ impl NubaseTimeUnit {
 
     fn parse(raw: &str) -> Option<Self> {
         match raw.trim() {
-            "y" => Some(Self::Year), "d" => Some(Self::Day),
+            "y" => Some(Self::Year),
+            "ky" => Some(Self::ScaledYear { multiplier: 1.0e3 }),
+            "My" => Some(Self::ScaledYear { multiplier: 1.0e6 }),
+            "Gy" => Some(Self::ScaledYear { multiplier: 1.0e9 }),
+            "Ty" => Some(Self::ScaledYear { multiplier: 1.0e12 }),
+            "Py" => Some(Self::ScaledYear { multiplier: 1.0e15 }),
+            "Ey" => Some(Self::ScaledYear { multiplier: 1.0e18 }),
+            "Zy" => Some(Self::ScaledYear { multiplier: 1.0e21 }),
+            "Yy" => Some(Self::ScaledYear { multiplier: 1.0e24 }),
+            "d" => Some(Self::Day),
             "h" => Some(Self::Hour), "m" => Some(Self::Minute),
             "s" => Some(Self::Second), "ms" => Some(Self::Millisecond),
             "us" => Some(Self::Microsecond), "ns" => Some(Self::Nanosecond),
             "ps" => Some(Self::Picosecond), "fs" => Some(Self::Femtosecond),
-            "as" => Some(Self::Attosecond), _ => None,
+            "as" => Some(Self::Attosecond),
+            "zs" => Some(Self::Zeptosecond),
+            "ys" => Some(Self::Yoctosecond),
+            _ => None,
         }
     }
 }
@@ -70,7 +84,7 @@ impl NubaseTimeUnit {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum NubaseHalfLife {
     Stable,
-    Finite { seconds: f64, uncertainty_seconds: Option<f64>, unit: NubaseTimeUnit },
+    Finite { seconds: f64, uncertainty_seconds: Option<f64>, unit: NubaseTimeUnit, estimated: bool, approximate: bool },
     Unparsed,
 }
 
@@ -282,25 +296,42 @@ fn parse_half_life(value_raw: &str, unit_raw: &str, uncertainty_raw: &str) -> Nu
     let Some(unit) = NubaseTimeUnit::parse(unit_raw) else {
         return NubaseHalfLife::Unparsed;
     };
-    let Ok(value) = value_raw.parse::<f64>() else {
+
+    // NUBASE uses '#' for TNN estimates and '~' for approximate values.
+    // Inequality limits remain unparsed rather than being treated as exact.
+    let mut value_text = value_raw.trim();
+    let approximate = value_text.starts_with('~');
+    if approximate {
+        value_text = &value_text[1..];
+    }
+    let estimated = value_text.ends_with('#');
+    if estimated {
+        value_text = &value_text[..value_text.len() - 1];
+    }
+    let Ok(value) = value_text.trim().parse::<f64>() else {
         return NubaseHalfLife::Unparsed;
     };
     if !value.is_finite() || value <= 0.0 {
         return NubaseHalfLife::Unparsed;
     }
-    let uncertainty = if uncertainty_raw.is_empty() || uncertainty_raw == "-" {
-        None
-    } else {
-        match uncertainty_raw.parse::<f64>() {
-            Ok(value) if value.is_finite() && value >= 0.0 => Some(value * unit.seconds_per_unit()),
-            _ => return NubaseHalfLife::Unparsed,
-        }
-    };
+
+    // Some dT fields contain limits/annotations (e.g. ">550ns"). Keep the
+    // central half-life usable, but expose no scalar uncertainty in that case.
+    let uncertainty = uncertainty_raw.trim().parse::<f64>().ok()
+        .filter(|value| value.is_finite() && *value >= 0.0)
+        .map(|value| value * unit.seconds_per_unit());
+
     let seconds = value * unit.seconds_per_unit();
     if !seconds.is_finite() || seconds <= 0.0 {
         return NubaseHalfLife::Unparsed;
     }
-    NubaseHalfLife::Finite { seconds, uncertainty_seconds: uncertainty, unit }
+    NubaseHalfLife::Finite {
+        seconds,
+        uncertainty_seconds: uncertainty,
+        unit,
+        estimated,
+        approximate,
+    }
 }
 
 fn parse_state_code(value: &str) -> Result<(u16, u16), ()> {
@@ -427,6 +458,48 @@ mod tests {
         assert_eq!(parse_half_life("<1.2", "s", ""), NubaseHalfLife::Unparsed);
         assert_eq!(parse_half_life("1.2", "??", ""), NubaseHalfLife::Unparsed);
         assert_eq!(parse_half_life("?", "s", ""), NubaseHalfLife::Unparsed);
+    }
+
+    #[test]
+    fn supports_yocto_zepto_and_scaled_year_units() {
+        assert_eq!(parse_half_life("139", "ys", "10"), NubaseHalfLife::Finite {
+            seconds: 139.0e-24, uncertainty_seconds: Some(10.0e-24),
+            unit: NubaseTimeUnit::Yoctosecond, estimated: false, approximate: false,
+        });
+        assert_eq!(parse_half_life("1.387", "My", "0.012"), NubaseHalfLife::Finite {
+            seconds: 1.387 * 1.0e6 * 31_557_600.0,
+            uncertainty_seconds: Some(0.012 * 1.0e6 * 31_557_600.0),
+            unit: NubaseTimeUnit::ScaledYear { multiplier: 1.0e6 },
+            estimated: false, approximate: false,
+        });
+        assert_eq!(parse_half_life("49.61", "Gy", "0.08"), NubaseHalfLife::Finite {
+            seconds: 49.61 * 1.0e9 * 31_557_600.0,
+            uncertainty_seconds: Some(0.08 * 1.0e9 * 31_557_600.0),
+            unit: NubaseTimeUnit::ScaledYear { multiplier: 1.0e9 },
+            estimated: false, approximate: false,
+        });
+    }
+
+    #[test]
+    fn preserves_estimated_and_approximate_half_life_qualifiers() {
+        assert_eq!(parse_half_life("150#", "ys", ""), NubaseHalfLife::Finite {
+            seconds: 150.0e-24, uncertainty_seconds: None,
+            unit: NubaseTimeUnit::Yoctosecond, estimated: true, approximate: false,
+        });
+        assert_eq!(parse_half_life("~200", "ky", ""), NubaseHalfLife::Finite {
+            seconds: 200.0 * 1.0e3 * 31_557_600.0,
+            uncertainty_seconds: None,
+            unit: NubaseTimeUnit::ScaledYear { multiplier: 1.0e3 },
+            estimated: false, approximate: true,
+        });
+    }
+
+    #[test]
+    fn invalid_uncertainty_does_not_erase_a_valid_half_life() {
+        assert_eq!(parse_half_life("12#", "ms", ">550ns"), NubaseHalfLife::Finite {
+            seconds: 12.0e-3, uncertainty_seconds: None,
+            unit: NubaseTimeUnit::Millisecond, estimated: true, approximate: false,
+        });
     }
 
 }
