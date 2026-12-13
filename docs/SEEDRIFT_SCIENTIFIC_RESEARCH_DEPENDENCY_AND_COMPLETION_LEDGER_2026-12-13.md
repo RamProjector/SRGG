@@ -193,3 +193,35 @@ A gate may be revisited when a downstream dependency reveals a missing assumptio
 ## 8. Artifact-integrity correction
 
 The Master Plan contains a dated update stating that `SEEDRIFT_STATISTICAL_MECHANICS_NON_EQUILIBRIUM_THERMODYNAMICS_AND_MULTISCALE_PHYSICS_RESEARCH_2026-12-13.md` was added. A direct lookup of that path returned not found, and the current `docs/` directory listing does not contain it. The Master Plan's summary therefore overstates the durable research artifacts available in the branch. This must be corrected in the next Gate 0 work: either recover the exact missing document from repository history if it exists, or reconstruct and validate the research document before retaining the claim. Do not treat a Master Plan paragraph as a substitute for its absent source artifact.
+
+
+## 9. Gate 0 cross-domain mechanics and field-accounting increment (2026-12-13)
+
+Added `docs/SEEDRIFT_HAMILTONIAN_MECHANICS_NOETHER_SYMMETRIES_FIELD_MOMENTUM_AND_CONSERVATION_CONTRACTS_RESEARCH_2026-12-13.md` after reviewing the existing physical simulation/collision, advanced physics, planetary gravity, planetary electromagnetism/MHD, fluid dynamics/MHD, coupled THMC, and statistical-mechanics documents.
+
+### Integrated findings
+
+- Hamiltonian mechanics supplies canonical phase-space evolution; symplectic methods are useful for suitable long-term conservative systems, but are not universal integrators and do not guarantee exact stepwise energy conservation.
+- Noether's theorem relates continuous action symmetries to conserved currents/quantities under the theorem's assumptions and boundary conditions. Subsystem conservation can fail when external forcing, boundary flux, or time-dependent parameters are present.
+- Newtonian gravity requires one explicit potential-energy ownership convention; do not double-count pair potential and a second field-energy estimate.
+- Electromagnetic fields exchange energy and momentum with matter. Poynting flux and \(\mathbf J\cdot\mathbf E\) work must be coupled to matter energy; Lorentz force must be paired with field momentum/stress accounting.
+- Continuum mechanics requires local mass, linear momentum, angular momentum, and energy balances. Angular momentum and reference-frame conventions cannot be inferred from linear momentum alone.
+- Cross-domain transfers need a typed source/destination record, quantity/unit, frame, time interval, carrier, provenance, uncertainty, and numerical residual. Closed internal transfers must be applied once and balance; external boundary fluxes must be explicit.
+
+### Gate 0 status after this increment
+
+| Dependency | Research/specification status | Remaining closure work |
+|---|---|---|
+| Statistical/kinetic/continuum hierarchy | Researched | Cross-review closures and regime boundaries against each domain |
+| Hamiltonian mechanics and symmetry/conservation connection | Researched | Benchmark specification and implementation-independent error contracts |
+| Gravity and electromagnetic field exchange | Researched | Reconcile exact conventions with the existing domain solvers before implementation |
+| Continuum momentum/angular momentum/energy accounting | Researched | Complete constitutive and discrete numerical contracts |
+| Cross-domain transfer semantics | Specified at research level | Define API/data types, exactly-once semantics, and persistence/retry behavior |
+| Numerical stability, convergence, and residual tolerances | Incomplete | Unified error-budget and timestep policy |
+| Deterministic/stochastic semantics | Incomplete | Event ordering, random stream ownership, replay/platform scope |
+| Constitutive model/data provenance | Incomplete | Versioned model registry, validity ranges, calibration and uncertainty |
+| Integrated VVUQ | Incomplete | Analytical/experimental benchmark matrix and acceptance thresholds |
+
+**Decision:** Gate 0 remains open. The next work must reconcile numerical error budgets, deterministic/stochastic semantics, constitutive-model provenance, and VVUQ with the new exchange contract. Do not proceed to a new independent domain topic or declare a universal solver.
+
+This is a research and architecture update only. No runtime physics solver, conservation API, or scientific benchmark was implemented or validated by this commit.
