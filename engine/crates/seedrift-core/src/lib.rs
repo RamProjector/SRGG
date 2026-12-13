@@ -20,8 +20,7 @@ pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use math::Vec3d;
 pub use nuclear::{
     two_member_decay_chain, BatemanError, DecayError, NuclearReaction, Nuclide, NuclideError,
-    RadioactiveDecay, ReactionError, ReactionTerm,
-    ReactionTermError,
+    RadioactiveDecay, ReactionError, ReactionTerm, ReactionTermError,
 };
 pub use random::{SeededRng, RNG_ALGORITHM_VERSION};
 pub use runtime::{EngineConfig, EngineRuntime, TickBatch};
