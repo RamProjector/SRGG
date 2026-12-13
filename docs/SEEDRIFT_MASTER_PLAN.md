@@ -1895,3 +1895,34 @@ The planned narrow Rust provenance/validity prototype is also already present in
 **Revised Gate 0 implementation priority:** integrate the existing provenance/validity contract with a versioned physical-model manifest and the cross-domain conservation/exchange contract. The next implementation must define how a solver pins model/evidence versions, declares governing equations and validity requirements, and records conservative transfers with units, frames, time intervals, provenance, uncertainty, and residuals. It must fail closed for unknown/out-of-domain inputs. Keep this a narrow, testable contract; do not create a universal solver or a laboratory UI.
 
 This correction is based on source inspection only. No tests, benchmarks, or runtime validation were executed as part of this documentation update.
+
+
+## 11. Gate 0 implementation increment — conservative physical exchange ledger (2026-12-13)
+
+Added `engine/crates/seedrift-core/src/exchange.rs` and exported its public API from the core crate.
+
+The initial contract provides:
+- typed transfer quantities for mass (kg), energy (J), electric charge (C), species amount (mol), linear momentum (kg m/s), and angular momentum (kg m²/s);
+- stable transfer and reservoir identifiers;
+- source/destination accounting with positive incoming and negative outgoing net changes;
+- model/version provenance and integer simulation-tick intervals;
+- explicit coordinate-frame identity for vector transfers, with frame-mismatch rejection during vector audits;
+- duplicate transfer-ID rejection to prevent replayed events from being recorded twice;
+- validation for invalid identities, same-reservoir transfers, non-finite/negative scalar amounts, mismatched scalar/vector representations, invalid intervals, and non-finite accumulation;
+- tests for internal cancellation, duplicate-event rejection, invalid metadata/amounts, frame-tagged momentum transfer, and species identity separation.
+
+This is a first in-memory accounting primitive, not a completed conservation framework. It is not yet integrated with a physical solver, transactional rollback/checkpointing, persistent event storage, explicit external-boundary endpoint types, transfer uncertainty/covariance, reservoir inventories, or automated mass/energy/charge/elemental balance acceptance. It does not derive the physical transfer amounts; domain solvers remain responsible for that derivation. Do not claim global conservation merely because transfers can be recorded.
+
+### Validation state
+
+For commit `35728a1008827ea62eda70af426243281020265c`, the Rust Core workflow reported formatting, workspace tests, Clippy with warnings denied, scientific CLI smoke tests, release CLI build, and artifact staging/upload as successful. The NIST reference benchmark was still running at the time of this update, so the full Rust workflow conclusion and official data audits remain pending. Rendered Visual Review passed. Build and Release was still running; no final release/deployment claim is made here.
+
+### Next Gate 0 work
+
+1. Make boundary reservoirs explicit and prevent accidental omission of external fluxes from closed-system audits.
+2. Add uncertainty metadata appropriate to scalar and vector transfers; do not assume independence or invent covariance.
+3. Define transaction/checkpoint semantics so failed solver steps cannot leave partial transfers or consume event IDs irreversibly.
+4. Introduce a versioned physical-model manifest that pins governing equations, assumptions, units, evidence, validity predicates, required invariants, and solver compatibility.
+5. Integrate the contract with one small analytic mechanics or thermodynamics benchmark before expanding to cross-domain solver coupling.
+
+The ledger remains an infrastructure prototype. Gate 0 remains open; no new universe-generation or measurement-laboratory stage is authorized by this increment.
