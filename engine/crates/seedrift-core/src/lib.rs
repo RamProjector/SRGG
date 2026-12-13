@@ -18,10 +18,9 @@ pub mod world;
 
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d};
 pub use decay_scheme::{
-    decay_product_quantum_numbers, BranchSchemeCompleteness, DecayBranch,
-    DecayBranchError, DecayBranchScheme, DecayBranchSchemeError, DecayConservationError,
-    DecayParticle, DecayProduct, DecayQuantumNumbers, NuclearState, NuclearStateId,
-    BRANCH_PROBABILITY_TOLERANCE,
+    decay_product_quantum_numbers, BranchSchemeCompleteness, DecayBranch, DecayBranchError,
+    DecayBranchScheme, DecayBranchSchemeError, DecayConservationError, DecayParticle, DecayProduct,
+    DecayQuantumNumbers, NuclearState, NuclearStateId, BRANCH_PROBABILITY_TOLERANCE,
 };
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use math::Vec3d;
