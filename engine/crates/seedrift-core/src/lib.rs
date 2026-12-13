@@ -4,8 +4,8 @@
 //! not own rendering, operating-system integration, or gameplay policy.
 
 pub mod ame2026;
-pub mod ame_reactions2026;
 pub mod ame_covariance2026;
+pub mod ame_reactions2026;
 pub mod coordinates;
 pub mod decay_network;
 pub mod decay_scheme;
