@@ -1796,3 +1796,12 @@ The next research milestone is Gate 0: integrate the existing statistical mechan
 ### Research artifact-integrity correction — statistical mechanics reference (2026-12-13)
 
 A current branch inventory found that the Master Plan's dated statistical-mechanics research update names `docs/SEEDRIFT_STATISTICAL_MECHANICS_NON_EQUILIBRIUM_THERMODYNAMICS_AND_MULTISCALE_PHYSICS_RESEARCH_2026-12-13.md`, but that path is absent from the `docs/` directory and direct file lookup returns not found. Do not count this as an available research document. Gate 0 must first recover the artifact from history if it exists, or reconstruct and validate it, then reconcile the Master Plan reference.
+
+
+### Gate 0 research completion increment — statistical mechanics and the microscopic-to-continuum bridge (2026-12-13)
+
+Added `docs/SEEDRIFT_STATISTICAL_MECHANICS_NON_EQUILIBRIUM_THERMODYNAMICS_AND_MULTISCALE_PHYSICS_RESEARCH_2026-12-13.md`. This reconstructs the missing statistical-mechanics artifact as a new, source-backed synthesis; it was not recovered from historical Git objects. The earlier artifact-integrity note remains accurate as to the prior missing file, and this entry records its reconstruction.
+
+The document connects statistical ensembles and partition functions to kinetic theory, the Boltzmann equation, hydrodynamic limits, Knudsen-regime assessment, local-equilibrium limits, nonequilibrium flux/force relations, fluctuations, continuum conservation laws, constitutive closure, and conservative representation transitions. It defines research-level model-selection, conservation, admissibility, provenance, uncertainty, and verification requirements for Seedrift. It explicitly does not claim a universal closure, a validated solver, or completion of Gate 0.
+
+**Next Gate 0 work:** reconcile mechanics, fields, thermodynamics, statistical/kinetic theory, constitutive data, numerical methods, deterministic/stochastic semantics, and verification/validation/uncertainty contracts across the existing research documents.
