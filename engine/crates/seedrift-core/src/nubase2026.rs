@@ -961,5 +961,5 @@ mod tests {
                 uncertainty_raw: None,
             }
         );
-     }
+    }
 }
