@@ -335,3 +335,13 @@ Regression tests cover a valid correlated matrix, duplicate identities, shape er
 
 **Decision:** Gate 0 remains open. The covariance type is a validated data contract, not a complete UQ system. The integrated VVUQ matrix is specified, not yet enforced by a benchmark harness. Next, verify the Rust covariance implementation under CI, then add a minimal benchmark harness and a typed immutable model/run manifest. Do not begin universe generation or claim Gate 0 completion.
 
+
+
+### Verification result for the Rust covariance increment
+
+The Rust Core workflow for commit `c96bf7f89704c373107146458bf7d55978fe12ed` completed successfully:
+- `cargo fmt --all -- --check`: passed.
+- Workspace tests: passed (40 tests, 0 failures).
+- `cargo clippy --workspace --all-targets -- -D warnings`: passed.
+
+The preceding CI attempts exposed formatting and two Clippy `needless_range_loop` warnings; both were corrected in subsequent direct commits to `main`. The successful run verifies formatting, compilation/tests, and linting for the covariance contract. It does not validate the covariance algorithm against an independent numerical library, establish the accuracy of a full uncertainty-propagation pipeline, or close Gate 0.
