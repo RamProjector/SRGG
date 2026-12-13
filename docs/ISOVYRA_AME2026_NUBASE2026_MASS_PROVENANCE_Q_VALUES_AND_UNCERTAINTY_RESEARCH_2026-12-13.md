@@ -524,3 +524,27 @@ A two-matrix self-test checks that the numerical routine distinguishes a positiv
 **Important limitation:** the AME file contains rounded published decimal covariance values. A positive-semidefinite result for this rounded matrix is evidence about this pinned numerical representation, not proof that the unrounded fitted covariance estimates are exactly PSD. Conversely, a small negative eigenvalue may reflect source rounding as well as numerical conditioning; the script only excuses the explicitly computed floating-point eigensolver tolerance and does not silently broaden it to absorb source-rounding effects.
 
 The workflow integration was committed in \`76b252c1788f7c040cce3c3f7ca99fe91506af22\`. Its full-source eigenvalue result is pending CI; no global PSD conclusion is claimed until that run completes.
+
+## 14. Selected AME2026 covariance-block API — implementation added
+
+The Rust core now includes `engine/crates/seedrift-core/src/ame_covariance_block2026.rs`, exported from `seedrift-core`. It assembles a requested covariance submatrix from parsed `Ame2026CovarianceEntry` records while preserving the caller's selected-code ordering.
+
+The block API now:
+- requires a non-empty, duplicate-free selected-code list;
+- requires exactly one source record for every selected lower-triangle pair, including every diagonal;
+- ignores records outside the requested block;
+- rejects missing or duplicate selected pairs and invalid covariance values;
+- mirrors each selected covariance into the symmetric matrix without changing its sign;
+- retains the original physical source line number for each matrix element, including both mirrored positions;
+- exposes values in the original `nu^2` unit and converts to `u^2` using the explicit factor (10^{-18});
+- maps a selected three-code block into `MassCovariance3` in the requested mass-calculation order, rejecting absent or repeated requested codes.
+
+`MassCovariance3` now exposes read-only accessors for its three explicitly ordered covariance components. This makes the parser-to-block-to-Q-value data path inspectable without exposing mutable internal state or silently assuming independence.
+
+### Validation boundary
+
+Unit tests cover symmetric reconstruction, signed negative covariance preservation, unit conversion, source-line provenance, incomplete and duplicate blocks, caller-defined ordering, missing/repeated three-mass selections, and mapping into the mass-calculation covariance type. The mapping test uses a positive-definite synthetic covariance fixture; it is not an additional official AME data benchmark.
+
+**CI status:** the earlier run for commit `23ec31fa2f449cb9724b3d89a1726ece268e9a59` passed formatting, workspace tests, Clippy, CLI smoke test, and release CLI build, but its NIST benchmark stage was cancelled when later commits superseded it. The subsequent provenance and mapping additions are committed on `main`, but no Rust Core workflow run has yet been observed for those later commits. Therefore the newest API and tests remain **pending CI verification**.
+
+This API assembles a selected block; it is not yet a streaming file-to-block extractor. The next step is a bounded-memory extractor that scans the pinned archive once, retains only requested pairs, verifies complete coverage, and then feeds validated blocks into the mass-derived reaction benchmarks. No claim is made that an arbitrary selected block is globally PSD merely because the full rounded archive passed its separate numerical audit.
