@@ -31,7 +31,7 @@ pub use decay_scheme::{
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use mass::{
     alpha_decay_q_value, beta_minus_q_value, beta_plus_q_value, electron_capture_q_value,
-    neutron_separation_energy, proton_separation_energy, MassCovariance3, MassConvention,
+    neutron_separation_energy, proton_separation_energy, MassConvention, MassCovariance3,
     MassDataStatus, MassEvaluation, MassRecord, MassRecordError, QValueError, QValueResult,
     QValueUncertaintyStatus, ELECTRON_REST_ENERGY_MEV_CODATA_2022, U_C2_MEV_CODATA_2022,
 };
