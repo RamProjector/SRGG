@@ -127,4 +127,7 @@ jobs:
               wc -lc "$file"
               sed -n '1,24p' "$file"
             done
+            echo
+            echo 'Streaming covariance audit:'
+            cargo run -p seedrift-core --bin ame-covariance-audit -- "$extracted/covariance.mas26"
           } | tee -a "$GITHUB_STEP_SUMMARY"
