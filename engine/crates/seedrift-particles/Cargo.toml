@@ -1,0 +1,12 @@
+[package]
+name = "seedrift-particles"
+version = "0.1.0"
+edition = "2021"
+description = "Classical particle dynamics (Lennard-Jones molecular dynamics) with an optional NIST reference comparison"
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+seedrift-core = { path = "../seedrift-core" }

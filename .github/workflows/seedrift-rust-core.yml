@@ -50,6 +50,33 @@ jobs:
         working-directory: engine
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      - name: Smoke-test the scientific CLI
+        working-directory: engine
+        run: |
+          cargo run -p isovyra-cli -- labs
+          cargo run -p isovyra-cli -- md run --cells 3 --density 0.8 --temperature 1.0 --cutoff 2.0 --dt 0.002 --steps 20 --seed 7
+
+      - name: Build release CLI
+        working-directory: engine
+        run: cargo build --release -p isovyra-cli
+
+      - name: Stage Linux CLI artifact
+        run: |
+          mkdir -p dist
+          cp engine/target/release/isovyra dist/isovyra-linux-x86_64
+
+      - name: Upload Linux CLI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: isovyra-cli-linux-x86_64
+          path: dist/isovyra-linux-x86_64
+          if-no-files-found: error
+
+      - name: Run NIST reference benchmark on manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: engine
+        run: cargo test --release -p seedrift-particles --test nist_lj_reference -- --ignored --nocapture
+
       - name: Audit official NUBASE2026 source
         working-directory: engine
         run: |

@@ -1,3 +1,3 @@
 [workspace]
-members = ["crates/seedrift-core"]
+members = ["crates/seedrift-core", "crates/seedrift-particles", "crates/isovyra-cli"]
 resolver = "2"

@@ -1,6 +1,6 @@
-# Seedrift Engine
+# ISOVYRA Engine
 
-Seedrift Engine is an independent Rust engine initiative developed alongside the existing Godot game. The current game remains on Godot 4.7.2; this workspace does not replace it or alter its runtime.
+ISOVYRA Engine is an independent Rust scientific engine initiative developed alongside the existing Godot game. The current game remains on Godot 4.7.2; this workspace does not replace it or alter its runtime.
 
 ## Current milestone: engine core
 
@@ -42,3 +42,17 @@ Pull requests that modify `engine/` run the `Seedrift Rust Core` workflow, which
 ## Research review
 
 The first cross-document engine review is recorded in `docs/SEEDRIFT_RESEARCH_REVIEW_2026-12-12.md`. It reviews the integrated simulation, portability, player-centered residency, planetary gravity, Rust core architecture and master-plan baseline. It is a staged engineering consistency review, not a claim that every domain study or scientific reference has been independently verified.
+
+
+## Scientific CLI
+
+The workspace includes the `isovyra` command-line application. It runs the Rust molecular-dynamics candidate solver and emits machine-readable JSON:
+
+```sh
+cargo run -p isovyra-cli -- labs
+cargo run -p isovyra-cli -- md run --cells 5 --density 0.84 --temperature 0.851 --cutoff 3 --dt 0.005 --steps 10000 --seed 2026
+```
+
+The output records the Lennard-Jones reduced-unit convention, solver version, SplitMix64 algorithm version, seed, initial parameters, final temperature, tail-corrected potential energy and pressure, shifted total energy, relative energy drift, and total momentum. Repeating the same command with the same software and floating-point environment is deterministic.
+
+This is a candidate solver, not a claim that the full molecular-dynamics model has passed the NIST reference benchmark. The reference comparison remains an explicitly ignored, longer-running test and must be evaluated separately.

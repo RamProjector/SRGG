@@ -1,0 +1,14 @@
+[package]
+name = "isovyra-cli"
+version = "0.1.0"
+edition = "2021"
+description = "Command-line interface for reproducible ISOVYRA scientific experiments"
+license = "MIT"
+
+[[bin]]
+name = "isovyra"
+path = "src/main.rs"
+
+[dependencies]
+seedrift-core = { path = "../seedrift-core" }
+seedrift-particles = { path = "../seedrift-particles" }

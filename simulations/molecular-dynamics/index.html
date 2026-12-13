@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>ISOVYRA · Molecular Dynamics Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#090d13;--panel:#111923;--line:#263442;--muted:#8ea0b2;--text:#e8f0f7;--cyan:#71d6e8;--amber:#f2bd72;--green:#8bd6a5;--red:#f18b83}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1c3040 0,transparent 48%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1440px;margin:auto;padding:28px clamp(16px,3vw,42px) 48px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:22px}
+.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(25px,3vw,38px);line-height:1.1;letter-spacing:-.035em;margin:7px 0 8px}.lede{color:var(--muted);max-width:760px;margin:0}
+.pill{border:1px solid #5a4b36;color:var(--amber);background:#241d12;border-radius:999px;padding:6px 10px;font-size:11px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,.8fr);gap:16px;align-items:start}
+.panel{background:linear-gradient(160deg,rgba(20,31,43,.96),rgba(12,19,28,.98));border:1px solid var(--line);border-radius:13px;overflow:hidden;margin-bottom:16px}
+.panel-head{padding:15px 17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}
+.panel-head h2{font-size:13px;letter-spacing:.04em;margin:0;font-weight:650}.panel-head span{font-size:11px;color:var(--muted)}
+canvas{display:block;width:100%;height:430px;background:radial-gradient(ellipse at center,#101c29,#080d14 72%)}
+.controls{padding:16px;display:grid;gap:15px}.control{display:grid;gap:6px}.control-top{display:flex;justify-content:space-between}
+label{color:#c7d3df;font-size:12px}output{font-variant-numeric:tabular-nums;color:var(--cyan);font-size:12px}
+input[type=range]{width:100%;accent-color:var(--cyan)}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{border:1px solid #344757;background:#182635;color:var(--text);border-radius:8px;padding:9px 13px;font:inherit;font-size:12px;cursor:pointer}button.primary{background:#17404b;border-color:#286b79;color:#d8f7fb}
+button:hover{filter:brightness(1.15)}button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:14px}.metric{background:#0d141d;border:1px solid var(--line);border-radius:10px;padding:11px}
+.metric small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em}.metric strong{display:block;font-size:17px;margin-top:3px;font-variant-numeric:tabular-nums}
+.notes{padding:16px;color:#b8c6d3;font-size:12.5px}.notes p{margin:0 0 10px}.notes code,td code{font:11.5px ui-monospace,monospace;color:var(--cyan)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:650}th:first-child,td:first-child{text-align:left}
+.tw{overflow-x:auto}.warn{color:var(--amber)}.ok{color:var(--green)}.bad{color:var(--red)}
+footer{margin-top:8px;color:#8193a2;font-size:11px;max-width:900px}a{color:var(--cyan)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}header{display:block}.pill{display:inline-block;margin-top:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="eyebrow">ISOVYRA laboratory · statistical mechanics</div><h1>Molecular Dynamics Lab</h1>
+<p class="lede">A Lennard-Jones fluid in reduced units. Temperature, energy and pressure are measured from particle motion with velocity Verlet and the virial; nothing is set by hand. A related three-dimensional candidate implementation exists in the Rust crate <code>seedrift-particles</code>.</p></div>
+<span class="pill">Prototype · reference comparison</span></header>
+
+<div class="layout"><section>
+<div class="panel"><div class="panel-head"><h2>LIVE SYSTEM</h2><span id="state">256 particles · periodic box · cutoff 3σ</span></div>
+<canvas id="cv" aria-label="Three-dimensional view of Lennard-Jones particles in a periodic box"></canvas>
+<div class="metrics">
+<div class="metric"><small>T* (kinetic)</small><strong id="mT">–</strong></div>
+<div class="metric"><small>U* per particle</small><strong id="mU">–</strong></div>
+<div class="metric"><small>p* (virial)</small><strong id="mP">–</strong></div>
+<div class="metric"><small>Energy drift / N</small><strong id="mE">–</strong></div>
+<div class="metric"><small>NIST at this density</small><strong id="mN">–</strong></div></div></div>
+</section>
+<aside>
+<div class="panel"><div class="panel-head"><h2>CONTROLS</h2><span>reduced units</span></div><div class="controls">
+<div class="control"><div class="control-top"><label for="rho">Density ρ*</label><output id="rhoV"></output></div><input id="rho" type="range" min="0.2" max="0.95" step="0.005" value="0.84"></div>
+<div class="control"><div class="control-top"><label for="tt">Target temperature T*</label><output id="ttV"></output></div><input id="tt" type="range" min="0.5" max="2" step="0.01" value="0.85"></div>
+<div class="control"><label><input id="th" type="checkbox" checked> Thermostat (velocity rescaling every 5 steps)</label></div>
+<div class="actions"><button class="primary" id="reset">Melt and re-equilibrate</button><button id="pause">Pause</button></div></div></div>
+<div class="panel"><div class="panel-head"><h2>MODEL &amp; DIAGNOSTICS</h2><span class="warn">Not a validated run</span></div><div class="notes">
+<p><b>Equations.</b> <code>u(r)=4(r⁻¹²−r⁻⁶)</code>, plain truncation at 3σ, standard tail corrections for U and p, <code>p=(2K+W)/(3V)</code>, <code>T=2K/(3(N−1))</code>.</p>
+<p><b>Numerics.</b> Velocity Verlet, Δt*=0.005, minimum-image periodic box, FCC start melted at T*=3. Energy drift uses the shifted potential, which is continuous at the cutoff; the plain truncated energy jumps whenever a pair crosses 3σ.</p>
+<p><b>Limits.</b> This page is a JavaScript port with 256 particles and unseeded random velocities, so it is not the run checked in the table below. Switch the thermostat off to see true NVE behavior. Values are running averages and noisy.</p></div></div>
+</aside></div>
+
+<section class="panel"><div class="panel-head"><h2>REFERENCE COMPARISON · NIST</h2><span class="warn">Reported Rust run · differences exceed NIST uncertainty</span></div>
+<div class="tw"><table><thead><tr><th>Density ρ*</th><th>T* ours / NIST</th><th>U* ours</th><th>U* NIST</th><th>ΔU*</th><th>p* ours</th><th>p* NIST</th><th>Δp*</th></tr></thead><tbody>
+<tr><td>0.776</td><td>0.873 / 0.851</td><td>−5.491</td><td>−5.517(1)</td><td>+0.026</td><td>0.106</td><td>0.030(6)</td><td>+0.076</td></tr>
+<tr><td>0.840</td><td>0.846 / 0.851</td><td>−5.919</td><td>−5.909(1)</td><td>−0.010</td><td>0.858</td><td>0.910(6)</td><td>−0.052</td></tr>
+<tr><td>0.900</td><td>0.869 / 0.851</td><td>−6.212</td><td>−6.234(1)</td><td>+0.022</td><td>2.382</td><td>2.544(6)</td><td class="bad">−0.162</td></tr></tbody></table></div>
+<div class="notes"><p><b>What was run.</b> The Rust crate <code>seedrift-particles</code>: N=500 (FCC 5³ start), NVE velocity Verlet with Δt*=0.005, cutoff 3σ with tail corrections, virial pressure, one seed, 12,000 production steps after melt, quench and energy calibration. Reference: <a href="https://mmlapps.nist.gov/srs/LJ_PURE/md.htm">NIST Standard Reference Simulation Website, Lennard-Jones molecular dynamics</a>. Reproduce with <code>cargo test -p seedrift-particles --release -- --ignored --nocapture</code>.</p>
+<p><b>Status.</b> The run passes the tolerances fixed before the results were seen (T ±0.03, U ±0.05, p ±0.20), but that is not agreement within NIST’s uncertainty (about 0.001 for U*, 0.006 for p*). Our temperature lands up to 0.022 above the reference, and the run is short and single-seed. The largest gap is the pressure at ρ*=0.9.</p>
+<p><b>Open.</b> Match T* exactly, add several seeds with block-average error bars, run longer, and find out whether the remaining pressure gap is statistical or a real defect. Unit tests already cover force–gradient consistency, momentum conservation, determinism, neighbor-list equivalence, and NVE energy conservation of the shifted potential.</p></div></section>
+<footer>ISOVYRA simulation prototype · Self-contained HTML / JavaScript · No external libraries or network calls. A match with a reference table does not by itself establish that a model is correct outside the tested states.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),N=256,DT=.005,RC=3,UC=4*(Math.pow(RC,-12)-Math.pow(RC,-6));
+const x=new Float64Array(3*N),v=new Float64Array(3*N),f=new Float64Array(3*N);
+let L=1,pot=0,vir=0,pairs=0,E0=0,paused=false,ang=0,ema={T:0,U:0,p:0};
+const REF=[[.776,-5.517,.030],[.84,-5.909,.910],[.9,-6.234,2.544]];
+const tailU=r=>8/3*Math.PI*r*(Math.pow(RC,-9)/3-Math.pow(RC,-3)),tailP=r=>16/3*Math.PI*r*r*(2/3*Math.pow(RC,-9)-Math.pow(RC,-3));
+function forces(){f.fill(0);pot=0;vir=0;pairs=0;const rc2=RC*RC;
+ for(let i=0;i<N;i++){const a=3*i;for(let j=i+1;j<N;j++){const b=3*j;let dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2];
+  dx-=L*Math.round(dx/L);dy-=L*Math.round(dy/L);dz-=L*Math.round(dz/L);const r2=dx*dx+dy*dy+dz*dz;
+  if(r2<rc2){const ia=1/r2,i6=ia*ia*ia,w=24*i6*(2*i6-1),g=w*ia;pot+=4*i6*(i6-1);vir+=w;pairs++;
+   f[a]+=g*dx;f[a+1]+=g*dy;f[a+2]+=g*dz;f[b]-=g*dx;f[b+1]-=g*dy;f[b+2]-=g*dz}}}}
+const kin=()=>{let s=0;for(let i=0;i<3*N;i++)s+=v[i]*v[i];return s/2},temp=()=>2*kin()/(3*(N-1));
+function step(){for(let i=0;i<3*N;i++){v[i]+=.5*DT*f[i];x[i]+=DT*v[i];x[i]-=L*Math.floor(x[i]/L)}forces();for(let i=0;i<3*N;i++)v[i]+=.5*DT*f[i]}
+function rescale(T){const s=Math.sqrt(T/temp());for(let i=0;i<3*N;i++)v[i]*=s}
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.283185307*Math.random());
+function resetE(){E0=kin()+pot-pairs*UC;ema={T:temp(),U:pot/N+tailU(N/L**3),p:(2*kin()+vir)/(3*L**3)+tailP(N/L**3)}}
+function init(){const rho=+$('rho').value,Tt=+$('tt').value;L=Math.cbrt(N/rho);const a=L/4,B=[[0,0,0],[.5,.5,0],[.5,0,.5],[0,.5,.5]];let k=0;
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let m=0;m<4;m++)for(const b of B){x[k++]=(i+b[0])*a;x[k++]=(j+b[1])*a;x[k++]=(m+b[2])*a}
+ for(let i=0;i<3*N;i++)v[i]=gauss();for(let d=0;d<3;d++){let s=0;for(let i=0;i<N;i++)s+=v[3*i+d];for(let i=0;i<N;i++)v[3*i+d]-=s/N}
+ rescale(3);forces();for(let s=0;s<600;s++){step();if(s%5==0)rescale(3)}for(let s=0;s<800;s++){step();if(s%5==0)rescale(Tt)}resetE()}
+function setRho(){const nl=Math.cbrt(N/+$('rho').value),s=nl/L;for(let i=0;i<3*N;i++)x[i]*=s;L=nl;forces();resetE()}
+let tick=0;
+function draw(){const c=$('cv'),d=devicePixelRatio||1,W=c.clientWidth*d,H=c.clientHeight*d;if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+ const g=c.getContext('2d');g.clearRect(0,0,W,H);ang+=.004;const ca=Math.cos(ang),sa=Math.sin(ang),sc=.62*Math.min(W,H)/L,cx=W/2,cy=H/2,P=[];
+ const pr=(px,py,pz)=>{const X=(px-L/2)*ca+(pz-L/2)*sa,Z=-(px-L/2)*sa+(pz-L/2)*ca,Y=py-L/2,k=1/(1-Z/(3*L));return[cx+X*sc*k,cy-Y*sc*k,k,Z]};
+ for(let i=0;i<N;i++)P.push([...pr(x[3*i],x[3*i+1],x[3*i+2]),Math.hypot(v[3*i],v[3*i+1],v[3*i+2])]);P.sort((a,b)=>a[3]-b[3]);
+ g.strokeStyle='#33566a';g.lineWidth=1*d;const C=[];for(const a of[0,L])for(const b of[0,L])for(const e of[0,L])C.push(pr(a,b,e));
+ for(const[i,j]of[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]]){g.beginPath();g.moveTo(C[i][0],C[i][1]);g.lineTo(C[j][0],C[j][1]);g.stroke()}
+ for(const p of P){g.fillStyle='hsl('+Math.max(0,205-p[4]*70)+',75%,'+(48+8*p[2])+'%)';g.globalAlpha=.9;g.beginPath();g.arc(p[0],p[1],.5*sc*p[2]*.85,0,6.2832);g.fill()}g.globalAlpha=1}
+function loop(){if(!paused){const th=$('th').checked,Tt=+$('tt').value;for(let s=0;s<6;s++){step();if(th&&(++tick%5==0))rescale(Tt)}
+ const rho=N/L**3,k=.02;ema.T+=(temp()-ema.T)*k;ema.U+=(pot/N+tailU(rho)-ema.U)*k;ema.p+=((2*kin()+vir)/(3*L**3)+tailP(rho)-ema.p)*k;
+ $('mT').textContent=ema.T.toFixed(3);$('mU').textContent=ema.U.toFixed(3);$('mP').textContent=ema.p.toFixed(3);
+ $('mE').textContent=th?'thermostat on':((kin()+pot-pairs*UC-E0)/N).toExponential(1);
+ let best=REF[0];for(const r of REF)if(Math.abs(r[0]-rho)<Math.abs(best[0]-rho))best=r;
+ $('mN').textContent=Math.abs(best[0]-rho)<.01?'U '+best[1]+' · p '+best[2]:'no reference'}
+ $('rhoV').textContent=(+$('rho').value).toFixed(3);$('ttV').textContent=(+$('tt').value).toFixed(2);draw();requestAnimationFrame(loop)}
+$('rho').oninput=setRho;$('th').onchange=()=>{if(!$('th').checked)resetE()};$('reset').onclick=init;
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
+init();loop();
+</script>
+</body>
+</html>
