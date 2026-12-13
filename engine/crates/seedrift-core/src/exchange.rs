@@ -293,8 +293,7 @@ impl ConservationTransaction<'_> {
             return Err(ExchangeError::DuplicateTransfer);
         }
 
-        if self.staged_transfers.try_reserve(1).is_err()
-            || self.staged_ids.try_reserve(1).is_err()
+        if self.staged_transfers.try_reserve(1).is_err() || self.staged_ids.try_reserve(1).is_err()
         {
             self.failure = Some(ExchangeError::CapacityReservationFailed);
             return Err(ExchangeError::CapacityReservationFailed);
@@ -322,7 +321,11 @@ impl ConservationTransaction<'_> {
             .transfers
             .try_reserve(self.staged_transfers.len())
             .is_err()
-            || self.ledger.transfer_ids.try_reserve(self.staged_ids.len()).is_err()
+            || self
+                .ledger
+                .transfer_ids
+                .try_reserve(self.staged_ids.len())
+                .is_err()
         {
             return Err(ExchangeError::CapacityReservationFailed);
         }
@@ -525,7 +528,9 @@ mod tests {
             Ok(TransferValue::Scalar { value_si: 0.0 })
         );
         // A dropped staged ID is not reserved permanently and can be committed later.
-        ledger.record(scalar_transfer("dropped-1", "gas", "star", 3.0)).unwrap();
+        ledger
+            .record(scalar_transfer("dropped-1", "gas", "star", 3.0))
+            .unwrap();
         assert_eq!(ledger.transfers().len(), 1);
     }
 
