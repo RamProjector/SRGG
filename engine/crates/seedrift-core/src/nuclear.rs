@@ -401,7 +401,6 @@ mod radioactive_decay_tests {
     }
 }
 
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BatemanError {
     InvalidPopulation,
@@ -453,15 +452,12 @@ pub fn two_member_decay_chain(
     let integrated_parent = if rate_difference == 0.0 {
         elapsed_seconds * parent_survival
     } else if rate_difference > 0.0 {
-        parent_survival * (-(-rate_difference * elapsed_seconds).exp_m1())
-            / rate_difference
+        parent_survival * (-(-rate_difference * elapsed_seconds).exp_m1()) / rate_difference
     } else {
-        daughter_survival * (rate_difference * elapsed_seconds).exp_m1()
-            / rate_difference
+        daughter_survival * (rate_difference * elapsed_seconds).exp_m1() / rate_difference
     };
 
-    let daughter_source =
-        branching_fraction * parent_rate * parent_initial * integrated_parent;
+    let daughter_source = branching_fraction * parent_rate * parent_initial * integrated_parent;
     let daughter_final = daughter_initial * daughter_survival + daughter_source;
 
     Ok((parent_final, daughter_final))
@@ -471,12 +467,7 @@ pub fn two_member_decay_chain(
 mod bateman_tests {
     use super::*;
 
-    fn evolve(
-        parent_rate: f64,
-        daughter_rate: f64,
-        branch: f64,
-        elapsed: f64,
-    ) -> (f64, f64) {
+    fn evolve(parent_rate: f64, daughter_rate: f64, branch: f64, elapsed: f64) -> (f64, f64) {
         two_member_decay_chain(100.0, 0.0, parent_rate, daughter_rate, branch, elapsed)
             .expect("valid decay chain")
     }
@@ -494,8 +485,7 @@ mod bateman_tests {
     fn unequal_rates_match_bateman_solution() {
         let (parent, daughter) = evolve(0.5, 0.1, 1.0, 2.0);
         let expected_parent = 100.0 * (-1.0_f64).exp();
-        let expected_daughter =
-            100.0 * 0.5 / (0.1 - 0.5) * ((-1.0_f64).exp() - (-0.2_f64).exp());
+        let expected_daughter = 100.0 * 0.5 / (0.1 - 0.5) * ((-1.0_f64).exp() - (-0.2_f64).exp());
         assert!((parent - expected_parent).abs() < 1e-13);
         assert!((daughter - expected_daughter).abs() < 1e-13);
     }
@@ -516,8 +506,8 @@ mod bateman_tests {
 
     #[test]
     fn zero_parent_rate_preserves_parent_and_daughter() {
-        let (parent, daughter) = two_member_decay_chain(10.0, 4.0, 0.0, 0.0, 1.0, 50.0)
-            .expect("valid stable chain");
+        let (parent, daughter) =
+            two_member_decay_chain(10.0, 4.0, 0.0, 0.0, 1.0, 50.0).expect("valid stable chain");
         assert_eq!((parent, daughter), (10.0, 4.0));
     }
 
