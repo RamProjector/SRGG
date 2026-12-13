@@ -1,0 +1,49 @@
+{
+  "dataset": "NUBASE2026",
+  "source_url": "https://nds.iaea.org/amdc/ame2026/nubase.mas26.txt",
+  "alternate_official_source_url": "https://www.anl.gov/sites/www/files/2026-11/nubase.mas26.txt",
+  "retrieval_date_utc": "2026-12-13",
+  "source_bytes": 802741,
+  "sha256": "59844e2a4b4f4e54e467912fb76ad6d589b4866b5e4aad537b12ecdea8305c4b",
+  "physical_lines": 6197,
+  "comment_lines": 46,
+  "parsed_records": 6151,
+  "expected_records": 6151,
+  "decay_mode_tokens": 9203,
+  "isotopic_abundance_tokens": 289,
+  "intensity_tokens_total": 9492,
+  "intensity_classes": {
+    "exact": 6910,
+    "approximate": 508,
+    "greater_than": 18,
+    "less_than": 85,
+    "numeric_with_marker": 9,
+    "unknown": 1960,
+    "unspecified": 2,
+    "unparsed": 0
+  },
+  "unspecified_decay_mode_intensities": 2,
+  "parser_audit": {
+    "workflow": "ISOVYRA Rust Core",
+    "run_id": 49103561680,
+    "code_commit": "20a9e7941d35f0a4d39f78d01af7def29fed5d40",
+    "result": "passed",
+    "rust_tests": 128,
+    "rust_tests_failed": 0,
+    "clippy": "passed",
+    "formatting": "passed",
+    "full_source_audit": "passed"
+  },
+  "marker_policy": "Trailing '#' markers on nine numeric decay-intensity tokens are preserved as raw markers. Their branch-specific semantics are not inferred.",
+  "citation": {
+    "authors": "F. G. Kondev, R. Chakma, W. J. Huang, M. Wang, and S. Naimi",
+    "title": "The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties",
+    "journal": "Chinese Physics C",
+    "volume": 50,
+    "issue": 12,
+    "article": "120001",
+    "year": 2026,
+    "doi": "10.1088/1674-1137/aebced"
+  },
+  "note": "This manifest pins the audited source bytes; it does not include or redistribute the source data file."
+}
