@@ -395,7 +395,10 @@ mod tests {
                 reservoir("star"),
                 ConservedQuantity::Mass,
                 TransferValue::Scalar { value_si: -1.0 },
-                None, 0, 1, "model@1"
+                None,
+                0,
+                1,
+                "model@1"
             ),
             Err(ExchangeError::InvalidAmount)
         );
@@ -406,7 +409,10 @@ mod tests {
                 reservoir("star"),
                 ConservedQuantity::LinearMomentum,
                 TransferValue::Scalar { value_si: 1.0 },
-                None, 0, 1, "model@1"
+                None,
+                0,
+                1,
+                "model@1"
             ),
             Err(ExchangeError::QuantityValueMismatch)
         );
