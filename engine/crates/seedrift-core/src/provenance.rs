@@ -148,8 +148,7 @@ impl CorrelatedUncertainty {
         for row in 0..output_dimension {
             for column in 0..output_dimension {
                 for input in 0..input_dimension {
-                    propagated[row][column] +=
-                        intermediate[row][input] * jacobian[column][input];
+                    propagated[row][column] += intermediate[row][input] * jacobian[column][input];
                 }
             }
         }
