@@ -855,7 +855,7 @@ mod tests {
             "040 0190   40K    -33535.50       0.06                                  1.266 Gy 0.004  4-*           15               IS=0.0117 1;B-=89.59 5;EC=10.41 5",
             "128 0520   128Te  -88993.8        0.7                                   2.17  Yy 0.20   0+            15               IS=31.74 8;2B-=100",
         ];
-        let entries = parse_nubase2026_table(&rows.join("\\n")).expect("official NUBASE rows");
+        let entries = parse_nubase2026_table(&rows.join("\n")).expect("official NUBASE rows");
         assert_eq!(entries.len(), 3);
 
         let NubaseHalfLife::Finite { seconds, unit, .. } = entries[0].half_life() else {
