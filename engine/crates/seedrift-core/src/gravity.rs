@@ -184,8 +184,8 @@ mod tests {
         )
         .unwrap();
         assert_eq!(a.force_on_first_newtons, -b.force_on_first_newtons);
-        assert_eq!(a.acceleration_first_m_s2, -b.acceleration_second_m_s2);
-        assert_eq!(a.acceleration_second_m_s2, -b.acceleration_first_m_s2);
+        assert_eq!(a.acceleration_first_m_s2, b.acceleration_second_m_s2);
+        assert_eq!(a.acceleration_second_m_s2, b.acceleration_first_m_s2);
         assert_eq!(a.potential_energy_joules, b.potential_energy_joules);
     }
 
