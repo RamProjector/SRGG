@@ -48,7 +48,7 @@ fn audit(path: &str, table: Ame2026ReactionTable) -> Result<(), String> {
                             value.raw_uncertainty(),
                         ));
                     }
-                },
+                }
             }
             if value.value_kev().is_some() && value.uncertainty_kev().is_none() {
                 uncertainty_missing += 1;
