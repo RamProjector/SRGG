@@ -5,9 +5,8 @@
 //! Missing covariance is deliberately not replaced by independence.
 
 use crate::{
-    alpha_decay_q_value, beta_minus_q_value, neutron_separation_energy,
-    parse_ame2026_mass_table, proton_separation_energy, MassConvention, MassDataStatus,
-    MassEvaluation, MassRecord,
+    alpha_decay_q_value, beta_minus_q_value, neutron_separation_energy, parse_ame2026_mass_table,
+    proton_separation_energy, MassConvention, MassDataStatus, MassEvaluation, MassRecord,
 };
 
 fn mass_row(
@@ -126,7 +125,6 @@ fn ame2026_mass_derived_proton_separation_matches_rct2_helium_four() {
     assert!(difference_kev < 0.01, "difference={difference_kev} keV");
     assert_eq!(q.mass_uncertainty_mev(), None);
 }
-
 
 #[test]
 fn ame2026_h3_to_he3_beta_q_matches_published_correlated_uncertainty() {
