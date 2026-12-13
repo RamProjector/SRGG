@@ -134,3 +134,11 @@ jobs:
             echo 'Streaming covariance audit:'
             cargo run -p seedrift-core --bin ame-covariance-audit -- "$extracted/covariance.mas26"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Validate global AME2026 covariance eigenvalue spectrum
+        working-directory: engine
+        run: |
+          set -o pipefail
+          python3 -m pip install --disable-pip-version-check numpy==2.2.6
+          python3 scripts/audit_ame2026_covariance_psd.py --self-test
+          python3 scripts/audit_ame2026_covariance_psd.py "$RUNNER_TEMP/covariance/covariance.mas26" | tee -a "$GITHUB_STEP_SUMMARY"
