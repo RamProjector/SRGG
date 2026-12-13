@@ -763,3 +763,18 @@ All central-value differences are below 0.01 keV. These are three benchmarks, no
 **Additional covariance benchmark:** added a regression test for (^{3}H\rightarrow{}^{3}He) using AME2026 Part II Table B covariance matrix 2. It reproduces (Q_{\beta^-}=18.59207\,\mathrm{keV}) and a mass-derived standard uncertainty of approximately (0.00001654\,\mathrm{keV}), consistent with the published (18.59207(2)\,\mathrm{keV}). This validates the sign and units of the covariance cross-term for this selected benchmark only.
 
 **Remaining:** parse and pin the complete official `covariance.mas26` archive; validate additional covariance matrix blocks and uncertainty calculations; expand reaction benchmark coverage across all six columns and additional nuclides. A complete reaction-network solver remains unimplemented.
+
+
+## 31. AME2026 full covariance archive — 2026-12-13
+
+Added a typed covariance-line parser and streaming whole-file auditor for the official AME2026 `covariance.mas26` member. The parser decodes the documented `AAA ZZZ i` state code and special pion codes, preserves signed covariance values in `nu^2), and validates finite values, non-negative diagonal variances, lower-triangle orientation, and record grammar. The CLI uses a buffered reader and does not materialize the 62 MB matrix in memory.
+
+The archive contains 1,112,291 physical lines and 1,112,286 records for 1,491 unique codes. The complete lower-triangle expectation is (1491\times1492/2=1,112,286), matching the source exactly. There are 1,491 diagonal variances, zero missing diagonals, 91,520 negative off-diagonal covariance values, and zero special-particle entries. Negative off-diagonal values are valid signed covariance values and are retained.
+
+Pinned archive SHA-256: `be0368c4bcd813916e2c1bb586feb9e285507dabe169a55203d252ea2f723f04`.
+Pinned extracted source SHA-256: `445210bd7ee925160a4167276de00af3aea59a383d8634ec5a203458055a43c0`.
+Manifest: `engine/data/nuclear/ame2026-covariance-audit-manifest.json`.
+
+**Verification:** Rust Core workflow `49106207017` passed on code commit `dca638dee329cad141ff540671d34acd5205a94e`: 145 tests passed, formatting passed, Clippy passed, NUBASE audit passed, both AME reaction table audits passed, and the covariance archive audit passed.
+
+**Remaining:** the streaming parser establishes complete source coverage and structural consistency, but global positive-semidefiniteness of the 1,491-by-1,491 matrix has not been evaluated. Build a controlled matrix extraction API for selected primary nuclides, compare more covariance blocks with the published Part II tables, and validate uncertainty propagation over additional multi-mass reactions. Do not treat parser coverage as a full global covariance validation.
