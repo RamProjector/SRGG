@@ -78,7 +78,7 @@ fn lj_md_matches_nist_reference_isotherm() {
                     }
                 }
                 system
-                    .rescale_temperature(T_REF * T_REF / (temperature_sum / 150.0))
+                    .rescale_temperature(system.temperature() * T_REF / (temperature_sum / 150.0))
                     .unwrap();
             }
 
