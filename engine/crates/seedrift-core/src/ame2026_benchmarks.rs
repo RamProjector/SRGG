@@ -5,8 +5,9 @@
 //! Missing covariance is deliberately not replaced by independence.
 
 use crate::{
-    alpha_decay_q_value, neutron_separation_energy, parse_ame2026_mass_table,
-    proton_separation_energy, MassConvention, MassDataStatus, MassEvaluation, MassRecord,
+    alpha_decay_q_value, beta_minus_q_value, neutron_separation_energy,
+    parse_ame2026_mass_table, proton_separation_energy, MassConvention, MassDataStatus,
+    MassEvaluation, MassRecord,
 };
 
 fn mass_row(
@@ -62,6 +63,19 @@ fn mass(z: u16, a: u16) -> MassRecord {
         .record()
 }
 
+fn mass_with_sigma(z: u16, a: u16, sigma_u: f64) -> MassRecord {
+    let record = mass(z, a);
+    MassRecord::new(
+        record.state(),
+        record.convention(),
+        record.mass_u(),
+        Some(sigma_u),
+        record.evaluation(),
+        record.data_status(),
+    )
+    .expect("mass record with covariance-table standard uncertainty")
+}
+
 fn free_neutron() -> MassRecord {
     let neutral_neutron_row = mass(0, 1);
     MassRecord::new(
@@ -111,4 +125,36 @@ fn ame2026_mass_derived_proton_separation_matches_rct2_helium_four() {
 
     assert!(difference_kev < 0.01, "difference={difference_kev} keV");
     assert_eq!(q.mass_uncertainty_mev(), None);
+}
+
+
+#[test]
+fn ame2026_h3_to_he3_beta_q_matches_published_correlated_uncertainty() {
+    // AME2026 Part II Table B, covariance matrix 2:
+    // order n, 1H, 2H, 3H, 3He, 16O, 20Ne, 23Na, 28Si.
+    // Covariances are in nu^2, with 1 nu = 1e-9 u.
+    let parent_sigma_u = 0.00069261_f64.sqrt() * 1e-9;
+    let daughter_sigma_u = 0.00055600_f64.sqrt() * 1e-9;
+    let covariance_u2 = 0.00046664e-18;
+
+    let parent = mass_with_sigma(1, 3, parent_sigma_u);
+    let daughter = mass_with_sigma(2, 3, daughter_sigma_u);
+    let q = beta_minus_q_value(parent, daughter, Some(covariance_u2))
+        .expect("correlated tritium beta-minus Q value");
+
+    let expected_q_kev = 18.59207;
+    let expected_sigma_kev = 0.00001654;
+    let actual_q_kev = q.q_mev() * 1_000.0;
+    let actual_sigma_kev = q.mass_uncertainty_mev().expect("covariance uncertainty") * 1_000.0;
+
+    assert!(
+        (actual_q_kev - expected_q_kev).abs() < 0.00001,
+        "Q difference={} keV",
+        actual_q_kev - expected_q_kev
+    );
+    assert!(
+        (actual_sigma_kev - expected_sigma_kev).abs() < 0.000001,
+        "uncertainty difference={} keV",
+        actual_sigma_kev - expected_sigma_kev
+    );
 }
