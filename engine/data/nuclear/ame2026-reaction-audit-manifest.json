@@ -1,0 +1,73 @@
+{
+  "dataset": "AME2026 reaction tables",
+  "retrieval_date_utc": "2026-12-13",
+  "sources": {
+    "rct1": {
+      "url": "https://amdc.impcas.ac.cn/masstables/Ame2026/rct1.mas26",
+      "bytes": 446030,
+      "sha256": "90d8aef2ea23a16c3816212976b67c3492d83bcea79f9d8a074e6f5fb12a3461",
+      "physical_lines": 3760,
+      "parsed_nuclide_rows": 3527,
+      "value_slots": 21162,
+      "evaluated_values": 14048,
+      "estimated_values": 5348,
+      "unavailable_values": 1766,
+      "unspecified_values": 0,
+      "other_marker_values": 0,
+      "values_without_uncertainty": 0
+    },
+    "rct2": {
+      "url": "https://amdc.impcas.ac.cn/masstables/Ame2026/rct2.mas26",
+      "bytes": 447817,
+      "sha256": "2a03bb7795d98a1dc209a01ed0a0e79bccc67fa5e9fbeef3dc78d2748a4a49ac",
+      "physical_lines": 3760,
+      "parsed_nuclide_rows": 3527,
+      "value_slots": 21162,
+      "evaluated_values": 14121,
+      "estimated_values": 5443,
+      "unavailable_values": 1598,
+      "unspecified_values": 0,
+      "other_marker_values": 0,
+      "values_without_uncertainty": 0
+    }
+  },
+  "parser_audit": {
+    "workflow": "ISOVYRA Rust Core",
+    "run_id": 49105516615,
+    "code_commit": "75ffc6e535a727282ddbf658437ca08b50867d04",
+    "result": "passed",
+    "rust_tests": 139,
+    "rust_tests_failed": 0,
+    "formatting": "passed",
+    "clippy": "passed",
+    "pipeline_failures_propagated": true
+  },
+  "semantics": {
+    "evaluated": "numeric value with numeric uncertainty",
+    "extrapolated_estimate": "numeric value or uncertainty carrying trailing # marker; raw text retained",
+    "unavailable": "explicit * value marker",
+    "unspecified": "missing trailing field; none occurred in this source version",
+    "other_marker": "unclassified literal marker; none occurred in this source version"
+  },
+  "citation": {
+    "part_i": {
+      "title": "The AME2026 atomic mass evaluation (I). Evaluation of input data and adjustment procedures",
+      "journal": "Chinese Physics C",
+      "volume": 50,
+      "issue": 12,
+      "article": "120002",
+      "year": 2026,
+      "doi": "10.1088/1674-1137/aebcec"
+    },
+    "part_ii": {
+      "title": "The AME2026 atomic mass evaluation (II). Tables, graphs and references",
+      "journal": "Chinese Physics C",
+      "volume": 50,
+      "issue": 12,
+      "article": "120003",
+      "year": 2026,
+      "doi": "10.1088/1674-1137/aebceb"
+    }
+  },
+  "note": "This manifest pins exact downloaded source bytes and parser coverage. It does not redistribute the source files or certify every reaction formula, mass convention, or uncertainty propagation."
+}
