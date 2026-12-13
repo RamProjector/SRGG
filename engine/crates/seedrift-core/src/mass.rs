@@ -52,8 +52,10 @@ pub enum QValueError {
     WrongMassConvention,
     WrongBetaMinusTransition,
     WrongBetaPlusTransition,
+    WrongElectronCaptureTransition,
     InvalidCovariance,
     InvalidCombinedVariance,
+    NonFiniteQValue,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -154,7 +156,8 @@ pub fn beta_minus_q_value(
     validate_neutral_atomic_masses(parent, daughter)?;
     let parent_nuclide = parent.state.nuclide();
     let daughter_nuclide = daughter.state.nuclide();
-    if daughter_nuclide.proton_number() != parent_nuclide.proton_number() + 1
+    if u32::from(daughter_nuclide.proton_number())
+        != u32::from(parent_nuclide.proton_number()) + 1
         || daughter_nuclide.mass_number() != parent_nuclide.mass_number()
     {
         return Err(QValueError::WrongBetaMinusTransition);
@@ -179,7 +182,8 @@ pub fn beta_plus_q_value(
     validate_neutral_atomic_masses(parent, daughter)?;
     let parent_nuclide = parent.state.nuclide();
     let daughter_nuclide = daughter.state.nuclide();
-    if parent_nuclide.proton_number() != daughter_nuclide.proton_number() + 1
+    if u32::from(parent_nuclide.proton_number())
+        != u32::from(daughter_nuclide.proton_number()) + 1
         || daughter_nuclide.mass_number() != parent_nuclide.mass_number()
     {
         return Err(QValueError::WrongBetaPlusTransition);
@@ -210,7 +214,7 @@ pub fn electron_capture_q_value(
     if parent_nuclide.proton_number() != daughter_nuclide.proton_number() + 1
         || daughter_nuclide.mass_number() != parent_nuclide.mass_number()
     {
-        return Err(QValueError::WrongBetaPlusTransition);
+        return Err(QValueError::WrongElectronCaptureTransition);
     }
 
     build_q_value(
@@ -261,7 +265,7 @@ fn build_q_value(
     };
 
     if !q_mev.is_finite() {
-        return Err(QValueError::InvalidCombinedVariance);
+        return Err(QValueError::NonFiniteQValue);
     }
 
     Ok(QValueResult {
@@ -497,7 +501,7 @@ mod tests {
                 f64::NAN,
                 None,
                 MassEvaluation::Ame2026,
-                MassDataStatus::Evaluated
+                MassDataStatus::Evaluated,
             ),
             Err(MassRecordError::InvalidMass)
         );
