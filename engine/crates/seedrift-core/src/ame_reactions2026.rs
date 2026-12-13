@@ -298,7 +298,7 @@ mod tests {
         );
         let parsed = parse_ame2026_reaction_table(&row, Ame2026ReactionTable::Table1)
             .expect("estimated values are valid");
-        let value = parsed[0].values()[0];
+        let value = &parsed[0].values()[0];
         assert_eq!(value.value_kev(), Some(-25907.0));
         assert_eq!(value.uncertainty_kev(), Some(2003.0));
         assert_eq!(
