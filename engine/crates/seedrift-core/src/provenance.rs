@@ -296,7 +296,10 @@ mod tests {
                 2.0,
                 "s^-1",
                 EvidenceKind::Inferred,
-                Uncertainty::Interval { lower: 3.0, upper: 4.0 },
+                Uncertainty::Interval {
+                    lower: 3.0,
+                    upper: 4.0
+                },
                 evidence(),
                 None,
             ),
@@ -327,7 +330,10 @@ mod tests {
             5.0,
             "kg/m^3",
             EvidenceKind::Evaluated,
-            Uncertainty::Interval { lower: 4.8, upper: 5.2 },
+            Uncertainty::Interval {
+                lower: 4.8,
+                upper: 5.2,
+            },
             evidence(),
             Some(domain),
         )
