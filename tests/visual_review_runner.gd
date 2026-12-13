@@ -63,7 +63,7 @@ func _capture(label: String) -> void:
 
 func _write_report() -> void:
     var report := {
-        "project": "Seedrift",
+        "project": "ISOVYRA",
         "runner": "tests/visual_review_runner.gd",
         "viewport": {"width": VIEWPORT_SIZE.x, "height": VIEWPORT_SIZE.y},
         "captures": _captures,
