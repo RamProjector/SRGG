@@ -40,6 +40,7 @@ jobs:
           cp site/index.html _site/index.html
           cp site/research/index.html _site/research/index.html
           cp site/research/reader.html _site/research/reader.html
+          cp site/research/pdf.html _site/research/pdf.html
           cp simulations/orbital-mechanics/index.html _site/labs/orbital-mechanics/index.html
           python site/research/build_index.py
 
