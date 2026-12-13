@@ -218,10 +218,12 @@ impl DecayBranch {
             });
         }
         if parent_totals.electron_flavor_lepton_number != products.electron_flavor_lepton_number {
-            return Err(DecayConservationError::ElectronFlavorLeptonNumberNotConserved {
-                parent: parent_totals.electron_flavor_lepton_number,
-                products: products.electron_flavor_lepton_number,
-            });
+            return Err(
+                DecayConservationError::ElectronFlavorLeptonNumberNotConserved {
+                    parent: parent_totals.electron_flavor_lepton_number,
+                    products: products.electron_flavor_lepton_number,
+                },
+            );
         }
         Ok(())
     }
@@ -523,10 +525,12 @@ mod tests {
         );
         assert_eq!(
             value.validate_conservation(parent),
-            Err(DecayConservationError::ElectronFlavorLeptonNumberNotConserved {
-                parent: 0,
-                products: 1,
-            })
+            Err(
+                DecayConservationError::ElectronFlavorLeptonNumberNotConserved {
+                    parent: 0,
+                    products: 1,
+                }
+            )
         );
     }
 }
