@@ -10,8 +10,8 @@ pub mod decay_scheme;
 pub mod identity;
 pub mod mass;
 pub mod math;
-pub mod nuclear;
 pub mod nubase2026;
+pub mod nuclear;
 pub mod provenance;
 pub mod random;
 pub mod runtime;
@@ -35,7 +35,9 @@ pub use mass::{
     QValueUncertaintyStatus, ELECTRON_REST_ENERGY_MEV_CODATA_2022, U_C2_MEV_CODATA_2022,
 };
 pub use math::Vec3d;
-pub use nubase2026::{parse_nubase2026_table, Nubase2026Entry, Nubase2026ParseError, NubaseNumericField};
+pub use nubase2026::{
+    parse_nubase2026_table, Nubase2026Entry, Nubase2026ParseError, NubaseNumericField,
+};
 pub use nuclear::{
     two_member_decay_chain, BatemanError, DecayError, NuclearReaction, Nuclide, NuclideError,
     RadioactiveDecay, ReactionError, ReactionTerm, ReactionTermError,
