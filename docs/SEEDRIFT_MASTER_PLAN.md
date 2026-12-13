@@ -1735,3 +1735,14 @@ The document defines standalone benchmark ladders for statistical mechanics, tra
 Added `docs/SEEDRIFT_FLUID_DYNAMICS_HEAT_TRANSFER_TURBULENCE_MULTIPHASE_FLOW_AND_MHD_RESEARCH_2026-12-13.md`.
 
 This research covers continuum conservation laws, Navier–Stokes/Euler regimes, dimensionless analysis, turbulence (DNS/LES/RANS), conduction/convection/radiation, ideal and non-ideal MHD, multiphase and porous-media flow, finite-volume and alternative numerical methods, and domain-specific validation. The architectural conclusion is a shared conservation-oriented interface with specialized solvers for compressible flows, MHD, radiation hydrodynamics, convection, multiphase transport, and reactive porous systems. Scientific, numerical, and visual resolution must remain distinct. The document provides a staged implementation order and benchmark plan. Research only; no runtime solver is claimed.
+
+
+### Research update — protoplanetary disk physics, dust evolution, and planetary-system emergence (2026-12-13)
+
+Added `docs/SEEDRIFT_PROTOPLANETARY_DISK_PHYSICS_DUST_EVOLUTION_AND_PLANETARY_SYSTEM_EMERGENCE_RESEARCH_2026-12-13.md`.
+
+This research connects star formation and disk fluid/MHD physics to planetary-system emergence. It covers gas–solid aerodynamic coupling and Stokes number, drag-regime selection, radial drift, vertical settling and turbulent diffusion, grain sticking/bouncing/fragmentation/porosity, pressure traps, streaming instability, planetesimal populations, pebble accretion, orbital migration and resonances, volatile transport and snow surfaces, and disk dispersal.
+
+The architectural conclusion is that dust growth, transport, chemistry, gas dynamics, and gravitational assembly must be coupled through conservative interfaces. A hierarchical representation is proposed: disk-scale gas fields, dust size/composition populations, local high-fidelity instability patches, statistical planetesimals, and individually integrated consequential bodies. Synthetic observations must include radiative transfer and instrument effects; meteorites provide complementary but incomplete historical constraints.
+
+The research preserves uncertainty and competing models. Streaming instability is not guaranteed; observed rings are not automatically planets; pebble accretion is not universally dominant; and Solar System terrestrial-planet formation remains debated. The document defines verification benchmarks, conservation contracts, uncertainty categories, and a staged implementation order. Research only: no runtime disk, dust, planetesimal, pebble-accretion, or migration solver is claimed.
