@@ -228,6 +228,36 @@ mod tests {
     }
 
     #[test]
+    fn mass_mapping_rejects_missing_or_repeated_requested_codes() {
+        let codes = [
+            Ame2026CovarianceCode::from_raw(30020).unwrap(),
+            Ame2026CovarianceCode::from_raw(30010).unwrap(),
+            Ame2026CovarianceCode::from_raw(10000).unwrap(),
+        ];
+        let block = Ame2026CovarianceBlock::from_entries(
+            &codes,
+            [
+                entry(30020, 30020, 0.7, 1),
+                entry(30020, 30010, 0.4, 2),
+                entry(30020, 10000, -0.2, 3),
+                entry(30010, 30010, 0.6, 4),
+                entry(30010, 10000, 0.1, 5),
+                entry(10000, 10000, 0.5, 6),
+            ],
+        ).unwrap();
+
+        let absent = Ame2026CovarianceCode::from_raw(20010).unwrap();
+        assert_eq!(
+            block.mass_covariance3(codes[0], codes[1], absent),
+            Err(Ame2026CovarianceBlockError::MissingSelectedCode { code: 20010 })
+        );
+        assert_eq!(
+            block.mass_covariance3(codes[0], codes[0], codes[2]),
+            Err(Ame2026CovarianceBlockError::InvalidThreeMassSelection)
+        );
+    }
+
+    #[test]
     fn ignores_unselected_records_but_requires_every_selected_pair() {
         let codes = [
             Ame2026CovarianceCode::from_raw(30020).unwrap(),
