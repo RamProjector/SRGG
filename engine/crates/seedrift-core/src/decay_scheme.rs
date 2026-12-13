@@ -8,11 +8,13 @@
 use crate::nuclear::Nuclide;
 
 /// Distinguishes a nuclide's ground state from indexed excited nuclear states.
-/// The index is a dataset identity, not an excitation-energy ordering.
+/// Indices and raw symbols preserve evaluated-dataset identity; they are not
+/// assumed to encode excitation-energy ordering or a universal state class.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum NuclearStateId {
     Ground,
     Isomer { index: u16 },
+    Evaluated { index: u16, symbol: Option<char> },
 }
 
 /// Identity of a nuclear state, including its nuclide and state designation.
