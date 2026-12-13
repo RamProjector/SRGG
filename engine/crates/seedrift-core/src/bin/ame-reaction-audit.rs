@@ -23,6 +23,7 @@ fn audit(path: &str, table: Ame2026ReactionTable) -> Result<(), String> {
     let mut evaluated = 0usize;
     let mut estimated = 0usize;
     let mut unavailable = 0usize;
+    let mut unspecified = 0usize;
     let mut uncertainty_missing = 0usize;
     for entry in &entries {
         for value in entry.values() {
@@ -30,6 +31,7 @@ fn audit(path: &str, table: Ame2026ReactionTable) -> Result<(), String> {
                 Ame2026ReactionValueStatus::Evaluated => evaluated += 1,
                 Ame2026ReactionValueStatus::ExtrapolatedEstimate => estimated += 1,
                 Ame2026ReactionValueStatus::Unavailable => unavailable += 1,
+                Ame2026ReactionValueStatus::Unspecified => unspecified += 1,
             }
             if value.value_kev().is_some() && value.uncertainty_kev().is_none() {
                 uncertainty_missing += 1;
@@ -45,6 +47,7 @@ fn audit(path: &str, table: Ame2026ReactionTable) -> Result<(), String> {
     println!("evaluated_values={evaluated}");
     println!("estimated_values={estimated}");
     println!("unavailable_values={unavailable}");
+    println!("unspecified_values={unspecified}");
     println!("values_without_uncertainty={uncertainty_missing}");
     Ok(())
 }
