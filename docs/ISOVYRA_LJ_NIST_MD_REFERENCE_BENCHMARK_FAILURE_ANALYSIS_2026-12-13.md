@@ -63,7 +63,7 @@ The NIST reference also reports a self-diffusion coefficient of approximately 0.
 ## Required next validation work
 
 1. Add an independent fixed-configuration test for pair energy, pair force, pair virial, and total virial pressure.
-2. Add liquid-structure diagnostics to the NIST run: radial distribution function and a crystalline-order metric.
+2. Inspect the newly added per-block, three-seed RDF output; add and validate a crystalline-order metric before making phase/sampling claims.
 3. Implement a multi-time-origin MSD estimator, verify unwrapped trajectories, demonstrate a long-time linear regime, and only then compare self-diffusion with NIST.
 4. Report per-seed and per-block means, standard errors with an explicit correlation treatment, and convergence across production-window lengths.
 5. Re-run the unchanged NIST pressure acceptance criteria after diagnostics and any scientifically justified correction.
@@ -72,3 +72,10 @@ The NIST reference also reports a self-diffusion coefficient of approximately 0.
 ## Validation boundary
 
 Passing the ordinary workspace tests establishes internal consistency for the tested force gradient, momentum conservation, deterministic replay, neighbour-list agreement, and short-run NVE energy drift. It does not establish correct equilibrium liquid sampling or agreement with the NIST reference. No claim of a validated molecular-dynamics laboratory or general-purpose fluid solver is made here.
+
+
+## Latest diagnostic implementation update
+
+Commit `62a3b0c20b024c63648cbf79bd3794ab1ef728fe` adds an RDF histogram to the long NIST comparison. It uses minimum-image pair distances, unordered-pair counts, spherical-shell normalization for a uniform three-dimensional reference, 60 bins over (0<r<3.0sigma), and one structural sample per 2 (t^*) production block. The test reports (g(r)) over (0.8\le r/\sigma\le2.5) for each density, combining the three seeds. This is a structural diagnostic only; it does not itself classify a liquid or crystal.
+
+The first CI attempt stopped at `cargo fmt --check` because the helper signatures needed rustfmt line wrapping. That formatting correction is committed as `d9b2addf8eec23a1b1cc6c0379ffd30412e62622`. The corrected run is pending. No NIST acceptance criterion or physical parameter was changed.
