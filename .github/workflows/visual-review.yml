@@ -1,4 +1,4 @@
-name: Seedrift Rendered Visual Review
+name: ISOVYRA Rendered Visual Review
 
 on:
   workflow_dispatch:
