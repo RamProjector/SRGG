@@ -24,7 +24,7 @@ pub enum EvidenceKind {
 pub enum Uncertainty {
     /// Exact by definition; not an empirical estimate.
     ExactByDefinition,
-    /// One standard uncertainty. Correlation metadata is not represented yet.
+    /// One standard uncertainty. Cross-parameter correlations are represented separately.
     StandardUncertainty { sigma: f64 },
     /// A documented lower and upper bound, not necessarily a confidence interval.
     Interval { lower: f64, upper: f64 },
@@ -113,7 +113,10 @@ impl CorrelatedUncertainty {
 fn is_positive_semidefinite(matrix: &[Vec<f64>], tolerance: f64) -> bool {
     let dimension = matrix.len();
     let mut diagonalized = matrix.to_vec();
-    let maximum_iterations = 64_usize.saturating_mul(dimension).saturating_mul(dimension).max(1);
+    let maximum_iterations = 64_usize
+        .saturating_mul(dimension)
+        .saturating_mul(dimension)
+        .max(1);
 
     for _ in 0..maximum_iterations {
         let mut pivot = (0, 0);
@@ -154,12 +157,8 @@ fn is_positive_semidefinite(matrix: &[Vec<f64>], tolerance: f64) -> bool {
                 diagonalized[q][index] = new_iq;
             }
         }
-        diagonalized[p][p] = cosine * cosine * app
-            - 2.0 * sine * cosine * apq
-            + sine * sine * aqq;
-        diagonalized[q][q] = sine * sine * app
-            + 2.0 * sine * cosine * apq
-            + cosine * cosine * aqq;
+        diagonalized[p][p] = cosine * cosine * app - 2.0 * sine * cosine * apq + sine * sine * aqq;
+        diagonalized[q][q] = sine * sine * app + 2.0 * sine * cosine * apq + cosine * cosine * aqq;
         diagonalized[p][q] = 0.0;
         diagonalized[q][p] = 0.0;
     }
