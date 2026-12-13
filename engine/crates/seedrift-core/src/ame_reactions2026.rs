@@ -90,9 +90,19 @@ impl Ame2026ReactionEntry {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Ame2026ReactionParseError {
-    InvalidIdentity { line_number: usize },
-    InvalidReactionValue { line_number: usize, column: usize, raw: String },
-    InvalidReactionUncertainty { line_number: usize, column: usize, raw: String },
+    InvalidIdentity {
+        line_number: usize,
+    },
+    InvalidReactionValue {
+        line_number: usize,
+        column: usize,
+        raw: String,
+    },
+    InvalidReactionUncertainty {
+        line_number: usize,
+        column: usize,
+        raw: String,
+    },
 }
 
 /// Parses an official AME2026 rct1/rct2 fixed-width table.
