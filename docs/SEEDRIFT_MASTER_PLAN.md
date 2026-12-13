@@ -1717,3 +1717,14 @@ Added `docs/SEEDRIFT_METABOLISM_FIRST_RNA_PEPTIDE_COEVOLUTION_ENERGY_COUPLING_AN
 This research compares metabolism-first, RNA-first, compartment-first and co-evolutionary origin models. It distinguishes partial non-enzymatic reaction sequences from self-maintaining metabolism; reviews experimental protometabolic chemistry using hydrogen, nickel/meteorite material, iron-rich water and aqueous microdroplets; and examines geochemical energy gradients, proton/ion coupling, activated precursors, RNA–peptide coacervates and competing hypotheses for genetic-code emergence.
 
 The proposed Seedrift model couples environmental free-energy sources to explicit reaction networks, finite inventories, transport, mineral-site states, polymer chemistry, compartment dynamics and multilevel selection. It requires elemental/charge/energy accounting, kinetic validation, stochastic treatment at low copy number, and evidence grading for every pathway step. Modern ATP coupling, translation and the standard genetic code must not be assumed as initial conditions. No complete abiogenesis pathway is claimed, and no runtime metabolism, genetic-code, or origin-of-life implementation is claimed.
+
+
+### Research update — statistical mechanics, non-equilibrium thermodynamics and multiscale physics (2026-12-13)
+
+Added `docs/SEEDRIFT_STATISTICAL_MECHANICS_NON_EQUILIBRIUM_THERMODYNAMICS_AND_MULTISCALE_PHYSICS_RESEARCH_2026-12-13.md`.
+
+This research establishes the statistical and thermodynamic bridge between microscopic particle behavior and macroscopic simulation. It covers statistical ensembles and partition functions, thermodynamic potentials, equilibrium versus non-equilibrium steady states, transport and kinetic theory, chemical reaction-network detailed balance, stochastic finite-population chemistry, phase transitions, nucleation and metastability, coarse-graining, closure, and conservation-aware multiscale modeling.
+
+The architectural conclusion is that Seedrift needs a hierarchy of compatible models rather than one universal solver or brute-force particle simulation. Every subsystem must declare its governing equations, units, conservation contracts, boundary conditions, constitutive assumptions, validity range, numerical method, uncertainty, and representation-transition losses. Entropy production and energy dissipation are not life-generation rules; they can sustain non-equilibrium chemistry but do not establish heredity or evolution.
+
+The document defines standalone benchmark ladders for statistical mechanics, transport, chemical thermodynamics, stochastic chemistry and phase transitions, plus a proposed implementation order. This is research/design guidance only: no runtime statistical-mechanics, transport, phase-transition, or abiogenesis implementation is claimed.
