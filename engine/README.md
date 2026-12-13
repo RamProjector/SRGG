@@ -55,4 +55,4 @@ cargo run -p isovyra-cli -- md run --cells 5 --density 0.84 --temperature 0.851 
 
 The output records the Lennard-Jones reduced-unit convention, solver version, SplitMix64 algorithm version, seed, initial parameters, final temperature, tail-corrected potential energy and pressure, shifted total energy, relative energy drift, and total momentum. Repeating the same command with the same software and floating-point environment is deterministic.
 
-This is a candidate solver, not a claim that the full molecular-dynamics model has passed the NIST reference benchmark. The reference comparison remains an explicitly ignored, longer-running test and must be evaluated separately.
+This is a candidate solver, not a claim that the full molecular-dynamics model has passed the NIST reference benchmark. The reference comparison is ignored by ordinary fast tests but is explicitly executed in release mode by the Rust CI workflow, with three deterministic seeds and 2 t* block summaries.
