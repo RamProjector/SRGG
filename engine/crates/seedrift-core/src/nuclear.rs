@@ -329,8 +329,8 @@ mod radioactive_decay_tests {
     #[test]
     fn integer_half_lives_match_powers_of_two() {
         let law = decay(2.0);
-        for n in 0..12 {
-            let expected = 2.0_f64.powi(-(n as i32));
+        for n in 0_i32..12 {
+            let expected = 2.0_f64.powi(-n);
             assert!((law.remaining_fraction(2.0 * n as f64).unwrap() - expected).abs() < 1e-14);
         }
     }
