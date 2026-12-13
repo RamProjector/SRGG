@@ -91,14 +91,8 @@ pub enum ReactionError {
     EmptyReactants,
     EmptyProducts,
     CountOverflow,
-    BaryonNumberNotConserved {
-        reactants: u64,
-        products: u64,
-    },
-    ElectricChargeNotConserved {
-        reactants: u64,
-        products: u64,
-    },
+    BaryonNumberNotConserved { reactants: u64, products: u64 },
+    ElectricChargeNotConserved { reactants: u64, products: u64 },
 }
 
 impl NuclearReaction {
@@ -151,18 +145,20 @@ impl NuclearReaction {
 }
 
 fn totals(terms: &[ReactionTerm]) -> Result<(u64, u64), ReactionError> {
-    terms.iter().try_fold((0_u64, 0_u64), |(baryons, charge), term| {
-        let count = u64::from(term.multiplicity);
-        let next_baryons = u64::from(term.nuclide.mass_number())
-            .checked_mul(count)
-            .and_then(|value| baryons.checked_add(value))
-            .ok_or(ReactionError::CountOverflow)?;
-        let next_charge = u64::from(term.nuclide.proton_number())
-            .checked_mul(count)
-            .and_then(|value| charge.checked_add(value))
-            .ok_or(ReactionError::CountOverflow)?;
-        Ok((next_baryons, next_charge))
-    })
+    terms
+        .iter()
+        .try_fold((0_u64, 0_u64), |(baryons, charge), term| {
+            let count = u64::from(term.multiplicity);
+            let next_baryons = u64::from(term.nuclide.mass_number())
+                .checked_mul(count)
+                .and_then(|value| baryons.checked_add(value))
+                .ok_or(ReactionError::CountOverflow)?;
+            let next_charge = u64::from(term.nuclide.proton_number())
+                .checked_mul(count)
+                .and_then(|value| charge.checked_add(value))
+                .ok_or(ReactionError::CountOverflow)?;
+            Ok((next_baryons, next_charge))
+        })
 }
 
 #[cfg(test)]
@@ -202,20 +198,14 @@ mod tests {
     #[test]
     fn conserves_baryon_number_and_charge_for_alpha_fusion_example() {
         // 2 helium-4 nuclei -> beryllium-8 (bookkeeping example).
-        let reaction = NuclearReaction::new(
-            vec![term(2, 2, 2)],
-            vec![term(4, 4, 1)],
-        )
-        .expect("conserved reaction");
+        let reaction = NuclearReaction::new(vec![term(2, 2, 2)], vec![term(4, 4, 1)])
+            .expect("conserved reaction");
         assert_eq!(reaction.validate_conservation(), Ok(()));
     }
 
     #[test]
     fn rejects_baryon_number_violation() {
-        let result = NuclearReaction::new(
-            vec![term(1, 0, 1)],
-            vec![term(1, 1, 1)],
-        );
+        let result = NuclearReaction::new(vec![term(1, 0, 1)], vec![term(1, 1, 1)]);
         assert_eq!(
             result,
             Err(ReactionError::BaryonNumberNotConserved {
@@ -227,10 +217,7 @@ mod tests {
 
     #[test]
     fn rejects_charge_violation_even_when_baryon_number_matches() {
-        let result = NuclearReaction::new(
-            vec![term(1, 1, 1)],
-            vec![term(0, 2, 1)],
-        );
+        let result = NuclearReaction::new(vec![term(1, 1, 1)], vec![term(0, 2, 1)]);
         assert_eq!(
             result,
             Err(ReactionError::ElectricChargeNotConserved {
@@ -254,11 +241,9 @@ mod tests {
 
     #[test]
     fn multiplicities_are_included_in_conservation_totals() {
-        let reaction = NuclearReaction::new(
-            vec![term(1, 0, 2), term(0, 1, 2)],
-            vec![term(1, 1, 2)],
-        )
-        .expect("same total proton and neutron counts");
+        let reaction =
+            NuclearReaction::new(vec![term(1, 0, 2), term(0, 1, 2)], vec![term(1, 1, 2)])
+                .expect("same total proton and neutron counts");
         assert_eq!(reaction.reactants().len(), 2);
         assert_eq!(reaction.products()[0].multiplicity(), 2);
     }
