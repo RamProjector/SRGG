@@ -139,6 +139,13 @@ pub enum NubaseDecayIntensity {
         limit_percent: f64,
         uncertainty_raw: Option<String>,
     },
+    /// Numeric intensity with a source marker whose semantics are not inferred.
+    NumericWithMarker {
+        percent: f64,
+        qualifier: Option<char>,
+        marker_raw: String,
+        uncertainty_raw: Option<String>,
+    },
     Unparsed {
         raw: String,
     },
@@ -504,7 +511,14 @@ fn parse_decay_intensity(raw: &str) -> NubaseDecayIntensity {
             raw: raw.to_owned(),
         };
     };
-    let Ok(value) = value_raw.parse::<f64>() else {
+    // The ASCII source uses a trailing '#' on some branch intensities. Keep
+    // that marker as raw data; do not assign it an estimated/measured meaning
+    // until the evaluation's branch-specific notation is independently clear.
+    let (numeric_value_raw, marker_raw) = match value_raw.strip_suffix('#') {
+        Some(value) => (value, Some("#".to_owned())),
+        None => (value_raw, None),
+    };
+    let Ok(value) = numeric_value_raw.parse::<f64>() else {
         return NubaseDecayIntensity::Unparsed {
             raw: raw.to_owned(),
         };
@@ -518,6 +532,15 @@ fn parse_decay_intensity(raw: &str) -> NubaseDecayIntensity {
     if parts.next().is_some() {
         return NubaseDecayIntensity::Unparsed {
             raw: raw.to_owned(),
+        };
+    }
+
+    if let Some(marker_raw) = marker_raw {
+        return NubaseDecayIntensity::NumericWithMarker {
+            percent: value,
+            qualifier,
+            marker_raw,
+            uncertainty_raw,
         };
     }
 
@@ -923,6 +946,48 @@ mod tests {
         );
         assert_eq!(data[3].mode(), "SF");
         assert_eq!(data[3].intensity(), &NubaseDecayIntensity::Unknown);
+    }
+
+    #[test]
+    fn preserves_trailing_branch_markers_without_interpreting_them() {
+        let data = parse_decay_data("A=3.310e-5#;B+~88.7#;A~7.7e-9#;B+=20#");
+        assert_eq!(data.len(), 4);
+        assert_eq!(
+            data[0].intensity(),
+            &NubaseDecayIntensity::NumericWithMarker {
+                percent: 3.310e-5,
+                qualifier: None,
+                marker_raw: "#".to_owned(),
+                uncertainty_raw: None,
+            }
+        );
+        assert_eq!(
+            data[1].intensity(),
+            &NubaseDecayIntensity::NumericWithMarker {
+                percent: 88.7,
+                qualifier: Some('~'),
+                marker_raw: "#".to_owned(),
+                uncertainty_raw: None,
+            }
+        );
+        assert_eq!(
+            data[2].intensity(),
+            &NubaseDecayIntensity::NumericWithMarker {
+                percent: 7.7e-9,
+                qualifier: Some('~'),
+                marker_raw: "#".to_owned(),
+                uncertainty_raw: None,
+            }
+        );
+        assert_eq!(
+            data[3].intensity(),
+            &NubaseDecayIntensity::NumericWithMarker {
+                percent: 20.0,
+                qualifier: None,
+                marker_raw: "#".to_owned(),
+                uncertainty_raw: None,
+            }
+        );
     }
 
     #[test]
