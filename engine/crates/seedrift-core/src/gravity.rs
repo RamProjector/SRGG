@@ -159,10 +159,7 @@ mod tests {
         assert_eq!(result.force_on_first_newtons.z, 0.0);
         assert!((result.acceleration_first_m_s2.x - expected_force / 5.0).abs() < 1.0e-24);
         assert!((result.acceleration_second_m_s2.x + expected_force / 7.0).abs() < 1.0e-24);
-        assert!(
-            (result.potential_energy_joules + 6.67430e-11 * 5.0 * 7.0 / 2.0).abs()
-                < 1.0e-24
-        );
+        assert!((result.potential_energy_joules + 6.67430e-11 * 5.0 * 7.0 / 2.0).abs() < 1.0e-24);
         assert_eq!(result.separation_meters, 2.0);
     }
 
