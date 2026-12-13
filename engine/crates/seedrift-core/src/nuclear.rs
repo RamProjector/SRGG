@@ -400,7 +400,6 @@ mod radioactive_decay_tests {
         assert!(values.windows(2).all(|pair| pair[1] <= pair[0]));
     }
 }
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BatemanError {
     InvalidPopulation,
