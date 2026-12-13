@@ -120,72 +120,92 @@ pub fn parse_ame2026_reaction_table(
 
     for (line_index, line) in input.lines().enumerate() {
         let line_number = line_index + 1;
-        if line.len() < 11 {
+        let tokens: Vec<&str> = line.split_whitespace().collect();
+        let control_offset = usize::from(line.starts_with('0') || line.starts_with('1'));
+        if tokens.len() < control_offset + 3 {
             continue;
         }
-        let mass_field = line.get(1..4).unwrap_or_default().trim();
-        let element_field = line.get(5..8).unwrap_or_default().trim();
-        let proton_field = line.get(8..11).unwrap_or_default().trim();
 
-        let mass_number = mass_field.parse::<u16>();
-        let proton_number = proton_field.parse::<u16>();
-        let (mass_number, proton_number) = match (mass_number, proton_number) {
-            (Ok(a), Ok(z)) if !element_field.is_empty() => (a, z),
-            (Err(_), Err(_)) => continue,
+        let mass_field = tokens[control_offset];
+        let element_field = tokens[control_offset + 1];
+        let proton_field = tokens[control_offset + 2];
+        let identity = (
+            mass_field.parse::<u16>(),
+            proton_field.parse::<u16>(),
+            !element_field.is_empty(),
+        );
+        let (mass_number, proton_number) = match identity {
+            (Ok(a), Ok(z), true) => (a, z),
+            (Err(_), Err(_), _) => continue,
             _ => return Err(Ame2026ReactionParseError::InvalidIdentity { line_number }),
         };
         if mass_number < proton_number || element_field.len() > 3 {
             return Err(Ame2026ReactionParseError::InvalidIdentity { line_number });
         }
 
-        let source_line = line;
-        let padded = format!("{source_line:<144}");
-        let line = padded.as_str();
+        let mut data = tokens.into_iter().skip(control_offset + 3);
         let mut values = Vec::with_capacity(6);
         for column in 0..6 {
-            let start = 12 + column * 22;
-            let value_raw = line.get(start..start + 12).unwrap_or_default().trim();
-            let uncertainty_raw = line.get(start + 12..start + 22).unwrap_or_default().trim();
+            let Some(value_raw) = data.next() else {
+                values.push(Ame2026ReactionValue {
+                    value_kev: None,
+                    uncertainty_kev: None,
+                    status: Ame2026ReactionValueStatus::Unspecified,
+                    raw_value: String::new(),
+                    raw_uncertainty: String::new(),
+                });
+                continue;
+            };
 
-            let (value_kev, value_estimated, blank_value, other_value_marker) =
-                if value_raw.is_empty() {
-                    (None, false, true, false)
-                } else if value_raw == "-" {
-                    (None, false, false, true)
-                } else {
-                    let (value, estimated) = parse_reaction_number(value_raw).ok_or(
-                        Ame2026ReactionParseError::InvalidReactionValue {
-                            line_number,
-                            column: column + 1,
-                            raw: value_raw.to_owned(),
-                            raw_line: source_line.to_owned(),
-                        },
-                    )?;
-                    (value, estimated, false, false)
-                };
+            if value_raw == "*" {
+                values.push(Ame2026ReactionValue {
+                    value_kev: None,
+                    uncertainty_kev: None,
+                    status: Ame2026ReactionValueStatus::Unavailable,
+                    raw_value: value_raw.to_owned(),
+                    raw_uncertainty: String::new(),
+                });
+                continue;
+            }
+            if value_raw == "-" {
+                values.push(Ame2026ReactionValue {
+                    value_kev: None,
+                    uncertainty_kev: None,
+                    status: Ame2026ReactionValueStatus::OtherMarker,
+                    raw_value: value_raw.to_owned(),
+                    raw_uncertainty: String::new(),
+                });
+                continue;
+            }
+
+            let (value_kev, value_estimated) = parse_reaction_number(value_raw).ok_or(
+                Ame2026ReactionParseError::InvalidReactionValue {
+                    line_number,
+                    column: column + 1,
+                    raw: value_raw.to_owned(),
+                    raw_line: line.to_owned(),
+                },
+            )?;
+            let uncertainty_raw = data.next().unwrap_or("");
             let (uncertainty_kev, uncertainty_estimated, other_uncertainty_marker) =
-                if value_kev.is_none() || uncertainty_raw.is_empty() {
-                    (None, false, false)
-                } else if uncertainty_raw == "-" {
-                    (None, false, true)
-                } else {
-                    let (value, estimated) = parse_reaction_number(uncertainty_raw).ok_or(
-                        Ame2026ReactionParseError::InvalidReactionUncertainty {
-                            line_number,
-                            column: column + 1,
-                            raw: uncertainty_raw.to_owned(),
-                            raw_line: source_line.to_owned(),
-                        },
-                    )?;
-                    (value, estimated, false)
+                match uncertainty_raw {
+                    "" | "*" => (None, false, false),
+                    "-" => (None, false, true),
+                    raw => {
+                        let (value, estimated) = parse_reaction_number(raw).ok_or(
+                            Ame2026ReactionParseError::InvalidReactionUncertainty {
+                                line_number,
+                                column: column + 1,
+                                raw: raw.to_owned(),
+                                raw_line: line.to_owned(),
+                            },
+                        )?;
+                        (value, estimated, false)
+                    }
                 };
 
-            let status = if other_value_marker || other_uncertainty_marker {
+            let status = if other_uncertainty_marker {
                 Ame2026ReactionValueStatus::OtherMarker
-            } else if blank_value {
-                Ame2026ReactionValueStatus::Unspecified
-            } else if value_kev.is_none() {
-                Ame2026ReactionValueStatus::Unavailable
             } else if value_estimated || uncertainty_estimated {
                 Ame2026ReactionValueStatus::ExtrapolatedEstimate
             } else {
