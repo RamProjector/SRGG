@@ -259,3 +259,44 @@ Added \`docs/SEEDRIFT_NUMERICAL_ERROR_BUDGETS_STABILITY_CONVERGENCE_AND_MULTIPHY
 **Decision:** Gate 0 remains open. The next work must define deterministic and stochastic execution semantics and connect them to transaction rollback, adaptive stepping, event ordering, random-stream ownership, save/restore, and platform reproducibility. Then reconcile constitutive model provenance and integrated VVUQ. Do not jump to another independent scientific domain.
 
 This is research and specification only. No runtime solver, deterministic event engine, benchmark implementation, or scientific validation was added by this commit.
+
+
+## 11. Gate 0 deterministic/stochastic execution and reproducible replay increment (2026-12-13)
+
+Added \`docs/SEEDRIFT_DETERMINISTIC_STOCHASTIC_EXECUTION_EVENT_ORDERING_RANDOM_STREAMS_AND_REPRODUCIBLE_REPLAY_RESEARCH_2026-12-13.md\` after reviewing the current Rust core and the existing simulation, uncertainty, event-sourcing, and numerical-control research.
+
+### Existing implementation baseline verified
+
+- \`engine/crates/seedrift-core/src/random.rs\`: SplitMix64 algorithm v1; explicit mutable state save/restore; deterministic \`for_entity(WorldId, EntityId, stream_id)\`; reference-vector, restore, identity separation, range and floating sample tests.
+- \`engine/crates/seedrift-core/src/identity.rs\`: stable ordered 128-bit world/entity/frame IDs.
+- \`engine/crates/seedrift-core/src/runtime.rs\`: fixed-step tick coordinator.
+- \`engine/crates/seedrift-core/src/time.rs\`: bounded catch-up while retaining unprocessed simulation debt.
+- No general event queue, counter-based RNG, transaction rollback, stochastic reaction solver, or PDES implementation was established by this source review.
+
+### Integrated findings
+
+- Separate physical stochasticity from Monte Carlo/numerical randomness, procedural variation, and randomized tie-breaking.
+- Keep RNG v1 behavior and saved-state compatibility; do not silently change existing world generation or stream semantics.
+- Mutable streams remain sensitive to call order within their owner. Counter-based generators such as Philox/Threefry are candidates for stable addressable parallel draws, but require canonical domain-separated key/counter encoding and statistical validation.
+- Random addresses must use world/scenario/domain/entity/process/event/draw/replication identities, never worker/thread/queue order or wall-clock time.
+- Stable event identity and physical causality are different. Simultaneous non-commuting events require joint physical resolution, a justified model priority, or explicitly modeled probabilistic ordering; arbitrary scheduler tie-breaks can bias outcomes.
+- Conservative PDES is the safer first prototype. Optimistic Time Warp requires complete state/event history, rollback, output cancellation, and rollback-safe randomness.
+- SSA, tau-leaping, and SDEs have different stochastic semantics. Rejected/reduced steps require method-specific random coupling; Brownian bridges are relevant to suitable SDE path refinement, not a universal stochastic retry rule.
+- Checkpoints need pending events, model/RNG versions, random addressing policy, solver/adaptive state, coupling epochs, and a consistent transaction boundary.
+- Define R0–R4 scopes: reconstructable configuration, deterministic replay, numerical reproducibility, statistical reproducibility, scientific reproducibility. Do not promise cross-platform bitwise identity without a supported platform matrix and evidence.
+
+### Gate 0 status
+
+| Dependency | Status | Remaining work |
+|---|---|---|
+| Statistical/kinetic/continuum hierarchy | Researched | Cross-domain closure review |
+| Mechanics and conservation contracts | Researched/specification | Prototype and benchmarks |
+| Numerical error/stability/convergence | Researched/specification | Prototype and acceptance thresholds |
+| Deterministic/stochastic semantics | Researched/specification | RNG selection, event engine, checkpoint/replay prototypes |
+| Constitutive model/data provenance | Incomplete | Versioned registry, validity ranges, calibration and uncertainty |
+| Integrated VVUQ benchmark matrix | Incomplete | Cross-domain acceptance criteria and observation/experiment comparisons |
+| Event-specific stochastic path coupling | Incomplete | SSA/tau-leap/SDE method-specific validation |
+
+**Decision:** Gate 0 remains open. The next dependency is constitutive-model and material-property provenance: how every equation closure, material property, reaction rate, EOS, opacity, transport coefficient, and biological/chemical parameter is identified, calibrated, versioned, bounded by validity conditions, and connected to uncertainty. Then integrate those contracts into a single VVUQ acceptance matrix. No new scientific domain should be started before these foundational contracts are reconciled.
+
+This increment is research/specification only. It does not implement a counter-based RNG, event engine, rollback, PDES, stochastic solver, checkpoint system, or reproducibility test suite.
