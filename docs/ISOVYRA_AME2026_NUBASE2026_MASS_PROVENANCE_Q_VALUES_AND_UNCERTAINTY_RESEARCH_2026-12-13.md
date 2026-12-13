@@ -422,7 +422,7 @@ Rust Core verification on commit `20a9e7941d35f0a4d39f78d01af7def29fed5d40`: for
 
 ## 11. AME2026 reaction-table parser and independent benchmark fixtures
 
-The official AMDC AME2026 distribution publishes two fixed-width reaction tables:
+The official AMDC AME2026 distribution publishes two reaction tables in a documented Fortran-formatted layout:
 - `rct1.mas26`: two-neutron separation, two-proton separation, alpha-decay Q, double-beta-minus Q, electron-capture/proton Q, and beta-delayed-neutron Q;
 - `rct2.mas26`: one-neutron separation, one-proton separation, quadruple-beta-minus Q, deuteron-alpha Q, proton-alpha Q, and neutron-alpha Q.
 
@@ -432,7 +432,7 @@ The header specifies `a1,i3,1x,a3,i3,1x,6(f12.4,f10.4)`. Energies and quoted unc
 - unavailable value (`*`), which is not zero;
 - a present central value with unavailable uncertainty.
 
-New Rust module: `engine/crates/seedrift-core/src/ame_reactions2026.rs`. Public parser: `parse_ame2026_reaction_table`. It validates row identity, parses all six value/uncertainty pairs, and reports malformed numeric fields rather than silently coercing them. The `ame-reaction-audit` CLI and Rust Core CI step download and audit both official tables, recording byte counts, hashes, row counts, and syntax-status totals in the workflow summary.
+New Rust module: `engine/crates/seedrift-core/src/ame_reactions2026.rs`. Public parser: `parse_ame2026_reaction_table`. It validates row identity and parses the six ordered value/uncertainty pairs from the source token stream. This is deliberate: the published distribution contains trimmed/variable-padded rows, so fixed byte slicing shifted values across columns. Explicit `*`, trailing `#`, blank trailing fields, and unclassified `-` markers have distinct preserved states; malformed numeric tokens are errors. The `ame-reaction-audit` CLI and Rust Core CI step download and audit both official tables, recording byte counts, hashes, row counts, and syntax-status totals in the workflow summary.
 
 Regression fixtures are based on published AME2026 table values:
 - `rct2`, deuterium: (S_n=S_p=2224.57\,\mathrm{keV});
@@ -449,3 +449,37 @@ Primary sources:
 - AME2026 `mass.mas26`: https://amdc.impcas.ac.cn/masstables/Ame2026/mass.mas26
 - AME2026 Part I, Chinese Physics C 50, 120002 (2026), DOI 10.1088/1674-1137/aebcec.
 - AME2026 Part II, Chinese Physics C 50, 120003 (2026), DOI 10.1088/1674-1137/aebceb.
+
+
+### Complete AME2026 reaction-table audit — verified 2026-12-13
+
+The Rust Core CI now downloads both official AMDC source files, computes SHA-256, parses every row through the production parser, and reports value-status totals. The workflow uses `set -o pipefail`, so parser failures propagate to the job rather than being hidden by the summary-output pipeline.
+
+Verified workflow run: `49105516615`; code commit: `75ffc6e535a727282ddbf658437ca08b50867d04`. Rust formatting passed, **139 tests passed**, and Clippy passed with warnings denied. Both complete reaction-table audits passed.
+
+| Measure | `rct1.mas26` | `rct2.mas26` |
+|---|---:|---:|
+| Source bytes | 446,030 | 447,817 |
+| SHA-256 | `90d8aef2ea23a16c3816212976b67c3492d83bcea79f9d8a074e6f5fb12a3461` | `2a03bb7795d98a1dc209a01ed0a0e79bccc67fa5e9fbeef3dc78d2748a4a49ac` |
+| Physical lines | 3,760 | 3,760 |
+| Parsed nuclide rows | 3,527 | 3,527 |
+| Value slots | 21,162 | 21,162 |
+| Evaluated | 14,048 | 14,121 |
+| `#`-marked estimates | 5,348 | 5,443 |
+| Explicit `*` unavailable | 1,766 | 1,598 |
+| Unspecified trailing fields | 0 | 0 |
+| Other/unclassified markers | 0 | 0 |
+| Numeric values without uncertainty | 0 | 0 |
+
+Machine-readable source pin: `engine/data/nuclear/ame2026-reaction-audit-manifest.json`. The downloaded source files remain external; their exact bytes are identified by the manifest hashes.
+
+**Interpretation:** every expected six-column slot was classified in both files. This is complete parser coverage for these exact source bytes. It does not by itself prove that every table entry has been independently recalculated, that estimated entries are measurements, or that all uncertainty correlations are propagated.
+
+### Mass-derived regression checks
+
+The Rust benchmark suite now derives:
+- (Q_\alpha(^{8}\mathrm{Be})) from AME2026 atomic masses and compares it with the `rct1` value 91.84 keV;
+- (S_n(^{4}\mathrm{He})) using the neutral-atom mass difference plus a free neutron and compares it with the `rct2` value 20,577.62 keV;
+- (S_p(^{4}\mathrm{He})) using the neutral hydrogen atom and compares it with the `rct2` value 19,813.87 keV.
+
+Each central-value comparison is within 0.01 keV. The current tests deliberately leave propagated uncertainty unavailable when the required covariance has not been supplied. These checks do not validate all 3,527 rows or every reaction column.
