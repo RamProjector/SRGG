@@ -49,3 +49,22 @@ jobs:
       - name: Run Clippy with warnings denied
         working-directory: engine
         run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Audit official NUBASE2026 source
+        working-directory: engine
+        run: |
+          source="$RUNNER_TEMP/nubase.mas26.txt"
+          curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 120 \
+            https://www.anl.gov/sites/www/files/2026-11/nubase.mas26.txt \
+            --output "$source"
+          {
+            echo "### Official NUBASE2026 whole-file audit"
+            echo
+            echo "Source: https://www.anl.gov/sites/www/files/2026-11/nubase.mas26.txt"
+            echo
+            echo 'SHA-256:'
+            sha256sum "$source"
+            echo
+            echo 'Parser audit:'
+            cargo run -p seedrift-core --bin nubase-audit -- "$source"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
