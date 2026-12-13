@@ -68,8 +68,8 @@ pub use mass::{
 };
 pub use math::Vec3d;
 pub use model_manifest::{
-    EquationSpec, ModelManifestError, ParameterRequirement, PhysicalModelManifest,
-    SolverIdentity, TimeStepPolicy, ValidityAxisBinding,
+    EquationSpec, ModelManifestError, ParameterRequirement, PhysicalModelManifest, SolverIdentity,
+    TimeStepPolicy, ValidityAxisBinding,
 };
 pub use nubase2026::{
     parse_nubase2026_table, Nubase2026Entry, Nubase2026ParseError, NubaseDecayDatum,
