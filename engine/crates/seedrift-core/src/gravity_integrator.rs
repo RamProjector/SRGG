@@ -224,12 +224,10 @@ pub fn velocity_verlet_two_body_step(
     let initial_invariants = invariants_with_interaction(state, initial_interaction)?;
     let half_timestep = 0.5 * timestep_seconds;
 
-    let first_half_velocity =
-        state.first_velocity.meters_per_second()
-            + initial_interaction.acceleration_first_m_s2 * half_timestep;
-    let second_half_velocity =
-        state.second_velocity.meters_per_second()
-            + initial_interaction.acceleration_second_m_s2 * half_timestep;
+    let first_half_velocity = state.first_velocity.meters_per_second()
+        + initial_interaction.acceleration_first_m_s2 * half_timestep;
+    let second_half_velocity = state.second_velocity.meters_per_second()
+        + initial_interaction.acceleration_second_m_s2 * half_timestep;
     if !first_half_velocity.is_finite() || !second_half_velocity.is_finite() {
         return Err(GravityIntegratorError::NonFiniteState);
     }
@@ -389,11 +387,9 @@ mod tests {
         let initial =
             two_body_gravity_invariants(&state, &g).expect("initial analytic orbit state");
         let initial_energy_scale = initial.total_energy_joules.abs();
-        let initial_angular_momentum =
-            initial.angular_momentum_about_center_of_mass_kg_m2_s;
+        let initial_angular_momentum = initial.angular_momentum_about_center_of_mass_kg_m2_s;
         let initial_momentum = initial.linear_momentum_kg_m_s;
-        let relative_speed =
-            (G_SI * (FIRST_MASS_KG + SECOND_MASS_KG) / ORBIT_RADIUS_M).sqrt();
+        let relative_speed = (G_SI * (FIRST_MASS_KG + SECOND_MASS_KG) / ORBIT_RADIUS_M).sqrt();
         let momentum_scale = (FIRST_MASS_KG + SECOND_MASS_KG) * relative_speed;
         let timestep = period_seconds / steps_per_orbit as f64;
         let mut maximum_energy_drift = 0.0_f64;
@@ -410,14 +406,12 @@ mod tests {
                     / initial_energy_scale,
             );
             maximum_angular_momentum_drift = maximum_angular_momentum_drift.max(
-                (current.angular_momentum_about_center_of_mass_kg_m2_s
-                    - initial_angular_momentum)
+                (current.angular_momentum_about_center_of_mass_kg_m2_s - initial_angular_momentum)
                     .length()
                     / initial_angular_momentum.length(),
             );
-            maximum_linear_momentum_drift = maximum_linear_momentum_drift.max(
-                (current.linear_momentum_kg_m_s - initial_momentum).length() / momentum_scale,
-            );
+            maximum_linear_momentum_drift = maximum_linear_momentum_drift
+                .max((current.linear_momentum_kg_m_s - initial_momentum).length() / momentum_scale);
         }
         println!(
             "two-body VV: {steps_per_orbit} steps/orbit, 3 orbits; max relative energy drift={maximum_energy_drift:.6e}, angular-momentum drift={maximum_angular_momentum_drift:.6e}, linear-momentum drift={maximum_linear_momentum_drift:.6e}"
@@ -447,13 +441,31 @@ mod tests {
         let coarse = refinement_metrics(64);
         let medium = refinement_metrics(128);
         let fine = refinement_metrics(256);
-        assert!(medium.0 < coarse.0 * 0.35, "energy drift did not refine: {coarse:?} -> {medium:?}");
-        assert!(fine.0 < medium.0 * 0.35, "energy drift did not refine: {medium:?} -> {fine:?}");
-        assert!(coarse.1 < 5.0e-12, "coarse angular momentum drift: {coarse:?}");
-        assert!(medium.1 < 5.0e-12, "medium angular momentum drift: {medium:?}");
+        assert!(
+            medium.0 < coarse.0 * 0.35,
+            "energy drift did not refine: {coarse:?} -> {medium:?}"
+        );
+        assert!(
+            fine.0 < medium.0 * 0.35,
+            "energy drift did not refine: {medium:?} -> {fine:?}"
+        );
+        assert!(
+            coarse.1 < 5.0e-12,
+            "coarse angular momentum drift: {coarse:?}"
+        );
+        assert!(
+            medium.1 < 5.0e-12,
+            "medium angular momentum drift: {medium:?}"
+        );
         assert!(fine.1 < 5.0e-12, "fine angular momentum drift: {fine:?}");
-        assert!(coarse.2 < 1.0e-13, "coarse linear momentum drift: {coarse:?}");
-        assert!(medium.2 < 1.0e-13, "medium linear momentum drift: {medium:?}");
+        assert!(
+            coarse.2 < 1.0e-13,
+            "coarse linear momentum drift: {coarse:?}"
+        );
+        assert!(
+            medium.2 < 1.0e-13,
+            "medium linear momentum drift: {medium:?}"
+        );
         assert!(fine.2 < 1.0e-13, "fine linear momentum drift: {fine:?}");
 
         let coarse_closure = orbit_closure_error(64);
@@ -477,15 +489,11 @@ mod tests {
         let mass = Mass::from_kilograms(1.0).unwrap();
 
         assert_eq!(
-            TwoBodyGravityState::new(
-                mass, position_a, velocity_a, mass, position_b, velocity_a
-            ),
+            TwoBodyGravityState::new(mass, position_a, velocity_a, mass, position_b, velocity_a),
             Err(GravityIntegratorError::CoordinateFrameMismatch)
         );
         assert_eq!(
-            TwoBodyGravityState::new(
-                mass, position_a, velocity_b, mass, position_a, velocity_a
-            ),
+            TwoBodyGravityState::new(mass, position_a, velocity_b, mass, position_a, velocity_a),
             Err(GravityIntegratorError::CoordinateFrameMismatch)
         );
     }
@@ -523,7 +531,9 @@ mod tests {
         let result = velocity_verlet_two_body_step(&state, 1.0e-4, &gravitational_constant());
         assert_eq!(
             result,
-            Err(GravityIntegratorError::Gravity(GravityError::CoincidentBodies))
+            Err(GravityIntegratorError::Gravity(
+                GravityError::CoincidentBodies
+            ))
         );
         assert_eq!(state, original);
     }
