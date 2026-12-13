@@ -63,7 +63,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: seedrift-visual-review-${{ github.run_id }}
+          name: isovyra-visual-review-${{ github.run_id }}
           path: visual-review-results/
           if-no-files-found: error
           retention-days: 30
