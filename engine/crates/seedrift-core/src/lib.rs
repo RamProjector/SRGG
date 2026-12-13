@@ -4,6 +4,7 @@
 //! not own rendering, operating-system integration, or gameplay policy.
 
 pub mod ame2026;
+pub mod ame_reactions2026;
 pub mod coordinates;
 pub mod decay_network;
 pub mod decay_scheme;
@@ -21,6 +22,10 @@ pub mod units;
 pub mod world;
 
 pub use ame2026::{parse_ame2026_mass_table, Ame2026MassEntry, Ame2026ParseError};
+pub use ame_reactions2026::{
+    parse_ame2026_reaction_table, Ame2026ReactionEntry, Ame2026ReactionParseError,
+    Ame2026ReactionTable, Ame2026ReactionValue, Ame2026ReactionValueStatus,
+};
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d};
 pub use decay_network::{DecayNetwork, DecayNetworkError, DecayNetworkNode, DecayNetworkNodeError};
 pub use decay_scheme::{
