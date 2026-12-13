@@ -297,6 +297,23 @@ The parser intentionally does **not** convert half-lives to seconds, infer missi
 
 **Verification:** Rust Core workflow run `49095665253` passed on source commit `10af0ee72892e496ab432586b8da48503db4aaeb`: formatting passed, 103 workspace tests passed, and Clippy passed with warnings denied.
 
+
+### 11.1. SI half-life and decay-field interpretation
+
+The fixed-width parser now normalizes finite half-lives to seconds while retaining source text and source units. The unit table covers the NUBASE2026 values encountered in the official ASCII file: (ys), (zs), (as), (fs), (ps), (ns), (us), (ms), (s), (m), (h), (d), (y), and scaled years (ky), (My), (Gy), (Ty), (Py), (Ey), (Zy), and (Yy). Scaled-year conversion uses a Julian year of 365.25 days. Stable `stbl` entries are distinct from finite values. A `#` estimate marker and a `~` approximate marker are preserved separately. Inequality limits (such as `>9` or `<1.4`) and unknown units are not converted to exact finite half-lives. If the uncertainty field is itself a limit/annotation (for example `>550ns`), the central half-life remains available while its scalar uncertainty is left absent and the raw uncertainty field remains preserved.
+
+The decay/abundance field is split on semicolons into typed metadata records. The parser distinguishes `IS` isotopic-abundance records from decay-mode records and preserves the raw token, mode label, optional bracket annotation, and intensity syntax. It recognizes:
+- exact numeric intensities with the trailing uncertainty digits retained as raw text;
+- approximate values prefixed by `~`;
+- upper/lower limits prefixed by `<` or `>`;
+- unknown (`?`) and unspecified intensity values.
+
+It does **not** convert trailing uncertainty digits into an absolute uncertainty because that requires applying the exact decimal-place convention of each token, nor does it infer physical product inventories from mode labels. NUBASE's ASCII header explicitly warns that, for some entries, the final branch intensity is inferred by subtracting other listed intensities from 100%. The flat ASCII representation does not attach a per-token provenance flag for that inference. Therefore this parser never labels every numeric token as a direct measurement and never silently renormalizes a partial set. A future importer must preserve explicit-vs-inferred provenance by comparing the printed evaluation or an authoritative structured source before constructing transition probabilities.
+
+This layer is **evaluated-data metadata**, not yet a decay-network importer. It does not create daughter nuclear states, emitted-particle product lists, energy-allowed channels, or validated branch schemes.
+
+Official field map and examples: https://www.anl.gov/sites/www/files/2026-11/nubase.mas26.txt
+
 ## 12. Current implementation status
 
 - Radioactive-decay expected-population and two-member Bateman kernels: implemented.
@@ -305,7 +322,7 @@ The parser intentionally does **not** convert half-lives to seconds, infer missi
 - AME2026/NUBASE2026 research and source selection: documented here.
 - Initial neutral-atomic beta-minus, beta-plus, and electron-capture Q-value kernels: implemented and CI-verified.
 - AME2026 fixed-width atomic-mass parser: implemented and CI-verified.
-- NUBASE2026 fixed-width evaluated-state metadata and SI half-life parser: implemented and CI-verified; decay-mode/branch-intensity grammar and branch-probability conversion remain open.
+- NUBASE2026 fixed-width evaluated-state, SI half-life, and conservative decay-intensity metadata parser: implemented; CI verification for the latest decay-field extension is pending. Transition-product mapping and branch-probability conversion remain open.
 - AME covariance ZIP parser, atomic/nuclear mass conversion API, alpha/separation Q-values, and complete Q-value uncertainty model: not implemented.
 - Stiff finite-time network solver: not implemented.
 - Full nuclear reaction network and BBN/stars integration: not implemented.
