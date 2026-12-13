@@ -705,7 +705,9 @@ fn build_three_mass_result(
             let c02 = cov.first_third_u2;
             let c12 = cov.second_third_u2;
             let determinant = v0 * v1 * v2 + 2.0 * c01 * c02 * c12
-                - v0 * c12 * c12 - v1 * c02 * c02 - v2 * c01 * c01;
+                - v0 * c12 * c12
+                - v1 * c02 * c02
+                - v2 * c01 * c01;
             let determinant_scale = (v0 * v1 * v2)
                 .abs()
                 .max((c01 * c02 * c12).abs())
