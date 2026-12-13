@@ -335,3 +335,51 @@ Official field map and examples: https://www.anl.gov/sites/www/files/2026-11/nub
 - F. G. Kondev et al., “The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties,” *Chinese Physics C* 50, 120001 (2026): https://doi.org/10.1088/1674-1137/aebced (publisher page lists online availability 2026-12-15)
 - NIST, CODATA recommended values of the fundamental physical constants: https://physics.nist.gov/cuu/Constants/index.html
 - NIST unified atomic mass unit energy equivalent: \(u c^2=931.49410372(29)\,\mathrm{MeV}\), CODATA 2022.
+
+
+## 14. NUBASE2026 decay-field grammar audit — 2026-12-13
+
+The official ASCII source header (lines 20–45) defines the fixed-width BR field and explicitly warns that the final branch in some two- or three-mode entries is calculated as a remainder to 100% in the ASCII representation. The file contains 6,197 physical lines including the header and 6,152 evaluated data records after the comment/header block; consumers must count parsed records rather than equating total file lines with nuclear states. The source header is authoritative for column boundaries and notation.
+
+Official source: https://www.anl.gov/sites/www/files/2026-11/nubase.mas26.txt  
+Original evaluation: F. G. Kondev et al., *The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties*, Chinese Physics C 50 (2026) 120001, DOI: https://doi.org/10.1088/1674-1137/aebced.
+
+### Observed decay-field forms
+
+Representative source rows establish that a robust reader must preserve at least these forms:
+
+| Source form | Meaning for parsing | Safe treatment |
+|---|---|---|
+| `B-=100`, `EC=10.1 16` | Exact value and raw uncertainty suffix | Preserve numeric central value and uncertainty token separately |
+| `B+~100`, `A~100` | Approximate intensity | Keep the approximation qualifier; do not coerce to exact |
+| `B+p=?`, `SF ?` | Unknown intensity | Preserve as unknown, not zero |
+| `B-A<0.004`, `e+<5.7e-6` | Upper limit | Preserve limit direction and value |
+| `A>2.0` | Lower limit | Preserve limit direction and value |
+| `B+3p=0.029 +38-19` | Asymmetric uncertainty annotation | Preserve the raw uncertainty expression; do not force it into a symmetric scalar |
+| `B-=100[gs=0,m=100]` | State-specific bracket annotation | Preserve annotation separately from the branch intensity |
+| `IS=99.9855 78` | Isotopic abundance, not a decay branch | Keep the distinct datum kind |
+| `B-=100;B-n=86 6;B-2n=5 2` | Multiple semicolon-delimited modes | Preserve each mode independently; do not infer daughter products from labels alone |
+
+These forms occur in the official source, including examples around the $^{14}\mathrm{Be}$ row, $^{24}\mathrm{Ne}$, $^{143}\mathrm{Pm}$, $^{23}\mathrm{Si}$, and the superheavy-element entries. The notation is not a complete transition-product schema: mode labels such as beta-delayed particle emission and fission do not, by themselves, identify all daughter nuclear states or emitted-particle inventories.
+
+### Parser coverage and current boundary
+
+The Rust parser recognizes semicolon-delimited tokens, separates mode labels from their intensity notation, distinguishes `IS` from decay modes, and preserves exact/approximate/limit/unknown/unspecified intensity states. It stores uncertainty suffixes as raw text, including asymmetric forms, and retains bracket annotations. Numeric parsing is deliberately limited to the central intensity or limit; uncertainty strings are not converted into absolute uncertainties because the ASCII representation's suffix conventions require a separate, rigorously validated interpretation.
+
+New regression tests cover:
+- approximate and unknown forms (`B+~100`, `B+p=?`, `p~0`, `SF ?`);
+- scientific-notation upper limits (`e+<5.7e-6`);
+- asymmetric uncertainty preservation (`+38-19`);
+- state-specific bracket annotations (`[gs=0,m=100]`).
+
+**Verification status:** these tests were added in source commit `b5d4fcb14e7100af7381fb50e2a003b51f7044a1`. A new Rust Core run for this commit has not yet been observed, so the new tests are not yet counted as passing. The prior baseline remains the 117-test pass on commit `0ace570520c688c65db3e108ca7b381cc1c4c3d8`.
+
+**Important distinction:** the source header's remainder-intensity rule is an evaluation-format caveat, not a parser-inferable property of each row. The ASCII file does not attach a reliable direct-versus-inferred flag to every intensity token. The implementation therefore preserves the published tokens without assigning ungrounded provenance labels. No full transition mapping, decay-network importer, or general solver is claimed.
+
+### Next acceptance work
+
+1. Run a complete parser audit over every source data row and report the exact count of recognized and unparsed intensity tokens by syntax class.
+2. Pin the exact source bytes and SHA-256 checksum in a versioned data manifest; retain the retrieval timestamp and original evaluation citation.
+3. Compare ambiguous and asymmetric uncertainty forms with the printed evaluation tables or a structured authoritative representation before adding typed uncertainty semantics.
+4. Map each decay mode to a complete set of possible daughter states and emitted products only where evaluated evidence supports it.
+5. Keep branch-set completeness explicit; never renormalize unknown, omitted, or partially quantified branches.
