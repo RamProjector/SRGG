@@ -378,26 +378,43 @@ New regression tests cover:
 
 **Important distinction:** the source header's remainder-intensity rule is an evaluation-format caveat, not a parser-inferable property of each row. The ASCII file does not attach a reliable direct-versus-inferred flag to every intensity token. The implementation therefore preserves the published tokens without assigning ungrounded provenance labels. No full transition mapping, decay-network importer, or general solver is claimed.
 
-### Next acceptance work
+### Remaining acceptance work
 
-1. Run a complete parser audit over every source data row and report the exact count of recognized and unparsed intensity tokens by syntax class.
-2. Pin the exact source bytes and SHA-256 checksum in a versioned data manifest; retain the retrieval timestamp and original evaluation citation.
-3. Compare ambiguous and asymmetric uncertainty forms with the printed evaluation tables or a structured authoritative representation before adding typed uncertainty semantics.
-4. Map each decay mode to a complete set of possible daughter states and emitted products only where evaluated evidence supports it.
-5. Keep branch-set completeness explicit; never renormalize unknown, omitted, or partially quantified branches.
+1. Compare ambiguous and asymmetric uncertainty forms with the printed evaluation tables or a structured authoritative representation before adding typed uncertainty semantics.
+2. Map each decay mode to complete possible daughter states and emitted products only where evaluated evidence supports it.
+3. Keep branch-set completeness explicit; never renormalize unknown, omitted, or partially quantified branches.
+4. Review the nine marked numeric intensities against the printed evaluation before assigning any semantic meaning to the trailing `#` marker.
 
 
 ### Reproducible whole-file audit command
 
-A dependency-free Rust CLI now uses the production parser rather than a parallel regex approximation:
+A dependency-free Rust CLI uses the production parser rather than a parallel regex approximation:
 
 ```sh
-curl -fL https://www.anl.gov/sites/www/files/2026-11/nubase.mas26.txt -o nubase.mas26.txt
+curl -fL https://nds.iaea.org/amdc/ame2026/nubase.mas26.txt -o nubase.mas26.txt
 sha256sum nubase.mas26.txt
 cd engine
 cargo run -p seedrift-core --bin nubase-audit -- ../nubase.mas26.txt
 ```
 
-The command reports source byte length, physical/comment line counts, parsed records, decay-mode and isotopic-abundance token totals, intensity syntax classes, mode frequencies, unparsed token count, and up to 20 line-numbered examples. It warns if the parsed-record count differs from 6,151. The checksum is intentionally generated from the exact downloaded bytes with the platform SHA-256 utility; it must be recorded in the run manifest and must not be guessed from a web rendering.
+The Rust Core workflow runs this command on every engine change. It downloads the official NUBASE2026 source (falling back from the Argonne endpoint, which returned HTTP 403 to the CI runner, to the official AMDC/IAEA mirror), computes SHA-256, and writes the audit summary to the GitHub Actions run summary. The CLI fails closed if the parsed record count differs from 6,151 or any intensity token remains unparsed.
 
-**Audit execution status:** the CLI is committed, but a complete-file run and SHA-256 capture have not yet been completed. The source must be downloaded byte-for-byte from Argonne (or the official AMDC mirror) before the audit can be marked complete. The command's expected-count warning is a guard, not proof of source authenticity. Keep the raw file outside version control unless its redistribution terms are confirmed; cite the original NUBASE2026 paper in scientific use.
+**Verified full-source audit — 2026-12-13:** workflow run `49103561680` passed. The source was 802,741 bytes, 6,197 physical lines (46 comment/header lines), and 6,151 parsed records. SHA-256:
+
+`59844e2a4b4f4e54e467912fb76ad6d589b4866b5e4aad537b12ecdea8305c4b`
+
+The parser classified 9,203 decay-mode tokens and 289 isotopic-abundance tokens. Across 9,492 intensity tokens it found:
+- exact: 6,910;
+- approximate: 508;
+- greater-than: 18;
+- less-than: 85;
+- unknown: 1,960;
+- unspecified: 2;
+- numeric with preserved trailing marker: 9;
+- unparsed: **0**.
+
+The nine trailing-`#` cases were previously unparsed. The parser now represents them as `NumericWithMarker`, preserving the numeric central value, any leading approximation/limit qualifier, the exact marker text, and raw uncertainty text. The marker's branch-specific meaning is deliberately not inferred. The two unspecified and 1,960 unknown intensities remain distinct and are not converted to zero.
+
+The versioned machine-readable source pin is `engine/data/nuclear/nubase2026-audit-manifest.json`. The raw source file is not copied into the repository; the manifest records its exact digest, retrieval date, source, citation, and audit counts.
+
+Rust Core verification on commit `20a9e7941d35f0a4d39f78d01af7def29fed5d40`: formatting passed, **128 tests passed**, and Clippy passed with warnings denied. The complete-source audit also passed. This validates the parser against the pinned ASCII distribution; it does not establish direct measurement provenance for every numeric branch intensity or validate decay-product mappings.
