@@ -39,6 +39,11 @@ func _run_review() -> void:
         _capture("movement")
 
     _write_report()
+    if _main != null:
+        root.remove_child(_main)
+        _main.queue_free()
+        _main = null
+        await _wait_frames(2)
     quit(0)
 
 func _capture(label: String) -> void:
