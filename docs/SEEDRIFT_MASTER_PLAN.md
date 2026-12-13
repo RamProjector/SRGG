@@ -1851,3 +1851,18 @@ The synthesis reviews the classical singularity as a limit of classical spacetim
 The Seedrift proposal now separates an evidence-constrained forward-cosmology mode from a quarantined quantum-cosmology research sandbox. It defines a versioned cosmological model manifest, uncertainty-aware initial conditions, a causal generation pipeline, relativistic conservation/constraint caveats, scale-appropriate numerical representations, and a validation ladder using analytic solutions and trusted external comparison codes. It explicitly prohibits treating a renderer's star field as cosmological simulation or inserting stars, planets or organisms for visual effect.
 
 Research/specification only: no Rust cosmology solver, quantum-gravity model, universe-origin mechanism, or 3D cosmological renderer has been implemented or validated. The next dependency remains Gate 0 closure (constitutive-model provenance, integrated VVUQ and cross-domain constraint review), followed by a minimal Rust cosmological-background prototype with independent benchmarks. Quantum-cosmology experiments remain a separate, assumption-explicit research module.
+
+
+### Reverse-engineering research increment — Bayesian reconstruction of the observable universe and cosmic archaeology (2026-12-13)
+
+Added `docs/SEEDRIFT_REVERSE_ENGINEERING_OBSERVABLE_UNIVERSE_BAYESIAN_RECONSTRUCTION_COSMIC_ARCHAEOLOGY_AND_IDENTIFIABILITY_RESEARCH_2026-12-13.md`.
+
+This establishes inverse reconstruction as a core scientific method for Seedrift: begin with actual observations, infer distributions over possible latent states and histories, evolve those candidate histories forward through physical models, synthesize the observations an instrument would measure, and test them against real data. It explicitly rejects naive reverse-time integration and single-history certainty.
+
+The research covers the Bayesian forward-model structure; observation operators and light-cone effects; identifiability, degeneracy, instability, cosmic variance and model discrepancy; multi-probe cosmological inference; BORG's Bayesian reconstruction of earlier density fields from galaxy observations; galaxy/stellar/planetary/geochemical archaeology; simulation-based inference, emulators and multifidelity methods; and posterior predictive/falsification diagnostics. It also records the DESI DR2 data-release sequence through July 2026 and the latest Lyman-alpha full-shape result as a concrete example of versioned evidence and evolving constraints.
+
+The proposed architecture separates Observation Catalog, Physical Model Registry, Forward Simulator, Observation Operator, Inference Engine, Diagnostics/Falsification, Reconstruction Ensemble, Provenance Graph and Visualization. Every result must distinguish direct measurement, model-derived quantity, probabilistic inference, prior-dominated result, unidentifiable parameter and unknown.
+
+**Important scientific limit:** the result is an ensemble/posterior conditional on observations, priors, physical models and instrument models—not a guaranteed exact reconstruction of every event, the unobservable universe, or the absolute origin of spacetime. BORG is an established methodological precedent for constrained initial-field reconstruction, not a complete reverse-engineering solution for the entire universe.
+
+This is research/specification only. No inverse solver, Bayesian inference engine, cosmological solver, BORG implementation, SBI model, or observational data pipeline has been implemented or validated. Gate 0 remains open; constitutive-model provenance and integrated VVUQ still precede the first Seedrift inference prototype.
