@@ -1,7 +1,7 @@
 # ISOVYRA — AME2026/NUBASE2026 Mass Data, Q-Values, and Uncertainty Research
 
 **Review date:** 2026-12-13  
-**Status:** Research plus implemented Rust foundations: AME2026 mass-table parser, NUBASE2026 evaluated-state/half-life parser, and neutral-atomic beta-decay Q-value kernels. Covariance import, complete decay-mode interpretation, and general Q-value uncertainty remain open.  
+**Status:** Research plus implemented Rust foundations: AME2026 mass-table and reaction-table parsers, NUBASE2026 evaluated-state/half-life parser, and neutral-atomic decay/separation-energy kernels. Covariance import, complete decay-mode interpretation, and general Q-value uncertainty remain open.  
 **Scope:** Establish the current evaluated nuclear-mass sources, mass-convention rules, decay/reaction energy equations, uncertainty propagation, and implementation acceptance tests.
 
 ## 1. Why this is the next nuclear-laboratory dependency
@@ -418,3 +418,34 @@ The nine trailing-`#` cases were previously unparsed. The parser now represents 
 The versioned machine-readable source pin is `engine/data/nuclear/nubase2026-audit-manifest.json`. The raw source file is not copied into the repository; the manifest records its exact digest, retrieval date, source, citation, and audit counts.
 
 Rust Core verification on commit `20a9e7941d35f0a4d39f78d01af7def29fed5d40`: formatting passed, **128 tests passed**, and Clippy passed with warnings denied. The complete-source audit also passed. This validates the parser against the pinned ASCII distribution; it does not establish direct measurement provenance for every numeric branch intensity or validate decay-product mappings.
+
+
+## 11. AME2026 reaction-table parser and independent benchmark fixtures
+
+The official AMDC AME2026 distribution publishes two fixed-width reaction tables:
+- `rct1.mas26`: two-neutron separation, two-proton separation, alpha-decay Q, double-beta-minus Q, electron-capture/proton Q, and beta-delayed-neutron Q;
+- `rct2.mas26`: one-neutron separation, one-proton separation, quadruple-beta-minus Q, deuteron-alpha Q, proton-alpha Q, and neutron-alpha Q.
+
+The header specifies `a1,i3,1x,a3,i3,1x,6(f12.4,f10.4)`. Energies and quoted uncertainties are in keV. The first character is a page-control field. A `#` replaces the decimal point for estimated/non-experimental values; `*` means not calculable. The parser retains raw field text and distinguishes:
+- evaluated numeric value;
+- extrapolated estimate (including the original `#` text);
+- unavailable value (`*`), which is not zero;
+- a present central value with unavailable uncertainty.
+
+New Rust module: `engine/crates/seedrift-core/src/ame_reactions2026.rs`. Public parser: `parse_ame2026_reaction_table`. It validates row identity, parses all six value/uncertainty pairs, and reports malformed numeric fields rather than silently coercing them. The `ame-reaction-audit` CLI and Rust Core CI step download and audit both official tables, recording byte counts, hashes, row counts, and syntax-status totals in the workflow summary.
+
+Regression fixtures are based on published AME2026 table values:
+- `rct2`, deuterium: (S_n=S_p=2224.57\,\mathrm{keV});
+- `rct2`, helium-4: (S_n=20577.62\,\mathrm{keV}), (S_p=19813.87\,\mathrm{keV});
+- `rct1`, helium-4: (Q_\alpha=0.0\,\mathrm{keV}) reference value.
+Additional tests distinguish a true zero from `*`, and verify estimated `#` markers remain explicit.
+
+**Validation boundary:** these are parser fixtures and selected published-value regression checks. They do not yet establish a whole-table mass-derived comparison, covariance agreement, or uncertainty reconciliation. The mass-derived calculations must use the full-precision `mass.mas26` records and the correct free-neutron/neutral-hydrogen/neutral-helium conventions. Correlated covariance is not assumed absent when the covariance file has not been loaded.
+
+Primary sources:
+- AMDC AME2026 table index: https://amdc.impcas.ac.cn/web/masseval.html
+- AME2026 `rct1.mas26`: https://amdc.impcas.ac.cn/masstables/Ame2026/rct1.mas26
+- AME2026 `rct2.mas26`: https://amdc.impcas.ac.cn/masstables/Ame2026/rct2.mas26
+- AME2026 `mass.mas26`: https://amdc.impcas.ac.cn/masstables/Ame2026/mass.mas26
+- AME2026 Part I, Chinese Physics C 50, 120002 (2026), DOI 10.1088/1674-1137/aebcec.
+- AME2026 Part II, Chinese Physics C 50, 120003 (2026), DOI 10.1088/1674-1137/aebceb.
