@@ -17,7 +17,7 @@ pub enum Ame2026ReactionValueStatus {
     Unavailable,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Ame2026ReactionValue {
     value_kev: Option<f64>,
     uncertainty_kev: Option<f64>,
@@ -27,15 +27,15 @@ pub struct Ame2026ReactionValue {
 }
 
 impl Ame2026ReactionValue {
-    pub const fn value_kev(self) -> Option<f64> {
+    pub const fn value_kev(&self) -> Option<f64> {
         self.value_kev
     }
 
-    pub const fn uncertainty_kev(self) -> Option<f64> {
+    pub const fn uncertainty_kev(&self) -> Option<f64> {
         self.uncertainty_kev
     }
 
-    pub const fn status(self) -> Ame2026ReactionValueStatus {
+    pub const fn status(&self) -> Ame2026ReactionValueStatus {
         self.status
     }
 
