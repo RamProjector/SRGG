@@ -4,6 +4,7 @@
 //! not own rendering, operating-system integration, or gameplay policy.
 
 pub mod coordinates;
+pub mod ame2026;
 pub mod decay_network;
 pub mod decay_scheme;
 pub mod identity;
@@ -19,6 +20,7 @@ pub mod units;
 pub mod world;
 
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d};
+pub use ame2026::{parse_ame2026_mass_table, Ame2026MassEntry, Ame2026ParseError};
 pub use decay_network::{DecayNetwork, DecayNetworkError, DecayNetworkNode, DecayNetworkNodeError};
 pub use decay_scheme::{
     decay_product_quantum_numbers, BranchSchemeCompleteness, DecayBranch, DecayBranchError,
