@@ -110,6 +110,45 @@ pub enum NubaseHalfLife {
     Unparsed,
 }
 
+
+/// Whether a NUBASE intensity describes a decay mode or isotopic abundance.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum NubaseDecayDatumKind {
+    DecayMode,
+    IsotopicAbundance,
+}
+
+/// Parsed intensity syntax. Uncertainties remain in their evaluated raw form;
+/// no digit-suffix convention is guessed or converted into an absolute error.
+#[derive(Clone, Debug, PartialEq)]
+pub enum NubaseDecayIntensity {
+    Unspecified,
+    Unknown,
+    Exact { percent: f64, uncertainty_raw: Option<String> },
+    Approximate { percent: f64, uncertainty_raw: Option<String> },
+    LessThan { limit_percent: f64, uncertainty_raw: Option<String> },
+    GreaterThan { limit_percent: f64, uncertainty_raw: Option<String> },
+    Unparsed { raw: String },
+}
+
+/// One semicolon-delimited datum from the NUBASE decay/abundance field.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NubaseDecayDatum {
+    raw: String,
+    mode: String,
+    kind: NubaseDecayDatumKind,
+    intensity: NubaseDecayIntensity,
+    annotation_raw: Option<String>,
+}
+
+impl NubaseDecayDatum {
+    pub fn raw(&self) -> &str { &self.raw }
+    pub fn mode(&self) -> &str { &self.mode }
+    pub const fn kind(&self) -> NubaseDecayDatumKind { self.kind }
+    pub fn intensity(&self) -> &NubaseDecayIntensity { &self.intensity }
+    pub fn annotation_raw(&self) -> Option<&str> { self.annotation_raw.as_deref() }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Nubase2026Entry {
     state: NuclearState,
@@ -130,6 +169,7 @@ pub struct Nubase2026Entry {
     spin_parity_raw: String,
     ensdf_year_raw: String,
     decay_data_raw: String,
+    decay_data: Vec<NubaseDecayDatum>,
     source_line_number: usize,
 }
 
@@ -204,6 +244,10 @@ impl Nubase2026Entry {
 
     pub fn decay_data_raw(&self) -> &str {
         &self.decay_data_raw
+    }
+
+    pub fn decay_data(&self) -> &[NubaseDecayDatum] {
+        &self.decay_data
     }
 
     pub const fn source_line_number(&self) -> usize {
@@ -285,6 +329,8 @@ pub fn parse_nubase2026_table(input: &str) -> Result<Vec<Nubase2026Entry>, Nubas
             &half_life_unit_raw,
             &half_life_uncertainty_raw,
         );
+        let decay_data_raw = field(line, 119, 209).unwrap_or_default().trim().to_owned();
+        let decay_data = parse_decay_data(&decay_data_raw);
 
         entries.push(Nubase2026Entry {
             state,
@@ -306,7 +352,8 @@ pub fn parse_nubase2026_table(input: &str) -> Result<Vec<Nubase2026Entry>, Nubas
             half_life,
             spin_parity_raw: field(line, 88, 102).unwrap_or_default().trim().to_owned(),
             ensdf_year_raw: field(line, 102, 104).unwrap_or_default().trim().to_owned(),
-            decay_data_raw: field(line, 119, 209).unwrap_or_default().trim().to_owned(),
+            decay_data_raw,
+            decay_data,
             source_line_number: line_number,
         });
     }
@@ -359,6 +406,110 @@ fn parse_half_life(value_raw: &str, unit_raw: &str, uncertainty_raw: &str) -> Nu
         unit,
         estimated,
         approximate,
+    }
+}
+
+
+fn parse_decay_data(raw: &str) -> Vec<NubaseDecayDatum> {
+    raw.split(';')
+        .map(str::trim)
+        .filter(|token| !token.is_empty())
+        .map(parse_decay_datum)
+        .collect()
+}
+
+fn parse_decay_datum(raw: &str) -> NubaseDecayDatum {
+    let (without_annotation, annotation_raw) = match raw.find('[') {
+        Some(index) => (&raw[..index], Some(raw[index..].trim().to_owned())),
+        None => (raw, None),
+    };
+    let token = without_annotation.trim();
+
+    let separator = token.find('=').map(|index| (index, 1));
+    let separator = separator.or_else(|| {
+        token
+            .char_indices()
+            .find(|(index, ch)| *index > 0 && matches!(ch, '~' | '<' | '>'))
+            .map(|(index, _)| (index, 0))
+    });
+    let separator = separator.or_else(|| {
+        token.find(char::is_whitespace).map(|index| (index, 1))
+    });
+
+    let (mode, intensity_raw) = match separator {
+        Some((index, separator_width)) => (
+            token[..index].trim(),
+            token[index + separator_width..].trim(),
+        ),
+        None => (token, ""),
+    };
+    let mode = mode.to_owned();
+    let kind = if mode == "IS" {
+        NubaseDecayDatumKind::IsotopicAbundance
+    } else {
+        NubaseDecayDatumKind::DecayMode
+    };
+
+    NubaseDecayDatum {
+        raw: raw.to_owned(),
+        mode,
+        kind,
+        intensity: parse_decay_intensity(intensity_raw),
+        annotation_raw,
+    }
+}
+
+fn parse_decay_intensity(raw: &str) -> NubaseDecayIntensity {
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return NubaseDecayIntensity::Unspecified;
+    }
+    if raw == "?" {
+        return NubaseDecayIntensity::Unknown;
+    }
+
+    let (qualifier, numeric_raw) = match raw.chars().next().unwrap_or_default() {
+        '~' => (Some('~'), raw[1..].trim()),
+        '<' => (Some('<'), raw[1..].trim()),
+        '>' => (Some('>'), raw[1..].trim()),
+        _ => (None, raw),
+    };
+    if numeric_raw == "?" {
+        return NubaseDecayIntensity::Unknown;
+    }
+
+    let mut parts = numeric_raw.split_whitespace();
+    let Some(value_raw) = parts.next() else {
+        return NubaseDecayIntensity::Unparsed { raw: raw.to_owned() };
+    };
+    let Ok(value) = value_raw.parse::<f64>() else {
+        return NubaseDecayIntensity::Unparsed { raw: raw.to_owned() };
+    };
+    if !value.is_finite() || value < 0.0 {
+        return NubaseDecayIntensity::Unparsed { raw: raw.to_owned() };
+    }
+    let uncertainty_raw = parts.next().map(str::to_owned);
+    if parts.next().is_some() {
+        return NubaseDecayIntensity::Unparsed { raw: raw.to_owned() };
+    }
+
+    match qualifier {
+        Some('~') => NubaseDecayIntensity::Approximate {
+            percent: value,
+            uncertainty_raw,
+        },
+        Some('<') => NubaseDecayIntensity::LessThan {
+            limit_percent: value,
+            uncertainty_raw,
+        },
+        Some('>') => NubaseDecayIntensity::GreaterThan {
+            limit_percent: value,
+            uncertainty_raw,
+        },
+        _ => NubaseDecayIntensity::Exact {
+            percent: value,
+            uncertainty_raw,
+        },
     }
 }
 
@@ -583,4 +734,62 @@ mod tests {
             }
         );
     }
+    #[test]
+    fn parses_exact_uncertain_and_unknown_decay_intensities_without_inference() {
+        let data = parse_decay_data("B-=100;B-n=16 1;B-2n ?");
+        assert_eq!(data.len(), 3);
+        assert_eq!(data[0].mode(), "B-");
+        assert_eq!(data[0].intensity(), &NubaseDecayIntensity::Exact {
+            percent: 100.0, uncertainty_raw: None,
+        });
+        assert_eq!(data[1].intensity(), &NubaseDecayIntensity::Exact {
+            percent: 16.0, uncertainty_raw: Some("1".to_owned()),
+        });
+        assert_eq!(data[2].intensity(), &NubaseDecayIntensity::Unknown);
+    }
+
+    #[test]
+    fn parses_approximate_and_limit_qualifiers() {
+        let data = parse_decay_data("IT~98.3;B+<1e-6;A>2.0");
+        assert_eq!(data[0].intensity(), &NubaseDecayIntensity::Approximate {
+            percent: 98.3, uncertainty_raw: None,
+        });
+        assert_eq!(data[1].intensity(), &NubaseDecayIntensity::LessThan {
+            limit_percent: 1.0e-6, uncertainty_raw: None,
+        });
+        assert_eq!(data[2].intensity(), &NubaseDecayIntensity::GreaterThan {
+            limit_percent: 2.0, uncertainty_raw: None,
+        });
+    }
+
+    #[test]
+    fn distinguishes_isotopic_abundance_from_decay_modes() {
+        let data = parse_decay_data("IS=99.9855 78;B-=100");
+        assert_eq!(data[0].kind(), NubaseDecayDatumKind::IsotopicAbundance);
+        assert_eq!(data[1].kind(), NubaseDecayDatumKind::DecayMode);
+        assert_eq!(data[0].intensity(), &NubaseDecayIntensity::Exact {
+            percent: 99.9855, uncertainty_raw: Some("78".to_owned()),
+        });
+    }
+
+    #[test]
+    fn retains_state_specific_decay_annotation_and_original_token() {
+        let data = parse_decay_data("IT=100[gs=0,m=100]");
+        assert_eq!(data[0].raw(), "IT=100[gs=0,m=100]");
+        assert_eq!(data[0].mode(), "IT");
+        assert_eq!(data[0].annotation_raw(), Some("[gs=0,m=100]"));
+        assert_eq!(data[0].intensity(), &NubaseDecayIntensity::Exact {
+            percent: 100.0, uncertainty_raw: None,
+        });
+    }
+
+    #[test]
+    fn parses_whitespace_unknowns_and_unquantified_modes() {
+        let data = parse_decay_data("B- ?;A");
+        assert_eq!(data[0].mode(), "B-");
+        assert_eq!(data[0].intensity(), &NubaseDecayIntensity::Unknown);
+        assert_eq!(data[1].mode(), "A");
+        assert_eq!(data[1].intensity(), &NubaseDecayIntensity::Unspecified);
+    }
+
 }
