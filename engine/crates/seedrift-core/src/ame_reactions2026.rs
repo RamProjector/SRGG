@@ -162,6 +162,7 @@ pub fn parse_ame2026_reaction_table(
                         Ame2026ReactionParseError::InvalidReactionUncertainty {
                             line_number,
                             column: column + 1,
+                            raw: uncertainty_raw.to_owned(),
                         },
                     )?
                 };
