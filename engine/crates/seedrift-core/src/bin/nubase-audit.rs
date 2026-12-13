@@ -50,6 +50,7 @@ fn main() -> ExitCode {
     let mut mode_counts = BTreeMap::<String, usize>::new();
     let mut intensity_counts = BTreeMap::<&'static str, usize>::new();
     let mut unparsed_examples = Vec::new();
+    let mut unparsed_total = 0usize;
     let mut decay_modes = 0usize;
     let mut abundances = 0usize;
     let mut unspecified_modes = 0usize;
@@ -75,6 +76,7 @@ fn main() -> ExitCode {
                 NubaseDecayIntensity::LessThan { .. } => "less-than",
                 NubaseDecayIntensity::GreaterThan { .. } => "greater-than",
                 NubaseDecayIntensity::Unparsed { raw } => {
+                    unparsed_total += 1;
                     if unparsed_examples.len() < 20 {
                         unparsed_examples.push(format!(
                             "line {}: mode={} token={:?} intensity={:?}",
@@ -106,6 +108,7 @@ fn main() -> ExitCode {
     for (mode, count) in mode_counts {
         println!("  {mode}={count}");
     }
+    println!("unparsed_intensity_tokens={unparsed_total}");
     println!("unparsed_examples={}", unparsed_examples.len());
     for example in unparsed_examples {
         println!("  {example}");
@@ -117,7 +120,7 @@ fn main() -> ExitCode {
             entries.len()
         );
     }
-    if unparsed_examples.is_empty() {
+    if unparsed_total == 0 {
         println!("NOTE: no unparsed intensity tokens were found in the full source.");
     } else {
         println!("WARNING: unparsed intensity tokens require grammar review before importer use.");
