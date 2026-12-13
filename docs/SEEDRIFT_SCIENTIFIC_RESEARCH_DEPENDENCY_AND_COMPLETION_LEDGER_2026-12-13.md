@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-13  
 **Repository:** `RamProjector/SRGG`  
-**Target:** Existing draft PR #97, branch `feature/biome-ground-cover-instancing`  
+**Working branch:** `main` (direct commits; no PR workflow)  
 **Purpose:** Stop topic-hopping, reconcile the existing research inventory, and define what must be finished before Seedrift advances to dependent scientific domains.
 
 ## 1. Executive finding
@@ -370,4 +370,31 @@ The nuclear study uses the Particle Data Group's 2025 BBN review and NIST CODATA
 
 These documents expand the research foundation; they do not close Gate 1, Gate 2 or Gate 0. The website's research build indexes Markdown files from `docs/` automatically. The PDG 2025 BBN review has also been added to the curated primary-literature section.
 
-**Next dependency:** implement and verify the smallest nuclear-network building block—nuclide identity, reaction stoichiometry, exact conservation accounting and analytic radioactive decay—before attempting a BBN or stellar network.
+**Next dependency:** complete analytic radioactive-decay and decay-chain benchmarks, then implement mass-data provenance and reaction-rate contracts before any BBN or stellar network.
+
+
+## 9. Cosmology and nuclear-kernel implementation update — 2026-12-13
+
+A dedicated Gate 2 study has now been added:
+
+- `SEEDRIFT_COSMOLOGICAL_EXPANSION_PRIMORDIAL_PERTURBATIONS_AND_STRUCTURE_FORMATION_RESEARCH_2026-12-13.md` covers the FLRW background, primordial perturbations, CMB/recombination, BAO, linear growth, dark-matter structure, baryonic gas assembly, reionization, validation observables, and the solver hierarchy.
+- The source synthesis distinguishes Planck 2018 base-ΛCDM constraints from DESI Year 1 and DESI DR2 results. It requires exact dataset/likelihood combinations and posterior provenance; it does not promote dataset-dependent evolving-dark-energy preferences into settled physics.
+- CLASS and CAMB are designated as independent reference implementations for future solver validation, not as proof that Seed Rift already has a native cosmology solver.
+
+The first nuclear bookkeeping kernel is also committed in Rust:
+
+- `engine/crates/seedrift-core/src/nuclear.rs` defines integer nuclide identity, positive reaction multiplicities, and exact baryon-number/electric-charge checks for strong/electromagnetic nuclear reactions.
+- Weak reactions are intentionally excluded until explicit lepton species and lepton-number accounting exist.
+- No evaluated nuclear masses, Q-value engine, reaction-rate database, decay solver, or BBN implementation is claimed.
+
+### Updated dependency status
+
+| Dependency | Status | Remaining work |
+|---|---|---|
+| Cosmological expansion and structure-formation research | Dedicated synthesis committed | Independent source audit; posterior/likelihood pinning; executable FLRW and reference-comparison harness |
+| Nuclear nuclide identity and reaction conservation | Initial Rust contract committed | Rust CI pass; analytic decay/chain benchmarks; overflow and edge-case tests |
+| Nuclear masses and Q-values | Research only | Mass convention, evaluated data provenance, uncertainty, dimensional implementation |
+| Cosmological perturbation solver | Research only | CLASS/CAMB reference grid and validated native implementation decision |
+| Gate 2 | Research consolidation advanced | Validated background → perturbation → nonlinear gravity → baryonic gas chain |
+
+The new cosmology document is indexed automatically by the research-library build from `docs/`. No universe-generation stage is authorized by these increments; the upstream scientific gates remain open.
