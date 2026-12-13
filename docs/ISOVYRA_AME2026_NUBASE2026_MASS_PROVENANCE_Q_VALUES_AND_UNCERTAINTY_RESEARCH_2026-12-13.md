@@ -1,0 +1,233 @@
+# ISOVYRA — AME2026/NUBASE2026 Mass Data, Q-Values, and Uncertainty Research
+
+**Review date:** 2026-12-13  
+**Status:** Research specification; no mass-data importer or Q-value engine is claimed.  
+**Scope:** Establish the current evaluated nuclear-mass sources, mass-convention rules, decay/reaction energy equations, uncertainty propagation, and implementation acceptance tests.
+
+## 1. Why this is the next nuclear-laboratory dependency
+
+The radioactive-decay network operator now assembles constant-rate expected-population derivatives, but it cannot determine whether a proposed decay branch is energetically allowed. That requires evaluated masses, excitation energies, reaction Q-values, and uncertainty-aware thresholds.
+
+The next laboratory layer must therefore connect nuclear-state identity and decay schemes to versioned mass data without mixing atomic and bare-nuclear conventions. It must not silently treat extrapolated masses as measured values or treat missing covariance as zero correlation.
+
+## 2. Current evaluated data releases
+
+### AME2026 — atomic masses and reaction energies
+
+Argonne National Laboratory's Atomic Mass Data Resources page now lists **AME2026**, published in *Chinese Physics C*, volume 50 (2026), articles 120002 and 120003. The official distribution identifies these principal files:
+
+- `mass_1.mas26`: full atomic-mass table, including mass excess, binding energy per nucleon, beta-decay energy, and atomic mass.
+- `massround.mas26`: rounded atomic-mass table.
+- `rct1.mas26` and `rct2.mas26`: selected reaction/separation/decay energies.
+- `covariance.mas26`: variances and covariances for primary nuclides (distributed as a ZIP file).
+
+Use the full-precision `mass_1.mas26` for calculations. Treat `massround.mas26` as a display/rounded derivative, not a primary computational input. The reaction-energy tables are valuable independent comparison data, not a replacement for the underlying mass records.
+
+The AME distribution page explicitly instructs users to cite the original AME papers rather than citing only the electronic data files:
+
+- AME2026, *Chinese Physics C* 50, 120002 (2026), DOI: https://doi.org/10.1088/1674-1137/aebcec
+- AME2026, *Chinese Physics C* 50, 120003 (2026), DOI: https://doi.org/10.1088/1674-1137/aebceb
+
+Official data and publication index: https://www.anl.gov/phy/atomic-mass-data-resources
+
+### NUBASE2026 — state properties and decay data
+
+The Atomic Mass Data Center and Argonne list **NUBASE2026**, *Chinese Physics C* 50, 120001 (2026), DOI: https://doi.org/10.1088/1674-1137/aebced, with the machine-readable `nubase.mas26` table.
+
+NUBASE provides evaluated ground-state and isomeric-state properties including mass excess, isomer excitation energy, half-life, spin/parity, decay modes, intensities, and bibliographic references. Its 2026 evaluation describes 3,725 ground-state nuclides and 2,436 excited isomeric states in its coverage. The evaluation also includes estimates for unobserved nuclides derived from systematic trends in neighboring nuclei. Such estimates must retain their evaluation/status flags and must never be represented as direct experimental measurements.
+
+For isomers, NUBASE generally obtains the isomeric mass excess by adding the excitation energy to the ground-state mass excess, with documented exceptions where an isomer mass helps determine the ground-state value. Therefore, the data model must preserve the evaluated state identity and the provenance of both mass and excitation energy; it must not assume every isomer mass is a wholly independent measurement.
+
+Official NUBASE page and data: https://amdc.impcas.ac.cn/web/nubase_en.html
+
+### Release pinning
+
+Pin AME2026 and NUBASE2026 as distinct, versioned source releases. Preserve:
+- original paper DOI and citation;
+- exact downloaded filename and release version;
+- file checksum and retrieval date;
+- parser/schema version;
+- original row/state identifier;
+- measured/evaluated/extrapolated status;
+- quoted uncertainty and any covariance availability;
+- mass convention and units.
+
+Do not overwrite older AME/NUBASE records. A simulation run must be able to identify the exact evaluation used.
+
+## 3. Atomic mass is not bare nuclear mass
+
+AME reports **neutral atomic masses**. A neutral atom contains the nucleus and its bound electrons, less the total electronic binding energy. In energy units:
+
+\[
+M_{\mathrm{atom}}c^2
+=
+M_{\mathrm{nucleus}}c^2
++
+Z m_e c^2
+-
+B_e(Z),
+\]
+
+so
+
+\[
+M_{\mathrm{nucleus}}
+=
+M_{\mathrm{atom}}
+-
+Z m_e
++
+\frac{B_e(Z)}{c^2},
+\]
+
+where \(B_e(Z)\) is the positive total electronic binding energy.
+
+Consequences:
+- Never substitute an atomic mass where a bare nuclear mass is required without the electron-mass and electronic-binding correction.
+- Never mix neutral atomic masses, ionic masses, and bare nuclear masses in one Q-value sum.
+- In a highly ionized plasma, neutral-atom tabulations are not automatically the correct mass-energy inputs. Charge state and electronic environment can change electron-capture rates and atomic contributions.
+- The current first Q-value implementation should prefer formula-specific neutral-atomic-mass relations whose electron bookkeeping is established, rather than expose an unsafe unrestricted generic mass-sum API.
+
+## 4. Q-value relations using neutral atomic masses
+
+Let \(M_a(Z,A)\) denote the neutral atomic mass, \(m_e\) the electron mass, \(M_a(^4\mathrm{He})\) the neutral helium-4 atomic mass, \(m_n\) the neutron mass, and \(M_a(^1\mathrm{H})\) the neutral hydrogen atomic mass.
+
+For the standard neutral-atom convention, the following relations are used:
+
+### Beta-minus decay
+
+\[
+Q_{\beta^-}
+=
+\left[M_a(Z,A)-M_a(Z+1,A)\right]c^2.
+\]
+
+### Beta-plus decay
+
+\[
+Q_{\beta^+}
+=
+\left[M_a(Z,A)-M_a(Z-1,A)-2m_e\right]c^2.
+\]
+
+The two-electron-mass term is essential when using neutral atomic masses. Omitting it produces a systematic error of approximately 1.022 MeV.
+
+### Electron capture
+
+\[
+Q_{\mathrm{EC}}
+=
+\left[M_a(Z,A)-M_a(Z-1,A)\right]c^2.
+\]
+
+This is the total available atomic-mass difference. The emitted neutrino energy for a specific capture shell also depends on daughter atomic excitation/rearrangement, shell binding, nuclear recoil, and the populated final nuclear level. The Q-value alone is not a complete electron-capture spectrum model.
+
+### Alpha decay
+
+\[
+Q_{\alpha}
+=
+\left[M_a(Z,A)-M_a(Z-2,A-4)-M_a(^4\mathrm{He})\right]c^2.
+\]
+
+Using neutral helium-4 is consistent with the neutral-atom electron count in this relation. Do not substitute a bare alpha-particle mass without changing the mass convention and electron accounting.
+
+### Neutron separation energy
+
+\[
+S_n(Z,A)
+=
+\left[M_a(Z,A-1)+m_n-M_a(Z,A)\right]c^2.
+\]
+
+### Proton separation energy
+
+\[
+S_p(Z,A)
+=
+\left[M_a(Z-1,A-1)+M_a(^1\mathrm{H})-M_a(Z,A)\right]c^2.
+\]
+
+These formula-specific relations should be tested against the corresponding AME2026 reaction-energy tables. General reaction Q-values require a typed, convention-consistent inventory of all initial and final participants, including free electrons/positrons and atomic/ionic states where applicable.
+
+## 5. Isomer excitation and Q-value thresholds
+
+For a nuclear isomer with excitation energy \(E_x\), the nuclear-state mass-energy differs from its ground state by \(E_x\). A transition Q-value must use the actual parent and daughter nuclear states, not merely their nuclide (Z,N) identities.
+
+For an isomer-to-ground gamma transition, the available energy is approximately the parent-daughter state mass difference, with recoil and any internal-conversion/atomic effects handled according to the selected channel. For beta-delayed particle emission, the relevant daughter excitation and particle separation thresholds must be included before declaring a channel energetically open.
+
+The first implementation should:
+- key every mass/energy record by the full `NuclearState` identity;
+- keep ground-state mass excess and isomer excitation energy as distinct provenance-bearing values;
+- propagate their uncertainty and correlation when known;
+- reject a Q-value request if a required state or correction is missing;
+- never infer a missing excitation energy as zero.
+
+## 6. Uncertainty and covariance
+
+If a Q-value is a linear combination of mass values, write it as
+
+\[
+Q = K\,\mathbf{a}^{T}\mathbf{m},
+\qquad
+K = 931.49410372(29)\;\mathrm{MeV}/u,
+\]
+
+where \(\mathbf{m}\) is a vector of masses in unified atomic mass units and \(\mathbf{a}\) contains the signed stoichiometric coefficients and any explicit electron-mass terms.
+
+With covariance matrix \(C\) in \(u^2\),
+
+\[
+\sigma_Q^2 = K^2\,\mathbf{a}^{T}C\mathbf{a}.
+\]
+
+If only diagonal variances are used, the calculation is an independent-input approximation and must be labeled as such. AME2026 distributes a covariance file for primary nuclides; use it where the required covariance entries exist. Do not silently set unavailable off-diagonal covariance to zero and call the resulting uncertainty complete. The result should carry a completeness status such as:
+- full covariance propagated;
+- diagonal-only approximation;
+- partial covariance coverage;
+- uncertainty unavailable.
+
+Mass excess and isomer excitation-energy uncertainties may be correlated through the evaluation procedure. Preserve the published uncertainty relationships and avoid double-counting shared ground-state uncertainty when forming an isomer mass.
+
+## 7. Proposed Rust laboratory API boundary
+
+The next implementation should separate:
+1. `EvaluatedMassRecord`: state identity, mass convention, value, uncertainty, evaluation version, source record, and status flags.
+2. `MassCovariance`: covariance entries with explicit coverage/provenance.
+3. `QValueRequest`: a supported reaction/channel type with a declared mass convention and electron/atomic-state assumptions.
+4. `QValueResult`: signed Q-value, unit, uncertainty, uncertainty-completeness status, and contributing source records.
+5. A parser for pinned AME2026/NUBASE2026 files, validated against documented record counts, field widths, sentinels, and checksums.
+
+Avoid a generic `sum(initial masses)-sum(final masses)` API until it can prove that the input mass convention and electron bookkeeping are compatible. Missing or extrapolated inputs must remain visible in the result.
+
+## 8. Verification and validation ladder
+
+1. **Parser tests:** known AME2026/NUBASE2026 records, exact source identifiers, field-width handling, missing-value sentinels, and estimated-data flags.
+2. **Mass-convention tests:** atomic-to-nuclear conversion, electron count, electronic binding correction, and rejection of mixed conventions.
+3. **Formula tests:** beta-minus, beta-plus (including the 2m_e term), electron capture, alpha decay, neutron separation, and proton separation.
+4. **Independent comparison:** compare supported Q-values and separation energies against AME2026 `rct1.mas26` and `rct2.mas26`, accounting for their rounding and stated uncertainty.
+5. **Covariance tests:** correlated two-mass difference, shared-input cancellation, partial covariance coverage, and uncertainty-completeness flags.
+6. **Isomer tests:** ground/isomer identity, excitation-energy addition, transition Q-values, and correlated uncertainty.
+7. **Failure tests:** missing masses, extrapolated values used without permission, invalid uncertainties, incompatible conventions, and absent atomic corrections.
+8. **Reproducibility:** pinned source checksums, parser version, and stable serialization of mass provenance.
+
+A positive Q-value is an energy-availability condition, not a decay-rate prediction. It does not establish that a transition is allowed by angular momentum/parity rules, that it has a measurable rate, or that it will dominate competing branches.
+
+## 9. Current implementation status
+
+- Radioactive-decay expected-population and two-member Bateman kernels: implemented.
+- Typed multi-branch decay schemes and local conservation validation: implemented.
+- Constant-rate multi-branch decay-network generator/operator: implemented; CI verification pending in the current work sequence.
+- AME2026/NUBASE2026 research and source selection: documented here.
+- Mass importer, covariance parser, atomic/nuclear mass conversion API, and Q-value engine: not implemented.
+- Stiff finite-time network solver: not implemented.
+- Full nuclear reaction network and BBN/stars integration: not implemented.
+
+## 10. References
+
+- Argonne National Laboratory, Atomic Mass Data Resources (AME2026/NUBASE2026 file inventory and citation guidance): https://www.anl.gov/phy/atomic-mass-data-resources
+- AME2026, *Chinese Physics C* 50, 120002 (2026): https://doi.org/10.1088/1674-1137/aebcec
+- AME2026, *Chinese Physics C* 50, 120003 (2026): https://doi.org/10.1088/1674-1137/aebceb
+- F. G. Kondev et al., “The NUBASE2026 Evaluation of Fundamental Nuclear Physics Properties,” *Chinese Physics C* 50, 120001 (2026): https://doi.org/10.1088/1674-1137/aebced
+- NIST, CODATA recommended values of the fundamental physical constants: https://physics.nist.gov/cuu/Constants/index.html
+- NIST unified atomic mass unit energy equivalent: \(u c^2=931.49410372(29)\,\mathrm{MeV}\), CODATA 2022.
