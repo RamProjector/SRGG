@@ -96,17 +96,17 @@ pub enum DecayBranchSchemeError {
 pub const BRANCH_PROBABILITY_TOLERANCE: f64 = 1.0e-12;
 
 impl DecayBranch {
-    pub fn new(
-        probability: f64,
-        products: Vec<DecayProduct>,
-    ) -> Result<Self, DecayBranchError> {
+    pub fn new(probability: f64, products: Vec<DecayProduct>) -> Result<Self, DecayBranchError> {
         if !probability.is_finite() || !(0.0..=1.0).contains(&probability) {
             return Err(DecayBranchError::InvalidProbability);
         }
         if products.is_empty() {
             return Err(DecayBranchError::EmptyProducts);
         }
-        Ok(Self { probability, products })
+        Ok(Self {
+            probability,
+            products,
+        })
     }
 
     pub const fn probability(&self) -> f64 {
@@ -140,7 +140,9 @@ impl DecayBranchScheme {
                     });
                 }
             }
-            BranchSchemeCompleteness::Incomplete { unaccounted_probability } => {
+            BranchSchemeCompleteness::Incomplete {
+                unaccounted_probability,
+            } => {
                 if !unaccounted_probability.is_finite()
                     || unaccounted_probability <= 0.0
                     || unaccounted_probability > 1.0
@@ -156,7 +158,10 @@ impl DecayBranchScheme {
             }
         }
 
-        Ok(Self { branches, completeness })
+        Ok(Self {
+            branches,
+            completeness,
+        })
     }
 
     pub fn branches(&self) -> &[DecayBranch] {
