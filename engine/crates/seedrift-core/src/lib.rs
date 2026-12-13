@@ -44,8 +44,8 @@ pub use decay_scheme::{
     DecayQuantumNumbers, NuclearState, NuclearStateId, BRANCH_PROBABILITY_TOLERANCE,
 };
 pub use exchange::{
-    ConservationLedger, ConservedQuantity, ExchangeError, ReservoirId, TransferId, TransferRecord,
-    TransferValue,
+    ConservationLedger, ConservedQuantity, ExchangeError, ReservoirId, ReservoirScope, TransferId,
+    TransferRecord, TransferValue,
 };
 pub use identity::{CoordinateFrameId, EntityId, WorldId};
 pub use mass::{
