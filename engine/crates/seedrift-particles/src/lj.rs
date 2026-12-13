@@ -42,6 +42,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn pair_terms_match_analytic_value_at_two_sigma() {
+        let (energy, virial, force_over_r) = pair_terms(4.0);
+        assert!((energy + 0.0615234375).abs() < 1e-15);
+        assert!((virial + 0.36328125).abs() < 1e-15);
+        assert!((force_over_r + 0.0908203125).abs() < 1e-15);
+    }
+
+    #[test]
     fn minimum_is_at_two_to_the_sixth_root() {
         let r_min = 2.0_f64.powf(1.0 / 6.0);
         let (e, w, _) = pair_terms(r_min * r_min);
