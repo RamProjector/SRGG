@@ -67,14 +67,10 @@ impl ConservationQuantityContext {
             (Self::EnergyScope { description }, ConservedQuantity::Energy) => {
                 !description.trim().is_empty()
             }
-            (
-                Self::LinearMomentumScope { description },
-                ConservedQuantity::LinearMomentum,
-            ) => !description.trim().is_empty(),
-            (
-                Self::AngularMomentumOrigin { .. },
-                ConservedQuantity::AngularMomentum,
-            ) => true,
+            (Self::LinearMomentumScope { description }, ConservedQuantity::LinearMomentum) => {
+                !description.trim().is_empty()
+            }
+            (Self::AngularMomentumOrigin { .. }, ConservedQuantity::AngularMomentum) => true,
             (Self::ScalarScope { description }, ConservedQuantity::Mass)
             | (Self::ScalarScope { description }, ConservedQuantity::ElectricCharge)
             | (Self::ScalarScope { description }, ConservedQuantity::SpeciesAmount { .. }) => {
@@ -99,14 +95,8 @@ pub struct ConservationTimeIntervalSeconds {
 }
 
 impl ConservationTimeIntervalSeconds {
-    pub fn new(
-        start_seconds: f64,
-        end_seconds: f64,
-    ) -> Result<Self, ConservationDiagnosticError> {
-        if !start_seconds.is_finite()
-            || !end_seconds.is_finite()
-            || end_seconds <= start_seconds
-        {
+    pub fn new(start_seconds: f64, end_seconds: f64) -> Result<Self, ConservationDiagnosticError> {
+        if !start_seconds.is_finite() || !end_seconds.is_finite() || end_seconds <= start_seconds {
             return Err(ConservationDiagnosticError::InvalidTimeInterval);
         }
 
@@ -466,9 +456,7 @@ mod tests {
             ConservationQuantityContext::ScalarScope {
                 description: "total mass in the closed box".into(),
             },
-            SignedConservationValue::Scalar {
-                value_si: observed,
-            },
+            SignedConservationValue::Scalar { value_si: observed },
             SignedConservationValue::Scalar {
                 value_si: accounted,
             },
@@ -566,10 +554,7 @@ mod tests {
             }
         );
         assert_eq!(record.frame(), Some(frame));
-        assert_eq!(
-            record.status(),
-            ConservationResidualStatus::WithinTolerance
-        );
+        assert_eq!(record.status(), ConservationResidualStatus::WithinTolerance);
     }
 
     #[test]
@@ -619,8 +604,21 @@ mod tests {
         );
 
         assert_eq!(
-            scalar_residual("bad-input", f64::NAN, 0.0, 1.0),
-            scalar_residual("temporary", 0.0, 0.0, 1.0)
+            ConservationResidual::new(
+                ConservationDiagnosticId::new("bad-input").unwrap(),
+                ControlVolumeId::new("closed-box").unwrap(),
+                ConservedQuantity::Mass,
+                ConservationQuantityContext::ScalarScope {
+                    description: "total mass in the closed box".into(),
+                },
+                SignedConservationValue::Scalar { value_si: f64::NAN },
+                SignedConservationValue::Scalar { value_si: 0.0 },
+                ConservationTolerance::Scalar { value_si: 1.0 },
+                None,
+                ConservationTimeIntervalSeconds::new(10.0, 20.0).unwrap(),
+                "finite-volume@3",
+            ),
+            Err(ConservationDiagnosticError::NonFiniteValue)
         );
     }
 

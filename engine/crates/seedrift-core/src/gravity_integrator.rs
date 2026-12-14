@@ -338,10 +338,8 @@ pub fn two_body_step_conservation_residuals(
         return Err(ConservationDiagnosticError::MissingIdentityOrProvenance);
     }
 
-    let time_interval = ConservationTimeIntervalSeconds::new(
-        step.start_elapsed_seconds,
-        step.end_elapsed_seconds,
-    )?;
+    let time_interval =
+        ConservationTimeIntervalSeconds::new(step.start_elapsed_seconds, step.end_elapsed_seconds)?;
     let model_provenance = model_provenance.into();
 
     let energy = ConservationResidual::new(
@@ -349,8 +347,8 @@ pub fn two_body_step_conservation_residuals(
         control_volume.clone(),
         ConservedQuantity::Energy,
         ConservationQuantityContext::EnergyScope {
-            description:
-                "whole isolated Newtonian two-body mechanical energy (K1 + K2 + U12)".into(),
+            description: "whole isolated Newtonian two-body mechanical energy (K1 + K2 + U12)"
+                .into(),
         },
         SignedConservationValue::Scalar {
             value_si: step.final_invariants.total_energy_joules
@@ -370,9 +368,7 @@ pub fn two_body_step_conservation_residuals(
         control_volume.clone(),
         ConservedQuantity::LinearMomentum,
         ConservationQuantityContext::LinearMomentumScope {
-            description:
-                "total linear momentum of both bodies in the shared inertial Cartesian frame"
-                    .into(),
+            description: "total linear momentum of both bodies in the shared inertial Cartesian frame".into(),
         },
         SignedConservationValue::Vector {
             value_si: step.final_invariants.linear_momentum_kg_m_s
@@ -772,8 +768,8 @@ mod tests {
         assert_eq!(
             records[0].context(),
             &ConservationQuantityContext::EnergyScope {
-                description:
-                    "whole isolated Newtonian two-body mechanical energy (K1 + K2 + U12)".into(),
+                description: "whole isolated Newtonian two-body mechanical energy (K1 + K2 + U12)"
+                    .into(),
             }
         );
         assert_eq!(records[1].quantity(), &ConservedQuantity::LinearMomentum);
