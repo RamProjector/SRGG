@@ -16,90 +16,175 @@ CATEGORIES = (
     "Classical mechanics & orbital dynamics",
     "Statistical mechanics & thermodynamics",
     "Quantum physics & field theory",
-    "Cosmology & spacetime",
+    "Quantum cosmology & spacetime origins",
+    "Cosmology & large-scale structure",
     "Particle & nuclear physics",
-    "Stellar & galactic astrophysics",
+    "Stellar physics & nucleosynthesis",
+    "Galactic astrophysics & structure",
     "Planetary systems & formation",
     "Planetary geology & geodynamics",
     "Planetary geophysics & seismology",
     "Planetary atmosphere & climate",
     "Planetary chemistry & geochemistry",
     "Planetary observation & data systems",
+    "Plasma & electromagnetic physics",
     "Chemistry & molecular physics",
-    "Origins of life & biospheres",
+    "Origins of life & early biospheres",
+    "Evolutionary biology & development",
+    "Organismal biology, physiology & behavior",
+    "Ecology & ecosystems",
+    "Earth systems, hydrology & climate",
     "Mathematics & numerical methods",
     "Verification, validation & uncertainty",
+    "Computational science & simulation engineering",
+    "Research governance & project documentation",
     "Foundations & metaphysics",
     "Systems & data infrastructure",
 )
 
 
+def has(name: str, *patterns: str) -> bool:
+    return any(re.search(pattern, name) for pattern in patterns)
+
+
 def classify(name: str) -> str:
     n = name.lower()
 
-    # Cross-cutting assurance documents take precedence over their domain words.
-    if any(k in n for k in ("vvuq", "uncertainty", "provenance", "validation",
-                            "verification", "error_budget", "acceptance_matrix",
-                            "covariance_propagation")):
+    # Assurance and audit documents stay together even when they mention a
+    # particular scientific domain. This keeps acceptance evidence discoverable.
+    if has(n, r"vvuq", r"uncertaint", r"provenance", r"validation",
+           r"verification", r"error[_ -]?budget", r"acceptance[_ -]?(matrix|gate)",
+           r"covariance[_ -]?(propagation|psd|audit)", r"benchmark[_ -]?(failure|analysis)"):
         return "Verification, validation & uncertainty"
 
-    # Planetary subdisciplines are intentionally disaggregated; the old single
-    # Planetary & astrophysics bucket obscured distinct research programmes.
-    if "planetary" in n:
-        if any(k in n for k in ("seismic", "geophysical", "geophysics", "gravity_field", "geopotential", "magnetism", "dynamo",
-                                "magnetosphere", "magnetohydro", "impactor", "subsurface",
-                                "seismo", "observatory", "radiation_physics", "geothermal")):
+    # Project records and non-research governance documents should not be
+    # mistaken for scientific papers just because they mention physics terms.
+    if has(n, r"master[_ -]?plan", r"project[_ -]?(identity|governance|scope)",
+           r"name[_ -]?clearance", r"research[_ -]?(review|dependency|completion|policy)",
+           r"implementation[_ -]?gap", r"third[_ -]?party[_ -]?notices",
+           r"asset[_ -]?intake", r"legacy[_ -]?godot", r"godot[_ -].*migration",
+           r"prototype[_ -]?visual[_ -]?review"):
+        return "Research governance & project documentation"
+
+    # Quantum cosmology must precede the general quantum and cosmology rules.
+    if has(n, r"quantum[_ -]?cosmolog", r"cosmic[_ -]?origin",
+           r"initial[_ -]?conditions.*spacetime", r"spacetime.*emergence"):
+        return "Quantum cosmology & spacetime origins"
+
+    # Planetary specialisms are ordered from specific observable processes to
+    # broad planetary formation, preventing a generic "planetary" match from
+    # swallowing geology, climate, geochemistry, or observation work.
+    if "planetary" in n or has(n, r"protoplanetary", r"planet[_ -]?generation"):
+        if has(n, r"seismic", r"geophys", r"gravity[_ -]?field", r"geopotential",
+               r"magnet", r"dynamo", r"impactor", r"subsurface", r"seismo",
+               r"geothermal", r"fracture[_ -]?seismic", r"impact[_ -]?physics"):
             return "Planetary geophysics & seismology"
-        if any(k in n for k in ("atmospher", "climate", "ocean", "water_cycle",
-                                "hydrolog", "weather", "cloud", "precipitation")):
+        if has(n, r"atmospher", r"climate", r"ocean", r"water[_ -]?cycle",
+               r"hydrolog", r"weather", r"cloud", r"precipitation"):
             return "Planetary atmosphere & climate"
-        if any(k in n for k in ("geochem", "mineral", "chemical", "chemistry",
-                                "electrochem", "fluid_rock", "volatile")):
+        if has(n, r"geochem", r"mineral", r"chemical", r"chemistry",
+               r"electrochem", r"fluid[_ -]?rock", r"volatile"):
             return "Planetary chemistry & geochemistry"
-        if any(k in n for k in ("tectonic", "geodynamic", "geology", "geolog",
-                                "geomorph", "volcan", "mantle", "interior",
-                                "soil", "crust", "impact_physics")):
+        if has(n, r"tectonic", r"geodynamic", r"geolog", r"geomorph",
+               r"volcan", r"mantle", r"interior", r"soil", r"crust",
+               r"impact", r"bombardment", r"cratering"):
             return "Planetary geology & geodynamics"
-        if any(k in n for k in ("remote_sensing", "spectroscop", "data_assimilation",
-                                "data_infrastructure", "geodesy", "scientific_visualization",
-                                "sensor", "observab")):
+        if has(n, r"remote[_ -]?sensing", r"spectroscop", r"data[_ -]?assimilation",
+               r"data[_ -]?infrastructure", r"geodesy", r"sensor",
+               r"observab", r"planetary[_ -]?sensing"):
             return "Planetary observation & data systems"
-        if any(k in n for k in ("biosphere", "biodiversity", "bio geochem",
-                                "bio geochemical", "habitability", "life_detection")):
-            return "Origins of life & biospheres"
         return "Planetary systems & formation"
 
-    if any(k in n for k in ("quantum", "field_theory", "effective_theor")):
-        if any(k in n for k in ("cosmic_origins", "quantum_cosmology")):
-            return "Cosmology & spacetime"
+    # Earth-system processes are separate from planetary surface science and
+    # from organism/ecosystem biology.
+    if has(n, r"earth[_ -]?system", r"hydrosphere", r"cryosphere",
+           r"watershed", r"groundwater", r"river[_ -]?basin",
+           r"natural[_ -]?hazard", r"cascading[_ -]?disaster",
+           r"environment[_ -]?systems", r"vegetation[_ -]?climate",
+           r"carbon[_ -]?cycle", r"paleoclimate", r"coupled[_ -]?thmc"):
+        return "Earth systems, hydrology & climate"
+
+    if has(n, r"plasma", r"electromagnet", r"magnetohydrodynamic", r"\bmhd\b",
+           r"charged[_ -]?particle", r"space[_ -]?weather", r"magnetosphere",
+           r"radiative[_ -]?transfer"):
+        return "Plasma & electromagnetic physics"
+
+    # Origins-of-life is not a synonym for all biology. It is deliberately
+    # checked before ecology and general organismal/evolutionary subjects.
+    if has(n, r"prebiotic", r"origin[_ -]?of[_ -]?life", r"bioenergetic",
+           r"replicator", r"biosphere", r"membrane[_ -]?biophysics",
+           r"molecular[_ -]?heredity", r"life[_ -]?detection",
+           r"habitability", r"protocell", r"abiogenesis"):
+        return "Origins of life & early biospheres"
+
+    if has(n, r"ecolog", r"ecosystem", r"trophic", r"food[_ -]?web",
+           r"biome", r"biodiversity", r"community[_ -]?dynamics",
+           r"species[_ -]?interaction", r"cross[_ -]?species"):
+        return "Ecology & ecosystems"
+
+    if has(n, r"developmental[_ -]?biology", r"morphogen",
+           r"evolutionary[_ -]?biology", r"population[_ -]?genetic",
+           r"phylogen", r"speciation", r"natural[_ -]?selection",
+           r"cross[_ -]?species[_ -]?evolution", r"genetic[_ -]?evolution"):
+        return "Evolutionary biology & development"
+
+    if has(n, r"physiolog", r"organism", r"behavior", r"neural",
+           r"neurobiolog", r"morphology", r"anatomy", r"plant[_ -]?hydraulic",
+           r"photosynthesis", r"quantum[_ -]?biology", r"biomaterial",
+           r"biological[_ -]?coherence"):
+        return "Organismal biology, physiology & behavior"
+
+    if has(n, r"quantum", r"field[_ -]?theory", r"effective[_ -]?theor",
+           r"particle[_ -]?physics", r"extreme[_ -]?energy[_ -]?physics"):
         return "Quantum physics & field theory"
-    if any(k in n for k in ("cosmolog", "cosmic_origins", "structure_formation")):
-        return "Cosmology & spacetime"
-    if any(k in n for k in ("nubase", "ame2026", "nuclear", "radioactive",
-                            "decay", "mass_relations", "reaction_network")):
+
+    if has(n, r"cosmolog", r"structure[_ -]?formation", r"large[_ -]?scale[_ -]?structure"):
+        return "Cosmology & large-scale structure"
+
+    if has(n, r"nubase", r"ame2026", r"nuclear", r"radioactive",
+           r"decay", r"mass[_ -]?relations", r"reaction[_ -]?network",
+           r"isotope", r"radiolysis", r"stellar[_ -]?burning"):
         return "Particle & nuclear physics"
-    if any(k in n for k in ("stellar", "star_", "galax", "astrophys")):
-        return "Stellar & galactic astrophysics"
-    if any(k in n for k in ("orbital", "gravity", "hamilton", "mechanic",
-                            "noether", "classical")):
+
+    if has(n, r"stellar", r"star[_ -]", r"nucleosynthesis", r"stellar[_ -]?evolution"):
+        return "Stellar physics & nucleosynthesis"
+
+    if has(n, r"galax", r"galactic", r"astrophys"):
+        return "Galactic astrophysics & structure"
+
+    if has(n, r"orbital", r"gravity", r"hamilton", r"mechanic",
+           r"noether", r"classical"):
         return "Classical mechanics & orbital dynamics"
-    if any(k in n for k in ("statistical", "thermodynamic", "fluid",
-                            "active_matter", "multiscale_physics")):
+
+    if has(n, r"statistical", r"thermodynamic", r"lennard", r"\blj[_ -]",
+           r"molecular[_ -]?dynamics", r"active[_ -]?matter",
+           r"multiscale[_ -]?physics", r"non[_ -]?equilibrium"):
         return "Statistical mechanics & thermodynamics"
-    if any(k in n for k in ("prebiotic", "origin_of_life", "bioenergetic",
-                            "replicator", "biosphere", "emergent_biosphere",
-                            "membrane_biophysics", "molecular_heredity")):
-        return "Origins of life & biospheres"
-    if any(k in n for k in ("chem", "molecular", "electrochem", "mineral")):
+
+    if has(n, r"chem", r"molecular", r"electrochem", r"mineral",
+           r"biomaterial", r"geochemical"):
         return "Chemistry & molecular physics"
-    if any(k in n for k in ("numerical", "mathemat", "solver", "integration",
-                            "stability", "convergence", "geometry", "topology")):
+
+    if has(n, r"numerical", r"mathemat", r"solver", r"integration",
+           r"stability", r"convergence", r"geometry", r"topology"):
         return "Mathematics & numerical methods"
-    if any(k in n for k in ("metaphys", "philosoph", "causal", "emergence")):
+
+    if has(n, r"metaphys", r"philosoph", r"causal", r"emergence",
+           r"nature[_ -]?of[_ -]?laws"):
         return "Foundations & metaphysics"
-    if any(k in n for k in ("archive", "infrastructure", "deterministic",
-                            "reproducib", "runtime", "systems")):
+
+    if has(n, r"computational", r"simulation", r"software[_ -]?architecture",
+           r"engine", r"runtime", r"reproducib", r"deterministic",
+           r"pipeline", r"voxel", r"terrain", r"rendering", r"godot",
+           r"prototype", r"migration", r"art[_ -]?pipeline"):
+        return "Computational science & simulation engineering"
+
+    if has(n, r"archive", r"infrastructure", r"data[_ -]?system",
+           r"system[_ -]?architecture", r"systems", r"asset"):
         return "Systems & data infrastructure"
+
+    # Keep the catch-all explicit and small; it is for genuinely cross-domain
+    # or not-yet-classifiable material, not the default home of all research.
     return "Systems & data infrastructure"
 
 
