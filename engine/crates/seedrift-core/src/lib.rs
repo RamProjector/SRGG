@@ -25,6 +25,7 @@ pub mod provenance;
 pub mod random;
 pub mod runtime;
 pub mod solver_attempt;
+pub mod state_transaction;
 pub mod time;
 pub mod transform;
 pub mod units;
@@ -98,6 +99,9 @@ pub use runtime::{EngineConfig, EngineRuntime, TickBatch};
 pub use solver_attempt::{
     SolverAttemptError, SolverAttemptId, SolverAttemptLedger, SolverAttemptOutcome,
     SolverAttemptRecord, SolverFailure, SolverFailureKind, SolverRunId, StateRevision,
+};
+pub use state_transaction::{
+    StateTransition, StateTransitionError, VersionedState,
 };
 pub use time::{FixedStepAdvance, FixedStepClock};
 pub use transform::{FrameTransform3d, TransformError};
