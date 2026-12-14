@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn rejected_attempt_does_not_mutate_authoritative_state() {
-        let mut state = VersionedState::new(StateRevision::new(7), vec![1.0, 2.0]);
+        let state = VersionedState::new(StateRevision::new(7), vec![1.0, 2.0]);
         let mut transition = state.begin_transition(interval());
         transition.candidate_mut()[0] = 99.0;
 
