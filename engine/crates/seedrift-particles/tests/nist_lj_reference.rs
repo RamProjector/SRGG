@@ -168,6 +168,7 @@ fn lj_md_matches_nist_reference_isotherm() {
         let mut block_t = Vec::new();
         let mut block_u = Vec::new();
         let mut block_p = Vec::new();
+        let mut direct_pairwise_block_p = Vec::new();
         let mut diffusion_estimates = Vec::new();
         const RDF_MAX_RADIUS: f64 = 3.0;
         const RDF_BINS: usize = 60;
@@ -237,6 +238,9 @@ fn lj_md_matches_nist_reference_isotherm() {
                     block_t.push(temperature_sum / count);
                     block_u.push(energy_sum / count);
                     block_p.push(pressure_sum / count);
+                    // One independent O(N^2) pressure evaluation per block avoids
+                    // sharing the production neighbor-list virial accumulator.
+                    direct_pairwise_block_p.push(system.pressure_pairwise());
                     accumulate_rdf(&system, &mut rdf_counts, &mut rdf_samples, RDF_MAX_RADIUS);
                     let (q6, coordination) = local_q6_and_coordination(&system, 1.45);
                     q6_samples.push(q6);
@@ -263,14 +267,25 @@ fn lj_md_matches_nist_reference_isotherm() {
         assert_eq!(block_t.len(), expected_blocks);
         assert_eq!(block_u.len(), expected_blocks);
         assert_eq!(block_p.len(), expected_blocks);
+        assert_eq!(direct_pairwise_block_p.len(), expected_blocks);
 
         let (temperature, temperature_sd) = mean_and_block_sd(&block_t);
         let (energy, energy_sd) = mean_and_block_sd(&block_u);
         let (pressure, pressure_sd) = mean_and_block_sd(&block_p);
+        let (direct_pairwise_pressure, direct_pairwise_pressure_sd) =
+            mean_and_block_sd(&direct_pairwise_block_p);
+        let max_estimator_delta = block_p
+            .iter()
+            .zip(&direct_pairwise_block_p)
+            .map(|(cached, direct)| (cached - direct).abs())
+            .fold(0.0_f64, f64::max);
         let (diffusion, diffusion_sd) = mean_and_block_sd(&diffusion_estimates);
         println!(
             "rho {rho:.3}: T {temperature:.4} (block SD {temperature_sd:.4}; ref {T_REF:.3}),              U {energy:.4} (block SD {energy_sd:.4}; ref {u_ref:.3}),              p {pressure:.4} (block SD {pressure_sd:.4}; ref {p_ref:.3}),              seeds {}, blocks {expected_blocks}",
             SEEDS.len()
+        );
+        println!(
+            "rho {rho:.3}: independent pairwise pressure {direct_pairwise_pressure:.5} (snapshot SD {direct_pairwise_pressure_sd:.5}); max block-vs-snapshot estimator delta {max_estimator_delta:.3e}"
         );
         println!(
             "rho {rho:.3}: end-to-end MSD/(6t) diagnostic {diffusion:.5} (between-seed SD {diffusion_sd:.5}; not a converged diffusion coefficient)"
@@ -299,6 +314,10 @@ fn lj_md_matches_nist_reference_isotherm() {
         assert!(
             (energy - u_ref).abs() < U_TOL,
             "rho {rho}: U {energy} vs {u_ref}"
+        );
+        assert!(
+            max_estimator_delta < 1e-8,
+            "rho {rho}: cached block mean and independent snapshot virial differ by {max_estimator_delta}"
         );
         assert!(
             (pressure - p_ref).abs() < P_TOL,
