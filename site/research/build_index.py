@@ -54,7 +54,7 @@ def classify(name: str) -> str:
     # particular scientific domain. This keeps acceptance evidence discoverable.
     if has(n, r"vvuq", r"uncertaint", r"provenance", r"validation",
            r"verification", r"error[_ -]?budget", r"acceptance[_ -]?(matrix|gate)",
-           r"covariance[_ -]?(propagation|psd|audit)", r"benchmark[_ -]?(failure|analysis)"):
+           r"covariance[_ -]?(propagation|psd|audit)"):
         return "Verification, validation & uncertainty"
 
     # Project records and non-research governance documents should not be
@@ -112,7 +112,7 @@ def classify(name: str) -> str:
     # Origins-of-life is not a synonym for all biology. It is deliberately
     # checked before ecology and general organismal/evolutionary subjects.
     if has(n, r"prebiotic", r"origin[_ -]?of[_ -]?life", r"bioenergetic",
-           r"replicator", r"biosphere", r"membrane[_ -]?biophysics",
+           r"replicator", r"emergent[_ -]?biosphere", r"membrane[_ -]?biophysics",
            r"molecular[_ -]?heredity", r"life[_ -]?detection",
            r"habitability", r"protocell", r"abiogenesis"):
         return "Origins of life & early biospheres"
@@ -143,10 +143,11 @@ def classify(name: str) -> str:
 
     if has(n, r"nubase", r"ame2026", r"nuclear", r"radioactive",
            r"decay", r"mass[_ -]?relations", r"reaction[_ -]?network",
-           r"isotope", r"radiolysis", r"stellar[_ -]?burning"):
+           r"isotope", r"radiolysis"):
         return "Particle & nuclear physics"
 
-    if has(n, r"stellar", r"star[_ -]", r"nucleosynthesis", r"stellar[_ -]?evolution"):
+    if has(n, r"stellar", r"star[_ -]", r"nucleosynthesis", r"stellar[_ -]?evolution",
+           r"stellar[_ -]?burning"):
         return "Stellar physics & nucleosynthesis"
 
     if has(n, r"galax", r"galactic", r"astrophys"):
@@ -157,7 +158,7 @@ def classify(name: str) -> str:
         return "Classical mechanics & orbital dynamics"
 
     if has(n, r"statistical", r"thermodynamic", r"lennard", r"\blj[_ -]",
-           r"molecular[_ -]?dynamics", r"active[_ -]?matter",
+           r"molecular[_ -]?dynamics", r"nist[_ -]?lj", r"lj[_ -]", r"active[_ -]?matter",
            r"multiscale[_ -]?physics", r"non[_ -]?equilibrium"):
         return "Statistical mechanics & thermodynamics"
 
