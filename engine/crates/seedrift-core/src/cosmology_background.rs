@@ -96,13 +96,11 @@ impl FlrwBackgroundState {
         }
 
         let density_term_s_inv2 = 8.0 * std::f64::consts::PI * g * epsilon / (3.0 * c * c);
-        let cosmological_constant_term_s_inv2 =
-            cosmological_constant.nominal_value * c * c / 3.0;
+        let cosmological_constant_term_s_inv2 = cosmological_constant.nominal_value * c * c / 3.0;
         let curvature_term_s_inv2 =
             -spatial_curvature.nominal_value * c * c / (scale_factor * scale_factor);
-        let friedmann_rhs_s_inv2 = density_term_s_inv2
-            + cosmological_constant_term_s_inv2
-            + curvature_term_s_inv2;
+        let friedmann_rhs_s_inv2 =
+            density_term_s_inv2 + cosmological_constant_term_s_inv2 + curvature_term_s_inv2;
         let constraint_residual_s_inv2 =
             hubble_parameter_s_inv * hubble_parameter_s_inv - friedmann_rhs_s_inv2;
 
@@ -201,7 +199,11 @@ mod tests {
         PhysicalParameter,
     ) {
         (
-            parameter(COSMOLOGICAL_ENERGY_DENSITY_ID, 8.0e-10, COSMOLOGICAL_ENERGY_DENSITY_UNIT),
+            parameter(
+                COSMOLOGICAL_ENERGY_DENSITY_ID,
+                8.0e-10,
+                COSMOLOGICAL_ENERGY_DENSITY_UNIT,
+            ),
             parameter(SPATIAL_CURVATURE_ID, 0.0, SPATIAL_CURVATURE_UNIT),
             parameter(COSMOLOGICAL_CONSTANT_ID, 0.0, COSMOLOGICAL_CONSTANT_UNIT),
             parameter("G", 6.67430e-11, "m^3 kg^-1 s^-2"),
@@ -225,7 +227,11 @@ mod tests {
     fn curvature_and_lambda_terms_follow_the_declared_sign_convention() {
         let (epsilon, _, _, g, c) = inputs();
         let curvature = parameter(SPATIAL_CURVATURE_ID, 1.0e-52, SPATIAL_CURVATURE_UNIT);
-        let lambda = parameter(COSMOLOGICAL_CONSTANT_ID, 2.0e-52, COSMOLOGICAL_CONSTANT_UNIT);
+        let lambda = parameter(
+            COSMOLOGICAL_CONSTANT_ID,
+            2.0e-52,
+            COSMOLOGICAL_CONSTANT_UNIT,
+        );
         let state = FlrwBackgroundState::evaluate(0.5, 0.0, &epsilon, &curvature, &lambda, &g, &c)
             .expect("finite curved FLRW constraint");
         assert!(state.curvature_term_s_inv2() < 0.0);
@@ -237,7 +243,9 @@ mod tests {
         let (epsilon, curvature, lambda, g, c) = inputs();
         let wrong_g = parameter("G", 6.67430e-11, "m^2 kg^-1 s^-2");
         assert_eq!(
-            FlrwBackgroundState::evaluate(1.0, 1.0e-18, &epsilon, &curvature, &lambda, &wrong_g, &c),
+            FlrwBackgroundState::evaluate(
+                1.0, 1.0e-18, &epsilon, &curvature, &lambda, &wrong_g, &c
+            ),
             Err(FlrwConstraintError::InvalidParameterIdentityOrUnit)
         );
         assert_eq!(
