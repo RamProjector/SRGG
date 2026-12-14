@@ -79,3 +79,27 @@ Passing the ordinary workspace tests establishes internal consistency for the te
 Commit `62a3b0c20b024c63648cbf79bd3794ab1ef728fe` adds an RDF histogram to the long NIST comparison. It uses minimum-image pair distances, unordered-pair counts, spherical-shell normalization for a uniform three-dimensional reference, 60 bins over 0 < r < 3.0 sigma, and one structural sample per 2 (t^*) production block. The test reports (g(r)) over (0.8\le r/\sigma\le2.5) for each density, combining the three seeds. This is a structural diagnostic only; it does not itself classify a liquid or crystal.
 
 The first CI attempt stopped at `cargo fmt --check` because the helper signatures needed rustfmt line wrapping. That formatting correction is committed as `d9b2addf8eec23a1b1cc6c0379ffd30412e62622`. The corrected run is pending. No NIST acceptance criterion or physical parameter was changed.
+
+## Independent literature cross-check — 2026-12-14
+
+A second, independent source changes how the high-density pressure residual should be interpreted, although it does **not** change the current acceptance result.
+
+Salueña and Bonet Avalos, *Molecular dynamics algorithm enforcing energy conservation for microcanonical simulations*, **Physical Review E 89, 053314 (2014)**, DOI [10.1103/PhysRevE.89.053314](https://doi.org/10.1103/PhysRevE.89.053314), report a Lennard–Jones comparison against the same NIST reference. Their published table reports, at \(\rho^*=0.900\) and \(T^*\approx0.851\), an independently computed pressure of \(2.261(4)\) against the NIST value \(2.544(6)\). Their paper describes an energy-enforcing integration method distinct from ordinary velocity-Verlet. The reported discrepancy is therefore not unique to ISOVYRA's current implementation.
+
+ISOVYRA's three-seed velocity-Verlet result is \(2.2617\), with block SD \(0.0372\). Its value is numerically close to the published independent result, while the NIST value remains the same reference target. This is evidence of a reproducible literature-level discrepancy, not proof that either result is correct. The paper's reported uncertainty and ISOVYRA's block SD are not directly interchangeable.
+
+The NIST reference page itself specifies NVE, velocity-Verlet, \(\Delta t^*=0.005\), 500 particles, 3\(\sigma\) truncation with standard long-range corrections, more than 50 \(t^*\) equilibration, and 100 \(t^*\) production. It lists \(p^*=2.544(6)\) at \(\rho^*=0.900\), and states that pressure is calculated using the virial expression. The stated protocol and table value are retained as the benchmark specification; no correction to the published value is presumed.
+
+### Updated interpretation and next checks
+
+- The density-0.900 pressure mismatch is independently reported in the literature for a different integration algorithm. Do not attribute it to an ISOVYRA-only virial coding defect without further evidence.
+- The pressure residual remains outside the project's \(0.20\) screening tolerance, so the NIST acceptance gate remains **failed**.
+- Existing analytic pair-force, force-gradient, two-particle virial/pressure, and neighbor-list-versus-brute-force tests provide internal checks, but they do not resolve the reference discrepancy.
+- The next useful comparison is a like-for-like reproduction of the 2014 paper's simulation conditions and reported observables, followed by independent pressure evaluation from saved configurations and an independent equation-of-state reference at \(T^*=0.85,\rho^*=0.9\).
+- Preserve the raw NIST target, the independently published result, and ISOVYRA output as separate evidence records. Do not replace one with another or average them.
+- Keep the NIST gate failed until a documented benchmark adjudication defines whether this particular reference point is suitable as a hard acceptance target.
+
+References:
+1. NIST, [Lennard-Jones fluid MD reference data](https://mmlapps.nist.gov/srs/LJ_PURE/md.htm), including the stated simulation protocol and \(\rho^*=0.900\) table entry.
+2. C. Salueña and J. Bonet Avalos, [Phys. Rev. E 89, 053314 (2014)](https://doi.org/10.1103/PhysRevE.89.053314), DOI: 10.1103/PhysRevE.89.053314.
+3. NIST, [Lennard-Jones fluid properties and standard long-range corrections](https://www.nist.gov/mml/csd/chemical-informatics-group/lennard-jones-fluid-properties).
