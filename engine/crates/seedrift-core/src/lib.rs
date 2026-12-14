@@ -89,7 +89,8 @@ pub use model_manifest::{
 };
 pub use nubase2026::{
     parse_nubase2026_table, Nubase2026Entry, Nubase2026ParseError, NubaseDecayDatum,
-    NubaseDecayDatumKind, NubaseDecayIntensity, NubaseHalfLife, NubaseNumericField, NubaseTimeUnit,
+    NubaseDecayConstant, NubaseDecayDatumKind, NubaseDecayIntensity, NubaseHalfLife,
+    NubaseNumericField, NubaseTimeUnit,
 };
 pub use nuclear::{
     two_member_decay_chain, BatemanError, DecayError, NuclearReaction, Nuclide, NuclideError,
