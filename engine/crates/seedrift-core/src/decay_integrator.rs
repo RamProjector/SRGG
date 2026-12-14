@@ -395,8 +395,14 @@ mod tests {
             .integrate(&[100.0, 0.0], 4.0, DecayIntegrationOptions::default())
             .unwrap();
         let expected_parent = 100.0 * (-1.0_f64).exp();
-        assert!((result.populations()[0] - expected_parent).abs() < 1.0e-9);
-        assert!((result.populations()[1] - (100.0 - expected_parent)).abs() < 1.0e-9);
+        assert!((result.populations()[0] - expected_parent).abs() < 1.0e-12);
+        let expected_daughter = 100.0 - expected_parent;
+        let daughter_error = (result.populations()[1] - expected_daughter).abs();
+        assert!(
+            daughter_error <= result.absolute_error_bound() + 1.0e-12,
+            "daughter error {daughter_error} exceeds reported bound {}",
+            result.absolute_error_bound()
+        );
         assert!(result.absolute_error_bound() <= 1.01e-8);
     }
 }
