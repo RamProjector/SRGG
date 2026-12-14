@@ -643,7 +643,7 @@ mod tests {
 
     #[test]
     fn direct_pairwise_pressure_matches_neighbor_pressure_on_initial_state() {
-        let system = LjSystem::fcc_lattice(3, 0.9, 0.851, 3.0, 0x15_0A_2026).unwrap();
+        let system = LjSystem::fcc_lattice(5, 0.9, 0.851, 3.0, 0x15_0A_2026).unwrap();
         let direct_virial = system.pairwise_virial();
         assert!((direct_virial - system.virial).abs() < 1e-10);
         assert!((system.pressure_pairwise() - system.pressure()).abs() < 1e-12);
@@ -651,7 +651,7 @@ mod tests {
 
     #[test]
     fn direct_pairwise_pressure_tracks_neighbor_pressure_during_dynamics() {
-        let mut system = LjSystem::fcc_lattice(3, 0.84, 0.851, 3.0, 0x15_0A_2026).unwrap();
+        let mut system = LjSystem::fcc_lattice(5, 0.84, 0.851, 3.0, 0x15_0A_2026).unwrap();
         for step in 0..500 {
             system.step(0.002).unwrap();
             if step % 20 == 0 {
