@@ -72,10 +72,14 @@ impl SignedConservationValue {
 
     fn within(self, tolerance: ConservationTolerance) -> bool {
         match (self, tolerance) {
-            (Self::Scalar { value_si: residual }, ConservationTolerance::Scalar { value_si: limit }) => {
-                residual.abs() <= limit
-            }
-            (Self::Vector { value_si: residual }, ConservationTolerance::Vector { value_si: limit }) => {
+            (
+                Self::Scalar { value_si: residual },
+                ConservationTolerance::Scalar { value_si: limit },
+            ) => residual.abs() <= limit,
+            (
+                Self::Vector { value_si: residual },
+                ConservationTolerance::Vector { value_si: limit },
+            ) => {
                 residual.x.abs() <= limit.x
                     && residual.y.abs() <= limit.y
                     && residual.z.abs() <= limit.z
@@ -325,19 +329,12 @@ pub enum ConservationDiagnosticError {
 mod tests {
     use super::*;
 
-    fn scalar(
-        id: &str,
-        observed: f64,
-        accounted: f64,
-        tolerance: f64,
-    ) -> ConservationResidual {
+    fn scalar(id: &str, observed: f64, accounted: f64, tolerance: f64) -> ConservationResidual {
         ConservationResidual::new(
             ConservationDiagnosticId::new(id).unwrap(),
             ControlVolumeId::new("closed-box").unwrap(),
             ConservedQuantity::Mass,
-            SignedConservationValue::Scalar {
-                value_si: observed,
-            },
+            SignedConservationValue::Scalar { value_si: observed },
             SignedConservationValue::Scalar {
                 value_si: accounted,
             },
@@ -359,10 +356,7 @@ mod tests {
             inside.residual(),
             SignedConservationValue::Scalar { value_si: 0.25 }
         );
-        assert_eq!(
-            inside.status(),
-            ConservationResidualStatus::WithinTolerance
-        );
+        assert_eq!(inside.status(), ConservationResidualStatus::WithinTolerance);
 
         let outside = scalar("outside", 9.5, 10.0, 0.125);
         assert_eq!(
@@ -409,10 +403,7 @@ mod tests {
             }
         );
         assert_eq!(record.frame(), Some(frame));
-        assert_eq!(
-            record.status(),
-            ConservationResidualStatus::WithinTolerance
-        );
+        assert_eq!(record.status(), ConservationResidualStatus::WithinTolerance);
     }
 
     #[test]
