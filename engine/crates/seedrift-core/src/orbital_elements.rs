@@ -508,15 +508,11 @@ mod tests {
         let second_mass = Mass::from_kilograms(SECOND_MASS_KG).unwrap();
 
         for true_anomaly in [0.8, std::f64::consts::TAU - 0.8] {
-            let radius =
-                semi_latus_rectum / (1.0 + eccentricity * true_anomaly.cos());
-            let radial_speed =
-                mu / specific_angular_momentum * eccentricity * true_anomaly.sin();
+            let radius = semi_latus_rectum / (1.0 + eccentricity * true_anomaly.cos());
+            let radial_speed = mu / specific_angular_momentum * eccentricity * true_anomaly.sin();
             let transverse_speed = specific_angular_momentum / radius;
-            let radial_direction =
-                Vec3d::new(true_anomaly.cos(), true_anomaly.sin(), 0.0);
-            let transverse_direction =
-                Vec3d::new(-true_anomaly.sin(), true_anomaly.cos(), 0.0);
+            let radial_direction = Vec3d::new(true_anomaly.cos(), true_anomaly.sin(), 0.0);
+            let transverse_direction = Vec3d::new(-true_anomaly.sin(), true_anomaly.cos(), 0.0);
             let relative_position = radial_direction * radius;
             let relative_velocity =
                 radial_direction * radial_speed + transverse_direction * transverse_speed;
@@ -526,18 +522,12 @@ mod tests {
             let state = TwoBodyGravityState::new(
                 first_mass,
                 Position3d::from_meters(frame, relative_position * -first_share).unwrap(),
-                Velocity3d::from_meters_per_second(
-                    frame,
-                    relative_velocity * -first_share,
-                )
-                .unwrap(),
+                Velocity3d::from_meters_per_second(frame, relative_velocity * -first_share)
+                    .unwrap(),
                 second_mass,
                 Position3d::from_meters(frame, relative_position * second_share).unwrap(),
-                Velocity3d::from_meters_per_second(
-                    frame,
-                    relative_velocity * second_share,
-                )
-                .unwrap(),
+                Velocity3d::from_meters_per_second(frame, relative_velocity * second_share)
+                    .unwrap(),
             )
             .unwrap();
 
