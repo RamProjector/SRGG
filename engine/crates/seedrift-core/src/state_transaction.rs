@@ -168,14 +168,12 @@ mod tests {
     };
 
     fn manifest() -> PhysicalModelManifest {
-        let domain = MultiValidityDomain::new(vec![
-            DomainAxis::new(
-                "separation",
-                "m",
-                ValidityDomain::new(1.0, 10.0, 0.1).unwrap(),
-            )
-            .unwrap(),
-        ])
+        let domain = MultiValidityDomain::new(vec![DomainAxis::new(
+            "separation",
+            "m",
+            ValidityDomain::new(1.0, 10.0, 0.1).unwrap(),
+        )
+        .unwrap()])
         .unwrap();
         PhysicalModelManifest::new(
             "transaction-fixture",
@@ -268,7 +266,9 @@ mod tests {
     fn stale_candidate_cannot_overwrite_a_newer_authoritative_revision() {
         let mut state = VersionedState::new(StateRevision::new(7), vec![1.0]);
         let stale = state.begin_transition(interval());
-        let current = state.begin_transition(interval()).commit(&mut state, accepted(1, 7, 8));
+        let current = state
+            .begin_transition(interval())
+            .commit(&mut state, accepted(1, 7, 8));
         current.unwrap();
 
         assert_eq!(
