@@ -188,3 +188,14 @@ The covariance spectrum result was PSD_RESULT=PASS_WITH_NUMERICAL_TOLERANCE: min
 
 The static NIST/FEASST cuboid-cell fixture passed, and cached/direct virial agreement rules against a neighbor-list accumulation mismatch at the sampled states. It does not resolve the NIST discrepancy. Preserve the reference, protocol, and acceptance threshold; continue treating pressure sampling/estimator adjudication as open work. No root cause is claimed.
 
+
+
+## Multi-time-origin diffusion diagnostic — 2026-12-14
+
+Commit `d2475e71cedd08be4c0358fff03ee8a99dcdc415` replaces the previous single-origin end-to-end displacement ratio with a multi-time-origin MSD calculation in `engine/crates/seedrift-particles/tests/nist_lj_reference.rs`. The production trajectory is unwrapped incrementally using minimum-image frame-to-frame displacements and stored at the existing sampling interval. For each selected lag, the estimator averages squared displacement over every valid time origin and every particle.
+
+The diagnostic reports five lag points (0.5, 1.0, 2.0, 4.0, and 8.0 reduced time units) for each seed and density. It reports both MSD and MSD/(6t), but deliberately makes no automatic claim that a diffusion plateau or long-time linear regime has been reached. A production-length, finite-size, and autocorrelation study is still required before comparing a fitted self-diffusion coefficient with the NIST value.
+
+Commit `e84d2d4c150333084de71d09392bb76d2a8442be` adds a deterministic unit test verifying multi-origin averaging and the lag-time normalization on a known one-particle trajectory. This test validates the estimator arithmetic only; it does not validate periodic unwrapping for arbitrarily large per-step displacements, the physical trajectory, or convergence of the diffusion coefficient.
+
+The NIST pressure gate and all reference tolerances remain unchanged. No phase classification or explanation of the high-density pressure residual is inferred from this diagnostic.
