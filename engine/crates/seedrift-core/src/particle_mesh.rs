@@ -155,14 +155,39 @@ impl PeriodicParticleMesh {
         max_iterations: usize,
         tolerance: f64,
     ) -> Result<ParticleMeshSolveReport, ParticleMeshError> {
+        self.solve_poisson_jacobi_with_source_scale(
+            gravitational_constant,
+            1.0,
+            max_iterations,
+            tolerance,
+        )
+    }
+
+    /// Solves Poisson's equation with an explicit dimensionless source scale.
+    ///
+    /// For a comoving Newtonian formulation the source scale is normally
+    /// `a²`; callers must provide and record the coordinate convention that
+    /// gives that factor. The mesh itself does not infer cosmological units.
+    pub fn solve_poisson_jacobi_with_source_scale(
+        &mut self,
+        gravitational_constant: f64,
+        source_scale: f64,
+        max_iterations: usize,
+        tolerance: f64,
+    ) -> Result<ParticleMeshSolveReport, ParticleMeshError> {
         if !gravitational_constant.is_finite() || gravitational_constant <= 0.0 {
             return Err(ParticleMeshError::InvalidGravitationalConstant);
         }
-        if max_iterations == 0 || !tolerance.is_finite() || tolerance <= 0.0 {
+        if !source_scale.is_finite()
+            || source_scale <= 0.0
+            || max_iterations == 0
+            || !tolerance.is_finite()
+            || tolerance <= 0.0
+        {
             return Err(ParticleMeshError::InvalidIterationOptions);
         }
         let mean_density = self.density_kg_m3.iter().sum::<f64>() / self.density_kg_m3.len() as f64;
-        let source_factor = 4.0 * std::f64::consts::PI * gravitational_constant;
+        let source_factor = 4.0 * std::f64::consts::PI * gravitational_constant * source_scale;
         let h2 = self.cell_size_m * self.cell_size_m;
         let mut next = vec![0.0; self.potential_m2_s2.len()];
         let mut final_delta = f64::INFINITY;
