@@ -38,13 +38,8 @@ fn nist_cuboid_configuration_matches_pair_energy_virial_and_tail_energy() {
     assert_eq!(positions.len(), particle_count);
     assert_eq!(particle_count, 30);
 
-    let system = LjSystem::from_state(
-        8.0,
-        3.0,
-        positions.clone(),
-        vec![[0.0; 3]; particle_count],
-    )
-    .expect("valid NIST cubic reference configuration");
+    let system = LjSystem::from_state(8.0, 3.0, positions.clone(), vec![[0.0; 3]; particle_count])
+        .expect("valid NIST cubic reference configuration");
 
     // NIST cuboid-cell configuration 4 publishes these rounded values:
     // U_pair* = -1.6790E+01, W_pair* = -4.6249E+01,
