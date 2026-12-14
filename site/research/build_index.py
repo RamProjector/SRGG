@@ -106,7 +106,7 @@ def classify(name: str) -> str:
            r"carbon[_ -]?cycle", r"paleoclimate", r"coupled[_ -]?thmc"):
         return "Earth systems, hydrology & climate"
 
-    if has(n, r"plasma", r"electromagnet", r"magnetohydrodynamic", r"\bmhd\b",
+    if has(n, r"plasma", r"electromagnet", r"magnetohydrodynamic", r"mhd",
            r"charged[_ -]?particle", r"space[_ -]?weather", r"magnetosphere",
            r"radiative[_ -]?transfer"):
         return "Plasma & electromagnetic physics"
