@@ -496,6 +496,69 @@ mod tests {
     }
 
     #[test]
+    fn true_anomaly_tracks_inbound_and_outbound_eccentric_states() {
+        let eccentricity = 0.45;
+        let periapsis = 2.0e7;
+        let total_mass = FIRST_MASS_KG + SECOND_MASS_KG;
+        let mu = G_SI * total_mass;
+        let semi_latus_rectum = periapsis * (1.0 + eccentricity);
+        let specific_angular_momentum = (mu * semi_latus_rectum).sqrt();
+        let frame = CoordinateFrameId::new(203);
+        let first_mass = Mass::from_kilograms(FIRST_MASS_KG).unwrap();
+        let second_mass = Mass::from_kilograms(SECOND_MASS_KG).unwrap();
+
+        for true_anomaly in [0.8, std::f64::consts::TAU - 0.8] {
+            let radius =
+                semi_latus_rectum / (1.0 + eccentricity * true_anomaly.cos());
+            let radial_speed =
+                mu / specific_angular_momentum * eccentricity * true_anomaly.sin();
+            let transverse_speed = specific_angular_momentum / radius;
+            let radial_direction =
+                Vec3d::new(true_anomaly.cos(), true_anomaly.sin(), 0.0);
+            let transverse_direction =
+                Vec3d::new(-true_anomaly.sin(), true_anomaly.cos(), 0.0);
+            let relative_position = radial_direction * radius;
+            let relative_velocity =
+                radial_direction * radial_speed + transverse_direction * transverse_speed;
+            let first_share = SECOND_MASS_KG / total_mass;
+            let second_share = FIRST_MASS_KG / total_mass;
+
+            let state = TwoBodyGravityState::new(
+                first_mass,
+                Position3d::from_meters(frame, relative_position * -first_share).unwrap(),
+                Velocity3d::from_meters_per_second(
+                    frame,
+                    relative_velocity * -first_share,
+                )
+                .unwrap(),
+                second_mass,
+                Position3d::from_meters(frame, relative_position * second_share).unwrap(),
+                Velocity3d::from_meters_per_second(
+                    frame,
+                    relative_velocity * second_share,
+                )
+                .unwrap(),
+            )
+            .unwrap();
+
+            let elements = osculating_orbital_elements(&state, &gravitational_constant()).unwrap();
+            assert_eq!(elements.regime, OrbitalRegime::Elliptic);
+            assert_near(
+                elements.eccentricity,
+                eccentricity,
+                3.0e-14,
+                "inbound/outbound eccentricity",
+            );
+            assert_near(
+                elements.true_anomaly_radians.unwrap(),
+                true_anomaly,
+                3.0e-14,
+                "inbound/outbound true anomaly",
+            );
+        }
+    }
+
+    #[test]
     fn purely_radial_state_is_rejected_as_degenerate_for_classical_elements() {
         let frame = CoordinateFrameId::new(202);
         let first_mass = Mass::from_kilograms(FIRST_MASS_KG).unwrap();
