@@ -9,6 +9,7 @@ pub mod ame_covariance_block2026;
 pub mod ame_reactions2026;
 pub mod conservation_diagnostics;
 pub mod coordinates;
+pub mod decay_integrator;
 pub mod decay_network;
 pub mod decay_scheme;
 pub mod exchange;
@@ -50,6 +51,9 @@ pub use conservation_diagnostics::{
     ControlVolumeId, SignedConservationValue,
 };
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d, Velocity3d};
+pub use decay_integrator::{
+    DecayIntegrationError, DecayIntegrationOptions, DecayIntegrationResult,
+};
 pub use decay_network::{DecayNetwork, DecayNetworkError, DecayNetworkNode, DecayNetworkNodeError};
 pub use decay_scheme::{
     decay_product_quantum_numbers, BranchSchemeCompleteness, DecayBranch, DecayBranchError,
