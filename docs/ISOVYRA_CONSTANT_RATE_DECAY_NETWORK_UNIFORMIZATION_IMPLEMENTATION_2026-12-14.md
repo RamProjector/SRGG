@@ -52,9 +52,19 @@ The reported bound covers series truncation and its propagation between substeps
 
 ## Validation
 
-A deterministic one-parent/one-daughter beta-minus fixture compares the propagated populations with the analytic exponential solution. The test exercises both parent depletion and daughter production over a finite interval.
+A deterministic one-parent/one-daughter beta-minus fixture compares the propagated populations with the analytic exponential solution. The daughter-population discrepancy is checked against the solver's reported truncation bound plus a small floating-point allowance.
 
-**CI status:** validation is pending for the implementation commit. Do not treat the propagator as validated until formatting, workspace tests, Clippy, and the Rust Core workflow complete successfully.
+**Rust Core workflow 49282373177 — 2026-12-14:**
+- Formatting passed.
+- Workspace tests passed: 227 passed, 0 failed; one pre-existing ignored test remained ignored.
+- Clippy with warnings denied passed.
+- Scientific CLI smoke checks and release CLI build passed.
+- Linux CLI artifact staging and upload passed (artifact ID 16750045140).
+- Official NUBASE2026 whole-file audit passed using the AMDC mirror after the Argonne endpoint returned HTTP 403. Source SHA-256: `59844e2a4b4f4e54e467912fb76ad6d589b4866b5e4aad537b12ecdea8305c4b`; 6,151 records parsed.
+- AME2026 reaction-table audits, covariance archive inspection, and the rounded 1,491 × 1,491 covariance spectrum audit passed. The spectrum result remains `PASS_WITH_NUMERICAL_TOLERANCE`, not exact positive-semidefinite certification of the unrounded fitted covariance.
+- The overall Rust Core workflow failed at the independent Lennard–Jones/NIST pressure acceptance gate. The long reference comparison still failed its unchanged high-density pressure threshold; this is not a decay-propagator failure and the threshold was not changed.
+
+This confirms the propagator passed the Rust workspace's fast validation chain. It does not validate the entire scientific model or close Gate 0.
 
 ## Limitations and next dependencies
 
