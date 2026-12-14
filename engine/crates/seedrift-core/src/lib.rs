@@ -49,7 +49,9 @@ pub use decay_scheme::{
 };
 pub use exchange::{
     ConservationLedger, ConservationTransaction, ConservedQuantity, ExchangeError, ReservoirId,
-    ReservoirScope, TransferId, TransferRecord, TransferValue,
+    ReservoirScope, TransferId, TransferRecord, TransferUncertaintyComponent,
+    TransferUncertaintyEstimate, TransferUncertaintyMagnitude, TransferUncertaintyMetadata,
+    TransferValue,
 };
 pub use gravity::{
     newtonian_two_body_interaction, GravityError, NewtonianGravityPair, GRAVITATIONAL_CONSTANT_ID,

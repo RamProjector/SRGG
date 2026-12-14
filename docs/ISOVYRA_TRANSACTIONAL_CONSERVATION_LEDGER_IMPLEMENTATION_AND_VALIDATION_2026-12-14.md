@@ -25,7 +25,7 @@ The transaction holds an exclusive mutable borrow of the ledger, so another ledg
 
 This is an in-memory logical transaction for the conservation ledger. It is not a database transaction, durable ACID commit, crash-recovery mechanism, or rollback of a simulation's physical state. Callers must compute and validate the full set of exchange records first, commit the batch, and only then apply the corresponding physical state update—or otherwise provide their own coupled state/ledger transaction boundary.
 
-The transfer record still does not carry separated measurement, parameter, model, and numerical uncertainty. That metadata remains a distinct next task. Numerical conservation residuals must remain diagnostics and must not be disguised as physical transfer records.
+TransferRecord now carries separated measurement, parameter, model-form, and numerical uncertainty channels. Stated estimates require evidence; unknown and not-applicable states remain explicit. Scalar uncertainty uses the transfer's SI unit. Vector standard uncertainties are componentwise marginal values in the transfer's frame, not a covariance matrix. Channels are never automatically combined, and numerical conservation residuals remain diagnostics rather than physical transfer records.
 
 ## Validation coverage
 
@@ -46,4 +46,4 @@ The separate NIST Lennard-Jones pressure screening discrepancy remains open. Thi
 
 ## Next Gate 0 dependency
 
-Add separated uncertainty metadata to transfer records. Keep measurement, parameter, model, and numerical uncertainty distinguishable, preserve dimensional meaning for scalar and vector transfers, and avoid treating correlated uncertainties as independent unless justified by source evidence.
+Represent defensible covariance/cross-correlation links for transfer uncertainty without inventing independence assumptions. Add numerical residual diagnostics as a separate ledger/report type, not as a physical transfer. Continue the integrated regime, error-budget, and independent-validation work.

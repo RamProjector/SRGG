@@ -8,7 +8,11 @@
 
 use std::collections::HashSet;
 
-use crate::{identity::CoordinateFrameId, math::Vec3d};
+use crate::{
+    identity::CoordinateFrameId,
+    math::Vec3d,
+    provenance::EvidenceRef,
+};
 
 /// Stable identity of a physical reservoir (for example, gas, radiation, or matter).
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -94,6 +98,44 @@ pub enum TransferValue {
 }
 
 impl TransferValue {
+    fn is_finite(self) -> bool {
+        match self {
+            Self::Scalar { value_si } => value_si.is_finite(),
+            Self::Vector { value_si } => value_si.is_finite(),
+        }
+    }
+
+    fn same_shape(self, other: Self) -> bool {
+        matches!(
+            (self, other),
+            (Self::Scalar { .. }, Self::Scalar { .. })
+                | (Self::Vector { .. }, Self::Vector { .. })
+        )
+    }
+
+    fn componentwise_between(self, lower: Self, upper: Self) -> bool {
+        match (self, lower, upper) {
+            (
+                Self::Scalar { value_si: value },
+                Self::Scalar { value_si: lower },
+                Self::Scalar { value_si: upper },
+            ) => value >= lower && value <= upper,
+            (
+                Self::Vector { value_si: value },
+                Self::Vector { value_si: lower },
+                Self::Vector { value_si: upper },
+            ) => {
+                value.x >= lower.x
+                    && value.x <= upper.x
+                    && value.y >= lower.y
+                    && value.y <= upper.y
+                    && value.z >= lower.z
+                    && value.z <= upper.z
+            }
+            _ => false,
+        }
+    }
+
     fn validate(self) -> Result<Self, ExchangeError> {
         match self {
             Self::Scalar { value_si } if value_si.is_finite() && value_si >= 0.0 => Ok(self),
@@ -145,6 +187,223 @@ impl TransferValue {
     }
 }
 
+/// Non-negative uncertainty magnitude in the same SI unit as a transfer.
+///
+/// Vector magnitudes are componentwise marginal standard uncertainties in the
+/// transfer's coordinate frame. They do not encode cross-component covariance.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TransferUncertaintyMagnitude {
+    Scalar { value_si: f64 },
+    Vector { value_si: Vec3d },
+}
+
+impl TransferUncertaintyMagnitude {
+    fn validate(self) -> Result<Self, ExchangeError> {
+        match self {
+            Self::Scalar { value_si } if value_si.is_finite() && value_si >= 0.0 => Ok(self),
+            Self::Vector { value_si }
+                if value_si.is_finite()
+                    && value_si.x >= 0.0
+                    && value_si.y >= 0.0
+                    && value_si.z >= 0.0 =>
+            {
+                Ok(self)
+            }
+            _ => Err(ExchangeError::InvalidUncertaintyMagnitude),
+        }
+    }
+
+    fn matches(self, value: TransferValue) -> bool {
+        matches!(
+            (self, value),
+            (Self::Scalar { .. }, TransferValue::Scalar { .. })
+                | (Self::Vector { .. }, TransferValue::Vector { .. })
+        )
+    }
+}
+
+/// One uncertainty channel attached to a transfer.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TransferUncertaintyEstimate {
+    /// The transfer amount is exact under the cited definition.
+    ExactByDefinition,
+    /// One-standard-uncertainty magnitude in the transfer's SI unit.
+    StandardUncertainty { sigma: TransferUncertaintyMagnitude },
+    /// Documented componentwise bounds; not necessarily a confidence interval.
+    Interval { lower: TransferValue, upper: TransferValue },
+    /// An uncertainty estimate is not available.
+    Unknown,
+    /// This source of uncertainty does not apply to the transfer.
+    NotApplicable,
+}
+
+/// An uncertainty estimate with the evidence supporting it.
+///
+/// Stated estimates require an evidence reference. Unknown and not-applicable
+/// channels must not carry a misleading source reference.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TransferUncertaintyComponent {
+    estimate: TransferUncertaintyEstimate,
+    evidence: Option<EvidenceRef>,
+}
+
+impl TransferUncertaintyComponent {
+    pub fn new(
+        estimate: TransferUncertaintyEstimate,
+        evidence: Option<EvidenceRef>,
+    ) -> Result<Self, ExchangeError> {
+        match estimate {
+            TransferUncertaintyEstimate::ExactByDefinition
+            | TransferUncertaintyEstimate::StandardUncertainty { .. }
+            | TransferUncertaintyEstimate::Interval { .. } => {
+                let reference = evidence
+                    .as_ref()
+                    .ok_or(ExchangeError::MissingUncertaintyEvidence)?;
+                if reference.source_uri.trim().is_empty()
+                    || reference.source_version.trim().is_empty()
+                    || reference.record_locator.trim().is_empty()
+                {
+                    return Err(ExchangeError::InvalidUncertaintyEvidence);
+                }
+            }
+            TransferUncertaintyEstimate::Unknown | TransferUncertaintyEstimate::NotApplicable => {
+                if evidence.is_some() {
+                    return Err(ExchangeError::UnexpectedUncertaintyEvidence);
+                }
+            }
+        }
+
+        if let TransferUncertaintyEstimate::StandardUncertainty { sigma } = estimate {
+            sigma.validate()?;
+        }
+        if let TransferUncertaintyEstimate::Interval { lower, upper } = estimate {
+            if !lower.is_finite()
+                || !upper.is_finite()
+                || !lower.same_shape(upper)
+                || !lower.componentwise_between(lower, upper)
+                || matches!(lower, TransferValue::Scalar { value_si } if value_si < 0.0)
+            {
+                return Err(ExchangeError::InvalidUncertaintyInterval);
+            }
+        }
+
+        Ok(Self { estimate, evidence })
+    }
+
+    pub fn unknown() -> Self {
+        Self {
+            estimate: TransferUncertaintyEstimate::Unknown,
+            evidence: None,
+        }
+    }
+
+    pub fn not_applicable() -> Self {
+        Self {
+            estimate: TransferUncertaintyEstimate::NotApplicable,
+            evidence: None,
+        }
+    }
+
+    pub const fn estimate(&self) -> TransferUncertaintyEstimate {
+        self.estimate
+    }
+
+    pub fn evidence(&self) -> Option<&EvidenceRef> {
+        self.evidence.as_ref()
+    }
+
+    fn validate_for(&self, amount: TransferValue) -> Result<(), ExchangeError> {
+        match self.estimate {
+            TransferUncertaintyEstimate::ExactByDefinition
+            | TransferUncertaintyEstimate::Unknown
+            | TransferUncertaintyEstimate::NotApplicable => Ok(()),
+            TransferUncertaintyEstimate::StandardUncertainty { sigma } => {
+                if sigma.matches(amount) {
+                    Ok(())
+                } else {
+                    Err(ExchangeError::UncertaintyShapeMismatch)
+                }
+            }
+            TransferUncertaintyEstimate::Interval { lower, upper } => {
+                if !amount.same_shape(lower) || !amount.same_shape(upper) {
+                    return Err(ExchangeError::UncertaintyShapeMismatch);
+                }
+                if !amount.componentwise_between(lower, upper) {
+                    return Err(ExchangeError::NominalOutsideUncertaintyInterval);
+                }
+                Ok(())
+            }
+        }
+    }
+}
+
+/// Independent uncertainty channels for a transfer.
+///
+/// The channels remain separate. No root-sum-square, independence assumption,
+/// covariance construction, or numerical-residual bookkeeping is performed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TransferUncertaintyMetadata {
+    measurement: TransferUncertaintyComponent,
+    parameter: TransferUncertaintyComponent,
+    model_form: TransferUncertaintyComponent,
+    numerical: TransferUncertaintyComponent,
+}
+
+impl TransferUncertaintyMetadata {
+    pub fn new(
+        measurement: TransferUncertaintyComponent,
+        parameter: TransferUncertaintyComponent,
+        model_form: TransferUncertaintyComponent,
+        numerical: TransferUncertaintyComponent,
+    ) -> Self {
+        Self {
+            measurement,
+            parameter,
+            model_form,
+            numerical,
+        }
+    }
+
+    /// Explicitly marks all uncertainty channels unknown.
+    pub fn unknown() -> Self {
+        Self {
+            measurement: TransferUncertaintyComponent::unknown(),
+            parameter: TransferUncertaintyComponent::unknown(),
+            model_form: TransferUncertaintyComponent::unknown(),
+            numerical: TransferUncertaintyComponent::unknown(),
+        }
+    }
+
+    pub fn measurement(&self) -> &TransferUncertaintyComponent {
+        &self.measurement
+    }
+
+    pub fn parameter(&self) -> &TransferUncertaintyComponent {
+        &self.parameter
+    }
+
+    pub fn model_form(&self) -> &TransferUncertaintyComponent {
+        &self.model_form
+    }
+
+    pub fn numerical(&self) -> &TransferUncertaintyComponent {
+        &self.numerical
+    }
+
+    fn validate_for(&self, amount: TransferValue) -> Result<(), ExchangeError> {
+        self.measurement.validate_for(amount)?;
+        self.parameter.validate_for(amount)?;
+        self.model_form.validate_for(amount)?;
+        self.numerical.validate_for(amount)
+    }
+}
+
+impl Default for TransferUncertaintyMetadata {
+    fn default() -> Self {
+        Self::unknown()
+    }
+}
+
 /// Immutable record of a transfer from one reservoir to another.
 ///
 /// Positive amount means the source loses and the destination gains that amount.
@@ -161,6 +420,7 @@ pub struct TransferRecord {
     start_tick: u64,
     end_tick: u64,
     model_provenance: String,
+    uncertainty: TransferUncertaintyMetadata,
 }
 
 impl TransferRecord {
@@ -175,6 +435,34 @@ impl TransferRecord {
         start_tick: u64,
         end_tick: u64,
         model_provenance: impl Into<String>,
+    ) -> Result<Self, ExchangeError> {
+        Self::new_with_uncertainty(
+            id,
+            source,
+            destination,
+            quantity,
+            amount,
+            frame,
+            start_tick,
+            end_tick,
+            model_provenance,
+            TransferUncertaintyMetadata::unknown(),
+        )
+    }
+
+    /// Constructs a transfer with separately evidenced uncertainty channels.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new_with_uncertainty(
+        id: TransferId,
+        source: ReservoirId,
+        destination: ReservoirId,
+        quantity: ConservedQuantity,
+        amount: TransferValue,
+        frame: Option<CoordinateFrameId>,
+        start_tick: u64,
+        end_tick: u64,
+        model_provenance: impl Into<String>,
+        uncertainty: TransferUncertaintyMetadata,
     ) -> Result<Self, ExchangeError> {
         if source == destination {
             return Err(ExchangeError::SameReservoir);
@@ -198,6 +486,8 @@ impl TransferRecord {
                 return Err(ExchangeError::MissingIdentityOrProvenance);
             }
         }
+        uncertainty.validate_for(amount)?;
+
         Ok(Self {
             id,
             source,
@@ -208,6 +498,7 @@ impl TransferRecord {
             start_tick,
             end_tick,
             model_provenance,
+            uncertainty,
         })
     }
 
@@ -235,6 +526,9 @@ impl TransferRecord {
     pub fn model_provenance(&self) -> &str {
         &self.model_provenance
     }
+    pub fn uncertainty(&self) -> &TransferUncertaintyMetadata {
+        &self.uncertainty
+    }
 }
 
 /// Errors raised by conservative transfer construction and accounting.
@@ -253,6 +547,13 @@ pub enum ExchangeError {
     NonFiniteAccumulation,
     EmptyTransaction,
     CapacityReservationFailed,
+    InvalidUncertaintyMagnitude,
+    InvalidUncertaintyInterval,
+    UncertaintyShapeMismatch,
+    NominalOutsideUncertaintyInterval,
+    MissingUncertaintyEvidence,
+    UnexpectedUncertaintyEvidence,
+    InvalidUncertaintyEvidence,
 }
 
 /// Append-only in-memory transfer ledger with duplicate-event rejection.
@@ -580,6 +881,365 @@ mod tests {
             Err(ExchangeError::EmptyTransaction)
         );
         assert!(ledger.transfers().is_empty());
+    }
+
+    fn uncertainty_evidence(locator: &str) -> EvidenceRef {
+        EvidenceRef::new(
+            "https://example.invalid/transfer-uncertainty",
+            "test-evidence-v1",
+            locator,
+            None,
+        )
+        .unwrap()
+    }
+
+    fn component(
+        estimate: TransferUncertaintyEstimate,
+        locator: &str,
+    ) -> TransferUncertaintyComponent {
+        TransferUncertaintyComponent::new(estimate, Some(uncertainty_evidence(locator))).unwrap()
+    }
+
+    #[test]
+    fn legacy_constructor_marks_all_uncertainty_channels_unknown() {
+        let transfer = scalar_transfer("legacy-unknown", "gas", "star", 1.0);
+        assert_eq!(
+            transfer.uncertainty().measurement().estimate(),
+            TransferUncertaintyEstimate::Unknown
+        );
+        assert_eq!(
+            transfer.uncertainty().parameter().estimate(),
+            TransferUncertaintyEstimate::Unknown
+        );
+        assert_eq!(
+            transfer.uncertainty().model_form().estimate(),
+            TransferUncertaintyEstimate::Unknown
+        );
+        assert_eq!(
+            transfer.uncertainty().numerical().estimate(),
+            TransferUncertaintyEstimate::Unknown
+        );
+    }
+
+    #[test]
+    fn scalar_transfer_keeps_all_four_evidenced_uncertainty_channels_separate() {
+        let uncertainty = TransferUncertaintyMetadata::new(
+            component(
+                TransferUncertaintyEstimate::StandardUncertainty {
+                    sigma: TransferUncertaintyMagnitude::Scalar { value_si: 0.05 },
+                },
+                "measurement",
+            ),
+            component(
+                TransferUncertaintyEstimate::StandardUncertainty {
+                    sigma: TransferUncertaintyMagnitude::Scalar { value_si: 0.02 },
+                },
+                "parameter",
+            ),
+            component(
+                TransferUncertaintyEstimate::Interval {
+                    lower: TransferValue::Scalar { value_si: 1.8 },
+                    upper: TransferValue::Scalar { value_si: 2.2 },
+                },
+                "model-form",
+            ),
+            component(
+                TransferUncertaintyEstimate::StandardUncertainty {
+                    sigma: TransferUncertaintyMagnitude::Scalar { value_si: 0.001 },
+                },
+                "numerical",
+            ),
+        );
+        let transfer = TransferRecord::new_with_uncertainty(
+            TransferId::new("uncertainty-scalar").unwrap(),
+            reservoir("gas"),
+            reservoir("star"),
+            ConservedQuantity::Mass,
+            TransferValue::Scalar { value_si: 2.0 },
+            None,
+            0,
+            1,
+            "mass-transfer-model@1",
+            uncertainty,
+        )
+        .unwrap();
+
+        assert_eq!(
+            transfer.uncertainty().measurement().estimate(),
+            TransferUncertaintyEstimate::StandardUncertainty {
+                sigma: TransferUncertaintyMagnitude::Scalar { value_si: 0.05 }
+            }
+        );
+        assert_eq!(
+            transfer.uncertainty().parameter().estimate(),
+            TransferUncertaintyEstimate::StandardUncertainty {
+                sigma: TransferUncertaintyMagnitude::Scalar { value_si: 0.02 }
+            }
+        );
+        assert_eq!(
+            transfer.uncertainty().model_form().estimate(),
+            TransferUncertaintyEstimate::Interval {
+                lower: TransferValue::Scalar { value_si: 1.8 },
+                upper: TransferValue::Scalar { value_si: 2.2 },
+            }
+        );
+        assert_eq!(
+            transfer.uncertainty().numerical().estimate(),
+            TransferUncertaintyEstimate::StandardUncertainty {
+                sigma: TransferUncertaintyMagnitude::Scalar { value_si: 0.001 }
+            }
+        );
+        assert!(transfer.uncertainty().measurement().evidence().is_some());
+    }
+
+    #[test]
+    fn stated_uncertainty_requires_evidence_and_unknown_channels_reject_evidence() {
+        assert_eq!(
+            TransferUncertaintyComponent::new(
+                TransferUncertaintyEstimate::StandardUncertainty {
+                    sigma: TransferUncertaintyMagnitude::Scalar { value_si: 0.1 },
+                },
+                None,
+            ),
+            Err(ExchangeError::MissingUncertaintyEvidence)
+        );
+        assert_eq!(
+            TransferUncertaintyComponent::new(
+                TransferUncertaintyEstimate::Unknown,
+                Some(uncertainty_evidence("not-an-estimate")),
+            ),
+            Err(ExchangeError::UnexpectedUncertaintyEvidence)
+        );
+        assert_eq!(
+            TransferUncertaintyComponent::new(
+                TransferUncertaintyEstimate::NotApplicable,
+                Some(uncertainty_evidence("not-applicable")),
+            ),
+            Err(ExchangeError::UnexpectedUncertaintyEvidence)
+        );
+        let invalid_evidence = EvidenceRef {
+            source_uri: " ".to_owned(),
+            source_version: "v1".to_owned(),
+            record_locator: "record".to_owned(),
+            content_hash: None,
+        };
+        assert_eq!(
+            TransferUncertaintyComponent::new(
+                TransferUncertaintyEstimate::ExactByDefinition,
+                Some(invalid_evidence),
+            ),
+            Err(ExchangeError::InvalidUncertaintyEvidence)
+        );
+    }
+
+    #[test]
+    fn standard_uncertainty_rejects_invalid_and_mismatched_magnitudes() {
+        assert_eq!(
+            TransferUncertaintyComponent::new(
+                TransferUncertaintyEstimate::StandardUncertainty {
+                    sigma: TransferUncertaintyMagnitude::Scalar { value_si: -0.1 },
+                },
+                Some(uncertainty_evidence("negative-sigma")),
+            ),
+            Err(ExchangeError::InvalidUncertaintyMagnitude)
+        );
+        assert_eq!(
+            TransferUncertaintyComponent::new(
+                TransferUncertaintyEstimate::StandardUncertainty {
+                    sigma: TransferUncertaintyMagnitude::Vector {
+                        value_si: Vec3d::new(0.1, -0.2, 0.3),
+                    },
+                },
+                Some(uncertainty_evidence("negative-vector-sigma")),
+            ),
+            Err(ExchangeError::InvalidUncertaintyMagnitude)
+        );
+        assert_eq!(
+            TransferUncertaintyComponent::new(
+                TransferUncertaintyEstimate::StandardUncertainty {
+                    sigma: TransferUncertaintyMagnitude::Scalar { value_si: f64::NAN },
+                },
+                Some(uncertainty_evidence("nan-sigma")),
+            ),
+            Err(ExchangeError::InvalidUncertaintyMagnitude)
+        );
+
+        let vector_sigma = component(
+            TransferUncertaintyEstimate::StandardUncertainty {
+                sigma: TransferUncertaintyMagnitude::Vector {
+                    value_si: Vec3d::new(0.1, 0.2, 0.3),
+                },
+            },
+            "vector-sigma",
+        );
+        let metadata = TransferUncertaintyMetadata::new(
+            vector_sigma,
+            TransferUncertaintyComponent::unknown(),
+            TransferUncertaintyComponent::unknown(),
+            TransferUncertaintyComponent::not_applicable(),
+        );
+        assert_eq!(
+            TransferRecord::new_with_uncertainty(
+                TransferId::new("vector-sigma-mismatch").unwrap(),
+                reservoir("a"),
+                reservoir("b"),
+                ConservedQuantity::Mass,
+                TransferValue::Scalar { value_si: 1.0 },
+                None,
+                0,
+                1,
+                "vector-transfer@1",
+                metadata,
+            ),
+            Err(ExchangeError::UncertaintyShapeMismatch)
+        );
+    }
+
+    #[test]
+    fn interval_uncertainty_rejects_bad_bounds_shape_and_nominal_outside() {
+        let evidence = || Some(uncertainty_evidence("interval"));
+        assert_eq!(
+            TransferUncertaintyComponent::new(
+                TransferUncertaintyEstimate::Interval {
+                    lower: TransferValue::Scalar { value_si: 2.0 },
+                    upper: TransferValue::Scalar { value_si: 1.0 },
+                },
+                evidence(),
+            ),
+            Err(ExchangeError::InvalidUncertaintyInterval)
+        );
+        assert_eq!(
+            TransferUncertaintyComponent::new(
+                TransferUncertaintyEstimate::Interval {
+                    lower: TransferValue::Scalar { value_si: 0.5 },
+                    upper: TransferValue::Vector { value_si: Vec3d::new(1.5, 1.5, 1.5) },
+                },
+                evidence(),
+            ),
+            Err(ExchangeError::InvalidUncertaintyInterval)
+        );
+        assert_eq!(
+            TransferUncertaintyComponent::new(
+                TransferUncertaintyEstimate::Interval {
+                    lower: TransferValue::Scalar { value_si: 1.5 },
+                    upper: TransferValue::Scalar { value_si: 2.5 },
+                },
+                evidence(),
+            )
+            .unwrap()
+            .validate_for(TransferValue::Scalar { value_si: 3.0 }),
+            Err(ExchangeError::NominalOutsideUncertaintyInterval)
+        );
+        assert_eq!(
+            TransferUncertaintyComponent::new(
+                TransferUncertaintyEstimate::Interval {
+                    lower: TransferValue::Scalar { value_si: 1.5 },
+                    upper: TransferValue::Scalar { value_si: 2.5 },
+                },
+                evidence(),
+            )
+            .unwrap()
+            .validate_for(TransferValue::Vector {
+                value_si: Vec3d::new(2.0, 2.0, 2.0),
+            }),
+            Err(ExchangeError::UncertaintyShapeMismatch)
+        );
+    }
+
+    #[test]
+    fn vector_uncertainty_is_componentwise_and_inherits_the_transfer_frame() {
+        let frame = CoordinateFrameId::new(23);
+        let uncertainty = TransferUncertaintyMetadata::new(
+            component(
+                TransferUncertaintyEstimate::StandardUncertainty {
+                    sigma: TransferUncertaintyMagnitude::Vector {
+                        value_si: Vec3d::new(0.1, 0.2, 0.3),
+                    },
+                },
+                "vector-measurement",
+            ),
+            TransferUncertaintyComponent::unknown(),
+            component(
+                TransferUncertaintyEstimate::Interval {
+                    lower: TransferValue::Vector {
+                        value_si: Vec3d::new(0.8, -2.2, 2.7),
+                    },
+                    upper: TransferValue::Vector {
+                        value_si: Vec3d::new(1.2, -1.8, 3.3),
+                    },
+                },
+                "vector-model-range",
+            ),
+            TransferUncertaintyComponent::unknown(),
+        );
+        let transfer = TransferRecord::new_with_uncertainty(
+            TransferId::new("vector-uncertainty").unwrap(),
+            reservoir("body-a"),
+            reservoir("body-b"),
+            ConservedQuantity::LinearMomentum,
+            TransferValue::Vector {
+                value_si: Vec3d::new(1.0, -2.0, 3.0),
+            },
+            Some(frame),
+            1,
+            2,
+            "momentum-transfer@1",
+            uncertainty,
+        )
+        .unwrap();
+
+        assert_eq!(transfer.frame(), Some(frame));
+        assert_eq!(
+            transfer.uncertainty().measurement().estimate(),
+            TransferUncertaintyEstimate::StandardUncertainty {
+                sigma: TransferUncertaintyMagnitude::Vector {
+                    value_si: Vec3d::new(0.1, 0.2, 0.3),
+                }
+            }
+        );
+        assert_eq!(
+            transfer.uncertainty().model_form().estimate(),
+            TransferUncertaintyEstimate::Interval {
+                lower: TransferValue::Vector {
+                    value_si: Vec3d::new(0.8, -2.2, 2.7),
+                },
+                upper: TransferValue::Vector {
+                    value_si: Vec3d::new(1.2, -1.8, 3.3),
+                },
+            }
+        );
+    }
+
+    #[test]
+    fn ledger_write_preserves_transfer_uncertainty_metadata() {
+        let metadata = TransferUncertaintyMetadata::new(
+            component(
+                TransferUncertaintyEstimate::StandardUncertainty {
+                    sigma: TransferUncertaintyMagnitude::Scalar { value_si: 0.1 },
+                },
+                "ledger-measurement",
+            ),
+            TransferUncertaintyComponent::unknown(),
+            TransferUncertaintyComponent::unknown(),
+            TransferUncertaintyComponent::unknown(),
+        );
+        let transfer = TransferRecord::new_with_uncertainty(
+            TransferId::new("metadata-preservation").unwrap(),
+            reservoir("gas"),
+            reservoir("star"),
+            ConservedQuantity::Mass,
+            TransferValue::Scalar { value_si: 1.0 },
+            None,
+            0,
+            1,
+            "mass-transfer@1",
+            metadata,
+        )
+        .unwrap();
+        let expected = transfer.uncertainty().clone();
+        let mut ledger = ConservationLedger::new();
+        ledger.record(transfer).unwrap();
+        assert_eq!(ledger.transfers()[0].uncertainty(), &expected);
     }
 
     #[test]
