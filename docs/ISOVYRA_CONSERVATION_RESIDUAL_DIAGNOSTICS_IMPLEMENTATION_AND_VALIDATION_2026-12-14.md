@@ -16,19 +16,19 @@ The caller supplies the net accounted physical change. The diagnostic stores tha
 
 ## Implemented contract
 
-The Rust core adds conservation_diagnostics.rs with stable diagnostic and control-volume identities; signed scalar/vector values; caller-declared absolute tolerance in the conserved quantity's SI unit; frame and tick-interval validation; finite-input and overflow checks; derived WithinTolerance / ExceedsTolerance status; model provenance; and an exact-once in-memory diagnostic log.
+The Rust core adds conservation_diagnostics.rs with stable diagnostic and control-volume identities; signed scalar/vector values; caller-declared absolute tolerance in the conserved quantity's SI unit; typed quantity context; physical time intervals in seconds; frame and provenance; finite-input and overflow checks; derived WithinTolerance / ExceedsTolerance status; and an exact-once in-memory diagnostic log with atomic batch insertion.
 
 An out-of-tolerance residual remains recorded as a finding. It is never clipped, overwritten, converted into a physical transfer, or used to mutate simulation state.
 
 ## Vector semantics and limits
 
-Linear and angular momentum residuals require an explicit coordinate-frame ID. Vector tolerances are componentwise absolute limits in that same frame. The API does not represent cross-component covariance, transform values between frames, validate a frame transform, or establish an angular-momentum origin convention beyond caller-supplied frame and provenance.
+Linear and angular momentum residuals require an explicit coordinate-frame ID. Vector tolerances are componentwise absolute limits in that same frame. Angular momentum also requires a typed origin; the first supported origin is the center of mass. The API does not represent cross-component covariance, transform values between frames, or validate a frame transform.
 
 The API currently accepts absolute tolerances only. Relative scaling, residual-per-time, cumulative cancellation, interface-local diagnostics, and subsystem decomposition remain later error-budget work. No universal threshold is introduced.
 
 ## Validation coverage
 
-Tests cover scalar residuals within and beyond tolerance, negative signed residuals, vector componentwise tolerance, per-component exceedance, quantity/tolerance/frame mismatches, invalid tolerances, non-finite inputs, arithmetic overflow, invalid identities/time/provenance/species identity, and exact-once recording.
+Tests cover scalar residuals within and beyond tolerance, negative signed residuals, vector componentwise tolerance, quantity-context/tolerance/frame mismatches, invalid physical time intervals, invalid tolerances, non-finite inputs, arithmetic overflow, invalid identities/provenance/species identity, and duplicate-safe atomic batch recording. The two-body Velocity-Verlet integration emits one diagnostic each for total mechanical energy, total linear momentum, and center-of-mass angular momentum over the exact step interval; caller tolerances remain independent.
 
 ## Scope and non-claims
 
@@ -46,4 +46,19 @@ The global AME2026 covariance audit passed for a 1,491-by-1,491 matrix: minimum 
 
 ## Remaining Gate 0 work
 
-Integrate the diagnostic with selected solver outputs only after each solver declares complete accounting terms, control volume, frame, tick interval, dimensional tolerance, and provenance. Add residual decomposition and safe relative metrics only when a domain-specific scale is defensible. Keep covariance/cross-correlation, method-specific acceptance policy, and independent benchmark validation as separate dependencies.
+Extend solver integration beyond the isolated Newtonian two-body kernel only after each solver declares complete accounting terms, control volume, quantity context, frame/origin, physical time interval, dimensional tolerance, and provenance. Add residual decomposition and safe relative metrics only when a domain-specific scale is defensible. Keep covariance/cross-correlation, method-specific acceptance policy, and independent benchmark validation as separate dependencies.
+
+
+## Two-body Velocity-Verlet solver integration — 2026-12-14
+
+The core now exposes \`two_body_step_conservation_residuals\` and \`TwoBodyConservationTolerances\`. Each successful velocity-Verlet step carries explicit start/end elapsed seconds. The adapter produces three records from the step's initial and final invariants:
+
+1. Whole-pair mechanical energy \(K_1+K_2+U_{12}\), scalar joules.
+2. Total linear momentum of the pair, vector kg·m/s in the shared frame.
+3. Orbital angular momentum about the center of mass, vector kg·m²/s in that frame.
+
+The kernel is explicitly an isolated Newtonian pair. Its physical accounted change is zero because this two-body force model includes no external force, physical source/sink, or boundary flux. This is a kernel contract, not a claim that arbitrary two-body systems in non-inertial or externally forced frames conserve these quantities.
+
+The adapter returns a three-record batch; the caller then records it with \`ConservationDiagnosticLedger::record_batch\`. A duplicate in the batch or against existing IDs is rejected without partially appending the batch. Out-of-tolerance values are retained as status-bearing diagnostics; the adapter neither mutates the solver state nor rejects a physical step. The three absolute tolerances are independently caller-specified and have no project-wide hard-coded acceptance threshold.
+
+Validation remains pending on the implementation commit. The existing NIST LJ pressure benchmark discrepancy is independent of this Newtonian two-body conservation integration and remains open.

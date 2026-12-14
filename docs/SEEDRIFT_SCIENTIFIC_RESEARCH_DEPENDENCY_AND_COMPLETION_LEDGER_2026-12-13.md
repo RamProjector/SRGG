@@ -806,3 +806,12 @@ The deterministic NIST/FEASST cuboid configuration 4 fixture checks:
 - total analytic long-range energy correction -0.5451660014945704.
 
 This is static kernel validation, not a high-density NVE pressure acceptance. The NIST benchmark remains a separate failed gate pending estimator/protocol adjudication.
+
+
+## 33. Solver-level conservation diagnostic integration — 2026-12-14
+
+The conservation residual API now carries a typed quantity context and a physical time interval in SI seconds. Angular momentum requires an explicit typed origin; the first supported convention is center of mass. The exact-once diagnostic log supports atomic batch recording with duplicate detection within the batch and against prior records.
+
+The isolated Newtonian two-body Velocity-Verlet step now exposes start/end elapsed seconds and a solver adapter that derives three signed residuals from its endpoint invariants: whole-pair mechanical energy \(K_1+K_2+U_{12}\), total linear momentum in the shared inertial Cartesian frame, and orbital angular momentum about the center of mass. Because this particular kernel is an isolated pair with no external forces, physical sources/sinks, or boundary flux, the adapter explicitly declares zero accounted physical change. The caller must supply independent joule, momentum, and angular-momentum tolerances. The three-record group is recorded atomically by the diagnostic ledger.
+
+This adapter is limited to the isolated Newtonian two-body solver; it does not generalize the conservation assumption to N-body, external-potential, dissipative, relativistic, or coupled multiphysics systems. It does not mutate solver state or define a universal timestep acceptance policy. CI verification is pending on this implementation commit. The NIST Lennard-Jones pressure screening discrepancy remains an independent open benchmark issue.

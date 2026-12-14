@@ -42,9 +42,10 @@ pub use ame_reactions2026::{
     Ame2026ReactionTable, Ame2026ReactionValue, Ame2026ReactionValueStatus,
 };
 pub use conservation_diagnostics::{
-    ConservationDiagnosticError, ConservationDiagnosticId, ConservationDiagnosticLedger,
-    ConservationResidual, ConservationResidualStatus, ConservationTolerance, ControlVolumeId,
-    SignedConservationValue,
+    AngularMomentumOrigin, ConservationDiagnosticError, ConservationDiagnosticId,
+    ConservationDiagnosticLedger, ConservationQuantityContext, ConservationResidual,
+    ConservationResidualStatus, ConservationTimeIntervalSeconds, ConservationTolerance,
+    ControlVolumeId, SignedConservationValue,
 };
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d, Velocity3d};
 pub use decay_network::{DecayNetwork, DecayNetworkError, DecayNetworkNode, DecayNetworkNodeError};
@@ -64,7 +65,8 @@ pub use gravity::{
     GRAVITATIONAL_CONSTANT_SI_UNIT,
 };
 pub use gravity_integrator::{
-    two_body_gravity_invariants, velocity_verlet_two_body_step, GravityIntegratorError,
+    two_body_gravity_invariants, two_body_step_conservation_residuals,
+    velocity_verlet_two_body_step, GravityIntegratorError, TwoBodyConservationTolerances,
     TwoBodyGravityState, TwoBodyInvariants, TwoBodyVerletStep,
 };
 pub use identity::{CoordinateFrameId, EntityId, WorldId};

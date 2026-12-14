@@ -6,7 +6,13 @@
 //! A frame ID prevents accidental mixing; it does not certify inertiality.
 
 use crate::{
+    conservation_diagnostics::{
+        AngularMomentumOrigin, ConservationDiagnosticError, ConservationDiagnosticId,
+        ConservationQuantityContext, ConservationResidual, ConservationTimeIntervalSeconds,
+        ConservationTolerance, ControlVolumeId, SignedConservationValue,
+    },
     coordinates::{CoordinateError, Displacement3d, Position3d, Velocity3d},
+    exchange::ConservedQuantity,
     gravity::{newtonian_two_body_interaction, GravityError},
     provenance::PhysicalParameter,
     units::Mass,
@@ -112,6 +118,19 @@ pub struct TwoBodyVerletStep {
     pub state: TwoBodyGravityState,
     pub initial_invariants: TwoBodyInvariants,
     pub final_invariants: TwoBodyInvariants,
+    /// Physical start time of this step, in SI seconds.
+    pub start_elapsed_seconds: f64,
+    /// Physical end time of this step, in SI seconds.
+    pub end_elapsed_seconds: f64,
+}
+
+/// Independent caller-declared absolute tolerances for the three isolated
+/// two-body Newtonian invariants. No universal solver threshold is implied.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TwoBodyConservationTolerances {
+    pub total_mechanical_energy_joules: f64,
+    pub total_linear_momentum_kg_m_s: Vec3d,
+    pub orbital_angular_momentum_kg_m2_s: Vec3d,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -294,7 +313,109 @@ pub fn velocity_verlet_two_body_step(
         state: next_state,
         initial_invariants,
         final_invariants,
+        start_elapsed_seconds: state.elapsed_seconds,
+        end_elapsed_seconds: elapsed_seconds,
     })
+}
+
+/// Builds one conservation diagnostic for each invariant exposed by a
+/// successful isolated Newtonian two-body velocity-Verlet step.
+///
+/// The kernel is an isolated pair with no external forces, physical sources,
+/// sinks, or boundary flux, so the accounted physical change is explicitly
+/// zero for each invariant. The energy context describes whole-system
+/// mechanical energy \(K_1+K_2+U_{12}\); both vector quantities use the step's
+/// shared inertial Cartesian frame. Angular momentum is specifically about
+/// the centre of mass. Caller tolerances remain independent and explicit.
+pub fn two_body_step_conservation_residuals(
+    step: &TwoBodyVerletStep,
+    diagnostic_id_prefix: &str,
+    control_volume: ControlVolumeId,
+    tolerances: TwoBodyConservationTolerances,
+    model_provenance: impl Into<String>,
+) -> Result<Vec<ConservationResidual>, ConservationDiagnosticError> {
+    if diagnostic_id_prefix.trim().is_empty() {
+        return Err(ConservationDiagnosticError::MissingIdentityOrProvenance);
+    }
+
+    let time_interval = ConservationTimeIntervalSeconds::new(
+        step.start_elapsed_seconds,
+        step.end_elapsed_seconds,
+    )?;
+    let model_provenance = model_provenance.into();
+
+    let energy = ConservationResidual::new(
+        ConservationDiagnosticId::new(format!("{diagnostic_id_prefix}:mechanical-energy"))?,
+        control_volume.clone(),
+        ConservedQuantity::Energy,
+        ConservationQuantityContext::EnergyScope {
+            description:
+                "whole isolated Newtonian two-body mechanical energy (K1 + K2 + U12)".into(),
+        },
+        SignedConservationValue::Scalar {
+            value_si: step.final_invariants.total_energy_joules
+                - step.initial_invariants.total_energy_joules,
+        },
+        SignedConservationValue::Scalar { value_si: 0.0 },
+        ConservationTolerance::Scalar {
+            value_si: tolerances.total_mechanical_energy_joules,
+        },
+        None,
+        time_interval,
+        model_provenance.clone(),
+    )?;
+
+    let linear_momentum = ConservationResidual::new(
+        ConservationDiagnosticId::new(format!("{diagnostic_id_prefix}:linear-momentum"))?,
+        control_volume.clone(),
+        ConservedQuantity::LinearMomentum,
+        ConservationQuantityContext::LinearMomentumScope {
+            description:
+                "total linear momentum of both bodies in the shared inertial Cartesian frame"
+                    .into(),
+        },
+        SignedConservationValue::Vector {
+            value_si: step.final_invariants.linear_momentum_kg_m_s
+                - step.initial_invariants.linear_momentum_kg_m_s,
+        },
+        SignedConservationValue::Vector {
+            value_si: Vec3d::ZERO,
+        },
+        ConservationTolerance::Vector {
+            value_si: tolerances.total_linear_momentum_kg_m_s,
+        },
+        Some(step.state.coordinate_frame()),
+        time_interval,
+        model_provenance.clone(),
+    )?;
+
+    let angular_momentum = ConservationResidual::new(
+        ConservationDiagnosticId::new(format!("{diagnostic_id_prefix}:angular-momentum"))?,
+        control_volume,
+        ConservedQuantity::AngularMomentum,
+        ConservationQuantityContext::AngularMomentumOrigin {
+            origin: AngularMomentumOrigin::CenterOfMass,
+        },
+        SignedConservationValue::Vector {
+            value_si: step
+                .final_invariants
+                .angular_momentum_about_center_of_mass_kg_m2_s
+                - step
+                    .initial_invariants
+                    .angular_momentum_about_center_of_mass_kg_m2_s,
+        },
+        SignedConservationValue::Vector {
+            value_si: Vec3d::ZERO,
+        },
+        ConservationTolerance::Vector {
+            value_si: tolerances.orbital_angular_momentum_kg_m2_s,
+        },
+        Some(step.state.coordinate_frame()),
+        time_interval,
+        model_provenance,
+    )?;
+
+    Ok(vec![energy, linear_momentum, angular_momentum])
 }
 
 #[cfg(test)]
@@ -621,6 +742,139 @@ mod tests {
             Err(GravityIntegratorError::InvalidTimeStep)
         );
         assert_eq!(state, original);
+    }
+
+    #[test]
+    fn velocity_verlet_step_emits_scoped_physical_time_conservation_diagnostics() {
+        let (state, period_seconds) = circular_orbit_state();
+        let step = velocity_verlet_two_body_step(
+            &state,
+            period_seconds / 128.0,
+            &gravitational_constant(),
+        )
+        .unwrap();
+        let frame = step.state.coordinate_frame();
+        let records = two_body_step_conservation_residuals(
+            &step,
+            "binary-001-step-001",
+            ControlVolumeId::new("isolated-binary-001").unwrap(),
+            TwoBodyConservationTolerances {
+                total_mechanical_energy_joules: 1.0e12,
+                total_linear_momentum_kg_m_s: Vec3d::new(1.0e8, 1.0e8, 1.0e8),
+                orbital_angular_momentum_kg_m2_s: Vec3d::new(1.0e25, 1.0e25, 1.0e25),
+            },
+            "seedrift-two-body-velocity-verlet@1",
+        )
+        .unwrap();
+
+        assert_eq!(records.len(), 3);
+        assert_eq!(records[0].quantity(), &ConservedQuantity::Energy);
+        assert_eq!(
+            records[0].context(),
+            &ConservationQuantityContext::EnergyScope {
+                description:
+                    "whole isolated Newtonian two-body mechanical energy (K1 + K2 + U12)".into(),
+            }
+        );
+        assert_eq!(records[1].quantity(), &ConservedQuantity::LinearMomentum);
+        assert_eq!(records[1].frame(), Some(frame));
+        assert_eq!(
+            records[2].context(),
+            &ConservationQuantityContext::AngularMomentumOrigin {
+                origin: AngularMomentumOrigin::CenterOfMass,
+            }
+        );
+        assert_eq!(records[2].frame(), Some(frame));
+        assert_eq!(
+            records[0].time_interval().start_seconds(),
+            state.elapsed_seconds()
+        );
+        assert_eq!(
+            records[0].time_interval().end_seconds(),
+            step.state.elapsed_seconds()
+        );
+        assert_eq!(
+            records[0].accounted_change(),
+            SignedConservationValue::Scalar { value_si: 0.0 }
+        );
+        assert!(records
+            .iter()
+            .all(|record| record.status() == ConservationResidualStatus::WithinTolerance));
+    }
+
+    #[test]
+    fn out_of_tolerance_energy_diagnostic_is_kept_with_other_step_invariants() {
+        let (state, period_seconds) = circular_orbit_state();
+        let mut step = velocity_verlet_two_body_step(
+            &state,
+            period_seconds / 128.0,
+            &gravitational_constant(),
+        )
+        .unwrap();
+        step.final_invariants.total_energy_joules += 1.0e8;
+
+        let records = two_body_step_conservation_residuals(
+            &step,
+            "binary-001-corrupt-energy",
+            ControlVolumeId::new("isolated-binary-001").unwrap(),
+            TwoBodyConservationTolerances {
+                total_mechanical_energy_joules: 1.0,
+                total_linear_momentum_kg_m_s: Vec3d::new(1.0e8, 1.0e8, 1.0e8),
+                orbital_angular_momentum_kg_m2_s: Vec3d::new(1.0e25, 1.0e25, 1.0e25),
+            },
+            "seedrift-two-body-velocity-verlet@1",
+        )
+        .unwrap();
+
+        assert_eq!(
+            records[0].status(),
+            ConservationResidualStatus::ExceedsTolerance
+        );
+        let mut ledger = ConservationDiagnosticLedger::new();
+        ledger.record_batch(records).unwrap();
+        assert_eq!(ledger.residuals().len(), 3);
+    }
+
+    #[test]
+    fn solver_diagnostic_batch_rejects_duplicate_without_partial_append() {
+        let (state, period_seconds) = circular_orbit_state();
+        let step = velocity_verlet_two_body_step(
+            &state,
+            period_seconds / 128.0,
+            &gravitational_constant(),
+        )
+        .unwrap();
+        let tolerances = TwoBodyConservationTolerances {
+            total_mechanical_energy_joules: 1.0e12,
+            total_linear_momentum_kg_m_s: Vec3d::new(1.0e8, 1.0e8, 1.0e8),
+            orbital_angular_momentum_kg_m2_s: Vec3d::new(1.0e25, 1.0e25, 1.0e25),
+        };
+        let records = two_body_step_conservation_residuals(
+            &step,
+            "binary-001-step-001",
+            ControlVolumeId::new("isolated-binary-001").unwrap(),
+            tolerances,
+            "seedrift-two-body-velocity-verlet@1",
+        )
+        .unwrap();
+        let mut ledger = ConservationDiagnosticLedger::new();
+        ledger.record_batch(records.clone()).unwrap();
+        assert_eq!(ledger.residuals().len(), 3);
+
+        let mut conflicting_batch = two_body_step_conservation_residuals(
+            &step,
+            "binary-001-step-002",
+            ControlVolumeId::new("isolated-binary-001").unwrap(),
+            tolerances,
+            "seedrift-two-body-velocity-verlet@1",
+        )
+        .unwrap();
+        conflicting_batch.push(records[0].clone());
+        assert_eq!(
+            ledger.record_batch(conflicting_batch),
+            Err(ConservationDiagnosticError::DuplicateDiagnostic)
+        );
+        assert_eq!(ledger.residuals().len(), 3);
     }
 
     #[test]
