@@ -9,7 +9,7 @@
 //! This is a constant-rate linear propagator. It is not a general stiff solver
 //! for time-varying rates, changing environments, or coupled reaction networks.
 
-use crate::decay_network::{DecayNetwork, DecayNetworkError};
+use crate::decay_network::DecayNetwork;
 
 /// Accuracy and resource limits for one decay-network propagation.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -358,11 +358,6 @@ fn uniformization_step(
     }
 }
 
-impl From<DecayNetworkError> for DecayIntegrationError {
-    fn from(_: DecayNetworkError) -> Self {
-        Self::InvalidGenerator
-    }
-}
 
 #[cfg(test)]
 mod tests {
