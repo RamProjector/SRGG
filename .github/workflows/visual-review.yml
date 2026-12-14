@@ -28,7 +28,20 @@ jobs:
           use-dotnet: false
 
       - name: Install virtual display
-        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends xvfb
+        shell: bash
+        run: |
+          if command -v xvfb-run >/dev/null 2>&1; then
+            echo "xvfb-run is already available on the hosted runner"
+          else
+            # Restrict package-index refresh to Ubuntu's own repository.
+            # A third-party runner image source must not block this job.
+            sudo apt-get update \
+              -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
+              -o Dir::Etc::sourceparts="-" \
+              -o APT::Get::List-Cleanup="0"
+            sudo apt-get install --yes --no-install-recommends xvfb
+          fi
+          command -v xvfb-run
 
       - name: Verify Godot installation
         run: godot --version
