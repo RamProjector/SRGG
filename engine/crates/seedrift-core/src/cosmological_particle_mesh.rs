@@ -82,6 +82,40 @@ pub struct CosmologicalStepReport {
     pub maximum_peculiar_speed_m_s: f64,
 }
 
+/// Dimensionless limits used to screen an explicit comoving timestep.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CosmologicalTimestepLimits {
+    pub maximum_cell_displacement_fraction: f64,
+    pub maximum_expansion_fraction: f64,
+}
+
+impl CosmologicalTimestepLimits {
+    pub fn new(
+        maximum_cell_displacement_fraction: f64,
+        maximum_expansion_fraction: f64,
+    ) -> Result<Self, CosmologicalParticleMeshError> {
+        if !maximum_cell_displacement_fraction.is_finite()
+            || !maximum_expansion_fraction.is_finite()
+            || maximum_cell_displacement_fraction <= 0.0
+            || maximum_expansion_fraction <= 0.0
+        {
+            return Err(CosmologicalParticleMeshError::InvalidTimestepLimits);
+        }
+        Ok(Self {
+            maximum_cell_displacement_fraction,
+            maximum_expansion_fraction,
+        })
+    }
+}
+
+/// Diagnostic ratios for the current explicit timestep.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CosmologicalTimestepDiagnostics {
+    pub cell_displacement_fraction: f64,
+    pub expansion_fraction: f64,
+    pub accepted: bool,
+}
+
 /// Computes the scale factor from the manifest's declared starting redshift.
 pub fn initial_scale_factor(manifest: &CosmologicalRunManifest) -> f64 {
     1.0 / (1.0 + manifest.cosmology().initial_redshift())
@@ -149,6 +183,29 @@ impl CosmologicalParticleMesh {
     }
     pub fn mesh(&self) -> &PeriodicParticleMesh {
         &self.mesh
+    }
+
+    /// Estimates stability ratios without mutating particles or mesh state.
+    pub fn timestep_diagnostics(
+        &self,
+        limits: CosmologicalTimestepLimits,
+    ) -> Result<CosmologicalTimestepDiagnostics, CosmologicalParticleMeshError> {
+        let mut maximum_speed = 0.0_f64;
+        for particle in &self.particles {
+            maximum_speed = maximum_speed.max(particle.peculiar_velocity_m_s.length());
+        }
+        let cell_displacement_fraction = maximum_speed * self.time_step.delta_time_s
+            / (self.time_step.scale_factor * self.mesh.cell_size_meters());
+        let expansion_fraction = self.time_step.hubble_rate_s_inverse * self.time_step.delta_time_s;
+        if !cell_displacement_fraction.is_finite() || !expansion_fraction.is_finite() {
+            return Err(CosmologicalParticleMeshError::NonFiniteDiagnostic);
+        }
+        Ok(CosmologicalTimestepDiagnostics {
+            cell_displacement_fraction,
+            expansion_fraction,
+            accepted: cell_displacement_fraction <= limits.maximum_cell_displacement_fraction
+                && expansion_fraction <= limits.maximum_expansion_fraction,
+        })
     }
 
     /// Updates the declared cosmological state without advancing particles.
@@ -311,6 +368,8 @@ pub enum CosmologicalParticleMeshError {
     InvalidTimeStep,
     InvalidScaleFactor,
     BackgroundOutOfRange,
+    InvalidTimestepLimits,
+    NonFiniteDiagnostic,
     Mesh(ParticleMeshError),
 }
 
@@ -407,5 +466,73 @@ mod tests {
         assert!(report.new_scale_factor > report.previous_scale_factor);
         assert!(mesh.particles()[0].position_comoving_m.is_finite());
         assert!(mesh.particles()[0].position_comoving_m.x < 10.0);
+    }
+
+    #[test]
+    fn timestep_diagnostics_report_cell_and_expansion_ratios() {
+        let mut mesh = CosmologicalParticleMesh::new(
+            manifest(),
+            vec![ComovingParticle {
+                position_comoving_m: Vec3d::new(1.0, 1.0, 1.0),
+                peculiar_velocity_m_s: Vec3d::new(2.0, 0.0, 0.0),
+                mass_kg: 1.0,
+            }],
+        )
+        .unwrap();
+        let state = mesh.time_step();
+        mesh.set_time_step(
+            CosmologicalTimeStep::new(
+                state.cosmic_time_seconds(),
+                1.0e8,
+                state.scale_factor(),
+                state.hubble_rate_s_inverse(),
+            )
+            .unwrap(),
+        );
+        let limits = CosmologicalTimestepLimits::new(0.5, 0.5).unwrap();
+        let diagnostics = mesh.timestep_diagnostics(limits).unwrap();
+        assert!(diagnostics.cell_displacement_fraction > 0.0);
+        assert!(diagnostics.expansion_fraction > 0.0);
+        assert!(!diagnostics.accepted);
+    }
+
+    #[test]
+    fn homogeneous_periodic_background_matches_hubble_drag_manufactured_solution() {
+        let mut particles = Vec::new();
+        for x in 0..4 {
+            for y in 0..4 {
+                for z in 0..4 {
+                    particles.push(ComovingParticle {
+                        position_comoving_m: Vec3d::new(
+                            x as f64 * 2.0 + 1.0,
+                            y as f64 * 2.0 + 1.0,
+                            z as f64 * 2.0 + 1.0,
+                        ),
+                        peculiar_velocity_m_s: Vec3d::new(1.0, 0.0, 0.0),
+                        mass_kg: 1.0,
+                    });
+                }
+            }
+        }
+        let mut mesh = CosmologicalParticleMesh::new(manifest(), particles).unwrap();
+        let initial = mesh.time_step();
+        let dt = 1.0e8;
+        mesh.set_time_step(
+            CosmologicalTimeStep::new(
+                initial.cosmic_time_seconds(),
+                dt,
+                initial.scale_factor(),
+                initial.hubble_rate_s_inverse(),
+            )
+            .unwrap(),
+        );
+        mesh.solve_gravity(1.0e-20, 100, 1.0e-12).unwrap();
+        let old_h = initial.hubble_rate_s_inverse();
+        let old_a = initial.scale_factor();
+        let new_a = old_a * (1.0 + old_h * dt);
+        let new_h = hubble_rate_at_scale_factor(&manifest(), new_a).unwrap();
+        let expected_velocity = (1.0 - 0.5 * old_h * dt) * (1.0 - 0.5 * new_h * dt);
+        mesh.advance_kick_drift_kick(1.0e-20, 100, 1.0e-12).unwrap();
+        assert!((mesh.particles()[0].peculiar_velocity_m_s.x - expected_velocity).abs() < 1.0e-10);
     }
 }

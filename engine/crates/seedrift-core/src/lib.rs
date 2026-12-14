@@ -58,6 +58,7 @@ pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d, 
 pub use cosmological_particle_mesh::{
     hubble_rate_at_scale_factor, initial_scale_factor, ComovingParticle, CosmologicalParticleMesh,
     CosmologicalParticleMeshError, CosmologicalStepReport, CosmologicalTimeStep,
+    CosmologicalTimestepDiagnostics, CosmologicalTimestepLimits,
 };
 pub use cosmological_run::{
     CosmologicalParameters, CosmologicalRunError, CosmologicalRunManifest, InitialConditionMethod,
