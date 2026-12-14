@@ -9,6 +9,7 @@ pub mod ame_covariance_block2026;
 pub mod ame_reactions2026;
 pub mod conservation_diagnostics;
 pub mod coordinates;
+pub mod cosmological_run;
 pub mod cosmology_background;
 pub mod decay_integrator;
 pub mod decay_network;
@@ -52,6 +53,11 @@ pub use conservation_diagnostics::{
     ControlVolumeId, SignedConservationValue,
 };
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d, Velocity3d};
+pub use cosmological_run::{
+    CosmologicalParameters, CosmologicalRunError, CosmologicalRunManifest, InitialConditionMethod,
+    InitialConditionStream, PeriodicBoxSpec, SourceRevision, COSMOLOGICAL_RUN_FORMAT_VERSION,
+    COSMOLOGICAL_STREAM_DOMAIN_VERSION,
+};
 pub use cosmology_background::{
     FlrwBackgroundState, FlrwConstraintError, COSMOLOGICAL_CONSTANT_ID, COSMOLOGICAL_CONSTANT_UNIT,
     COSMOLOGICAL_ENERGY_DENSITY_ID, COSMOLOGICAL_ENERGY_DENSITY_UNIT, SPATIAL_CURVATURE_ID,

@@ -46,8 +46,8 @@ fn accumulate_rdf(
     for i in 0..positions.len() {
         for j in (i + 1)..positions.len() {
             let mut distance2 = 0.0;
-            for axis in 0..3 {
-                let mut delta = positions[i][axis] - positions[j][axis];
+            for (left, right) in positions[i].iter().zip(positions[j].iter()) {
+                let mut delta = left - right;
                 delta -= box_len * (delta / box_len).round();
                 distance2 += delta * delta;
             }
@@ -186,10 +186,13 @@ fn multi_origin_msd(
             let mut squared_displacement_sum = 0.0;
             let origin_count = frames.len() - lag;
             for origin in 0..origin_count {
-                for particle in 0..particle_count {
-                    for axis in 0..3 {
-                        let delta =
-                            frames[origin + lag][particle][axis] - frames[origin][particle][axis];
+                for (lagged_particle, base_particle) in
+                    frames[origin + lag].iter().zip(frames[origin].iter())
+                {
+                    for (lagged_coordinate, base_coordinate) in
+                        lagged_particle.iter().zip(base_particle.iter())
+                    {
+                        let delta = lagged_coordinate - base_coordinate;
                         squared_displacement_sum += delta * delta;
                     }
                 }

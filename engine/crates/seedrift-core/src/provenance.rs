@@ -80,9 +80,9 @@ impl CorrelatedUncertainty {
             .flatten()
             .fold(0.0_f64, |maximum, value| maximum.max(value.abs()));
         let tolerance = relative_tolerance * scale.max(f64::MIN_POSITIVE);
-        for row in 0..dimension {
-            for column in 0..row {
-                if (covariance[row][column] - covariance[column][row]).abs() > tolerance {
+        for (row, values) in covariance.iter().enumerate() {
+            for (column, value) in values.iter().enumerate().take(row) {
+                if (*value - covariance[column][row]).abs() > tolerance {
                     return Err(ParameterError::NonSymmetricCovariance);
                 }
             }
@@ -135,12 +135,13 @@ impl CorrelatedUncertainty {
         }
 
         let mut intermediate = vec![vec![0.0; input_dimension]; output_dimension];
-        for output in 0..output_dimension {
-            for input in 0..input_dimension {
-                for other_input in 0..input_dimension {
-                    intermediate[output][input] +=
-                        jacobian[output][other_input] * self.covariance[other_input][input];
-                }
+        for (output, intermediate_row) in intermediate.iter_mut().enumerate() {
+            for (input, intermediate_value) in intermediate_row.iter_mut().enumerate() {
+                *intermediate_value = jacobian[output]
+                    .iter()
+                    .zip(self.covariance.iter())
+                    .map(|(jacobian_value, covariance_row)| jacobian_value * covariance_row[input])
+                    .sum();
             }
         }
 
@@ -197,17 +198,15 @@ fn is_positive_semidefinite(matrix: &[Vec<f64>], tolerance: f64) -> bool {
         let cosine = angle.cos();
         let sine = angle.sin();
 
-        for index in 0..dimension {
-            if index != p && index != q {
-                let aip = diagonalized[index][p];
-                let aiq = diagonalized[index][q];
-                let new_ip = cosine * aip - sine * aiq;
-                let new_iq = sine * aip + cosine * aiq;
-                diagonalized[index][p] = new_ip;
-                diagonalized[p][index] = new_ip;
-                diagonalized[index][q] = new_iq;
-                diagonalized[q][index] = new_iq;
-            }
+        for index in (0..dimension).filter(|index| *index != p && *index != q) {
+            let aip = diagonalized[index][p];
+            let aiq = diagonalized[index][q];
+            let new_ip = cosine * aip - sine * aiq;
+            let new_iq = sine * aip + cosine * aiq;
+            diagonalized[index][p] = new_ip;
+            diagonalized[p][index] = new_ip;
+            diagonalized[index][q] = new_iq;
+            diagonalized[q][index] = new_iq;
         }
         diagonalized[p][p] = cosine * cosine * app - 2.0 * sine * cosine * apq + sine * sine * aqq;
         diagonalized[q][q] = sine * sine * app + 2.0 * sine * cosine * apq + cosine * cosine * aqq;
