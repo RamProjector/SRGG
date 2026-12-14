@@ -21,6 +21,7 @@ The name ISOVYRA is coined for this project; it is not an established scientific
 - [Transactional conservation ledger implementation record](docs/ISOVYRA_TRANSACTIONAL_CONSERVATION_LEDGER_IMPLEMENTATION_AND_VALIDATION_2026-12-14.md)
 - [Transfer uncertainty metadata implementation record](docs/ISOVYRA_TRANSFER_UNCERTAINTY_METADATA_IMPLEMENTATION_AND_VALIDATION_2026-12-14.md)
 - [Conservation residual diagnostics implementation record](docs/ISOVYRA_CONSERVATION_RESIDUAL_DIAGNOSTICS_IMPLEMENTATION_AND_VALIDATION_2026-12-14.md)
+- [Computational generation, physical models, and ontological limits](docs/ISOVYRA_COMPUTATIONAL_GENERATION_PHYSICAL_MODELS_AND_ONTOLOGICAL_LIMITS_RESEARCH_2026-12-14.md)
 - [Research library](site/research/)
 - [Quantum foundations research](docs/SEEDRIFT_QUANTUM_MECHANICS_FIELD_THEORY_EFFECTIVE_THEORIES_AND_METAPHYSICS_BOUNDARY_RESEARCH_2026-12-13.md)
 - [Nuclear physics and nucleosynthesis research](docs/SEEDRIFT_NUCLEAR_PHYSICS_REACTION_NETWORKS_STELLAR_BURNING_AND_BIG_BANG_NUCLEOSYNTHESIS_RESEARCH_2026-12-13.md)
