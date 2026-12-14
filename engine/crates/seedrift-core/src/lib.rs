@@ -53,10 +53,9 @@ pub use conservation_diagnostics::{
 };
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d, Velocity3d};
 pub use cosmology_background::{
-    FlrwBackgroundState, FlrwConstraintError, COSMOLOGICAL_ENERGY_DENSITY_ID,
-    COSMOLOGICAL_ENERGY_DENSITY_UNIT, COSMOLOGICAL_CONSTANT_ID,
-    COSMOLOGICAL_CONSTANT_UNIT, SPATIAL_CURVATURE_ID, SPATIAL_CURVATURE_UNIT,
-    SPEED_OF_LIGHT_ID, SPEED_OF_LIGHT_UNIT,
+    FlrwBackgroundState, FlrwConstraintError, COSMOLOGICAL_CONSTANT_ID, COSMOLOGICAL_CONSTANT_UNIT,
+    COSMOLOGICAL_ENERGY_DENSITY_ID, COSMOLOGICAL_ENERGY_DENSITY_UNIT, SPATIAL_CURVATURE_ID,
+    SPATIAL_CURVATURE_UNIT, SPEED_OF_LIGHT_ID, SPEED_OF_LIGHT_UNIT,
 };
 pub use decay_integrator::{
     DecayIntegrationError, DecayIntegrationOptions, DecayIntegrationResult,
@@ -95,8 +94,8 @@ pub use model_manifest::{
     TimeStepPolicy, ValidityAxisBinding,
 };
 pub use nubase2026::{
-    parse_nubase2026_table, Nubase2026Entry, Nubase2026ParseError, NubaseDecayDatum,
-    NubaseDecayConstant, NubaseDecayDatumKind, NubaseDecayIntensity, NubaseHalfLife,
+    parse_nubase2026_table, Nubase2026Entry, Nubase2026ParseError, NubaseDecayConstant,
+    NubaseDecayDatum, NubaseDecayDatumKind, NubaseDecayIntensity, NubaseHalfLife,
     NubaseNumericField, NubaseTimeUnit,
 };
 pub use nuclear::{
