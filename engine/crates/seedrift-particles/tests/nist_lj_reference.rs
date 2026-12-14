@@ -150,6 +150,48 @@ fn local_q6_and_coordination(system: &LjSystem, neighbor_cutoff: f64) -> (f64, f
     )
 }
 
+/// Multi-time-origin MSD from regularly sampled, unwrapped particle frames.
+/// Each lag averages every valid time origin and every particle. The returned
+/// diffusivity ratios are diagnostics only; a plateau/linear regime must be
+/// established before treating any value as a self-diffusion coefficient.
+fn multi_origin_msd(
+    frames: &[Vec<[f64; 3]>],
+    sample_interval: f64,
+    lag_samples: &[usize],
+) -> Vec<(f64, f64, f64)> {
+    assert!(frames.len() > 1);
+    let particle_count = frames[0].len();
+    assert!(particle_count > 0);
+    assert!(frames.iter().all(|frame| frame.len() == particle_count));
+
+    lag_samples
+        .iter()
+        .copied()
+        .filter(|&lag| lag > 0 && lag < frames.len())
+        .map(|lag| {
+            let mut squared_displacement_sum = 0.0;
+            let origin_count = frames.len() - lag;
+            for origin in 0..origin_count {
+                for particle in 0..particle_count {
+                    for axis in 0..3 {
+                        let delta = frames[origin + lag][particle][axis]
+                            - frames[origin][particle][axis];
+                        squared_displacement_sum += delta * delta;
+                    }
+                }
+            }
+            let mean_squared_displacement =
+                squared_displacement_sum / (origin_count * particle_count) as f64;
+            let elapsed = lag as f64 * sample_interval;
+            (
+                elapsed,
+                mean_squared_displacement,
+                mean_squared_displacement / (6.0 * elapsed),
+            )
+        })
+        .collect()
+}
+
 fn mean_and_block_sd(values: &[f64]) -> (f64, f64) {
     assert!(values.len() > 1);
     let mean = values.iter().sum::<f64>() / values.len() as f64;
@@ -215,7 +257,8 @@ fn lj_md_matches_nist_reference_isotherm() {
             let mut pressure_sum = 0.0;
             let mut block_samples = 0_usize;
             let mut previous_positions = system.positions().to_vec();
-            let mut unwrapped_displacement = vec![[0.0_f64; 3]; system.len()];
+            let mut unwrapped_positions = vec![[0.0_f64; 3]; system.len()];
+            let mut unwrapped_frames = vec![unwrapped_positions.clone()];
 
             for step in 0..PRODUCTION_STEPS {
                 system.step(DT).unwrap();
@@ -224,11 +267,12 @@ fn lj_md_matches_nist_reference_isotherm() {
                     for axis in 0..3 {
                         let mut delta = position[axis] - previous_positions[particle][axis];
                         delta -= box_len * (delta / box_len).round();
-                        unwrapped_displacement[particle][axis] += delta;
+                        unwrapped_positions[particle][axis] += delta;
                         previous_positions[particle][axis] = position[axis];
                     }
                 }
                 if (step + 1) % SAMPLE_EVERY == 0 {
+                    unwrapped_frames.push(unwrapped_positions.clone());
                     temperature_sum += system.temperature();
                     energy_sum += system.potential_per_particle();
                     pressure_sum += system.pressure();
@@ -253,15 +297,22 @@ fn lj_md_matches_nist_reference_isotherm() {
                     block_samples = 0;
                 }
             }
-            let mean_squared_displacement = unwrapped_displacement
-                .iter()
-                .map(|d| d.iter().map(|component| component * component).sum::<f64>())
-                .sum::<f64>()
-                / system.len() as f64;
-            let diffusion = mean_squared_displacement / (6.0 * PRODUCTION_STEPS as f64 * DT);
+            let msd_diagnostics = multi_origin_msd(
+                &unwrapped_frames,
+                SAMPLE_EVERY as f64 * DT,
+                &[10, 20, 40, 80, 160],
+            );
+            assert_eq!(msd_diagnostics.len(), 5);
+            let diffusion = msd_diagnostics.last().unwrap().2;
             diffusion_estimates.push(diffusion);
+            let curve = msd_diagnostics
+                .iter()
+                .map(|(time, msd, ratio)| format!("t={time:.2}:MSD={msd:.4}:MSD/(6t)={ratio:.5}"))
+                .collect::<Vec<_>>()
+                .join(" | ");
             println!(
-                "rho {rho:.3}, seed {seed}: end-to-end MSD/(6t) finite-time diagnostic (not converged D*)={diffusion:.5}"
+                "rho {rho:.3}, seed {seed}: multi-time-origin MSD diagnostics ({} unwrapped frames, no convergence claim): {curve}",
+                unwrapped_frames.len()
             );
         }
 
