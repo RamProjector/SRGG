@@ -198,9 +198,11 @@ A gate may be revisited when a downstream dependency reveals a missing assumptio
 - This ledger is documentation only. No runtime solver, scientific benchmark, or game behavior was changed or validated by adding it.
 
 
-## 8. Artifact-integrity correction
+## 8. Statistical-mechanics research artifact status reconciliation (2026-12-14)
 
-The Master Plan contains a dated update stating that `SEEDRIFT_STATISTICAL_MECHANICS_NON_EQUILIBRIUM_THERMODYNAMICS_AND_MULTISCALE_PHYSICS_RESEARCH_2026-12-13.md` was added. A direct lookup of that path returned not found, and the current `docs/` directory listing does not contain it. The Master Plan's summary therefore overstates the durable research artifacts available in the branch. This must be corrected in the next Gate 0 work: either recover the exact missing document from repository history if it exists, or reconstruct and validate the research document before retaining the claim. Do not treat a Master Plan paragraph as a substitute for its absent source artifact.
+The earlier artifact-integrity note above this section's history is superseded: the statistical-mechanics synthesis is present in the current `main` tree at `docs/SEEDRIFT_STATISTICAL_MECHANICS_NON_EQUILIBRIUM_THERMODYNAMICS_AND_MULTISCALE_PHYSICS_RESEARCH_2026-12-13.md`. Its most recent source-file history entry is commit `ef57f88986335aede4a059e6db84cc81c7a70238` (`docs: complete statistical mechanics foundations synthesis`); the current file blob is `f70bdc1eaf9171198180e84d71ae372c1574ff0e`.
+
+The document covers the microscopic, kinetic/statistical, and continuum hierarchy; equilibrium and nonequilibrium thermodynamics; Knudsen and related regime indicators; fluctuations; conservation laws; constitutive closure; representation transitions; and benchmark requirements. Its own status is research synthesis and implementation specification, not an implemented solver or physical validation result. The previous instruction to recover or reconstruct an absent file is therefore no longer applicable. Gate 0 remains open pending cross-domain reconciliation, specified implementation contracts, prototypes, benchmark verification, and independent validation.
 
 
 ## 9. Gate 0 cross-domain mechanics and field-accounting increment (2026-12-13)
