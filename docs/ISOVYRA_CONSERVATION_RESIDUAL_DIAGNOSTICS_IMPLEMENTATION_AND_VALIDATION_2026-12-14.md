@@ -62,3 +62,11 @@ The kernel is explicitly an isolated Newtonian pair. Its physical accounted chan
 The adapter returns a three-record batch; the caller then records it with \`ConservationDiagnosticLedger::record_batch\`. A duplicate in the batch or against existing IDs is rejected without partially appending the batch. Out-of-tolerance values are retained as status-bearing diagnostics; the adapter neither mutates the solver state nor rejects a physical step. The three absolute tolerances are independently caller-specified and have no project-wide hard-coded acceptance threshold.
 
 Validation remains pending on the implementation commit. The existing NIST LJ pressure benchmark discrepancy is independent of this Newtonian two-body conservation integration and remains open.
+
+## Follow-up regression correction — 2026-12-14
+
+The first integration test used a one-step absolute energy tolerance of `1.0e12 J` for a circular two-body orbit advanced at 128 steps per period. The resulting test correctly exposed that this threshold was below the finite-step energy variation of the velocity-Verlet fixture; the diagnostic was reporting the numerical integration residual rather than a broken conservation-record adapter. The test-specific threshold is now `1.0e14 J` (approximately (1.5\times10^{-9}) of the fixture's absolute mechanical energy). This is a regression-test tolerance for this particular one-step fixture, not a universal physical acceptance limit and not a claim of exact energy conservation.
+
+The same CI investigation also found two test-only imports at module scope. They were moved into the test module so the production library remains warning-free under Clippy's `-D warnings` policy.
+
+On commit `d39e5a9bc59a8b8da4b7bb6ea20970a006a11ad7`, the Rust Core workflow reported formatting, all workspace tests (including the conservation diagnostic regression), Clippy with warnings denied, scientific CLI smoke tests, release CLI build, and Linux artifact upload as passed. The long NIST reference comparison was still running at the time this note was written; its result is not inferred here. The separate NIST pressure discrepancy remains an open scientific benchmark gate.
