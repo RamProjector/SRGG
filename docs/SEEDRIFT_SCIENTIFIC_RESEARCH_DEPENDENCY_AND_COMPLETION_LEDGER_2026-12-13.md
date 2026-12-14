@@ -791,4 +791,18 @@ Manifest: `engine/data/nuclear/ame2026-covariance-audit-manifest.json`.
 
 **Verification update:** Rust Core run `49106647188` passed with 145 tests, formatting, Clippy, NUBASE audit, both AME reaction-table audits, and the full covariance audit including all pairwise bounds. The source pin now records the pairwise-bound result and maximum absolute correlation.
 
-**Remaining:** the streaming parser establishes complete source coverage and necessary pairwise consistency, but global positive-semidefiniteness of the 1,491-by-1,491 matrix has not been evaluated. Build a controlled matrix extraction API for selected primary nuclides, compare more covariance blocks with the published Part II tables, and validate uncertainty propagation over additional multi-mass reactions. Do not treat parser coverage as a full global covariance validation.
+**Global covariance spectrum result — 2026-12-14:** Rust Core workflow 49188001327 completed the full 1491-by-1491 global eigenvalue audit. The minimum eigenvalue was -2.2179617517e-5 nu^2; the computed floating-point tolerance was 4.8489747271 nu^2. One eigenvalue was negative but within tolerance, and zero eigenvalues were materially negative (PSD_RESULT=PASS_WITH_NUMERICAL_TOLERANCE). This validates the rounded archived covariance matrix to the stated numerical tolerance; it does not recover pre-rounding source covariance or remove the need for selected covariance-block and propagation benchmarks. **Remaining:** compare more covariance blocks with the published Part II tables and validate uncertainty propagation over additional multi-mass reactions.
+
+
+## 32. NIST LJ estimator audit and deterministic kernel fixture — 2026-12-14
+
+The pairwise O(N^2) pressure path agrees with the cached neighbor-list pressure at all 150 paired block-boundary snapshots in Rust Core workflow 49188001327 (max block-vs-snapshot estimator delta = 0.000e0). At rho*=0.900, the production-block pressure mean remains 2.2617386479 (SD 0.0372) versus the NIST 2.544 target. The independent block-end snapshot mean is 2.24431 (SD 0.14664); this is a distinct sampling estimator and is not substituted for the within-block time average.
+
+The deterministic NIST/FEASST cuboid configuration 4 fixture checks:
+- 30-particle configuration in an 8^3 periodic cell, cutoff 3;
+- pair energy -16.790321304625856;
+- cached and direct pair virial against the NIST published -46.249 value;
+- finite-difference confirmation W_pair = -dU/d(ln L);
+- total analytic long-range energy correction -0.5451660014945704.
+
+This is static kernel validation, not a high-density NVE pressure acceptance. The NIST benchmark remains a separate failed gate pending estimator/protocol adjudication.

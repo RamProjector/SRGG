@@ -254,6 +254,14 @@ impl LjSystem {
             + lj::tail_pressure(self.density(), self.cutoff)
     }
 
+    /// Cached configurational virial from the most recent neighbor-list force evaluation.
+    ///
+    /// This is the truncated-potential pair contribution only; it excludes
+    /// the analytic long-range pressure correction.
+    pub fn pair_virial(&self) -> f64 {
+        self.virial
+    }
+
     /// Independently recomputes the configurational virial by enumerating every
     /// unique particle pair, without reading the cached Verlet neighbor list,
     /// force array, or accumulated virial.

@@ -147,3 +147,22 @@ The next controlled experiment should calculate, from the exact same saved confi
 References:
 1. Salueña and Bonet Avalos, [Phys. Rev. E 89, 053314 (2014)](https://doi.org/10.1103/PhysRevE.89.053314), especially Sec. III.A–B, Eqs. (12)–(15), Fig. 3, and Table I.
 2. NIST, [Lennard-Jones fluid MD reference data](https://mmlapps.nist.gov/srs/LJ_PURE/md.htm), including the state-point table and its method summary.
+
+
+## Results from independent pressure-estimator comparison — 2026-12-14
+
+Rust Core workflow 49188001327 completed on code commit c35a4314e38e7ab64a0cd9d25923e69c9e23b67d. Formatting, workspace tests, Clippy with warnings denied, CLI smoke tests, release CLI build, artifact upload, NUBASE2026 audit, AME2026 reaction-table audit, AME2026 covariance archive inspection, and global covariance-spectrum audit passed. The final benchmark guard failed, as expected, because the NIST pressure residual remained outside the unchanged threshold.
+
+For the rho*=0.900 trajectory:
+- Time-averaged production-block pressure: 2.2617386479, block SD 0.0372.
+- NIST reference pressure: 2.544.
+- Independent O(N^2) pairwise pressure averaged over block-boundary snapshots: 2.24431, snapshot SD 0.14664.
+- Maximum absolute difference between cached neighbor-list pressure and direct pairwise pressure on the same 150 block-boundary snapshots across three seeds: 0.000e0.
+
+The zero estimator difference means the direct pairwise calculation and cached virial agree at the paired block-boundary snapshots. It rules against a neighbor-list virial accumulator mismatch at those sampled states. It is not a second time-average: the 2.24431 value uses one block-end snapshot per block, while 2.2617386479 averages all scheduled samples within each production block. Their means and standard deviations therefore must not be treated as interchangeable.
+
+The global AME2026 covariance audit also passed for the 1491-by-1491 rounded source matrix: minimum eigenvalue -2.2179617517e-5 nu^2, floating-point tolerance 4.8489747271 nu^2, one negative eigenvalue within tolerance, and zero materially negative eigenvalues. This is a numerical-tolerance result on the rounded source matrix, not recovery of pre-rounding covariance.
+
+A deterministic NIST cuboid-cell regression was added under engine/crates/seedrift-particles/tests/nist_cuboid_reference.rs. It checks the fixed-configuration pair energy, cached/direct virial, finite-difference virial derivative, and homogeneous tail-energy term. Its scope is local kernel verification only; it does not resolve the trajectory-level pressure discrepancy.
+
+The benchmark acceptance gate remains FAILED. Do not change the NIST reference, project threshold, or reported pressure based on the estimator cross-check alone.
