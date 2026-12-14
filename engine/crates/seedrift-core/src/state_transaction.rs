@@ -153,9 +153,13 @@ impl<T> StateTransition<T> {
             return Err(StateTransitionError::TimeIntervalMismatch);
         }
         match attempt.outcome() {
-            SolverAttemptOutcome::Accepted { output_state_revision }
-            | SolverAttemptOutcome::AcceptedDegraded { output_state_revision, .. }
-                if *output_state_revision == next_revision => {}
+            SolverAttemptOutcome::Accepted {
+                output_state_revision,
+            }
+            | SolverAttemptOutcome::AcceptedDegraded {
+                output_state_revision,
+                ..
+            } if *output_state_revision == next_revision => {}
             SolverAttemptOutcome::Accepted { .. }
             | SolverAttemptOutcome::AcceptedDegraded { .. } => {
                 return Err(StateTransitionError::AcceptedAttemptRevisionMismatch);
