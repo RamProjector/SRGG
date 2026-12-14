@@ -100,9 +100,7 @@ pub use solver_attempt::{
     SolverAttemptError, SolverAttemptId, SolverAttemptLedger, SolverAttemptOutcome,
     SolverAttemptRecord, SolverFailure, SolverFailureKind, SolverRunId, StateRevision,
 };
-pub use state_transaction::{
-    StateTransition, StateTransitionError, VersionedState,
-};
+pub use state_transaction::{StateTransition, StateTransitionError, VersionedState};
 pub use time::{FixedStepAdvance, FixedStepClock};
 pub use transform::{FrameTransform3d, TransformError};
 pub use units::{Length, Mass, Pressure, Temperature, UnitError, Velocity};
