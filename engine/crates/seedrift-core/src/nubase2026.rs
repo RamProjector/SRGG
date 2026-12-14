@@ -165,9 +165,8 @@ impl NubaseHalfLife {
                 ..
             } if seconds.is_finite() && seconds > 0.0 => {
                 let value_s_inv = LN_2 / seconds;
-                let uncertainty_s_inv = uncertainty_seconds.map(|uncertainty| {
-                    LN_2 * uncertainty / (seconds * seconds)
-                });
+                let uncertainty_s_inv =
+                    uncertainty_seconds.map(|uncertainty| LN_2 * uncertainty / (seconds * seconds));
                 if !value_s_inv.is_finite()
                     || uncertainty_s_inv.is_some_and(|value| !value.is_finite())
                 {
@@ -775,12 +774,10 @@ mod tests {
             .decay_constant()
             .expect("finite evaluated half-life converts to a decay constant");
         let expected_rate = std::f64::consts::LN_2 / seconds;
-        let expected_uncertainty =
-            std::f64::consts::LN_2 * uncertainty / (seconds * seconds);
+        let expected_uncertainty = std::f64::consts::LN_2 * uncertainty / (seconds * seconds);
         assert!((decay_constant.value_s_inv() - expected_rate).abs() < 1.0e-6);
         assert!(
-            (decay_constant.uncertainty_s_inv().unwrap() - expected_uncertainty).abs()
-                < 1.0e-6
+            (decay_constant.uncertainty_s_inv().unwrap() - expected_uncertainty).abs() < 1.0e-6
         );
     }
 
@@ -789,7 +786,11 @@ mod tests {
         let parsed = parse_nubase2026_table(C12_STABLE_ROW).expect("valid stable row");
         assert_eq!(parsed[0].half_life(), NubaseHalfLife::Stable);
         assert_eq!(
-            parsed[0].half_life().decay_constant().unwrap().value_s_inv(),
+            parsed[0]
+                .half_life()
+                .decay_constant()
+                .unwrap()
+                .value_s_inv(),
             0.0
         );
     }
