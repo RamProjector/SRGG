@@ -15,6 +15,7 @@ PAPERS = OUT / "papers"
 CATEGORIES = (
     "Classical mechanics & orbital dynamics",
     "Statistical mechanics & thermodynamics",
+    "Fluid mechanics & transport phenomena",
     "Quantum physics & field theory",
     "Quantum cosmology & spacetime origins",
     "Cosmology & large-scale structure",
@@ -39,6 +40,7 @@ CATEGORIES = (
     "Computational science & simulation engineering",
     "Research governance & project documentation",
     "Foundations & metaphysics",
+    "Cross-domain physical sciences",
     "Systems & data infrastructure",
 )
 
@@ -114,18 +116,23 @@ def classify(name: str) -> str:
     if has(n, r"prebiotic", r"origin[_ -]?of[_ -]?life", r"bioenergetic",
            r"replicator", r"emergent[_ -]?biosphere", r"membrane[_ -]?biophysics",
            r"molecular[_ -]?heredity", r"life[_ -]?detection",
-           r"habitability", r"protocell", r"abiogenesis"):
+           r"habitability", r"protocell", r"abiogenesis",
+           r"metabolism[_ -]?first", r"rna[_ -]?peptide", r"genetic[_ -]?code"):
         return "Origins of life & early biospheres"
 
     if has(n, r"ecolog", r"ecosystem", r"trophic", r"food[_ -]?web",
            r"biome", r"biodiversity", r"community[_ -]?dynamics",
-           r"species[_ -]?interaction", r"cross[_ -]?species"):
+           r"species[_ -]?interaction", r"cross[_ -]?species",
+           r"host[_ -]?parasite", r"microbial[_ -]?community", r"biofilm",
+           r"quorum", r"symbiosis", r"cooperation[_ -]?competition"):
         return "Ecology & ecosystems"
 
     if has(n, r"developmental[_ -]?biology", r"morphogen",
            r"evolutionary[_ -]?biology", r"population[_ -]?genetic",
            r"phylogen", r"speciation", r"natural[_ -]?selection",
-           r"cross[_ -]?species[_ -]?evolution", r"genetic[_ -]?evolution"):
+           r"cross[_ -]?species[_ -]?evolution", r"genetic[_ -]?evolution",
+           r"evolutionary[_ -]?development", r"embodied[_ -]?learning",
+           r"local[_ -]?adaptation", r"spatial[_ -]?genomics", r"ecoevolution"):
         return "Evolutionary biology & development"
 
     if has(n, r"physiolog", r"organism", r"behavior", r"neural",
@@ -162,6 +169,11 @@ def classify(name: str) -> str:
            r"multiscale[_ -]?physics", r"non[_ -]?equilibrium"):
         return "Statistical mechanics & thermodynamics"
 
+    if has(n, r"fluid[_ -]?dynamics", r"fluid[_ -]?mechanics",
+           r"granular[_ -]?fluid", r"heat[_ -]?transfer", r"turbulence",
+           r"multiphase[_ -]?flow"):
+        return "Fluid mechanics & transport phenomena"
+
     if has(n, r"chem", r"molecular", r"electrochem", r"mineral",
            r"biomaterial", r"geochemical"):
         return "Chemistry & molecular physics"
@@ -169,6 +181,9 @@ def classify(name: str) -> str:
     if has(n, r"numerical", r"mathemat", r"solver", r"integration",
            r"stability", r"convergence", r"geometry", r"topology"):
         return "Mathematics & numerical methods"
+
+    if has(n, r"advanced[_ -]?physics", r"cross[_ -]?domain[_ -]?physics"):
+        return "Cross-domain physical sciences"
 
     if has(n, r"metaphys", r"philosoph", r"causal", r"emergence",
            r"nature[_ -]?of[_ -]?laws"):
