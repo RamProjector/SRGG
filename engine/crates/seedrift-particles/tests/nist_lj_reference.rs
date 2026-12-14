@@ -169,6 +169,7 @@ fn lj_md_matches_nist_reference_isotherm() {
         let mut block_u = Vec::new();
         let mut block_p = Vec::new();
         let mut direct_pairwise_block_p = Vec::new();
+        let mut cached_snapshot_block_p = Vec::new();
         let mut diffusion_estimates = Vec::new();
         const RDF_MAX_RADIUS: f64 = 3.0;
         const RDF_BINS: usize = 60;
@@ -240,6 +241,7 @@ fn lj_md_matches_nist_reference_isotherm() {
                     block_p.push(pressure_sum / count);
                     // One independent O(N^2) pressure evaluation per block avoids
                     // sharing the production neighbor-list virial accumulator.
+                    cached_snapshot_block_p.push(system.pressure());
                     direct_pairwise_block_p.push(system.pressure_pairwise());
                     accumulate_rdf(&system, &mut rdf_counts, &mut rdf_samples, RDF_MAX_RADIUS);
                     let (q6, coordination) = local_q6_and_coordination(&system, 1.45);
@@ -268,13 +270,14 @@ fn lj_md_matches_nist_reference_isotherm() {
         assert_eq!(block_u.len(), expected_blocks);
         assert_eq!(block_p.len(), expected_blocks);
         assert_eq!(direct_pairwise_block_p.len(), expected_blocks);
+        assert_eq!(cached_snapshot_block_p.len(), expected_blocks);
 
         let (temperature, temperature_sd) = mean_and_block_sd(&block_t);
         let (energy, energy_sd) = mean_and_block_sd(&block_u);
         let (pressure, pressure_sd) = mean_and_block_sd(&block_p);
         let (direct_pairwise_pressure, direct_pairwise_pressure_sd) =
             mean_and_block_sd(&direct_pairwise_block_p);
-        let max_estimator_delta = block_p
+        let max_estimator_delta = cached_snapshot_block_p
             .iter()
             .zip(&direct_pairwise_block_p)
             .map(|(cached, direct)| (cached - direct).abs())
