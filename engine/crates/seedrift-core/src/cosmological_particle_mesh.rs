@@ -71,6 +71,17 @@ impl CosmologicalTimeStep {
     }
 }
 
+/// Diagnostics from one accepted comoving kick-drift-kick step.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CosmologicalStepReport {
+    pub previous_cosmic_time_s: f64,
+    pub new_cosmic_time_s: f64,
+    pub previous_scale_factor: f64,
+    pub new_scale_factor: f64,
+    pub maximum_comoving_displacement_m: f64,
+    pub maximum_peculiar_speed_m_s: f64,
+}
+
 /// Computes the scale factor from the manifest's declared starting redshift.
 pub fn initial_scale_factor(manifest: &CosmologicalRunManifest) -> f64 {
     1.0 / (1.0 + manifest.cosmology().initial_redshift())
@@ -181,6 +192,105 @@ impl CosmologicalParticleMesh {
             .acceleration_at(position_comoving_m)
             .map_err(CosmologicalParticleMeshError::Mesh)
     }
+
+    /// Advances particles with a transactional expanding-coordinate KDK step.
+    ///
+    /// The current mesh must already be solved. Peculiar velocity uses
+    /// `dv/dt = g/a - H v`, while comoving position uses `dx/dt = v/a`.
+    /// The background scale factor is advanced with one explicit Euler step;
+    /// a later background integrator can replace that approximation without
+    /// changing the particle-state transaction boundary.
+    pub fn advance_kick_drift_kick(
+        &mut self,
+        gravitational_constant: f64,
+        max_iterations: usize,
+        tolerance: f64,
+    ) -> Result<CosmologicalStepReport, CosmologicalParticleMeshError> {
+        let dt = self.time_step.delta_time_s;
+        let old_a = self.time_step.scale_factor;
+        let old_h = self.time_step.hubble_rate_s_inverse;
+        let new_a = old_a * (1.0 + old_h * dt);
+        if !new_a.is_finite() || !(0.0 < new_a && new_a <= 1.0) {
+            return Err(CosmologicalParticleMeshError::BackgroundOutOfRange);
+        }
+        let new_h = hubble_rate_at_scale_factor(&self.manifest, new_a)?;
+        let previous_time = self.time_step.cosmic_time_s;
+        let new_time = previous_time + dt;
+        let next_time_step = CosmologicalTimeStep::new(new_time, dt, new_a, new_h)?;
+
+        // Candidate state remains isolated until both force evaluations succeed.
+        let mut candidate_particles = Vec::with_capacity(self.particles.len());
+        let mut maximum_displacement: f64 = 0.0;
+        for particle in &self.particles {
+            let acceleration = self
+                .mesh
+                .acceleration_at(particle.position_comoving_m)
+                .map_err(CosmologicalParticleMeshError::Mesh)?;
+            let half_kicked_velocity = particle.peculiar_velocity_m_s
+                + (acceleration / old_a - particle.peculiar_velocity_m_s * old_h) * (0.5 * dt);
+            let position = wrap_position(
+                particle.position_comoving_m + half_kicked_velocity * (dt / old_a),
+                self.mesh.box_size_meters(),
+            );
+            maximum_displacement =
+                maximum_displacement.max((position - particle.position_comoving_m).length());
+            candidate_particles.push(ComovingParticle {
+                position_comoving_m: position,
+                peculiar_velocity_m_s: half_kicked_velocity,
+                mass_kg: particle.mass_kg,
+            });
+        }
+
+        let mut candidate_mesh = self.mesh.clone();
+        let mesh_particles: Vec<_> = candidate_particles
+            .iter()
+            .map(|particle| MeshParticle {
+                position_meters: particle.position_comoving_m,
+                mass_kg: particle.mass_kg,
+            })
+            .collect();
+        candidate_mesh
+            .deposit_cic(&mesh_particles)
+            .map_err(CosmologicalParticleMeshError::Mesh)?;
+        candidate_mesh
+            .solve_poisson_jacobi_with_source_scale(
+                gravitational_constant,
+                new_a.powi(2),
+                max_iterations,
+                tolerance,
+            )
+            .map_err(CosmologicalParticleMeshError::Mesh)?;
+
+        let mut maximum_speed: f64 = 0.0;
+        for particle in &mut candidate_particles {
+            let acceleration = candidate_mesh
+                .acceleration_at(particle.position_comoving_m)
+                .map_err(CosmologicalParticleMeshError::Mesh)?;
+            particle.peculiar_velocity_m_s +=
+                (acceleration / new_a - particle.peculiar_velocity_m_s * new_h) * (0.5 * dt);
+            maximum_speed = maximum_speed.max(particle.peculiar_velocity_m_s.length());
+        }
+
+        self.particles = candidate_particles;
+        self.mesh = candidate_mesh;
+        self.time_step = next_time_step;
+        Ok(CosmologicalStepReport {
+            previous_cosmic_time_s: previous_time,
+            new_cosmic_time_s: new_time,
+            previous_scale_factor: old_a,
+            new_scale_factor: new_a,
+            maximum_comoving_displacement_m: maximum_displacement,
+            maximum_peculiar_speed_m_s: maximum_speed,
+        })
+    }
+}
+
+fn wrap_position(position: Vec3d, box_size_m: f64) -> Vec3d {
+    Vec3d::new(
+        position.x.rem_euclid(box_size_m),
+        position.y.rem_euclid(box_size_m),
+        position.z.rem_euclid(box_size_m),
+    )
 }
 
 fn validate_particles(particles: &[ComovingParticle]) -> Result<(), CosmologicalParticleMeshError> {
@@ -200,6 +310,7 @@ pub enum CosmologicalParticleMeshError {
     InvalidParticle,
     InvalidTimeStep,
     InvalidScaleFactor,
+    BackgroundOutOfRange,
     Mesh(ParticleMeshError),
 }
 
@@ -270,5 +381,31 @@ mod tests {
             ),
             Err(CosmologicalParticleMeshError::InvalidParticle)
         );
+    }
+
+    #[test]
+    fn kdk_step_updates_time_scale_factor_and_wraps_candidate_positions() {
+        let particles = vec![ComovingParticle {
+            position_comoving_m: Vec3d::new(9.9, 3.0, 4.0),
+            peculiar_velocity_m_s: Vec3d::new(1.0, 0.0, 0.0),
+            mass_kg: 1.0,
+        }];
+        let mut mesh = CosmologicalParticleMesh::new(manifest(), particles).unwrap();
+        let initial = mesh.time_step();
+        mesh.set_time_step(
+            CosmologicalTimeStep::new(
+                initial.cosmic_time_seconds(),
+                1.0e8,
+                initial.scale_factor(),
+                initial.hubble_rate_s_inverse(),
+            )
+            .unwrap(),
+        );
+        mesh.solve_gravity(1.0, 30, 1.0e-9).unwrap();
+        let report = mesh.advance_kick_drift_kick(1.0, 30, 1.0e-9).unwrap();
+        assert!(report.new_cosmic_time_s > report.previous_cosmic_time_s);
+        assert!(report.new_scale_factor > report.previous_scale_factor);
+        assert!(mesh.particles()[0].position_comoving_m.is_finite());
+        assert!(mesh.particles()[0].position_comoving_m.x < 10.0);
     }
 }
