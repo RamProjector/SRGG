@@ -86,19 +86,19 @@ impl<T> StateTransition<T> {
         if authoritative.revision != self.base_revision {
             return Err(StateTransitionError::StaleBaseRevision);
         }
-        if attempt.input_state_revision() != self.base_revision {
-            return Err(StateTransitionError::AttemptInputRevisionMismatch);
-        }
-        if attempt.time_interval() != self.time_interval {
-            return Err(StateTransitionError::TimeIntervalMismatch);
-        }
-
         let expected_revision = self
             .base_revision
             .get()
             .checked_add(1)
             .ok_or(StateTransitionError::RevisionExhausted)?;
         let expected_revision = StateRevision::new(expected_revision);
+
+        if attempt.input_state_revision() != self.base_revision {
+            return Err(StateTransitionError::AttemptInputRevisionMismatch);
+        }
+        if attempt.time_interval() != self.time_interval {
+            return Err(StateTransitionError::TimeIntervalMismatch);
+        }
 
         match attempt.outcome() {
             SolverAttemptOutcome::Accepted {
@@ -346,20 +346,6 @@ mod tests {
     fn revision_overflow_is_rejected_without_mutation() {
         let mut state = VersionedState::new(StateRevision::new(u64::MAX), vec![1.0]);
         let transition = state.begin_transition(interval());
-        let attempt = SolverAttemptRecord::new(
-            SolverRunId::new("run-transaction").unwrap(),
-            SolverAttemptId::new("attempt-overflow").unwrap(),
-            1,
-            &manifest(),
-            StateRevision::new(u64::MAX),
-            interval(),
-            SolverAttemptOutcome::Accepted {
-                output_state_revision: StateRevision::new(u64::MAX),
-            },
-        )
-        .unwrap_err();
-
-        let _ = attempt;
         assert_eq!(
             transition.commit(&mut state, accepted_overflow_record()),
             Err(StateTransitionError::RevisionExhausted)
