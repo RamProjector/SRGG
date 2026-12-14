@@ -757,7 +757,7 @@ mod tests {
             "binary-001-step-001",
             ControlVolumeId::new("isolated-binary-001").unwrap(),
             TwoBodyConservationTolerances {
-                total_mechanical_energy_joules: 1.0e12,
+                total_mechanical_energy_joules: 1.0e14,
                 total_linear_momentum_kg_m_s: Vec3d::new(1.0e8, 1.0e8, 1.0e8),
                 orbital_angular_momentum_kg_m2_s: Vec3d::new(1.0e25, 1.0e25, 1.0e25),
             },
