@@ -38,7 +38,9 @@ It is separate from physical transfer records: transfers represent directed stoc
 
 ## Verification status
 
-CI verification is pending for this implementation commit. Formatting, workspace tests, Clippy with warnings denied, CLI checks, and the scientific audit workflow must be inspected before claiming validation. The NIST Lennard-Jones pressure screening discrepancy remains open and is not changed by this diagnostic implementation.
+The Rust Core workflow for commit `57ab6d4d5f35e06105e044d92aa9d4537c500d58` passed formatting, workspace tests, Clippy with warnings denied, scientific CLI smoke tests, release CLI build, and Linux artifact upload. Its NIST reference-comparison step passed. The official NUBASE2026 source audit, AME2026 reaction-table audit, and AME2026 covariance-archive inspection also passed. The global AME2026 covariance eigenvalue-spectrum audit was still in progress in workflow `49186173238` when this record was updated; do not treat the full scientific workflow as completed until the final audit and guard finish.
+
+A prior NIST pressure-screen discrepancy was observed in an earlier workflow. The current benchmark pass does not by itself explain that earlier result; no root cause is claimed here. The comparison protocol, reference data, and tolerances were not changed as part of the conservation-diagnostic work.
 
 ## Remaining Gate 0 work
 
