@@ -103,3 +103,22 @@ References:
 1. NIST, [Lennard-Jones fluid MD reference data](https://mmlapps.nist.gov/srs/LJ_PURE/md.htm), including the stated simulation protocol and \(\rho^*=0.900\) table entry.
 2. C. Salueña and J. Bonet Avalos, [Phys. Rev. E 89, 053314 (2014)](https://doi.org/10.1103/PhysRevE.89.053314), DOI: 10.1103/PhysRevE.89.053314.
 3. NIST, [Lennard-Jones fluid properties and standard long-range corrections](https://www.nist.gov/mml/csd/chemical-informatics-group/lennard-jones-fluid-properties).
+
+
+## Independent pairwise virial estimator — 2026-12-14
+
+Commit `9b18044eba21e5d748979a355581b11671b0535a` adds a second pressure path to `LjSystem`. The diagnostic `pairwise_virial()` enumerates every unique pair directly from the current particle positions, applies the minimum-image convention and strict (r<3\sigma) force cutoff, and evaluates the analytic Lennard–Jones pair virial. It does not read the Verlet neighbor list, force array, cached virial, or pair counter. `pressure_pairwise()` combines that independent configurational virial with the kinetic term and the same documented homogeneous-fluid tail correction.
+
+Regression coverage includes:
+- a two-particle analytic virial/pressure fixture;
+- a 500-particle initial configuration at `rho*=0.900`;
+- repeated comparisons during a 500-step trajectory at `rho*=0.840`;
+- the long NIST comparison, which evaluates cached and direct pairwise pressure on the same saved block-boundary configurations and requires their maximum absolute difference to remain below (10^{-8}).
+
+The comparison is designed to isolate the virial estimator from the neighbor-list accumulation path. It is not a second physical model: both paths intentionally share the same pair potential, cutoff, minimum-image convention, and long-range correction. Agreement can rule against a stale or incomplete neighbor-list virial for the tested configurations; it cannot validate equilibrium sampling, the NIST reference value, or the tail approximation. The NIST pressure tolerance remains unchanged and the benchmark remains unvalidated until the complete acceptance workflow and reference discrepancy are adjudicated.
+
+### Protocol qualification
+
+The current benchmark's production segment is NVE, but its preparation uses an FCC initial lattice, melting and temperature-rescaling stages, and additional temperature calibration before production. It should therefore be described as an NVE production comparison after a project-specific preparation protocol—not as a strict reproduction of every detail of NIST's equilibration procedure. The exact NIST equilibration requirement (>50 (t^*)) must be implemented and documented as a distinct protocol before claiming like-for-like replication.
+
+The direct-estimator comparison is a useful diagnostic milestone, not a resolution of the `rho*=0.900` pressure residual. Preserve the NIST target (p^*=2.544(6)), the published independent comparison (2.261(4)), and ISOVYRA's measured values as separate evidence.
