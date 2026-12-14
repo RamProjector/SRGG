@@ -24,6 +24,7 @@ pub mod orbital_elements;
 pub mod provenance;
 pub mod random;
 pub mod runtime;
+pub mod solver_attempt;
 pub mod time;
 pub mod transform;
 pub mod units;
@@ -94,6 +95,10 @@ pub use orbital_elements::{
 };
 pub use random::{SeededRng, RNG_ALGORITHM_VERSION};
 pub use runtime::{EngineConfig, EngineRuntime, TickBatch};
+pub use solver_attempt::{
+    SolverAttemptError, SolverAttemptId, SolverAttemptLedger, SolverAttemptOutcome,
+    SolverAttemptRecord, SolverFailure, SolverFailureKind, SolverRunId, StateRevision,
+};
 pub use time::{FixedStepAdvance, FixedStepClock};
 pub use transform::{FrameTransform3d, TransformError};
 pub use units::{Length, Mass, Pressure, Temperature, UnitError, Velocity};

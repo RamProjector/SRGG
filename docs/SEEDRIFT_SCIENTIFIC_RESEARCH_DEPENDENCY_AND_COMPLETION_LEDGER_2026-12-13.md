@@ -793,6 +793,9 @@ Manifest: `engine/data/nuclear/ame2026-covariance-audit-manifest.json`.
 
 **Global covariance spectrum result — 2026-12-14:** Rust Core workflow 49188001327 completed the full 1491-by-1491 global eigenvalue audit. The minimum eigenvalue was -2.2179617517e-5 nu^2; the computed floating-point tolerance was 4.8489747271 nu^2. One eigenvalue was negative but within tolerance, and zero eigenvalues were materially negative (PSD_RESULT=PASS_WITH_NUMERICAL_TOLERANCE). This validates the rounded archived covariance matrix to the stated numerical tolerance; it does not recover pre-rounding source covariance or remove the need for selected covariance-block and propagation benchmarks. **Remaining:** compare more covariance blocks with the published Part II tables and validate uncertainty propagation over additional multi-mass reactions.
 
+**Global spectrum recheck — Rust Core workflow 49192969989 (2026-12-14):** the complete 1,491-by-1,491 spectrum audit passed. Minimum eigenvalue \(-2.2179617517136606\times10^{-5}\,\nu^2\); maximum eigenvalue \(1.4646439151010992\times10^{11}\,\nu^2\); round-off tolerance \(4.848974727113518\,\nu^2\); one negative eigenvalue total; 30 eigenvalues within the round-off tolerance band; zero materially negative eigenvalues. Result: PSD_RESULT=PASS_WITH_NUMERICAL_TOLERANCE. The Rust Core job still failed its final guard because the independent NIST pressure gate failed.
+
+
 
 ## 32. NIST LJ estimator audit and deterministic kernel fixture — 2026-12-14
 
@@ -807,6 +810,24 @@ The deterministic NIST/FEASST cuboid configuration 4 fixture checks:
 
 This is static kernel validation, not a high-density NVE pressure acceptance. The NIST benchmark remains a separate failed gate pending estimator/protocol adjudication.
 
+**Latest complete Rust Core comparison — workflow 49192969989 on d39e5a9bc59a8b8da4b7bb6ea20970a006a11ad7:**
+
+| \(\rho^*\) | \(T^*\) (block SD) | \(U^*\) (block SD) | \(p^*\) (block SD) | NIST \(p^*\) |
+|---:|---:|---:|---:|---:|
+| 0.776 | 0.8500 (0.0040) | -5.5114 (0.0059) | 0.0017 (0.0343) | 0.030 |
+| 0.840 | 0.8497 (0.0042) | -5.9143 (0.0061) | 0.8761 (0.0330) | 0.910 |
+| 0.900 | 0.8521 (0.0048) | -6.2324 (0.0070) | 2.2617386479 (0.0372) | 2.544 |
+
+At \(\rho^*=0.900\), the pressure residual is \(-0.2822613521\), exceeding the unchanged 0.20 screening tolerance. The production comparison test process exited 101; GitHub's step conclusion is successful only because continue-on-error defers the decision to the final guard, which failed as intended.
+
+The direct O(N²) pairwise snapshot pressure means were -0.00101 (SD 0.12347), 0.86494 (SD 0.13337), and 2.24431 (SD 0.14664) at the three respective densities. The maximum cached-versus-direct estimator difference was 0.000e0 for all 150 paired snapshots per density. The block-end snapshot statistic is not a substitute for the time-averaged pressure.
+
+Additional \(\rho^*=0.900\) diagnostics: finite-time end-to-end MSD/(6t)=0.02716 (between-seed SD 0.00118; not a converged diffusion coefficient); local \(q_6=0.38021\) (snapshot SD 0.00306); mean coordination 11.804 (snapshot SD 0.056). The run also emitted 150-snapshot RDF statistics with 0.05-\(\sigma\) bins; these are structural diagnostics, not a stand-alone liquid/crystal classification.
+
+Formatting, all workspace tests, Clippy with warnings denied, scientific CLI smoke tests, release CLI build, and artifact upload passed. The complete NUBASE2026, AME2026 reaction-table, and covariance archive audits passed. The 1,491-by-1,491 covariance spectrum audit passed with minimum eigenvalue \(-2.2179617517136606\times10^{-5}\,\nu^2\), maximum eigenvalue \(1.4646439151010992\times10^{11}\,\nu^2\), round-off tolerance \(4.848974727113518\,\nu^2\), one negative eigenvalue, 30 eigenvalues within the round-off tolerance band, and zero materially negative eigenvalues. The final Rust Core workflow conclusion is **failure** only because the NIST pressure guard correctly caught the out-of-tolerance result.
+
+
+
 
 ## 33. Solver-level conservation diagnostic integration — 2026-12-14
 
@@ -814,4 +835,17 @@ The conservation residual API now carries a typed quantity context and a physica
 
 The isolated Newtonian two-body Velocity-Verlet step now exposes start/end elapsed seconds and a solver adapter that derives three signed residuals from its endpoint invariants: whole-pair mechanical energy \(K_1+K_2+U_{12}\), total linear momentum in the shared inertial Cartesian frame, and orbital angular momentum about the center of mass. Because this particular kernel is an isolated pair with no external forces, physical sources/sinks, or boundary flux, the adapter explicitly declares zero accounted physical change. The caller must supply independent joule, momentum, and angular-momentum tolerances. The three-record group is recorded atomically by the diagnostic ledger.
 
-This adapter is limited to the isolated Newtonian two-body solver; it does not generalize the conservation assumption to N-body, external-potential, dissipative, relativistic, or coupled multiphysics systems. It does not mutate solver state or define a universal timestep acceptance policy. CI verification is pending on this implementation commit. The NIST Lennard-Jones pressure screening discrepancy remains an independent open benchmark issue.
+This adapter is limited to the isolated Newtonian two-body solver; it does not generalize the conservation assumption to N-body, external-potential, dissipative, relativistic, or coupled multiphysics systems. It does not mutate solver state or define a universal timestep acceptance policy. Rust Core workflow 49192969989 on d39e5a9bc59a8b8da4b7bb6ea20970a006a11ad7 passed formatting, all workspace tests, Clippy with warnings denied, CLI smoke tests, release CLI build, and artifact upload. The NIST pressure gate still failed at rho*=0.900 and the final guard correctly failed the overall workflow; NUBASE2026, AME2026 reaction tables, covariance archive, and global PSD audit passed. The NIST Lennard-Jones pressure screening discrepancy remains an independent open benchmark issue.
+
+
+## 34. Structured solver-attempt outcomes and immutable attempt metadata — 2026-12-14
+
+Added engine/crates/seedrift-core/src/solver_attempt.rs as the next solver-control contract after the isolated two-body conservation integration. Each record binds a stable run ID and attempt ID, a unique per-run attempt index, versioned physical-model manifest identity, captured solver identity, caller-owned input state revision, physical time interval, and a typed outcome.
+
+Accepted and accepted-degraded outcomes require a strictly newer output state revision. Degraded acceptance requires a named fidelity declaration and reason. Rejected outcomes carry typed failure categories—timestep, linear/nonlinear convergence, admissibility, conservation, model-regime validity, missing/expired input, resource exhaustion, and unresolved uncertainty—and have no output state revision. Failures retain stable codes, explanations, and evidence locators.
+
+The in-memory append-only attempt ledger rejects duplicate attempt IDs and duplicate (run ID, attempt index) pairs, and validates/reserves a batch before appending. Different retry indexes can record retries over the same physical interval and same input-state revision after a rejection.
+
+This contract records decisions; it does not execute a solver, mutate state, commit transfers, roll back a failed step, schedule retries, enforce deterministic replay, or prove that a degraded fidelity declaration is validated. It captures a model manifest and solver identity but does not replace the caller's required PhysicalModelManifest::validate_inputs check. A transactional propose/evaluate/validate/accept-or-reject layer remains the next implementation dependency.
+
+**Verification:** CI pending on the implementation commit. Gate 0 remains open; no universal solver or timestep acceptance policy is implied.

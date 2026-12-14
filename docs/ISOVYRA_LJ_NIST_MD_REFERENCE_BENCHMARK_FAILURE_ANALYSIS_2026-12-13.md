@@ -166,3 +166,25 @@ The global AME2026 covariance audit also passed for the 1491-by-1491 rounded sou
 A deterministic NIST cuboid-cell regression was added under engine/crates/seedrift-particles/tests/nist_cuboid_reference.rs. It checks the fixed-configuration pair energy, cached/direct virial, finite-difference virial derivative, and homogeneous tail-energy term. Its scope is local kernel verification only; it does not resolve the trajectory-level pressure discrepancy.
 
 The benchmark acceptance gate remains FAILED. Do not change the NIST reference, project threshold, or reported pressure based on the estimator cross-check alone.
+
+
+## Latest complete Rust Core pressure comparison — 2026-12-14
+
+Rust Core workflow 49192969989 ran on code commit d39e5a9bc59a8b8da4b7bb6ea20970a006a11ad7. The fast verification chain passed: formatting, all workspace tests, Clippy with warnings denied, scientific CLI smoke tests, release CLI build, and Linux artifact upload. The full NUBASE2026, AME2026 reaction-table, AME2026 covariance archive, and global covariance-spectrum audits also passed. The overall Rust Core workflow failed at the final benchmark guard because the NIST pressure comparison remained outside its unchanged tolerance.
+
+| \(\rho^*\) | \(T^*\) (block SD) | \(U^*\) (block SD) | \(p^*\) (block SD) | NIST \(p^*\) |
+|---:|---:|---:|---:|---:|
+| 0.776 | 0.8500 (0.0040) | -5.5114 (0.0059) | 0.0017 (0.0343) | 0.030 |
+| 0.840 | 0.8497 (0.0042) | -5.9143 (0.0061) | 0.8761 (0.0330) | 0.910 |
+| 0.900 | 0.8521 (0.0048) | -6.2324 (0.0070) | 2.2617386479 (0.0372) | 2.544 |
+
+At \(\rho^*=0.900\), \(\Delta p^*=-0.2822613521\), exceeding the unchanged \(0.20\) project screening tolerance. The release test process exited 101 at the pressure assertion. GitHub displays the NIST step conclusion as success only because the step is configured with continue-on-error; the raw outcome is failure and the explicit final guard correctly fails the workflow.
+
+The paired independent-estimator comparison remains exact: on 150 paired block-boundary snapshots per density, cached neighbor-list pressure and direct O(N²) pairwise pressure had a maximum absolute difference of 0.000e0. Direct block-end snapshot means were -0.00101 (SD 0.12347), 0.86494 (SD 0.13337), and 2.24431 (SD 0.14664) at \(\rho^*=0.776,0.840,0.900\). They are not interchangeable with the within-block time-averaged pressure means.
+
+For the high-density run, the finite-time end-to-end MSD/(6t) diagnostic was 0.02716 (between-seed SD 0.00118; not a converged diffusion coefficient), local \(q_6\) was 0.38021 (snapshot SD 0.00306), and mean coordination was 11.804 (snapshot SD 0.056). RDF diagnostics were emitted from 150 snapshots with bin width \(0.05\sigma\). These quantities do not by themselves establish a phase classification or the cause of the pressure residual.
+
+The covariance spectrum result was PSD_RESULT=PASS_WITH_NUMERICAL_TOLERANCE: minimum eigenvalue \(-2.2179617517136606\times10^{-5}\,\nu^2\), maximum eigenvalue \(1.4646439151010992\times10^{11}\,\nu^2\), floating-point tolerance \(4.848974727113518\,\nu^2\), one negative eigenvalue total, 30 eigenvalues in the round-off tolerance band, and zero materially negative eigenvalues.
+
+The static NIST/FEASST cuboid-cell fixture passed, and cached/direct virial agreement rules against a neighbor-list accumulation mismatch at the sampled states. It does not resolve the NIST discrepancy. Preserve the reference, protocol, and acceptance threshold; continue treating pressure sampling/estimator adjudication as open work. No root cause is claimed.
+
