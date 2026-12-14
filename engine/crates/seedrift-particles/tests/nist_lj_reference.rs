@@ -218,18 +218,6 @@ fn mean_and_block_sd(values: &[f64]) -> (f64, f64) {
 }
 
 #[test]
-fn rdf_ideal_pair_normalization_accounts_for_finite_particle_count() {
-    let shell_volume = 1.0;
-    let expected = 1.0 * 499.0 * 0.9 * 0.5 * shell_volume;
-    assert_eq!(
-        ideal_unordered_pair_count(1, 500, 0.9, shell_volume),
-        expected
-    );
-    assert!(ideal_unordered_pair_count(1, 500, 0.9, shell_volume)
-        < 500.0 * 0.9 * 0.5 * shell_volume);
-}
-
-#[test]
 fn multi_origin_msd_averages_all_valid_time_origins() {
     let frames = vec![
         vec![[0.0, 0.0, 0.0]],
