@@ -368,7 +368,8 @@ pub fn two_body_step_conservation_residuals(
         control_volume.clone(),
         ConservedQuantity::LinearMomentum,
         ConservationQuantityContext::LinearMomentumScope {
-            description: "total linear momentum of both bodies in the shared inertial Cartesian frame".into(),
+            description:
+                "total linear momentum of both bodies in the shared inertial Cartesian frame".into(),
         },
         SignedConservationValue::Vector {
             value_si: step.final_invariants.linear_momentum_kg_m_s
