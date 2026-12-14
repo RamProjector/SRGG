@@ -248,3 +248,22 @@ The current branch-conservation vocabulary also limits accepted branch types. El
 **Verification:** Rust Core workflow run `49094420631` passed on source commit `280808c89498e8e87d3259bd660103cbb29daf4f`: `cargo fmt --all -- --check`, `cargo test --workspace` (89 passed, 0 failed), and `cargo clippy --workspace --all-targets -- -D warnings`.
 
 **No general time integrator, evaluated nuclear-data importer, Q-value engine, or nucleosynthesis simulator is claimed.**
+
+
+## 16. Constant-rate expected-population propagation added — 2026-12-14
+
+A constant-rate population propagator has now been added in `engine/crates/seedrift-core/src/decay_integrator.rs`. It uses uniformization of the existing generator:
+
+\[
+P=I+\frac{A}{q},\qquad
+\mathbf N(t+\Delta t)=e^{-q\Delta t}
+\sum_{k=0}^{\infty}\frac{(q\Delta t)^k}{k!}P^k\mathbf N(t),
+\]
+
+where \(q\) is the largest total decay constant. Intervals are subdivided so each local uniformization parameter is no greater than one. A geometric upper bound on the remaining non-negative series tail controls truncation, and the reported global 1-norm error bound accounts for amplification over later substeps.
+
+A deterministic one-parent/one-daughter beta-minus fixture compares propagated populations with the analytic exponential solution and checks the daughter error against the reported truncation bound. The first validation attempt exposed an overly strict assertion relative to the declared solver tolerance; the assertion was corrected to verify the returned error bound rather than demand unjustified extra precision.
+
+**Current validation:** Rust Core run `49282373177` has passed formatting, all workspace tests, Clippy with warnings denied, scientific CLI smoke tests, release CLI build, and artifact staging/upload. The NIST reference benchmark and subsequent nuclear-data/covariance audits are still running; the overall workflow has not yet reached its final gate.
+
+This narrows the earlier “no time integrator” statement: a constant-rate expected-population propagator now exists. It is not a general stiff reaction-network solver. Time-dependent/environment-coupled rates, stochastic event sampling, general reaction kinetics, transport, energy deposition, neutrino transport, uncertainty propagation, evaluated-data import into complete network schemes, and integration with solver transactions/conservation ledgers remain unfinished. The earlier scope limitations on branch validation and nuclear-state physics still apply.
