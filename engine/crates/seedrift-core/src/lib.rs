@@ -24,6 +24,7 @@ pub mod model_manifest;
 pub mod nubase2026;
 pub mod nuclear;
 pub mod orbital_elements;
+pub mod particle_mesh;
 pub mod provenance;
 pub mod random;
 pub mod runtime;
@@ -110,6 +111,9 @@ pub use nuclear::{
 };
 pub use orbital_elements::{
     osculating_orbital_elements, OrbitalElementsError, OrbitalRegime, OsculatingOrbitalElements,
+};
+pub use particle_mesh::{
+    MeshParticle, ParticleMeshError, ParticleMeshSolveReport, PeriodicParticleMesh,
 };
 pub use random::{SeededRng, RNG_ALGORITHM_VERSION};
 pub use runtime::{EngineConfig, EngineRuntime, TickBatch};
