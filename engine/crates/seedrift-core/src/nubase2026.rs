@@ -110,6 +110,81 @@ pub enum NubaseHalfLife {
     Unparsed,
 }
 
+/// Nominal decay constant derived from a NUBASE half-life.
+///
+/// The uncertainty is the first-order propagated magnitude of the reported
+/// half-life uncertainty. It is not assigned a confidence level and is not
+/// automatically treated as a Gaussian standard uncertainty.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct NubaseDecayConstant {
+    value_s_inv: f64,
+    uncertainty_s_inv: Option<f64>,
+    estimated: bool,
+    approximate: bool,
+}
+
+impl NubaseDecayConstant {
+    pub const fn value_s_inv(self) -> f64 {
+        self.value_s_inv
+    }
+
+    pub const fn uncertainty_s_inv(self) -> Option<f64> {
+        self.uncertainty_s_inv
+    }
+
+    pub const fn is_estimated(self) -> bool {
+        self.estimated
+    }
+
+    pub const fn is_approximate(self) -> bool {
+        self.approximate
+    }
+}
+
+impl NubaseHalfLife {
+    /// Converts an explicitly stable or finite evaluated half-life to
+    /// lambda = ln(2) / t. Unparsed/limit-valued entries return None.
+    ///
+    /// For a finite half-life, the reported absolute uncertainty magnitude is
+    /// propagated linearly as |d lambda / d t| delta_t. This is a local
+    /// first-order conversion, not a nonlinear interval or distribution model.
+    pub fn decay_constant(self) -> Option<NubaseDecayConstant> {
+        const LN_2: f64 = std::f64::consts::LN_2;
+        match self {
+            Self::Stable => Some(NubaseDecayConstant {
+                value_s_inv: 0.0,
+                uncertainty_s_inv: None,
+                estimated: false,
+                approximate: false,
+            }),
+            Self::Finite {
+                seconds,
+                uncertainty_seconds,
+                estimated,
+                approximate,
+                ..
+            } if seconds.is_finite() && seconds > 0.0 => {
+                let value_s_inv = LN_2 / seconds;
+                let uncertainty_s_inv = uncertainty_seconds.map(|uncertainty| {
+                    LN_2 * uncertainty / (seconds * seconds)
+                });
+                if !value_s_inv.is_finite()
+                    || uncertainty_s_inv.is_some_and(|value| !value.is_finite())
+                {
+                    return None;
+                }
+                Some(NubaseDecayConstant {
+                    value_s_inv,
+                    uncertainty_s_inv,
+                    estimated,
+                    approximate,
+                })
+            }
+            Self::Finite { .. } | Self::Unparsed => None,
+        }
+    }
+}
+
 /// Whether a NUBASE intensity describes a decay mode or isotopic abundance.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum NubaseDecayDatumKind {
@@ -694,12 +769,29 @@ mod tests {
         assert_eq!(unit, NubaseTimeUnit::Nanosecond);
         assert!(!estimated);
         assert!(!approximate);
+
+        let decay_constant = parsed[0]
+            .half_life()
+            .decay_constant()
+            .expect("finite evaluated half-life converts to a decay constant");
+        let expected_rate = std::f64::consts::LN_2 / seconds;
+        let expected_uncertainty =
+            std::f64::consts::LN_2 * uncertainty / (seconds * seconds);
+        assert!((decay_constant.value_s_inv() - expected_rate).abs() < 1.0e-6);
+        assert!(
+            (decay_constant.uncertainty_s_inv().unwrap() - expected_uncertainty).abs()
+                < 1.0e-6
+        );
     }
 
     #[test]
     fn stable_marker_is_not_mistaken_for_a_finite_half_life() {
         let parsed = parse_nubase2026_table(C12_STABLE_ROW).expect("valid stable row");
         assert_eq!(parsed[0].half_life(), NubaseHalfLife::Stable);
+        assert_eq!(
+            parsed[0].half_life().decay_constant().unwrap().value_s_inv(),
+            0.0
+        );
     }
 
     #[test]
