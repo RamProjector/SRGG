@@ -849,3 +849,14 @@ The in-memory append-only attempt ledger rejects duplicate attempt IDs and dupli
 This contract records decisions; it does not execute a solver, mutate state, commit transfers, roll back a failed step, schedule retries, enforce deterministic replay, or prove that a degraded fidelity declaration is validated. It captures a model manifest and solver identity but does not replace the caller's required PhysicalModelManifest::validate_inputs check. A transactional propose/evaluate/validate/accept-or-reject layer remains the next implementation dependency.
 
 **Verification:** CI pending on the implementation commit. Gate 0 remains open; no universal solver or timestep acceptance policy is implied.
+
+
+## 35. Constant-rate decay-network population propagation — 2026-12-14
+
+Added `engine/crates/seedrift-core/src/decay_integrator.rs` and the public `DecayNetwork::integrate` API. The propagator applies uniformization to the existing constant-rate generator, with column-vector convention \(dN/dt=AN\). It subdivides the interval so \(q\Delta t\leq1\), uses a non-negative transition operator, and truncates the Poisson series using a geometric tail bound based on the induced matrix 1-norm. A global truncation bound accounts for amplification across later substeps.
+
+The method does not assume tracked population conservation: incomplete schemes can remain untracked sinks, and branches with multiple tracked products can increase the tracked-state population sum. It returns expected populations, elapsed time, substep count, maximum terms used, and an absolute 1-norm bound for series truncation. A deterministic parent/daughter exponential-decay comparison is included.
+
+**Limitations:** constant rates only; expected populations rather than stochastic events; no time-varying/environment-coupled rates, general reaction kinetics, transport, energy deposition, or uncertainty propagation. The reported bound is not a full floating-point forward-error or model-uncertainty bound. Integration is not yet coupled to solver-attempt transactions or conservation/transfer ledgers.
+
+**Verification:** Rust Core workflow 49282029113 was running at the time of this record; implementation validation remains pending. Do not mark the propagator complete until the workflow confirms formatting, workspace tests, Clippy, and the relevant build checks. Gate 0 remains open.
