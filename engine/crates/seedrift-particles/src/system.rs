@@ -286,8 +286,7 @@ impl LjSystem {
     /// Pressure recomputed from kinetic energy and the independent O(N^2)
     /// pairwise virial diagnostic. Does not use the cached neighbor-list virial.
     pub fn pressure_pairwise(&self) -> f64 {
-        (2.0 * self.kinetic_energy() + self.pairwise_virial())
-            / (3.0 * self.volume())
+        (2.0 * self.kinetic_energy() + self.pairwise_virial()) / (3.0 * self.volume())
             + lj::tail_pressure(self.density(), self.cutoff)
     }
 
