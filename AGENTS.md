@@ -15,6 +15,10 @@ Prioritize complete, integrated scientific systems over disconnected prototypes,
 Work through related unfinished work in coherent feature slices. A feature is not complete merely because its files, data structures, or public methods exist: its behavior must be integrated with the systems that own and consume it.
 
 
+## Solver state transition safety
+
+When implementing numerical solver execution, use the solver-attempt outcome and state-transition contracts as separate layers. A candidate must be evaluated on an isolated state snapshot; rejected, stale, or mismatched attempts must not mutate authoritative state. Do not describe the in-memory value transaction as a complete simulation transaction: transfers, random streams, checkpoints, persistent attempt records, and external side effects remain separate until an atomic protocol is implemented and tested.
+
 ## Epistemic and ontological boundaries
 
 Read [the computational generation, physical models, and ontological limits research note](docs/ISOVYRA_COMPUTATIONAL_GENERATION_PHYSICAL_MODELS_AND_ONTOLOGICAL_LIMITS_RESEARCH_2026-12-14.md) when making scientific claims or designing model interfaces. A mathematical or computational model is not reality itself, and computational completeness within a model does not establish ontological completeness. Keep observations, established theories, derivations, implementations, verification, empirical validation, approximations, hypotheses, interpretations, and unknowns distinct. Do not claim that a simulation creates a physically real universe, that all reality is computable, or that difficulty proves uncomputability. Preserve alternative histories and unknown inputs; never silently replace missing knowledge with arbitrary defaults. Synthetic outputs must be labeled as synthetic.
