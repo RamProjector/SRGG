@@ -77,3 +77,23 @@ This confirms the propagator passed the Rust workspace's fast validation chain. 
 - No automatic coupling to the solver-attempt transaction, transfer ledger, or conservation-diagnostic ledger is claimed.
 
 This is a first constant-rate population propagator, not a complete radioactive-decay simulation system.
+
+
+## Evaluated half-life to decay-constant bridge — 2026-12-14
+
+`NubaseHalfLife::decay_constant` now converts an explicitly stable or finite SI-normalized NUBASE half-life into a nominal decay constant using
+
+\[
+\lambda=\frac{\ln 2}{t_{1/2}}.
+\]
+
+For finite half-lives, a reported absolute half-life uncertainty magnitude is propagated locally using
+
+\[
+\delta\lambda\approx\left|\frac{d\lambda}{dt}\right|\delta t
+=\frac{\ln 2}{t_{1/2}^{2}}\delta t.
+\]
+
+The returned `NubaseDecayConstant` preserves estimated/approximate qualifiers and keeps uncertainty optional. It deliberately does not label the uncertainty as a Gaussian standard deviation or infer a confidence level. Explicitly stable entries map to zero decay constant; unparsed/limit-valued entries do not produce a numeric rate. This is a conversion bridge only: the current `DecayNetworkNode` still accepts a nominal rate, and the network does not yet propagate the returned uncertainty or bind the rate to a provenance-bearing parameter record.
+
+CI for this addition is pending on Rust Core workflow `49284604483`; do not treat the conversion as validated until that run reports its fast checks. The existing constant-rate propagator validation and the separate failed NIST pressure gate remain as recorded above.
