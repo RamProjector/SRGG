@@ -204,6 +204,24 @@ fn mean_and_block_sd(values: &[f64]) -> (f64, f64) {
 }
 
 #[test]
+fn multi_origin_msd_averages_all_valid_time_origins() {
+    let frames = vec![
+        vec![[0.0, 0.0, 0.0]],
+        vec![[1.0, 0.0, 0.0]],
+        vec![[2.0, 0.0, 0.0]],
+        vec![[3.0, 0.0, 0.0]],
+    ];
+    let estimates = multi_origin_msd(&frames, 0.5, &[1, 2]);
+    assert_eq!(estimates.len(), 2);
+    assert!((estimates[0].0 - 0.5).abs() < 1e-12);
+    assert!((estimates[0].1 - 1.0).abs() < 1e-12);
+    assert!((estimates[0].2 - 1.0 / 3.0).abs() < 1e-12);
+    assert!((estimates[1].0 - 1.0).abs() < 1e-12);
+    assert!((estimates[1].1 - 4.0).abs() < 1e-12);
+    assert!((estimates[1].2 - 2.0 / 3.0).abs() < 1e-12);
+}
+
+#[test]
 #[ignore = "long reference comparison; CI runs this explicitly in release mode"]
 fn lj_md_matches_nist_reference_isotherm() {
     for (rho, u_ref, p_ref) in REFERENCE {
