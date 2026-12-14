@@ -174,8 +174,8 @@ fn multi_origin_msd(
             for origin in 0..origin_count {
                 for particle in 0..particle_count {
                     for axis in 0..3 {
-                        let delta = frames[origin + lag][particle][axis]
-                            - frames[origin][particle][axis];
+                        let delta =
+                            frames[origin + lag][particle][axis] - frames[origin][particle][axis];
                         squared_displacement_sum += delta * delta;
                     }
                 }
