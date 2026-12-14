@@ -2003,3 +2003,10 @@ Rust Core workflow `49282373177` completed. The decay-propagator implementation 
 The same workflow completed the official NUBASE2026 whole-file audit using the AMDC mirror after the Argonne endpoint returned HTTP 403, plus the AME2026 reaction-table audits, covariance archive inspection, and rounded covariance-spectrum audit. The spectrum result was `PASS_WITH_NUMERICAL_TOLERANCE`; it is not a claim about the unrounded fitted covariance.
 
 The overall Rust Core workflow correctly ended **failed** at the independent Lennard–Jones/NIST pressure acceptance gate. The decay propagator's fast validation chain passed; the high-density pressure discrepancy remains open and its acceptance threshold is unchanged. The decay implementation remains limited to constant-rate expected populations. Stochastic event sampling, uncertainty propagation, time-varying rates, transport, reaction kinetics, and integration with solver transactions/conservation ledgers remain unfinished. Gate 0 remains open.
+
+
+### Implementation update 2026-12-14 — NUBASE half-life conversion
+
+Added `NubaseHalfLife::decay_constant` and the public `NubaseDecayConstant` value type. Explicit stable entries map to zero; finite half-lives use \(\lambda=\ln 2/t_{1/2}\), with a first-order transformation of any reported absolute uncertainty magnitude. Estimated and approximate qualifiers are retained. Unparsed or limit-valued half-lives do not produce a numeric rate. The uncertainty is not assigned a Gaussian interpretation or confidence level.
+
+This connects the evaluated NUBASE parser to the constant-rate decay-network input convention, but does not yet propagate half-life uncertainty through the network or attach provenance to each node rate. Rust Core workflow `49284604483` is pending; validation is not yet claimed. The new conversion must pass before it is used as a validated data path.
