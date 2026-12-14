@@ -284,10 +284,7 @@ impl SolverAttemptLedger {
         Self::default()
     }
 
-    pub fn record(
-        &mut self,
-        attempt: SolverAttemptRecord,
-    ) -> Result<(), SolverAttemptError> {
+    pub fn record(&mut self, attempt: SolverAttemptRecord) -> Result<(), SolverAttemptError> {
         self.record_batch(vec![attempt])
     }
 
@@ -603,7 +600,9 @@ mod tests {
         assert_eq!(first.time_interval(), second.time_interval());
 
         let mut ledger = SolverAttemptLedger::new();
-        ledger.record_batch(vec![first.clone(), second.clone()]).unwrap();
+        ledger
+            .record_batch(vec![first.clone(), second.clone()])
+            .unwrap();
         assert_eq!(ledger.attempts(), &[first, second]);
     }
 
