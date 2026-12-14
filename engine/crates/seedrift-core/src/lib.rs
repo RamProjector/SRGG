@@ -8,6 +8,7 @@ pub mod ame_covariance2026;
 pub mod ame_covariance_block2026;
 pub mod ame_reactions2026;
 pub mod coordinates;
+pub mod conservation_diagnostics;
 pub mod decay_network;
 pub mod decay_scheme;
 pub mod exchange;
@@ -41,6 +42,11 @@ pub use ame_reactions2026::{
     Ame2026ReactionTable, Ame2026ReactionValue, Ame2026ReactionValueStatus,
 };
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d, Velocity3d};
+pub use conservation_diagnostics::{
+    ConservationDiagnosticError, ConservationDiagnosticId, ConservationDiagnosticLedger,
+    ConservationResidual, ConservationResidualStatus, ConservationTolerance, ControlVolumeId,
+    SignedConservationValue,
+};
 pub use decay_network::{DecayNetwork, DecayNetworkError, DecayNetworkNode, DecayNetworkNodeError};
 pub use decay_scheme::{
     decay_product_quantum_numbers, BranchSchemeCompleteness, DecayBranch, DecayBranchError,

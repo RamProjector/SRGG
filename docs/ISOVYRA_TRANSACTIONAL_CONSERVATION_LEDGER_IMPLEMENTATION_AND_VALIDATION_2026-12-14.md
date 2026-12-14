@@ -46,4 +46,4 @@ The separate NIST Lennard-Jones pressure screening discrepancy remains open. Thi
 
 ## Next Gate 0 dependency
 
-Represent defensible covariance/cross-correlation links for transfer uncertainty without inventing independence assumptions. Add numerical residual diagnostics as a separate ledger/report type, not as a physical transfer. Continue the integrated regime, error-budget, and independent-validation work.
+Represent defensible covariance/cross-correlation links for transfer uncertainty without inventing independence assumptions. A separate signed conservation-residual record and exact-once in-memory diagnostic log now exist; integrate them with selected solvers only when complete accounting terms, frame, interval, provenance, and dimensional tolerance are supplied. Continue the integrated regime, error-budget, and independent-validation work.
