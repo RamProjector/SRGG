@@ -2010,3 +2010,10 @@ The overall Rust Core workflow correctly ended **failed** at the independent Len
 Added `NubaseHalfLife::decay_constant` and the public `NubaseDecayConstant` value type. Explicit stable entries map to zero; finite half-lives use \(\lambda=\ln 2/t_{1/2}\), with a first-order transformation of any reported absolute uncertainty magnitude. Estimated and approximate qualifiers are retained. Unparsed or limit-valued half-lives do not produce a numeric rate. The uncertainty is not assigned a Gaussian interpretation or confidence level.
 
 This connects the evaluated NUBASE parser to the constant-rate decay-network input convention, but does not yet propagate half-life uncertainty through the network or attach provenance to each node rate. Rust Core workflow `49284604483` is pending; validation is not yet claimed. The new conversion must pass before it is used as a validated data path.
+
+
+### Universe-generation foundation update 2026-12-14 — FLRW constraint primitive
+
+Added a provenance-aware instantaneous FLRW Friedmann-constraint evaluator in `engine/crates/seedrift-core/src/cosmology_background.rs`. It accepts explicitly unit-tagged energy density, spatial curvature, cosmological constant, G, and c; computes the density, curvature, and cosmological-constant contributions; and reports the signed-Hubble constraint residual. The curvature convention is pinned as `-K c^2 / a^2`, with K in m^-2 and dimensionless scale factor. This is an algebraic consistency primitive, not an FLRW time integrator or cosmological generator.
+
+The implementation deliberately does not yet model separate matter/radiation/neutrino components, equation-of-state evolution, parameter posterior covariance, redshift-time mapping, perturbations, transfer functions, primordial random fields, N-body gravity, or baryonic hydrodynamics. The observational posterior and exact data combination must be pinned before selecting a baseline cosmology. No generated universe is claimed. Implementation note: `docs/ISOVYRA_FLRW_BACKGROUND_CONSTRAINT_IMPLEMENTATION_2026-12-14.md`.
