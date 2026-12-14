@@ -8,8 +8,9 @@
 use crate::{
     conservation_diagnostics::{
         AngularMomentumOrigin, ConservationDiagnosticError, ConservationDiagnosticId,
-        ConservationQuantityContext, ConservationResidual, ConservationTimeIntervalSeconds,
-        ConservationTolerance, ControlVolumeId, SignedConservationValue,
+        ConservationDiagnosticLedger, ConservationQuantityContext, ConservationResidual,
+        ConservationResidualStatus, ConservationTimeIntervalSeconds, ConservationTolerance,
+        ControlVolumeId, SignedConservationValue,
     },
     coordinates::{CoordinateError, Displacement3d, Position3d, Velocity3d},
     exchange::ConservedQuantity,
