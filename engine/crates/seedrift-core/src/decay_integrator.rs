@@ -253,17 +253,18 @@ fn transition_matrix(
 ) -> Result<Vec<Vec<f64>>, DecayIntegrationError> {
     let size = generator.len();
     let mut transition = vec![vec![0.0; size]; size];
-    for row in 0..size {
-        if generator[row].len() != size {
+    for (row_index, generator_row) in generator.iter().enumerate() {
+        if generator_row.len() != size {
             return Err(DecayIntegrationError::InvalidGenerator);
         }
-        for column in 0..size {
-            let value = generator[row][column] / rate
-                + if row == column { 1.0 } else { 0.0 };
+        for (column, (coefficient, output)) in
+            generator_row.iter().zip(&mut transition[row_index]).enumerate()
+        {
+            let value = coefficient / rate + if row_index == column { 1.0 } else { 0.0 };
             if !value.is_finite() || value < 0.0 {
                 return Err(DecayIntegrationError::InvalidGenerator);
             }
-            transition[row][column] = value;
+            *output = value;
         }
     }
     Ok(transition)
@@ -274,16 +275,15 @@ fn induced_one_norm(matrix: &[Vec<f64>]) -> Result<f64, DecayIntegrationError> {
     if matrix.iter().any(|row| row.len() != size) {
         return Err(DecayIntegrationError::InvalidGenerator);
     }
-    let mut maximum = 0.0_f64;
-    for column in 0..size {
-        let sum = matrix
-            .iter()
-            .map(|row| row[column].abs())
-            .sum::<f64>();
-        if !sum.is_finite() {
-            return Err(DecayIntegrationError::ErrorBoundOverflow);
+    let mut column_sums = vec![0.0_f64; size];
+    for row in matrix {
+        for (sum, value) in column_sums.iter_mut().zip(row) {
+            *sum += value.abs();
         }
-        maximum = maximum.max(sum);
+    }
+    let maximum = column_sums.into_iter().fold(0.0_f64, f64::max);
+    if !maximum.is_finite() {
+        return Err(DecayIntegrationError::ErrorBoundOverflow);
     }
     Ok(maximum)
 }
@@ -296,31 +296,32 @@ fn uniformization_step(
     tolerance: f64,
     max_terms: usize,
 ) -> Result<(Vec<f64>, f64, usize), DecayIntegrationError> {
-    let size = initial.len();
     let mut term = initial.to_vec();
     let mut sum = initial.to_vec();
     let poisson_scale = (-x).exp();
     let mut order = 0_usize;
 
     loop {
-        let mut transitioned = vec![0.0; size];
-        for row in 0..size {
-            transitioned[row] = transition[row]
+        let mut transitioned = vec![0.0; initial.len()];
+        for (row_index, (output, coefficients)) in
+            transitioned.iter_mut().zip(transition).enumerate()
+        {
+            *output = coefficients
                 .iter()
                 .zip(&term)
                 .map(|(coefficient, population)| coefficient * population)
                 .sum::<f64>();
-            if !transitioned[row].is_finite() || transitioned[row] < 0.0 {
-                return Err(DecayIntegrationError::NonFiniteIntermediate { index: row });
+            if !output.is_finite() || *output < 0.0 {
+                return Err(DecayIntegrationError::NonFiniteIntermediate { index: row_index });
             }
         }
 
         let next_order = order + 1;
         let factor = x / next_order as f64;
-        let mut next_term = vec![0.0; size];
-        for index in 0..size {
-            next_term[index] = transitioned[index] * factor;
-            if !next_term[index].is_finite() || next_term[index] < 0.0 {
+        let mut next_term = vec![0.0; initial.len()];
+        for (index, (output, value)) in next_term.iter_mut().zip(&transitioned).enumerate() {
+            *output = value * factor;
+            if !output.is_finite() || *output < 0.0 {
                 return Err(DecayIntegrationError::NonFiniteIntermediate { index });
             }
         }
@@ -340,16 +341,16 @@ fn uniformization_step(
                 if output.iter().any(|population| !population.is_finite()) {
                     return Err(DecayIntegrationError::PopulationNormOverflow);
                 }
-                return Ok((output, tail_bound, order));
+                return Ok((output, tail_bound, order + 1));
             }
         }
 
         if next_order >= max_terms {
             return Err(DecayIntegrationError::TooManyTerms { maximum: max_terms });
         }
-        for index in 0..size {
-            sum[index] += next_term[index];
-            if !sum[index].is_finite() {
+        for (index, (accumulated, addition)) in sum.iter_mut().zip(&next_term).enumerate() {
+            *accumulated += addition;
+            if !accumulated.is_finite() {
                 return Err(DecayIntegrationError::NonFiniteIntermediate { index });
             }
         }
@@ -357,7 +358,6 @@ fn uniformization_step(
         order = next_order;
     }
 }
-
 
 #[cfg(test)]
 mod tests {
