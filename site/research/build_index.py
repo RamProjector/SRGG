@@ -141,8 +141,7 @@ def classify(name: str) -> str:
            r"biological[_ -]?coherence"):
         return "Organismal biology, physiology & behavior"
 
-    if has(n, r"quantum", r"field[_ -]?theory", r"effective[_ -]?theor",
-           r"particle[_ -]?physics", r"extreme[_ -]?energy[_ -]?physics"):
+    if has(n, r"quantum", r"field[_ -]?theory", r"effective[_ -]?theor"):
         return "Quantum physics & field theory"
 
     if has(n, r"cosmolog", r"structure[_ -]?formation", r"large[_ -]?scale[_ -]?structure"):
@@ -150,6 +149,7 @@ def classify(name: str) -> str:
 
     if has(n, r"nubase", r"ame2026", r"nuclear", r"radioactive",
            r"decay", r"mass[_ -]?relations", r"reaction[_ -]?network",
+           r"particle[_ -]?physics", r"extreme[_ -]?energy[_ -]?physics",
            r"isotope", r"radiolysis"):
         return "Particle & nuclear physics"
 
