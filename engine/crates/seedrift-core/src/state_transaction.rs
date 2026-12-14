@@ -7,7 +7,10 @@
 
 use crate::{
     conservation_diagnostics::ConservationTimeIntervalSeconds,
-    solver_attempt::{SolverAttemptOutcome, SolverAttemptRecord, StateRevision},
+    solver_attempt::{
+        SolverAttemptError, SolverAttemptLedger, SolverAttemptOutcome, SolverAttemptRecord,
+        StateRevision,
+    },
 };
 
 /// Authoritative in-memory state with a monotonic revision.
@@ -122,6 +125,62 @@ impl<T> StateTransition<T> {
         Ok(attempt)
     }
 
+    /// Commit the candidate and its accepted attempt record to two in-memory
+    /// owners using a staged ledger copy. The ledger is validated before state
+    /// mutation; once staging succeeds, both owners are replaced in one
+    /// non-fallible sequence of moves. This is not crash-durable and does not
+    /// coordinate transfers, RNG state, checkpoints, or external audit sinks.
+    pub fn commit_with_ledger(
+        self,
+        authoritative: &mut VersionedState<T>,
+        ledger: &mut SolverAttemptLedger,
+        attempt: SolverAttemptRecord,
+    ) -> Result<SolverAttemptRecord, StateTransitionError> {
+        if authoritative.revision != self.base_revision {
+            return Err(StateTransitionError::StaleBaseRevision);
+        }
+        let next_revision = self
+            .base_revision
+            .get()
+            .checked_add(1)
+            .ok_or(StateTransitionError::RevisionExhausted)?;
+        let next_revision = StateRevision::new(next_revision);
+
+        if attempt.input_state_revision() != self.base_revision {
+            return Err(StateTransitionError::AttemptInputRevisionMismatch);
+        }
+        if attempt.time_interval() != self.time_interval {
+            return Err(StateTransitionError::TimeIntervalMismatch);
+        }
+        match attempt.outcome() {
+            SolverAttemptOutcome::Accepted { output_state_revision }
+            | SolverAttemptOutcome::AcceptedDegraded { output_state_revision, .. }
+                if *output_state_revision == next_revision => {}
+            SolverAttemptOutcome::Accepted { .. }
+            | SolverAttemptOutcome::AcceptedDegraded { .. } => {
+                return Err(StateTransitionError::AcceptedAttemptRevisionMismatch);
+            }
+            SolverAttemptOutcome::Rejected { .. } => {
+                return Err(StateTransitionError::RejectedAttemptCannotCommit);
+            }
+        }
+
+        // Stage duplicate/capacity validation without changing the live ledger.
+        let mut staged_ledger = ledger.clone();
+        staged_ledger
+            .record(attempt.clone())
+            .map_err(StateTransitionError::AttemptLedgerRejected)?;
+
+        // Move both staged values into their authoritative owners only after
+        // every fallible validation/allocation has succeeded.
+        let previous_value = std::mem::replace(&mut authoritative.value, self.candidate);
+        authoritative.revision = next_revision;
+        *ledger = staged_ledger;
+        drop(previous_value);
+
+        Ok(attempt)
+    }
+
     /// Finalize a rejected attempt without touching authoritative state.
     /// The attempt must describe this candidate's exact input revision/interval.
     pub fn reject(
@@ -150,6 +209,7 @@ pub enum StateTransitionError {
     AcceptedAttemptCannotBeRejected,
     AcceptedAttemptRevisionMismatch,
     RevisionExhausted,
+    AttemptLedgerRejected(SolverAttemptError),
 }
 
 #[cfg(test)]
@@ -248,6 +308,56 @@ mod tests {
         assert_eq!(state.revision(), StateRevision::new(8));
         assert_eq!(state.value(), &[9.0, 2.0]);
         assert_eq!(record.output_state_revision(), Some(StateRevision::new(8)));
+    }
+
+    #[test]
+    fn accepted_commit_updates_state_and_attempt_ledger_together() {
+        let mut state = VersionedState::new(StateRevision::new(7), vec![1.0, 2.0]);
+        let mut ledger = SolverAttemptLedger::new();
+        let mut transition = state.begin_transition(interval());
+        transition.candidate_mut()[0] = 9.0;
+
+        let record = transition
+            .commit_with_ledger(&mut state, &mut ledger, accepted(1, 7, 8))
+            .unwrap();
+
+        assert_eq!(state.revision(), StateRevision::new(8));
+        assert_eq!(state.value(), &[9.0, 2.0]);
+        assert_eq!(ledger.attempts(), &[record]);
+    }
+
+    #[test]
+    fn duplicate_ledger_attempt_prevents_state_commit() {
+        let mut state = VersionedState::new(StateRevision::new(7), vec![1.0]);
+        let mut ledger = SolverAttemptLedger::new();
+        ledger.record(accepted(1, 7, 8)).unwrap();
+        let mut transition = state.begin_transition(interval());
+        transition.candidate_mut()[0] = 99.0;
+
+        assert_eq!(
+            transition.commit_with_ledger(&mut state, &mut ledger, accepted(1, 7, 8)),
+            Err(StateTransitionError::AttemptLedgerRejected(
+                SolverAttemptError::DuplicateAttemptId
+            ))
+        );
+        assert_eq!(state.revision(), StateRevision::new(7));
+        assert_eq!(state.value(), &[1.0]);
+        assert_eq!(ledger.attempts().len(), 1);
+    }
+
+    #[test]
+    fn invalid_attempt_does_not_append_to_ledger_or_mutate_state() {
+        let mut state = VersionedState::new(StateRevision::new(7), vec![1.0]);
+        let mut ledger = SolverAttemptLedger::new();
+        let transition = state.begin_transition(interval());
+
+        assert_eq!(
+            transition.commit_with_ledger(&mut state, &mut ledger, accepted(1, 7, 9)),
+            Err(StateTransitionError::AcceptedAttemptRevisionMismatch)
+        );
+        assert_eq!(state.revision(), StateRevision::new(7));
+        assert_eq!(state.value(), &[1.0]);
+        assert!(ledger.attempts().is_empty());
     }
 
     #[test]
