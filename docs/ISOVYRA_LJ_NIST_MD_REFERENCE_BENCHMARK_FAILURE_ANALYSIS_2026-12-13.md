@@ -199,3 +199,16 @@ The diagnostic reports five lag points (0.5, 1.0, 2.0, 4.0, and 8.0 reduced time
 Commit `e84d2d4c150333084de71d09392bb76d2a8442be` adds a deterministic unit test verifying multi-origin averaging and the lag-time normalization on a known one-particle trajectory. This test validates the estimator arithmetic only; it does not validate periodic unwrapping for arbitrarily large per-step displacements, the physical trajectory, or convergence of the diffusion coefficient.
 
 The NIST pressure gate and all reference tolerances remain unchanged. No phase classification or explanation of the high-density pressure residual is inferred from this diagnostic.
+
+## Structural diagnostics and RDF normalization review — 2026-12-14
+
+The completed three-seed screening run emitted structural diagnostics at all three densities. The mean local q6 values were 0.38549, 0.38156, and 0.38021 at rho*=0.776, 0.840, and 0.900 respectively; mean coordination numbers were 10.277, 11.114, and 11.804. These local q6 values are close across the sampled state points, while coordination rises with density. This evidence is insufficient to classify a phase or establish crystalline ordering. The RDF curves show a pronounced first-neighbor peak and damped oscillatory structure over the sampled radial window; they are useful diagnostics, not a phase label.
+
+The RDF normalization was reviewed for finite particle count. For an unordered-pair histogram in a finite N-particle system, the ideal-gas shell count is proportional to (N-1) rho / 2, not N rho / 2. The implementation now uses the finite-N factor. This changes the normalization only; it does not change the trajectory, forces, pressure, or benchmark acceptance.
+
+The separate micro-test that had been added solely to restate this normalization arithmetic was removed in commit 8fd3af629b948fd417300316eb9505feae7e7525. The production diagnostic and its finite-N correction remain. Existing estimator and physical-kernel tests are retained where they protect behavior used by the implementation.
+
+The Rust workflow for commit 0af84c1e1709995b50960099c58078a0bf632049 failed at formatting before tests ran. The reported formatting difference was in the now-removed RDF micro-test. The subsequent commit removes that test; validation must be rerun on the current main head before treating the correction as CI-verified.
+
+No phase conclusion or pressure root cause is claimed. The NIST high-density pressure discrepancy remains open, and the unchanged screening threshold remains in force.
+
