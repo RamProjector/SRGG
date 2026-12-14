@@ -95,7 +95,7 @@ The NIST reference page itself specifies NVE, velocity-Verlet, \(\Delta t^*=0.00
 - The density-0.900 pressure mismatch is independently reported in the literature for a different integration algorithm. Do not attribute it to an ISOVYRA-only virial coding defect without further evidence.
 - The pressure residual remains outside the project's \(0.20\) screening tolerance, so the NIST acceptance gate remains **failed**.
 - Existing analytic pair-force, force-gradient, two-particle virial/pressure, and neighbor-list-versus-brute-force tests provide internal checks, but they do not resolve the reference discrepancy.
-- The next useful comparison is a like-for-like reproduction of the 2014 paper's simulation conditions and reported observables, followed by independent pressure evaluation from saved configurations and an independent equation-of-state reference at \(T^*=0.85,\rho^*=0.9\).
+- The full 2014 paper has now been checked: it reports the same 500-particle Lennard–Jones state-point family, \(r_c=3\sigma\), \(\Delta t^*=0.005\), NVE ensemble, and the usual long-range corrections to energy and pressure. It reports both EEC and an independent standard-Verlet-code result at \(\rho^*=0.900\); see the dated full-text verification section below. The next comparison should focus on the pressure estimator and cutoff-impulse convention in the saved configurations, then use a separate equation-of-state reference at \(T^*=0.85,\rho^*=0.9\).
 - Preserve the raw NIST target, the independently published result, and ISOVYRA output as separate evidence records. Do not replace one with another or average them.
 - Keep the NIST gate failed until a documented benchmark adjudication defines whether this particular reference point is suitable as a hard acceptance target.
 
@@ -122,3 +122,28 @@ The comparison is designed to isolate the virial estimator from the neighbor-lis
 The current benchmark's production segment is NVE, but its preparation uses an FCC initial lattice, melting and temperature-rescaling stages, and additional temperature calibration before production. It should therefore be described as an NVE production comparison after a project-specific preparation protocol—not as a strict reproduction of every detail of NIST's equilibration procedure. The exact NIST equilibration requirement (>50 (t^*)) must be implemented and documented as a distinct protocol before claiming like-for-like replication.
 
 The direct-estimator comparison is a useful diagnostic milestone, not a resolution of the `rho*=0.900` pressure residual. Preserve the NIST target (p^*=2.544(6)), the published independent comparison (2.261(4)), and ISOVYRA's measured values as separate evidence.
+
+
+## Full-text verification of the independent 2014 comparison — 2026-12-14
+
+The full text of Salueña and Bonet Avalos, *Physical Review E* **89**, 053314 (2014), DOI [10.1103/PhysRevE.89.053314](https://doi.org/10.1103/PhysRevE.89.053314), was reviewed rather than relying only on its abstract or a secondary table extraction.
+
+The article's Lennard–Jones section specifies a 500-particle system in the NVE ensemble, reduced temperature around \(T^*=0.85\), densities including \(\rho^*=0.900\), a simply truncated potential at \(r_c=3\sigma\), and \(\Delta t^*=0.005\), described as matching the referenced NIST study. It states that the system was equilibrated at the required temperature using the Verlet scheme. Its energy and pressure equations explicitly include the usual long-range corrections, and its pressure is obtained from a virial integral involving \(g(r)\), plus the pressure tail correction. The EEC results in Table I are regression estimates from six runs at temperatures near each benchmark temperature, rather than a single direct trajectory mean.
+
+At \(\rho^*=0.900\), Table I reports \(P^*_{\mathrm{EEC}}=2.261(4)\) against \(P^*_{\mathrm{B}}=2.544(6)\). The authors also state that they checked the high-density value with an independent code implementing the standard Verlet scheme and obtained \(P^*=2.20\pm0.01\), which they describe as much closer to their EEC result. This independent Verlet check is especially important: the lower pressure is not merely a numerical coincidence between ISOVYRA and a different integration algorithm. It is reported for a separate implementation.
+
+### Pressure-estimator qualification
+
+The same article discusses a further estimator distinction. It compares pressure from the virial integral / structural \(g(r)\) with pressure from the diagonal stress tensor in a standard Verlet simulation. For the discontinuous simply truncated potential, the stress-based result can require an impulsive cutoff contribution. The authors give an explicit \(P_{\mathrm{imp}}\) expression and show that adding this term to the relevant Verlet stress estimate brings it into agreement with their EEC virial result for an intermediate-density example. This is not a license to add or subtract a correction blindly: the exact estimator, truncation convention, and whether the reference includes the impulsive term must be matched before comparing numbers.
+
+Consequently:
+- The NIST web page remains the primary project target: \(P^*=2.544(6)\), with standard long-range corrections, and it reports use of the virial expression.
+- The 2014 paper reports \(2.261(4)\) for EEC and \(2.20\pm0.01\) from a separate Verlet implementation at the same high-density state point, while documenting a cutoff-impulse estimator issue.
+- ISOVYRA's value \(2.2617\) is close to the published EEC value, but this does not establish that the NIST target is erroneous or that ISOVYRA has matched every detail of the paper's preparation and estimator.
+- The NIST acceptance gate remains **failed** at its unchanged \(0.20\) project screening threshold. The competing results must remain separate evidence entries; do not average them, replace the NIST target, or silently change the cutoff convention.
+
+The next controlled experiment should calculate, from the exact same saved configurations, (1) kinetic plus direct pair virial plus homogeneous tail correction, (2) a properly derived impulse-aware estimator for the specified discontinuous cutoff convention, and (3) the NIST-compatible estimator if its implementation details can be recovered. Each estimator must identify its physical assumptions and sign convention. Only after reproducing both the article's estimator distinctions and the NIST output should the benchmark specification be adjudicated.
+
+References:
+1. Salueña and Bonet Avalos, [Phys. Rev. E 89, 053314 (2014)](https://doi.org/10.1103/PhysRevE.89.053314), especially Sec. III.A–B, Eqs. (12)–(15), Fig. 3, and Table I.
+2. NIST, [Lennard-Jones fluid MD reference data](https://mmlapps.nist.gov/srs/LJ_PURE/md.htm), including the state-point table and its method summary.
