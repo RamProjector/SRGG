@@ -185,8 +185,10 @@ def classify(name: str) -> str:
     if has(n, r"advanced[_ -]?physics", r"cross[_ -]?domain[_ -]?physics"):
         return "Cross-domain physical sciences"
 
-    if has(n, r"metaphys", r"philosoph", r"causal", r"emergence",
-           r"nature[_ -]?of[_ -]?laws"):
+    if has(n, r"metaphys", r"philosoph", r"ontolog", r"epistemic",
+           r"computab", r"causal", r"emergence", r"nature[_ -]?of[_ -]?laws",
+           r"scientific[_ -]?realism", r"instrumentalism",
+           r"structural[_ -]?realism"):
         return "Foundations & metaphysics"
 
     if has(n, r"computational", r"simulation", r"software[_ -]?architecture",
