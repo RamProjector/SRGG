@@ -60,6 +60,18 @@ fn accumulate_rdf(
     *sample_count += 1;
 }
 
+/// Expected unordered-pair count in a spherical shell for an ideal uniform
+/// finite-N system. The N-1 factor avoids the thermodynamic-limit approximation
+/// N*rho/2 when normalizing a finite simulation.
+fn ideal_unordered_pair_count(
+    samples: usize,
+    particle_count: usize,
+    density: f64,
+    shell_volume: f64,
+) -> f64 {
+    samples as f64 * (particle_count - 1) as f64 * density * 0.5 * shell_volume
+}
+
 /// Converts an unordered-pair histogram to g(r) for a uniform 3-D fluid.
 fn normalized_rdf(
     counts: &[u64],
@@ -68,6 +80,7 @@ fn normalized_rdf(
     density: f64,
     max_radius: f64,
 ) -> Vec<(f64, f64)> {
+    assert!(particle_count > 1);
     let bin_width = max_radius / counts.len() as f64;
     counts
         .iter()
@@ -76,7 +89,8 @@ fn normalized_rdf(
             let inner = index as f64 * bin_width;
             let outer = inner + bin_width;
             let shell_volume = (4.0 / 3.0) * std::f64::consts::PI * (outer.powi(3) - inner.powi(3));
-            let ideal_pairs = samples as f64 * particle_count as f64 * density * 0.5 * shell_volume;
+            let ideal_pairs =
+                ideal_unordered_pair_count(samples, particle_count, density, shell_volume);
             ((inner + outer) * 0.5, count as f64 / ideal_pairs)
         })
         .collect()
@@ -201,6 +215,18 @@ fn mean_and_block_sd(values: &[f64]) -> (f64, f64) {
         .sum::<f64>()
         / (values.len() - 1) as f64;
     (mean, variance.sqrt())
+}
+
+#[test]
+fn rdf_ideal_pair_normalization_accounts_for_finite_particle_count() {
+    let shell_volume = 1.0;
+    let expected = 1.0 * 499.0 * 0.9 * 0.5 * shell_volume;
+    assert_eq!(
+        ideal_unordered_pair_count(1, 500, 0.9, shell_volume),
+        expected
+    );
+    assert!(ideal_unordered_pair_count(1, 500, 0.9, shell_volume)
+        < 500.0 * 0.9 * 0.5 * shell_volume);
 }
 
 #[test]
