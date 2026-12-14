@@ -8,8 +8,8 @@
 use crate::{
     conservation_diagnostics::{
         AngularMomentumOrigin, ConservationDiagnosticError, ConservationDiagnosticId,
-        ConservationDiagnosticLedger, ConservationQuantityContext, ConservationResidual,
-        ConservationResidualStatus, ConservationTimeIntervalSeconds, ConservationTolerance,
+        ConservationQuantityContext, ConservationResidual, ConservationTimeIntervalSeconds,
+        ConservationTolerance,
         ControlVolumeId, SignedConservationValue,
     },
     coordinates::{CoordinateError, Displacement3d, Position3d, Velocity3d},
@@ -420,6 +420,7 @@ pub fn two_body_step_conservation_residuals(
 mod tests {
     use super::*;
     use crate::{
+        conservation_diagnostics::{ConservationDiagnosticLedger, ConservationResidualStatus},
         coordinates::Velocity3d,
         identity::CoordinateFrameId,
         provenance::{EvidenceKind, EvidenceRef, Uncertainty},
