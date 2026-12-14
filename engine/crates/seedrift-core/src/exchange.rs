@@ -8,11 +8,7 @@
 
 use std::collections::HashSet;
 
-use crate::{
-    identity::CoordinateFrameId,
-    math::Vec3d,
-    provenance::EvidenceRef,
-};
+use crate::{identity::CoordinateFrameId, math::Vec3d, provenance::EvidenceRef};
 
 /// Stable identity of a physical reservoir (for example, gas, radiation, or matter).
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -108,8 +104,7 @@ impl TransferValue {
     fn same_shape(self, other: Self) -> bool {
         matches!(
             (self, other),
-            (Self::Scalar { .. }, Self::Scalar { .. })
-                | (Self::Vector { .. }, Self::Vector { .. })
+            (Self::Scalar { .. }, Self::Scalar { .. }) | (Self::Vector { .. }, Self::Vector { .. })
         )
     }
 
@@ -230,7 +225,10 @@ pub enum TransferUncertaintyEstimate {
     /// One-standard-uncertainty magnitude in the transfer's SI unit.
     StandardUncertainty { sigma: TransferUncertaintyMagnitude },
     /// Documented componentwise bounds; not necessarily a confidence interval.
-    Interval { lower: TransferValue, upper: TransferValue },
+    Interval {
+        lower: TransferValue,
+        upper: TransferValue,
+    },
     /// An uncertainty estimate is not available.
     Unknown,
     /// This source of uncertainty does not apply to the transfer.
@@ -1112,7 +1110,9 @@ mod tests {
             TransferUncertaintyComponent::new(
                 TransferUncertaintyEstimate::Interval {
                     lower: TransferValue::Scalar { value_si: 0.5 },
-                    upper: TransferValue::Vector { value_si: Vec3d::new(1.5, 1.5, 1.5) },
+                    upper: TransferValue::Vector {
+                        value_si: Vec3d::new(1.5, 1.5, 1.5)
+                    },
                 },
                 evidence(),
             ),
