@@ -182,9 +182,7 @@ impl DecayNetwork {
         let transition = transition_matrix(generator, q)?;
         let transition_norm = induced_one_norm(&transition)?;
         let required_substeps = (q * elapsed_seconds).ceil().max(1.0);
-        if !required_substeps.is_finite()
-            || required_substeps > options.max_substeps as f64
-        {
+        if !required_substeps.is_finite() || required_substeps > options.max_substeps as f64 {
             return Err(DecayIntegrationError::TooManySubsteps {
                 required: required_substeps,
                 maximum: options.max_substeps,
@@ -210,9 +208,7 @@ impl DecayNetwork {
             let remaining_after =
                 (elapsed_seconds - (step_index + 1) as f64 * step_seconds).max(0.0);
             let amplification_exponent = matrix_norm * remaining_after;
-            if !amplification_exponent.is_finite()
-                || amplification_exponent > f64::MAX.ln()
-            {
+            if !amplification_exponent.is_finite() || amplification_exponent > f64::MAX.ln() {
                 return Err(DecayIntegrationError::ErrorBoundOverflow);
             }
             let amplification = amplification_exponent.exp();
@@ -257,8 +253,10 @@ fn transition_matrix(
         if generator_row.len() != size {
             return Err(DecayIntegrationError::InvalidGenerator);
         }
-        for (column, (coefficient, output)) in
-            generator_row.iter().zip(&mut transition[row_index]).enumerate()
+        for (column, (coefficient, output)) in generator_row
+            .iter()
+            .zip(&mut transition[row_index])
+            .enumerate()
         {
             let value = coefficient / rate + if row_index == column { 1.0 } else { 0.0 };
             if !value.is_finite() || value < 0.0 {
@@ -371,14 +369,8 @@ mod tests {
 
     #[test]
     fn uniformization_matches_single_parent_exponential_decay() {
-        let parent = NuclearState::new(
-            Nuclide::new(27, 33).unwrap(),
-            NuclearStateId::Ground,
-        );
-        let daughter = NuclearState::new(
-            Nuclide::new(28, 32).unwrap(),
-            NuclearStateId::Ground,
-        );
+        let parent = NuclearState::new(Nuclide::new(27, 33).unwrap(), NuclearStateId::Ground);
+        let daughter = NuclearState::new(Nuclide::new(28, 32).unwrap(), NuclearStateId::Ground);
         let branch = DecayBranch::new(
             1.0,
             vec![
@@ -388,11 +380,8 @@ mod tests {
             ],
         )
         .unwrap();
-        let scheme = DecayBranchScheme::new(
-            vec![branch],
-            BranchSchemeCompleteness::Complete,
-        )
-        .unwrap();
+        let scheme =
+            DecayBranchScheme::new(vec![branch], BranchSchemeCompleteness::Complete).unwrap();
         let network = DecayNetwork::new(
             vec![
                 DecayNetworkNode::new(parent, 0.25).unwrap(),
