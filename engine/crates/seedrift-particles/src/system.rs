@@ -254,6 +254,43 @@ impl LjSystem {
             + lj::tail_pressure(self.density(), self.cutoff)
     }
 
+    /// Independently recomputes the configurational virial by enumerating every
+    /// unique particle pair, without reading the cached Verlet neighbor list,
+    /// force array, or accumulated virial.
+    ///
+    /// This is an O(N^2) diagnostic intended for estimator cross-checks.
+    /// It uses the same minimum-image convention and strict force cutoff as
+    /// the production interaction model, then applies the same homogeneous
+    /// long-range pressure correction as pressure().
+    pub fn pairwise_virial(&self) -> f64 {
+        let cutoff2 = self.cutoff * self.cutoff;
+        let mut virial = 0.0;
+        for i in 0..self.pos.len() {
+            for j in (i + 1)..self.pos.len() {
+                let mut r2 = 0.0;
+                for k in 0..3 {
+                    let mut delta = self.pos[i][k] - self.pos[j][k];
+                    delta -= self.box_len * (delta / self.box_len).round();
+                    r2 += delta * delta;
+                }
+                if r2 < cutoff2 {
+                    let inverse_r2 = 1.0 / r2;
+                    let inverse_r6 = inverse_r2 * inverse_r2 * inverse_r2;
+                    virial += 24.0 * inverse_r6 * (2.0 * inverse_r6 - 1.0);
+                }
+            }
+        }
+        virial
+    }
+
+    /// Pressure recomputed from kinetic energy and the independent O(N^2)
+    /// pairwise virial diagnostic. Does not use the cached neighbor-list virial.
+    pub fn pressure_pairwise(&self) -> f64 {
+        (2.0 * self.kinetic_energy() + self.pairwise_virial())
+            / (3.0 * self.volume())
+            + lj::tail_pressure(self.density(), self.cutoff)
+    }
+
     /// Total linear momentum (unit mass).
     pub fn total_momentum(&self) -> [f64; 3] {
         let mut p = [0.0; 3];
@@ -602,6 +639,30 @@ mod tests {
         let s = LjSystem::fcc_lattice(3, 0.8, 1.5, 2.5, 3).unwrap();
         assert!((s.temperature() - 1.5).abs() < 1e-12);
         assert_eq!(s.len(), 108);
+    }
+
+    #[test]
+    fn direct_pairwise_pressure_matches_neighbor_pressure_on_initial_state() {
+        let system = LjSystem::fcc_lattice(3, 0.9, 0.851, 3.0, 0x15_0A_2026).unwrap();
+        let direct_virial = system.pairwise_virial();
+        assert!((direct_virial - system.virial).abs() < 1e-10);
+        assert!((system.pressure_pairwise() - system.pressure()).abs() < 1e-12);
+    }
+
+    #[test]
+    fn direct_pairwise_pressure_tracks_neighbor_pressure_during_dynamics() {
+        let mut system = LjSystem::fcc_lattice(3, 0.84, 0.851, 3.0, 0x15_0A_2026).unwrap();
+        for step in 0..500 {
+            system.step(0.002).unwrap();
+            if step % 20 == 0 {
+                let direct = system.pressure_pairwise();
+                let cached = system.pressure();
+                assert!(
+                    (direct - cached).abs() < 1e-9,
+                    "step {step}: direct {direct}, cached {cached}"
+                );
+            }
+        }
     }
 
     #[test]
