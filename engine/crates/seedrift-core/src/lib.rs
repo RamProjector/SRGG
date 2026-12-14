@@ -11,6 +11,7 @@ pub mod conservation_diagnostics;
 pub mod coordinates;
 pub mod cosmological_particle_mesh;
 pub mod cosmological_run;
+pub mod cosmological_snapshot;
 pub mod cosmology_background;
 pub mod decay_integrator;
 pub mod decay_network;
@@ -64,6 +65,9 @@ pub use cosmological_run::{
     CosmologicalParameters, CosmologicalRunError, CosmologicalRunManifest, InitialConditionMethod,
     InitialConditionStream, PeriodicBoxSpec, SourceRevision, COSMOLOGICAL_RUN_FORMAT_VERSION,
     COSMOLOGICAL_STREAM_DOMAIN_VERSION,
+};
+pub use cosmological_snapshot::{
+    CosmologicalParticleSnapshot, CosmologicalSnapshotError, COSMOLOGICAL_SNAPSHOT_FORMAT_VERSION,
 };
 pub use cosmology_background::{
     FlrwBackgroundState, FlrwConstraintError, COSMOLOGICAL_CONSTANT_ID, COSMOLOGICAL_CONSTANT_UNIT,
