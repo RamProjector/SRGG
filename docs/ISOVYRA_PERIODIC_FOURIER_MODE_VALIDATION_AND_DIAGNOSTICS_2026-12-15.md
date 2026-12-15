@@ -1,7 +1,7 @@
 # ISOVYRA Periodic Fourier-Mode Validation and Diagnostics
 
 **Date:** 2026-12-15  
-**Status:** Validation contract implemented; FFT and spectrum estimator remain future work  
+**Status:** Validation contract and coefficient-power diagnostic implemented; physical spectrum estimator remains future work
 **Code:** `engine/crates/seedrift-core/src/cosmological_fourier.rs`
 
 ## Implemented contract
@@ -22,11 +22,17 @@ The zero mode is required to vanish because the density contrast is defined rela
 
 ## Explicit non-scope
 
-This module validates a mode set; it does not perform an FFT, inverse FFT, deconvolution, window correction, power-spectrum estimation, transfer-function calculation, or particle displacement solve. It also does not claim that a valid Hermitian mode set is observationally calibrated. Those are separate numerical and scientific gates.
+This module validates a mode set and now exposes a shell-averaged coefficient-power diagnostic. It does not perform an FFT, inverse FFT, physical power-spectrum normalization, deconvolution, window correction, transfer-function calculation, or particle displacement solve. It also does not claim that a valid Hermitian mode set is observationally calibrated. Those are separate numerical and scientific gates.
+
+## Discrete coefficient-power diagnostic
+
+`PeriodicFourierField::estimate_isotropic_power` groups non-zero modes by the integer shell \(k_x^2+k_y^2+k_z^2\), computes \(|\delta_k|^2=\operatorname{Re}(\delta_k)^2+\operatorname{Im}(\delta_k)^2\), and reports the shell's mean coefficient power, physical shell wavenumber, and contributing mode count. Shells are sorted deterministically by integer radius.
+
+This diagnostic is intentionally lower-level than a cosmological \(P(k)\) estimator. It does not infer FFT normalization, divide by box volume, correct particle-mesh assignment windows, account for aliasing, or compare against a transfer-function prediction. Its purpose is to make deterministic mode generation measurable before those physical conventions are added.
 
 ## Next Fourier work
 
-The next implementation should add a deterministic complex-mode realization from a declared spectrum, enforce conjugate pairing at generation time, and provide discrete power-spectrum diagnostics. Acceptance should include zero mean, total-mass conservation, mode-by-mode reality checks, Nyquist rejection, finite-box corrections, aliasing policy, grid-resolution convergence, and comparison with a trusted external implementation.
+The next implementation should add physical finite-volume normalization around this diagnostic, then enforce finite-box corrections, an explicit aliasing policy, grid-resolution convergence, and comparison with a trusted external implementation. Acceptance should include zero mean, total-mass conservation, mode-by-mode reality checks, and Nyquist rejection.
 
 ## References
 

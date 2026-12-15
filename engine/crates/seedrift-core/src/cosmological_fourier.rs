@@ -13,6 +13,13 @@ pub struct FourierCoefficient {
     pub imaginary: f64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DiscretePowerBin {
+    pub wave_number_m_inverse: f64,
+    pub mean_coefficient_power: f64,
+    pub mode_count: u64,
+}
+
 impl FourierCoefficient {
     pub fn new(
         wave_number: [i32; 3],
@@ -100,6 +107,50 @@ impl PeriodicFourierField {
         &self.coefficients
     }
 
+    /// Estimate shell-averaged coefficient power on the represented 3D lattice.
+    ///
+    /// This diagnoses the stored coefficients; it is not yet a physical power
+    /// spectrum estimator with FFT normalization, windows, or deconvolution.
+    pub fn estimate_isotropic_power(&self) -> Result<Vec<DiscretePowerBin>, FourierFieldError> {
+        let mut shells = BTreeMap::<u64, (f64, u64)>::new();
+        for coefficient in &self.coefficients {
+            let [x, y, z] = coefficient.wave_number;
+            let shell =
+                (x as i64).pow(2) as u64 + (y as i64).pow(2) as u64 + (z as i64).pow(2) as u64;
+            if shell == 0 {
+                continue;
+            }
+            let power = coefficient.real.mul_add(
+                coefficient.real,
+                coefficient.imaginary * coefficient.imaginary,
+            );
+            if !power.is_finite() {
+                return Err(FourierFieldError::NonFinitePower);
+            }
+            let entry = shells.entry(shell).or_insert((0.0, 0));
+            entry.0 += power;
+            entry.1 += 1;
+        }
+        if shells.is_empty() {
+            return Err(FourierFieldError::NoNonZeroModes);
+        }
+        shells
+            .into_iter()
+            .map(|(shell, (sum, count))| {
+                let mean = sum / count as f64;
+                if !mean.is_finite() {
+                    return Err(FourierFieldError::NonFinitePower);
+                }
+                Ok(DiscretePowerBin {
+                    wave_number_m_inverse: std::f64::consts::TAU * (shell as f64).sqrt()
+                        / self.box_size_m,
+                    mean_coefficient_power: mean,
+                    mode_count: count,
+                })
+            })
+            .collect()
+    }
+
     pub fn canonical_bytes(&self) -> Vec<u8> {
         let mut bytes = Vec::new();
         bytes.extend_from_slice(b"SDFR");
@@ -156,6 +207,8 @@ pub enum FourierFieldError {
     MissingHermitianPartner { wave_number: [i32; 3] },
     HermitianMismatch { wave_number: [i32; 3] },
     NonRealSelfConjugateMode { wave_number: [i32; 3] },
+    NoNonZeroModes,
+    NonFinitePower,
 }
 
 #[cfg(test)]
@@ -217,5 +270,16 @@ mod tests {
                 wave_number: [-1, 0, 0]
             })
         );
+    }
+
+    #[test]
+    fn discrete_power_is_shell_averaged_in_three_dimensions() {
+        let bins = valid_field().estimate_isotropic_power().unwrap();
+        assert_eq!(bins.len(), 2);
+        assert_eq!(bins[0].mode_count, 2);
+        assert_eq!(bins[0].mean_coefficient_power, 13.0);
+        assert_eq!(bins[1].mode_count, 1);
+        assert_eq!(bins[1].mean_coefficient_power, 1.0);
+        assert!(bins[0].wave_number_m_inverse < bins[1].wave_number_m_inverse);
     }
 }

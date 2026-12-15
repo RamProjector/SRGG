@@ -59,7 +59,9 @@ pub use conservation_diagnostics::{
     ControlVolumeId, SignedConservationValue,
 };
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d, Velocity3d};
-pub use cosmological_fourier::{FourierCoefficient, FourierFieldError, PeriodicFourierField};
+pub use cosmological_fourier::{
+    DiscretePowerBin, FourierCoefficient, FourierFieldError, PeriodicFourierField,
+};
 pub use cosmological_initial_conditions::{
     generate_zeldovich, DensityMode, InitialConditionError, ZelDovichOptions,
 };

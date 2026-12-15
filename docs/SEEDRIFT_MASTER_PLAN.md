@@ -2044,3 +2044,9 @@ The implementation note `docs/ISOVYRA_PERIODIC_FOURIER_MODE_VALIDATION_AND_DIAGN
 Extended `LinearPowerSpectrumSpec` with `realize_reference_modes`, which enumerates the full three-dimensional periodic mode lattice, converts integer modes to physical wavenumbers, filters against the declared domain, draws deterministic Gaussian complex amplitudes, and inserts Hermitian partners. Self-conjugate Nyquist modes are constrained to real coefficients, and the result is validated by `PeriodicFourierField`. The test suite confirms deterministic replay and nontrivial variation along all three spatial axes.
 
 This is explicitly a reference realization with a simple dimensionless-power variance convention. It is not a precision finite-volume normalization, transfer-function realization, FFT implementation, or scientifically validated matter field. The next gate is a discrete power-spectrum estimator with finite-box, aliasing, window, and resolution-convergence diagnostics.
+
+### Universe-generation foundation update 2026-12-15 — discrete 3D coefficient-power diagnostic
+
+Added `PeriodicFourierField::estimate_isotropic_power`, which groups non-zero three-dimensional integer modes by the shell index `kx² + ky² + kz²` and reports deterministic shell wavenumber, mean coefficient power, and mode count. This makes the generated field measurable before physical Fourier normalization is selected.
+
+The diagnostic deliberately does not claim a cosmological `P(k)`: it does not divide by box volume, apply FFT conventions, deconvolve mesh-assignment windows, correct aliasing, or include transfer-function physics. Finite-volume normalization, resolution convergence, and external-spectrum comparison remain the next gates.
