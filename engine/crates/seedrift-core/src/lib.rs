@@ -13,6 +13,7 @@ pub mod cosmological_initial_conditions;
 pub mod cosmological_particle_mesh;
 pub mod cosmological_run;
 pub mod cosmological_snapshot;
+pub mod cosmological_spectrum;
 pub mod cosmology_background;
 pub mod decay_integrator;
 pub mod decay_network;
@@ -72,6 +73,9 @@ pub use cosmological_run::{
 };
 pub use cosmological_snapshot::{
     CosmologicalParticleSnapshot, CosmologicalSnapshotError, COSMOLOGICAL_SNAPSHOT_FORMAT_VERSION,
+};
+pub use cosmological_spectrum::{
+    CosmologicalSpectrumError, LinearPowerSpectrumSpec, COSMOLOGICAL_SPECTRUM_FORMAT_VERSION,
 };
 pub use cosmology_background::{
     FlrwBackgroundState, FlrwConstraintError, COSMOLOGICAL_CONSTANT_ID, COSMOLOGICAL_CONSTANT_UNIT,
