@@ -2050,3 +2050,9 @@ This is explicitly a reference realization with a simple dimensionless-power var
 Added `PeriodicFourierField::estimate_isotropic_power`, which groups non-zero three-dimensional integer modes by the shell index `kx² + ky² + kz²` and reports deterministic shell wavenumber, mean coefficient power, and mode count. This makes the generated field measurable before physical Fourier normalization is selected.
 
 The diagnostic deliberately does not claim a cosmological `P(k)`: it does not divide by box volume, apply FFT conventions, deconvolve mesh-assignment windows, correct aliasing, or include transfer-function physics. Finite-volume normalization, resolution convergence, and external-spectrum comparison remain the next gates.
+
+### Universe-generation foundation update 2026-12-15 — explicit finite-box reference scaling
+
+Added `DiscretePowerBin::reference_box_scaled_power`, which applies the declared comparison convention `V * <|delta_k|²>` with `V = L³`. This makes box-size scaling explicit instead of silently presenting raw coefficient power as a physical `P(k)`.
+
+The helper is intentionally labeled reference-only. Fourier normalization, particle-mesh assignment windows, aliasing, transfer functions, and external cosmological validation remain unresolved. It supports controlled box-size experiments but does not make the generator Planck-matched or observationally calibrated.

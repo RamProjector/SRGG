@@ -20,6 +20,24 @@ pub struct DiscretePowerBin {
     pub mode_count: u64,
 }
 
+impl DiscretePowerBin {
+    /// Applies the explicit reference convention `V * <|delta_k|^2>`.
+    ///
+    /// This is useful for comparing fixed coefficient conventions across box
+    /// sizes, but it is not a universal cosmological power-spectrum convention.
+    pub fn reference_box_scaled_power(&self, box_size_m: f64) -> Result<f64, FourierFieldError> {
+        if !box_size_m.is_finite() || box_size_m <= 0.0 {
+            return Err(FourierFieldError::InvalidGrid);
+        }
+        let scaled = self.mean_coefficient_power * box_size_m.powi(3);
+        if scaled.is_finite() {
+            Ok(scaled)
+        } else {
+            Err(FourierFieldError::NonFinitePower)
+        }
+    }
+}
+
 impl FourierCoefficient {
     pub fn new(
         wave_number: [i32; 3],
@@ -281,5 +299,13 @@ mod tests {
         assert_eq!(bins[1].mode_count, 1);
         assert_eq!(bins[1].mean_coefficient_power, 1.0);
         assert!(bins[0].wave_number_m_inverse < bins[1].wave_number_m_inverse);
+        assert_eq!(
+            bins[0].reference_box_scaled_power(100.0).unwrap(),
+            13_000_000.0
+        );
+        assert_eq!(
+            bins[0].reference_box_scaled_power(0.0),
+            Err(FourierFieldError::InvalidGrid)
+        );
     }
 }
