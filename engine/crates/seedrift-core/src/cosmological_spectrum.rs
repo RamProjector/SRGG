@@ -5,7 +5,11 @@
 //! stages must consume, and provides a bounded power-law reference evaluator
 //! for contract tests and controlled experiments.
 
-use crate::cosmological_run::SourceRevision;
+use crate::{
+    cosmological_fourier::{FourierCoefficient, FourierFieldError, PeriodicFourierField},
+    cosmological_run::SourceRevision,
+    random::SeededRng,
+};
 
 pub const COSMOLOGICAL_SPECTRUM_FORMAT_VERSION: u16 = 1;
 
@@ -118,6 +122,86 @@ impl LinearPowerSpectrumSpec {
         bytes.extend_from_slice(&self.source.revision().to_le_bytes());
         bytes
     }
+
+    /// Realize a deterministic 3D Gaussian mode set inside the declared domain.
+    ///
+    /// The coefficient variance uses the contract's dimensionless power as a
+    /// reference normalization. It is not a transfer-function or finite-volume
+    /// normalization and must not be used for precision cosmology claims.
+    pub fn realize_reference_modes(
+        &self,
+        cells_per_axis: u32,
+        box_size_m: f64,
+        seed: u64,
+    ) -> Result<PeriodicFourierField, SpectrumRealizationError> {
+        if cells_per_axis < 2 || !box_size_m.is_finite() || box_size_m <= 0.0 {
+            return Err(SpectrumRealizationError::InvalidGrid);
+        }
+        let mut rng = SeededRng::new(seed);
+        let mut coefficients = Vec::new();
+        let half = (cells_per_axis / 2) as i32;
+        let upper = if cells_per_axis.is_multiple_of(2) {
+            half
+        } else {
+            half + 1
+        };
+        for x in -half..upper {
+            for y in -half..upper {
+                for z in -half..upper {
+                    let mode = [x, y, z];
+                    if mode == [0, 0, 0] {
+                        continue;
+                    }
+                    let opposite = canonical_mode(cells_per_axis, [-x, -y, -z]);
+                    if mode > opposite {
+                        continue;
+                    }
+                    let wave_number = (x as f64).hypot((y as f64).hypot(z as f64))
+                        * std::f64::consts::TAU
+                        / box_size_m;
+                    if !self.contains_wave_number(wave_number) {
+                        continue;
+                    }
+                    let power = self
+                        .dimensionless_power_at(wave_number)
+                        .map_err(SpectrumRealizationError::Spectrum)?;
+                    let (real, imaginary) = if mode == opposite {
+                        (standard_normal(&mut rng) * power.sqrt(), 0.0)
+                    } else {
+                        let sigma = (0.5 * power).sqrt();
+                        (
+                            standard_normal(&mut rng) * sigma,
+                            standard_normal(&mut rng) * sigma,
+                        )
+                    };
+                    coefficients.push(FourierCoefficient::new(mode, real, imaginary)?);
+                    if mode != opposite {
+                        coefficients.push(FourierCoefficient::new(opposite, real, -imaginary)?);
+                    }
+                }
+            }
+        }
+        PeriodicFourierField::new(cells_per_axis, box_size_m, coefficients)
+            .map_err(SpectrumRealizationError::Fourier)
+    }
+}
+
+fn canonical_mode(cells_per_axis: u32, mut mode: [i32; 3]) -> [i32; 3] {
+    let half = (cells_per_axis / 2) as i32;
+    if cells_per_axis.is_multiple_of(2) {
+        for component in &mut mode {
+            if *component == half {
+                *component = -half;
+            }
+        }
+    }
+    mode
+}
+
+fn standard_normal(rng: &mut SeededRng) -> f64 {
+    let u = (1.0 - rng.next_f64()).max(f64::MIN_POSITIVE);
+    let v = rng.next_f64();
+    (-2.0 * u.ln()).sqrt() * (std::f64::consts::TAU * v).cos()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -126,6 +210,19 @@ pub enum CosmologicalSpectrumError {
     InvalidParameterRange,
     WaveNumberOutOfDomain,
     NonFiniteEvaluation,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum SpectrumRealizationError {
+    InvalidGrid,
+    Spectrum(CosmologicalSpectrumError),
+    Fourier(FourierFieldError),
+}
+
+impl From<FourierFieldError> for SpectrumRealizationError {
+    fn from(error: FourierFieldError) -> Self {
+        Self::Fourier(error)
+    }
 }
 
 #[cfg(test)]
@@ -169,5 +266,22 @@ mod tests {
             ),
             Err(CosmologicalSpectrumError::InvalidParameterRange)
         );
+    }
+
+    #[test]
+    fn reference_realization_is_deterministic_and_three_dimensional() {
+        let spec = spectrum();
+        let first = spec.realize_reference_modes(8, 1.0e3, 42).unwrap();
+        let second = spec.realize_reference_modes(8, 1.0e3, 42).unwrap();
+        assert_eq!(first, second);
+        assert_eq!(first.cells_per_axis(), 8);
+        assert!(first
+            .coefficients()
+            .iter()
+            .any(|coefficient| coefficient.wave_number[2] != 0));
+        assert!(first
+            .coefficients()
+            .iter()
+            .all(|coefficient| coefficient.real.is_finite() && coefficient.imaginary.is_finite()));
     }
 }
