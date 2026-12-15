@@ -9,6 +9,7 @@ pub mod ame_covariance_block2026;
 pub mod ame_reactions2026;
 pub mod conservation_diagnostics;
 pub mod coordinates;
+pub mod cosmological_initial_conditions;
 pub mod cosmological_particle_mesh;
 pub mod cosmological_run;
 pub mod cosmological_snapshot;
@@ -56,6 +57,9 @@ pub use conservation_diagnostics::{
     ControlVolumeId, SignedConservationValue,
 };
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d, Velocity3d};
+pub use cosmological_initial_conditions::{
+    generate_zeldovich, DensityMode, InitialConditionError, ZelDovichOptions,
+};
 pub use cosmological_particle_mesh::{
     hubble_rate_at_scale_factor, initial_scale_factor, ComovingParticle, CosmologicalParticleMesh,
     CosmologicalParticleMeshError, CosmologicalStepReport, CosmologicalTimeStep,
