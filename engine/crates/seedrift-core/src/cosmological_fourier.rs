@@ -15,9 +15,57 @@ pub struct FourierCoefficient {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DiscretePowerBin {
+    pub shell_index: u64,
     pub wave_number_m_inverse: f64,
     pub mean_coefficient_power: f64,
     pub mode_count: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PowerConvergenceReport {
+    pub matched_shell_count: u64,
+    pub max_relative_difference: f64,
+    pub mean_relative_difference: f64,
+}
+
+pub fn compare_overlapping_shells(
+    lower_resolution: &[DiscretePowerBin],
+    higher_resolution: &[DiscretePowerBin],
+) -> Result<PowerConvergenceReport, FourierFieldError> {
+    let higher = higher_resolution
+        .iter()
+        .map(|bin| (bin.shell_index, bin))
+        .collect::<BTreeMap<_, _>>();
+    let mut count = 0_u64;
+    let mut sum = 0.0;
+    let mut maximum: f64 = 0.0;
+    for lower in lower_resolution {
+        let Some(higher) = higher.get(&lower.shell_index) else {
+            continue;
+        };
+        let scale = lower
+            .mean_coefficient_power
+            .abs()
+            .max(higher.mean_coefficient_power.abs());
+        if !scale.is_finite() || scale == 0.0 {
+            return Err(FourierFieldError::InvalidPowerComparison);
+        }
+        let relative = (higher.mean_coefficient_power - lower.mean_coefficient_power).abs() / scale;
+        if !relative.is_finite() {
+            return Err(FourierFieldError::NonFinitePower);
+        }
+        count += 1;
+        sum += relative;
+        maximum = maximum.max(relative);
+    }
+    if count == 0 {
+        return Err(FourierFieldError::NoOverlappingShells);
+    }
+    Ok(PowerConvergenceReport {
+        matched_shell_count: count,
+        max_relative_difference: maximum,
+        mean_relative_difference: sum / count as f64,
+    })
 }
 
 impl DiscretePowerBin {
@@ -160,6 +208,7 @@ impl PeriodicFourierField {
                     return Err(FourierFieldError::NonFinitePower);
                 }
                 Ok(DiscretePowerBin {
+                    shell_index: shell,
                     wave_number_m_inverse: std::f64::consts::TAU * (shell as f64).sqrt()
                         / self.box_size_m,
                     mean_coefficient_power: mean,
@@ -227,6 +276,8 @@ pub enum FourierFieldError {
     NonRealSelfConjugateMode { wave_number: [i32; 3] },
     NoNonZeroModes,
     NonFinitePower,
+    InvalidPowerComparison,
+    NoOverlappingShells,
 }
 
 #[cfg(test)]
@@ -294,6 +345,7 @@ mod tests {
     fn discrete_power_is_shell_averaged_in_three_dimensions() {
         let bins = valid_field().estimate_isotropic_power().unwrap();
         assert_eq!(bins.len(), 2);
+        assert_eq!(bins[0].shell_index, 1);
         assert_eq!(bins[0].mode_count, 2);
         assert_eq!(bins[0].mean_coefficient_power, 13.0);
         assert_eq!(bins[1].mode_count, 1);
@@ -307,5 +359,8 @@ mod tests {
             bins[0].reference_box_scaled_power(0.0),
             Err(FourierFieldError::InvalidGrid)
         );
+        let report = compare_overlapping_shells(&bins, &bins).unwrap();
+        assert_eq!(report.matched_shell_count, 2);
+        assert_eq!(report.max_relative_difference, 0.0);
     }
 }

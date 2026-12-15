@@ -2056,3 +2056,9 @@ The diagnostic deliberately does not claim a cosmological `P(k)`: it does not di
 Added `DiscretePowerBin::reference_box_scaled_power`, which applies the declared comparison convention `V * <|delta_k|²>` with `V = L³`. This makes box-size scaling explicit instead of silently presenting raw coefficient power as a physical `P(k)`.
 
 The helper is intentionally labeled reference-only. Fourier normalization, particle-mesh assignment windows, aliasing, transfer functions, and external cosmological validation remain unresolved. It supports controlled box-size experiments but does not make the generator Planck-matched or observationally calibrated.
+
+### Universe-generation foundation update 2026-12-15 — overlapping-shell convergence report
+
+Added `compare_overlapping_shells`, which compares two 3D shell-power reports by integer shell index and returns matched-shell count, mean relative difference, and maximum relative difference. This supports controlled resolution and box-size experiments without pretending that convergence alone validates cosmological normalization.
+
+The report does not correct mesh-assignment windows, aliasing, transfer functions, or finite-volume conventions. It is an evidence-producing diagnostic, not a tuned acceptance threshold.
