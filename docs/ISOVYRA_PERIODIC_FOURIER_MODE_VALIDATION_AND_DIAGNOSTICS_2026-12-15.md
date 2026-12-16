@@ -26,9 +26,11 @@ This module validates a mode set and now exposes a shell-averaged coefficient-po
 
 ## Discrete coefficient-power diagnostic
 
-`PeriodicFourierField::estimate_isotropic_power` groups non-zero modes by the integer shell \(k_x^2+k_y^2+k_z^2\), computes \(|\delta_k|^2=\operatorname{Re}(\delta_k)^2+\operatorname{Im}(\delta_k)^2\), and reports the shell's mean coefficient power, physical shell wavenumber, and contributing mode count. Shells are sorted deterministically by integer radius. `DiscretePowerBin::reference_box_scaled_power` additionally applies the explicit reference convention \(V\langle|\delta_k|^2\rangle\) for controlled box-size comparisons.
+`PeriodicFourierField::estimate_isotropic_power` groups non-zero modes by the integer shell \(k_x^2+k_y^2+k_z^2\), computes \(|\delta_k|^2=\operatorname{Re}(\delta_k)^2+\operatorname{Im}(\delta_k)^2\), and reports the shell's mean coefficient power, physical shell wavenumber, and contributing mode count. Shells are sorted deterministically by integer radius. `estimate_isotropic_power_with_nyquist(false)` provides an explicit policy for excluding modes that touch an even grid's Nyquist surface. `DiscretePowerBin::reference_box_scaled_power` additionally applies the explicit reference convention \(V\langle|\delta_k|^2\rangle\) for controlled box-size comparisons.
 
 `compare_overlapping_shells` compares two reports by their integer shell index and returns matched-shell count, mean relative difference, and maximum relative difference. This is a convergence instrument for controlled resolution experiments; it is not an acceptance threshold and does not remove grid-assignment or aliasing systematics.
+
+Nyquist exclusion is a comparison policy, not a physical correction. It prevents a self-conjugate mode on an even coarse grid from being compared directly with an ordinary conjugate pair on a finer grid. Nyquist modes must still be handled explicitly in any production field solve.
 
 This diagnostic is intentionally lower-level than a cosmological \(P(k)\) estimator. The box-scaled helper is a declared comparison convention, not a universal physical normalization: it does not infer FFT normalization, correct particle-mesh assignment windows, account for aliasing, or compare against a transfer-function prediction. Its purpose is to make deterministic mode generation measurable before those physical conventions are added.
 

@@ -2068,3 +2068,9 @@ The report does not correct mesh-assignment windows, aliasing, transfer function
 Changed deterministic reference Fourier realization streams from traversal-order consumption to canonical-mode-keyed streams. Identical integer modes therefore receive identical reference draws when represented in both lower- and higher-resolution 3D grids. A controlled odd-grid 3³-versus-7³ test confirms zero difference across their shared non-Nyquist shell reports.
 
 This isolates one experimental variable for convergence studies; it does not establish physical convergence. Mesh windows, aliasing, finite-volume normalization, transfer functions, and external validation remain required.
+
+### Universe-generation foundation update 2026-12-16 — explicit Nyquist comparison policy
+
+Added `estimate_isotropic_power_with_nyquist`, allowing convergence reports to exclude modes touching an even grid's Nyquist surface. This avoids comparing a coarse-grid self-conjugate Nyquist mode with an ordinary conjugate pair on a finer grid. The default estimator still includes Nyquist modes; exclusion is an explicit comparison policy rather than a physical correction.
+
+Production Fourier solves must still handle Nyquist modes explicitly. FFT normalization, assignment windows, aliasing, transfer functions, and external cosmological validation remain unfinished.

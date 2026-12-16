@@ -178,8 +178,29 @@ impl PeriodicFourierField {
     /// This diagnoses the stored coefficients; it is not yet a physical power
     /// spectrum estimator with FFT normalization, windows, or deconvolution.
     pub fn estimate_isotropic_power(&self) -> Result<Vec<DiscretePowerBin>, FourierFieldError> {
+        self.estimate_isotropic_power_with_nyquist(true)
+    }
+
+    /// Estimate shell power while optionally excluding modes touching Nyquist.
+    ///
+    /// Exclusion is useful for cross-resolution studies because an even-grid
+    /// Nyquist mode is self-conjugate while the corresponding lower-wavenumber
+    /// mode on a finer grid is not.
+    pub fn estimate_isotropic_power_with_nyquist(
+        &self,
+        include_nyquist: bool,
+    ) -> Result<Vec<DiscretePowerBin>, FourierFieldError> {
         let mut shells = BTreeMap::<u64, (f64, u64)>::new();
         for coefficient in &self.coefficients {
+            if !include_nyquist
+                && self.cells_per_axis.is_multiple_of(2)
+                && coefficient
+                    .wave_number
+                    .iter()
+                    .any(|component| component.abs() == (self.cells_per_axis / 2) as i32)
+            {
+                continue;
+            }
             let [x, y, z] = coefficient.wave_number;
             let shell =
                 (x as i64).pow(2) as u64 + (y as i64).pow(2) as u64 + (z as i64).pow(2) as u64;
@@ -358,6 +379,13 @@ mod tests {
         assert_eq!(
             bins[0].reference_box_scaled_power(0.0),
             Err(FourierFieldError::InvalidGrid)
+        );
+        assert_eq!(
+            valid_field()
+                .estimate_isotropic_power_with_nyquist(false)
+                .unwrap()
+                .len(),
+            1
         );
         let report = compare_overlapping_shells(&bins, &bins).unwrap();
         assert_eq!(report.matched_shell_count, 2);
