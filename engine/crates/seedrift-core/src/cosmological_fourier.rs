@@ -282,6 +282,39 @@ impl PeriodicFourierField {
         &self.coefficients
     }
 
+    /// Reconstruct a dimensionless density contrast on the periodic lattice.
+    ///
+    /// This is a direct inverse-series reference calculation, normalized by `N^3`;
+    /// it is intentionally not an FFT implementation or a physical density solver.
+    pub fn reconstruct_reference_density_lattice(&self) -> Result<Vec<f64>, FourierFieldError> {
+        let cells = self.cells_per_axis as usize;
+        let normalization = (self.cells_per_axis as f64).powi(3);
+        let mut density = Vec::with_capacity(cells * cells * cells);
+        for x in 0..cells {
+            for y in 0..cells {
+                for z in 0..cells {
+                    let base = [x as f64, y as f64, z as f64];
+                    let mut contrast = 0.0;
+                    for coefficient in &self.coefficients {
+                        let phase = std::f64::consts::TAU
+                            * (coefficient.wave_number[0] as f64 * base[0]
+                                + coefficient.wave_number[1] as f64 * base[1]
+                                + coefficient.wave_number[2] as f64 * base[2])
+                            / self.cells_per_axis as f64;
+                        let (sine, cosine) = phase.sin_cos();
+                        contrast += coefficient.real * cosine - coefficient.imaginary * sine;
+                    }
+                    let value = contrast / normalization;
+                    if !value.is_finite() {
+                        return Err(FourierFieldError::NonFiniteDensityValue);
+                    }
+                    density.push(value);
+                }
+            }
+        }
+        Ok(density)
+    }
+
     /// Solve the periodic first-order displacement relation mode by mode.
     ///
     /// This uses `Psi(k) = i k delta(k) / |k|^2` with integer lattice wave
@@ -455,6 +488,7 @@ pub enum FourierFieldError {
     InvalidMassDiagnostic,
     PositionOutsidePeriodicBox,
     NonFiniteMassDiagnostic,
+    NonFiniteDensityValue,
 }
 
 #[cfg(test)]
@@ -588,5 +622,17 @@ mod tests {
             diagnose_periodic_lattice_mass(&invalid, 100.0, 2.5, 1280.0),
             Err(FourierFieldError::PositionOutsidePeriodicBox)
         );
+    }
+
+    #[test]
+    fn reference_density_reconstruction_is_finite_deterministic_and_zero_mean() {
+        let field = valid_field();
+        let first = field.reconstruct_reference_density_lattice().unwrap();
+        let second = field.reconstruct_reference_density_lattice().unwrap();
+        assert_eq!(first, second);
+        assert_eq!(first.len(), 512);
+        assert!(first.iter().all(|value| value.is_finite()));
+        let mean = first.iter().sum::<f64>() / first.len() as f64;
+        assert!(mean.abs() < 1.0e-15);
     }
 }

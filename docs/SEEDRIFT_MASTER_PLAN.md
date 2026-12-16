@@ -2114,3 +2114,9 @@ This is a named reference convention, not a gauge transformation, growth-factor 
 Added `LinearPowerSpectrumSpec::realize_reference_modes_with_transfer`. It evaluates the bounded sampled transfer table at each 3D lattice wavenumber, converts the declared reference amplitude into coefficient variance, preserves mode-keyed Gaussian streams, handles self-conjugate Nyquist modes, and rebuilds Hermitian partners before validation.
 
 This is the first generator path connecting transfer-table data to Fourier density coefficients. It remains a reference realization: finite-volume normalization, gauge conversion, species evolution, FFT synthesis, 2LPT, and external spectrum validation are still unfinished.
+
+## 2026-12-16 — Direct periodic density-field reconstruction
+
+Added `PeriodicFourierField::reconstruct_reference_density_lattice`, a deterministic direct inverse-series evaluation over the validated 3D periodic lattice with explicit `N^3` normalization. The regression test checks finite values, replay determinism, and zero mean.
+
+This creates a reconstructed field state for later natural evolution; it does not force structure or life. It remains a reference sum rather than an FFT, particle-mesh assignment scheme, or calibrated physical density solver. The engine's intended long-term behavior remains rule-and-initial-condition driven: later stages must let chemistry, ecology, and evolution produce or fail to produce life rather than injecting an outcome.

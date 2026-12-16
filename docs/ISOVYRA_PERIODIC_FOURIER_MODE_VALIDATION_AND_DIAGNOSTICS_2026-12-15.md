@@ -48,6 +48,8 @@ This is a mode-by-mode reference solve, not an inverse FFT or a complete Zel'dov
 
 `diagnose_periodic_lattice_mass` provides the corresponding particle boundary. Given the displaced positions, box size, particle mass, and expected total mass, it validates that every coordinate lies in the half-open periodic interval \\(0,L\\), reports the particle count and total mass, and returns the signed mass residual. This establishes a conservation diagnostic without silently inferring a particle mass from cosmological parameters. It is a count-and-ledger check, not a density-field reconstruction, collision check, or proof that the displacement map is free of shell crossing.
 
+`reconstruct_reference_density_lattice` now evaluates the validated complex coefficients directly on the periodic `N^3` lattice using the real inverse series and an explicit `N^3` normalization. It returns a deterministic dimensionless density-contrast field, rejects non-finite values, and is tested for zero mean. This is the first field-state reconstruction after Fourier realization, but it is a direct reference sum rather than an FFT, a particle-mesh assignment/deassignment scheme, or a calibrated physical density solver.
+
 This diagnostic is intentionally lower-level than a cosmological \(P(k)\) estimator. The box-scaled helper is a declared comparison convention, not a universal physical normalization: it does not infer FFT normalization, correct particle-mesh assignment windows, account for aliasing, or compare against a transfer-function prediction. Its purpose is to make deterministic mode generation measurable before those physical conventions are added.
 
 ## Next Fourier work
