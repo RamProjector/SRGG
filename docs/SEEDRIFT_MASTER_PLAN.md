@@ -2102,3 +2102,9 @@ This is an input boundary only. It does not evaluate CLASS/CAMB transfer functio
 Added `SampledTransferFunction`, which accepts at least two finite, strictly increasing `(k, T)` samples inside a previously declared transfer contract. It evaluates by linear interpolation in `ln(k)` and rejects all out-of-domain queries rather than extrapolating. This creates a deterministic adapter boundary for future CLASS/CAMB or imported-table integrations.
 
 The evaluator does not smooth samples, estimate interpolation uncertainty, select a gauge, infer normalization, or validate the source physics. It is appropriate for controlled engine tests and contract integration, not yet for precision cosmological initialization.
+
+## 2026-12-16 — Reference transfer-to-density amplitude adapter
+
+Added `SampledTransferFunction::reference_density_amplitude_at`. For a table declared relative to primordial curvature, it combines the sampled transfer value with the square root of the declared primordial reference power; for a table declared relative to reference matter contrast, it returns the sampled amplitude unchanged. The normalization branch is explicit and tested.
+
+This is a named reference convention, not a gauge transformation, growth-factor calculation, matter-power normalization, or validated cosmological initial-condition pipeline. Physical transfer evolution and calibrated density-mode construction remain future work.

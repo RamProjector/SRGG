@@ -190,6 +190,34 @@ impl SampledTransferFunction {
             Err(CosmologicalSpectrumError::NonFiniteEvaluation)
         }
     }
+
+    /// Converts the sampled transfer value to a declared reference density amplitude.
+    ///
+    /// This is not a physical gauge conversion or matter-spectrum normalization. For a
+    /// primordial-curvature-normalized table, the power-law reference amplitude supplies the
+    /// square-root primordial factor. A reference-matter-contrast table is already interpreted
+    /// as a density-amplitude multiplier and is returned unchanged.
+    pub fn reference_density_amplitude_at(
+        &self,
+        primordial_spectrum: &LinearPowerSpectrumSpec,
+        wave_number_m_inverse: f64,
+    ) -> Result<f64, CosmologicalSpectrumError> {
+        let transfer = self.evaluate(wave_number_m_inverse)?;
+        let amplitude = match self.contract.normalization {
+            TransferFunctionNormalization::RelativeToPrimordialCurvature => {
+                transfer
+                    * primordial_spectrum
+                        .dimensionless_power_at(wave_number_m_inverse)?
+                        .sqrt()
+            }
+            TransferFunctionNormalization::RelativeToReferenceMatterContrast => transfer,
+        };
+        if amplitude.is_finite() {
+            Ok(amplitude)
+        } else {
+            Err(CosmologicalSpectrumError::NonFiniteEvaluation)
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -497,6 +525,14 @@ mod tests {
             vec![(1.0, 0.5), (1.0, 0.4)]
         )
         .is_err());
+        assert!(
+            (table
+                .reference_density_amplitude_at(&spectrum(), 0.01)
+                .unwrap()
+                - 0.75 * 2.1e-9_f64.sqrt() * (0.01_f64 / 0.05).powf((0.96_f64 - 1.0) / 2.0))
+            .abs()
+                < 1.0e-15
+        );
     }
 
     #[test]

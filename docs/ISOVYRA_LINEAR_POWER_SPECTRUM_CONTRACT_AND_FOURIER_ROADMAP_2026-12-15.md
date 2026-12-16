@@ -79,3 +79,11 @@ The realization stream is now keyed by the canonical integer mode and seed rathe
 This contract deliberately carries assumptions without evaluating a transfer function. It is not a CLASS or CAMB backend, does not choose a gauge, does not derive species transfer functions, and does not convert primordial curvature into matter density. A future backend must provide sampled or evaluable transfer data with units, interpolation/error policy, cosmological parameter provenance, and independent validation before it can feed the displacement pipeline.
 
 `SampledTransferFunction` now provides that data boundary in its smallest deterministic form: at least two finite, strictly increasing samples inside the contract domain, with linear interpolation in `ln(k)` and explicit rejection of out-of-domain queries. It does not extrapolate, smooth, estimate interpolation uncertainty, or alter the sample normalization. The table is therefore suitable for controlled engine tests and adapter integration, not yet for precision cosmology.
+
+`reference_density_amplitude_at` is the first explicit adapter from the primordial reference spectrum and sampled transfer value to a density-mode amplitude. For a table declared relative to primordial curvature it returns
+
+\[
+\delta_{\rm ref}(k)=T(k)\sqrt{\Delta^2_{\mathcal R}(k)},
+\]
+
+while a table declared relative to a reference matter contrast returns its sampled amplitude unchanged. Both branches are intentionally named reference conventions. This is not a gauge transformation, growth-factor calculation, matter-power normalization, or validated physical initial-condition pipeline.
