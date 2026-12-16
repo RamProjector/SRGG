@@ -28,6 +28,57 @@ pub struct DisplacementMode {
     pub imaginary: [f64; 3],
 }
 
+/// Applies dimensionless reference displacement modes to a periodic cubic lattice.
+pub fn apply_reference_displacement_to_lattice(
+    cells_per_axis: u32,
+    box_size_m: f64,
+    modes: &[DisplacementMode],
+    amplitude: f64,
+) -> Result<Vec<[f64; 3]>, FourierFieldError> {
+    if cells_per_axis < 2 || !box_size_m.is_finite() || box_size_m <= 0.0 || !amplitude.is_finite()
+    {
+        return Err(FourierFieldError::InvalidDisplacementApplication);
+    }
+    let cells = cells_per_axis as usize;
+    let normalization = (cells_per_axis as f64).powi(3);
+    let mut positions = Vec::with_capacity(cells * cells * cells);
+    for x in 0..cells {
+        for y in 0..cells {
+            for z in 0..cells {
+                let base = [x as f64, y as f64, z as f64];
+                let mut displacement = [0.0; 3];
+                for mode in modes {
+                    let phase = std::f64::consts::TAU
+                        * (mode.wave_number[0] as f64 * base[0]
+                            + mode.wave_number[1] as f64 * base[1]
+                            + mode.wave_number[2] as f64 * base[2])
+                        / cells_per_axis as f64;
+                    let (sine, cosine) = phase.sin_cos();
+                    for (component, value) in displacement.iter_mut().enumerate() {
+                        *value += mode.real[component] * cosine - mode.imaginary[component] * sine;
+                    }
+                }
+                let position = [
+                    (box_size_m * (base[0] / cells_per_axis as f64)
+                        + amplitude * displacement[0] / normalization)
+                        .rem_euclid(box_size_m),
+                    (box_size_m * (base[1] / cells_per_axis as f64)
+                        + amplitude * displacement[1] / normalization)
+                        .rem_euclid(box_size_m),
+                    (box_size_m * (base[2] / cells_per_axis as f64)
+                        + amplitude * displacement[2] / normalization)
+                        .rem_euclid(box_size_m),
+                ];
+                if position.iter().any(|value| !value.is_finite()) {
+                    return Err(FourierFieldError::NonFiniteDisplacedPosition);
+                }
+                positions.push(position);
+            }
+        }
+    }
+    Ok(positions)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PowerConvergenceReport {
     pub matched_shell_count: u64,
@@ -348,6 +399,8 @@ pub enum FourierFieldError {
     NoOverlappingShells,
     InvalidDisplacementSolve,
     NonFiniteDisplacement,
+    InvalidDisplacementApplication,
+    NonFiniteDisplacedPosition,
 }
 
 #[cfg(test)]
@@ -456,5 +509,17 @@ mod tests {
             .unwrap();
         assert_eq!(opposite.real, mode.real);
         assert_eq!(opposite.imaginary, mode.imaginary.map(|value| -value));
+    }
+
+    #[test]
+    fn reference_displacement_application_is_deterministic_and_periodic() {
+        let modes = valid_field().solve_reference_displacement().unwrap();
+        let first = apply_reference_displacement_to_lattice(8, 100.0, &modes, 10.0).unwrap();
+        let second = apply_reference_displacement_to_lattice(8, 100.0, &modes, 10.0).unwrap();
+        assert_eq!(first, second);
+        assert_eq!(first.len(), 512);
+        assert!(first
+            .iter()
+            .all(|position| position.iter().all(|value| (0.0..100.0).contains(value))));
     }
 }

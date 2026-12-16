@@ -2080,3 +2080,9 @@ Production Fourier solves must still handle Nyquist modes explicitly. FFT normal
 Added `PeriodicFourierField::solve_reference_displacement`, applying the first-order relation `Psi(k) = i k delta(k) / |k|²` to non-zero validated 3D modes. It returns typed three-component complex displacement modes, excludes the arbitrary mean displacement, and tests longitudinal structure plus Hermitian pairing.
 
 This is a mode-by-mode reference solve, not an inverse FFT or a complete Zel'dovich initializer. Growth factors, physical units, transfer functions, particle interpolation, 2LPT, and external displacement validation remain unfinished.
+
+## 2026-12-16 — Reference displacement application bridge
+
+The periodic Fourier reference layer now includes `apply_reference_displacement_to_lattice`. This deterministic bridge evaluates typed complex displacement modes directly on an `N^3` periodic lattice, applies an explicit dimensionless amplitude, converts lattice coordinates into a declared physical box, and wraps positions with periodic remainder arithmetic. It rejects invalid cell counts, box geometry, amplitudes, and non-finite positions, and a regression test verifies deterministic replay, periodic bounds, and the expected particle count.
+
+This remains a reference calculation rather than a production FFT/inverse-FFT initializer. The amplitude does not silently encode a scale factor, growth factor, transfer function, or physical cosmological normalization. The next scientific gate is to connect the bridge to explicit particle mass/count diagnostics and then define the transfer-function and finite-volume normalization boundary before claiming calibrated initial conditions.

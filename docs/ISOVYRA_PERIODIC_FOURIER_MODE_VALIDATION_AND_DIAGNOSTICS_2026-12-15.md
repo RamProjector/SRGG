@@ -22,7 +22,7 @@ The zero mode is required to vanish because the density contrast is defined rela
 
 ## Explicit non-scope
 
-This module validates a mode set and now exposes a shell-averaged coefficient-power diagnostic. It does not perform an FFT, inverse FFT, physical power-spectrum normalization, deconvolution, window correction, transfer-function calculation, or particle displacement solve. It also does not claim that a valid Hermitian mode set is observationally calibrated. Those are separate numerical and scientific gates.
+This module validates a mode set and exposes shell-averaged coefficient-power and reference displacement diagnostics. It does not perform an FFT, inverse FFT, physical power-spectrum normalization, deconvolution, window correction, transfer-function calculation, or a complete particle displacement pipeline. It also does not claim that a valid Hermitian mode set is observationally calibrated. Those are separate numerical and scientific gates.
 
 ## Discrete coefficient-power diagnostic
 
@@ -44,11 +44,13 @@ to each non-zero integer mode and returns typed three-component complex displace
 
 This is a mode-by-mode reference solve, not an inverse FFT or a complete Zel'dovich initializer. The mode uses dimensionless integer wave vectors; scale-factor growth, physical box units, transfer functions, particle interpolation, 2LPT, and external displacement validation remain outside the implementation.
 
+`apply_reference_displacement_to_lattice` is the next deliberately narrow bridge. It evaluates the returned complex modes directly on a cubic periodic lattice, applies an explicit dimensionless amplitude, converts lattice coordinates into a declared physical box, and wraps every coordinate with periodic remainder arithmetic. It reports a deterministic `N^3` position array and rejects invalid geometry or non-finite output. The direct mode sum is an inspectable reference calculation with cubic cost in the number of lattice cells and modes; it is not an FFT-based production initializer. The amplitude has no implicit scale-factor, growth-factor, transfer-function, or physical normalization meaning.
+
 This diagnostic is intentionally lower-level than a cosmological \(P(k)\) estimator. The box-scaled helper is a declared comparison convention, not a universal physical normalization: it does not infer FFT normalization, correct particle-mesh assignment windows, account for aliasing, or compare against a transfer-function prediction. Its purpose is to make deterministic mode generation measurable before those physical conventions are added.
 
 ## Next Fourier work
 
-The next implementation should add physical finite-volume normalization around this diagnostic, then enforce finite-box corrections, an explicit aliasing policy, grid-resolution convergence, and comparison with a trusted external implementation. Acceptance should include zero mean, total-mass conservation, mode-by-mode reality checks, and Nyquist rejection.
+The next implementation should add physical finite-volume normalization around this diagnostic, then enforce finite-box corrections, an explicit aliasing policy, grid-resolution convergence, and comparison with a trusted external implementation. Acceptance should include zero mean, total-mass conservation, mode-by-mode reality checks, periodic particle-count/mass diagnostics, and Nyquist rejection.
 
 ## References
 
