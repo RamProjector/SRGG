@@ -391,6 +391,66 @@ impl LinearPowerSpectrumSpec {
         PeriodicFourierField::new(cells_per_axis, box_size_m, coefficients)
             .map_err(SpectrumRealizationError::Fourier)
     }
+
+    /// Realize modes using a bounded sampled transfer function and the reference adapter.
+    pub fn realize_reference_modes_with_transfer(
+        &self,
+        transfer: &SampledTransferFunction,
+        cells_per_axis: u32,
+        box_size_m: f64,
+        seed: u64,
+    ) -> Result<PeriodicFourierField, SpectrumRealizationError> {
+        if cells_per_axis < 2 || !box_size_m.is_finite() || box_size_m <= 0.0 {
+            return Err(SpectrumRealizationError::InvalidGrid);
+        }
+        let mut coefficients = Vec::new();
+        let half = (cells_per_axis / 2) as i32;
+        let upper = if cells_per_axis.is_multiple_of(2) {
+            half
+        } else {
+            half + 1
+        };
+        for x in -half..upper {
+            for y in -half..upper {
+                for z in -half..upper {
+                    let mode = [x, y, z];
+                    if mode == [0, 0, 0] {
+                        continue;
+                    }
+                    let opposite = canonical_mode(cells_per_axis, [-x, -y, -z]);
+                    if mode > opposite {
+                        continue;
+                    }
+                    let wave_number = (x as f64).hypot((y as f64).hypot(z as f64))
+                        * std::f64::consts::TAU
+                        / box_size_m;
+                    let amplitude = match transfer.reference_density_amplitude_at(self, wave_number)
+                    {
+                        Ok(value) => value,
+                        Err(CosmologicalSpectrumError::WaveNumberOutOfDomain) => continue,
+                        Err(error) => return Err(SpectrumRealizationError::Spectrum(error)),
+                    };
+                    let power = amplitude * amplitude;
+                    let mut rng = SeededRng::new(mode_seed(seed, mode));
+                    let (real, imaginary) = if mode == opposite {
+                        (standard_normal(&mut rng) * amplitude.abs(), 0.0)
+                    } else {
+                        let sigma = (0.5 * power).sqrt();
+                        (
+                            standard_normal(&mut rng) * sigma,
+                            standard_normal(&mut rng) * sigma,
+                        )
+                    };
+                    coefficients.push(FourierCoefficient::new(mode, real, imaginary)?);
+                    if mode != opposite {
+                        coefficients.push(FourierCoefficient::new(opposite, real, -imaginary)?);
+                    }
+                }
+            }
+        }
+        PeriodicFourierField::new(cells_per_axis, box_size_m, coefficients)
+            .map_err(SpectrumRealizationError::Fourier)
+    }
 }
 
 fn canonical_mode(cells_per_axis: u32, mut mode: [i32; 3]) -> [i32; 3] {
@@ -533,6 +593,17 @@ mod tests {
             .abs()
                 < 1.0e-15
         );
+        let first = spectrum()
+            .realize_reference_modes_with_transfer(&table, 8, 1.0e3, 42)
+            .unwrap();
+        let second = spectrum()
+            .realize_reference_modes_with_transfer(&table, 8, 1.0e3, 42)
+            .unwrap();
+        assert_eq!(first, second);
+        assert!(first
+            .coefficients()
+            .iter()
+            .any(|coefficient| coefficient.wave_number[2] != 0));
     }
 
     #[test]

@@ -87,3 +87,7 @@ This contract deliberately carries assumptions without evaluating a transfer fun
 \]
 
 while a table declared relative to a reference matter contrast returns its sampled amplitude unchanged. Both branches are intentionally named reference conventions. This is not a gauge transformation, growth-factor calculation, matter-power normalization, or validated physical initial-condition pipeline.
+
+`LinearPowerSpectrumSpec::realize_reference_modes_with_transfer` now consumes the bounded sampled table. It uses the adapter's reference amplitude at each 3D lattice wavenumber, derives the corresponding coefficient variance, keys Gaussian draws by the canonical mode and seed, retains explicit Nyquist/self-conjugate handling, and rebuilds Hermitian partners before passing the set through `PeriodicFourierField`. Modes outside the shared table domain are skipped; malformed transfer samples fail closed.
+
+This is the first deterministic generator path that connects a transfer-table input to Fourier density coefficients, but it remains a reference realization. It does not add finite-volume normalization, species evolution, gauge conversion, FFT synthesis, 2LPT, or external power-spectrum validation.

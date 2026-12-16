@@ -2108,3 +2108,9 @@ The evaluator does not smooth samples, estimate interpolation uncertainty, selec
 Added `SampledTransferFunction::reference_density_amplitude_at`. For a table declared relative to primordial curvature, it combines the sampled transfer value with the square root of the declared primordial reference power; for a table declared relative to reference matter contrast, it returns the sampled amplitude unchanged. The normalization branch is explicit and tested.
 
 This is a named reference convention, not a gauge transformation, growth-factor calculation, matter-power normalization, or validated cosmological initial-condition pipeline. Physical transfer evolution and calibrated density-mode construction remain future work.
+
+## 2026-12-16 — Transfer-aware deterministic Fourier realization
+
+Added `LinearPowerSpectrumSpec::realize_reference_modes_with_transfer`. It evaluates the bounded sampled transfer table at each 3D lattice wavenumber, converts the declared reference amplitude into coefficient variance, preserves mode-keyed Gaussian streams, handles self-conjugate Nyquist modes, and rebuilds Hermitian partners before validation.
+
+This is the first generator path connecting transfer-table data to Fourier density coefficients. It remains a reference realization: finite-volume normalization, gauge conversion, species evolution, FFT synthesis, 2LPT, and external spectrum validation are still unfinished.
