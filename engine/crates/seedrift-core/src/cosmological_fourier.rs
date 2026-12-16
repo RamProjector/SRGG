@@ -28,6 +28,57 @@ pub struct DisplacementMode {
     pub imaginary: [f64; 3],
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PeriodicLatticeMassReport {
+    pub particle_count: u64,
+    pub particle_mass_kg: f64,
+    pub total_mass_kg: f64,
+    pub expected_total_mass_kg: f64,
+    pub mass_residual_kg: f64,
+    pub positions_within_box: bool,
+}
+
+pub fn diagnose_periodic_lattice_mass(
+    positions: &[[f64; 3]],
+    box_size_m: f64,
+    particle_mass_kg: f64,
+    expected_total_mass_kg: f64,
+) -> Result<PeriodicLatticeMassReport, FourierFieldError> {
+    if positions.is_empty()
+        || !box_size_m.is_finite()
+        || box_size_m <= 0.0
+        || !particle_mass_kg.is_finite()
+        || particle_mass_kg < 0.0
+        || !expected_total_mass_kg.is_finite()
+        || expected_total_mass_kg < 0.0
+    {
+        return Err(FourierFieldError::InvalidMassDiagnostic);
+    }
+    let positions_within_box = positions.iter().all(|position| {
+        position
+            .iter()
+            .all(|value| value.is_finite() && (0.0..box_size_m).contains(value))
+    });
+    if !positions_within_box {
+        return Err(FourierFieldError::PositionOutsidePeriodicBox);
+    }
+    let particle_count =
+        u64::try_from(positions.len()).map_err(|_| FourierFieldError::InvalidMassDiagnostic)?;
+    let total_mass_kg = particle_count as f64 * particle_mass_kg;
+    let mass_residual_kg = total_mass_kg - expected_total_mass_kg;
+    if !total_mass_kg.is_finite() || !mass_residual_kg.is_finite() {
+        return Err(FourierFieldError::NonFiniteMassDiagnostic);
+    }
+    Ok(PeriodicLatticeMassReport {
+        particle_count,
+        particle_mass_kg,
+        total_mass_kg,
+        expected_total_mass_kg,
+        mass_residual_kg,
+        positions_within_box,
+    })
+}
+
 /// Applies dimensionless reference displacement modes to a periodic cubic lattice.
 pub fn apply_reference_displacement_to_lattice(
     cells_per_axis: u32,
@@ -401,6 +452,9 @@ pub enum FourierFieldError {
     NonFiniteDisplacement,
     InvalidDisplacementApplication,
     NonFiniteDisplacedPosition,
+    InvalidMassDiagnostic,
+    PositionOutsidePeriodicBox,
+    NonFiniteMassDiagnostic,
 }
 
 #[cfg(test)]
@@ -521,5 +575,18 @@ mod tests {
         assert!(first
             .iter()
             .all(|position| position.iter().all(|value| (0.0..100.0).contains(value))));
+
+        let report = diagnose_periodic_lattice_mass(&first, 100.0, 2.5, 512.0 * 2.5).unwrap();
+        assert_eq!(report.particle_count, 512);
+        assert_eq!(report.total_mass_kg, 1280.0);
+        assert_eq!(report.mass_residual_kg, 0.0);
+        assert!(report.positions_within_box);
+
+        let mut invalid = first;
+        invalid[0][0] = 100.0;
+        assert_eq!(
+            diagnose_periodic_lattice_mass(&invalid, 100.0, 2.5, 1280.0),
+            Err(FourierFieldError::PositionOutsidePeriodicBox)
+        );
     }
 }
