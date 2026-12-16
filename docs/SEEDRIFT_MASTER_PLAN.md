@@ -2062,3 +2062,9 @@ The helper is intentionally labeled reference-only. Fourier normalization, parti
 Added `compare_overlapping_shells`, which compares two 3D shell-power reports by integer shell index and returns matched-shell count, mean relative difference, and maximum relative difference. This supports controlled resolution and box-size experiments without pretending that convergence alone validates cosmological normalization.
 
 The report does not correct mesh-assignment windows, aliasing, transfer functions, or finite-volume conventions. It is an evidence-producing diagnostic, not a tuned acceptance threshold.
+
+### Universe-generation foundation update 2026-12-15 — mode-keyed resolution replay
+
+Changed deterministic reference Fourier realization streams from traversal-order consumption to canonical-mode-keyed streams. Identical integer modes therefore receive identical reference draws when represented in both lower- and higher-resolution 3D grids. A controlled odd-grid 3³-versus-7³ test confirms zero difference across their shared non-Nyquist shell reports.
+
+This isolates one experimental variable for convergence studies; it does not establish physical convergence. Mesh windows, aliasing, finite-volume normalization, transfer functions, and external validation remain required.

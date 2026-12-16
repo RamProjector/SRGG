@@ -137,7 +137,6 @@ impl LinearPowerSpectrumSpec {
         if cells_per_axis < 2 || !box_size_m.is_finite() || box_size_m <= 0.0 {
             return Err(SpectrumRealizationError::InvalidGrid);
         }
-        let mut rng = SeededRng::new(seed);
         let mut coefficients = Vec::new();
         let half = (cells_per_axis / 2) as i32;
         let upper = if cells_per_axis.is_multiple_of(2) {
@@ -165,6 +164,7 @@ impl LinearPowerSpectrumSpec {
                     let power = self
                         .dimensionless_power_at(wave_number)
                         .map_err(SpectrumRealizationError::Spectrum)?;
+                    let mut rng = SeededRng::new(mode_seed(seed, mode));
                     let (real, imaginary) = if mode == opposite {
                         (standard_normal(&mut rng) * power.sqrt(), 0.0)
                     } else {
@@ -202,6 +202,15 @@ fn standard_normal(rng: &mut SeededRng) -> f64 {
     let u = (1.0 - rng.next_f64()).max(f64::MIN_POSITIVE);
     let v = rng.next_f64();
     (-2.0 * u.ln()).sqrt() * (std::f64::consts::TAU * v).cos()
+}
+
+fn mode_seed(seed: u64, mode: [i32; 3]) -> u64 {
+    let mut value = seed ^ 0xD1B5_4A32_D192_ED03;
+    for component in mode {
+        value ^= (component as i64 as u64).wrapping_add(0x9E37_79B9_7F4A_7C15);
+        value = value.rotate_left(27).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    }
+    value ^ (value >> 31)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -283,5 +292,17 @@ mod tests {
             .coefficients()
             .iter()
             .all(|coefficient| coefficient.real.is_finite() && coefficient.imaginary.is_finite()));
+    }
+
+    #[test]
+    fn overlapping_resolution_shells_reuse_mode_keyed_randomness() {
+        let spec = spectrum();
+        let lower = spec.realize_reference_modes(3, 1.0e3, 42).unwrap();
+        let higher = spec.realize_reference_modes(7, 1.0e3, 42).unwrap();
+        let lower_power = lower.estimate_isotropic_power().unwrap();
+        let higher_power = higher.estimate_isotropic_power().unwrap();
+        let report = crate::compare_overlapping_shells(&lower_power, &higher_power).unwrap();
+        assert!(report.matched_shell_count > 0);
+        assert_eq!(report.max_relative_difference, 0.0);
     }
 }
