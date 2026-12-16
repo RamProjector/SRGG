@@ -82,6 +82,7 @@ pub use cosmological_snapshot::{
 };
 pub use cosmological_spectrum::{
     CosmologicalSpectrumError, LinearPowerSpectrumSpec, SpectrumRealizationError,
+    TransferFunctionInputContract, TransferFunctionNormalization, TransferFunctionSpecies,
     COSMOLOGICAL_SPECTRUM_FORMAT_VERSION,
 };
 pub use cosmology_background::{

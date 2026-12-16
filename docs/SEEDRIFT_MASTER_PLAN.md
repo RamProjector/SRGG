@@ -2090,3 +2090,9 @@ This remains a reference calculation rather than a production FFT/inverse-FFT in
 ## 2026-12-16 — Periodic lattice count and mass diagnostics
 
 Added `diagnose_periodic_lattice_mass` beside the reference displacement bridge. It validates that all displaced particle coordinates remain in the half-open periodic box interval, counts particles, multiplies by an explicitly supplied particle mass, and reports the signed residual against an explicitly supplied expected total mass. This is a conservation ledger and boundary check, not an inferred cosmological normalization or a shell-crossing diagnostic.
+
+## 2026-12-16 — Typed transfer-function input boundary
+
+Added `TransferFunctionInputContract` with explicit source revision, species selection, normalization convention, output scale factor, and bounded wavenumber domain. Canonical bytes bind these choices into deterministic run identity, while domain checks fail closed outside the declared range.
+
+This is an input boundary only. It does not evaluate CLASS/CAMB transfer functions, select a gauge, evolve multiple fluids, convert primordial curvature into matter contrast, or provide physical normalization. A future transfer backend must supply units, interpolation/error policy, cosmological parameter provenance, and independent validation before its output feeds displacement generation.

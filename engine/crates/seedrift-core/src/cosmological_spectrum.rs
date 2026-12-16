@@ -13,6 +13,122 @@ use crate::{
 
 pub const COSMOLOGICAL_SPECTRUM_FORMAT_VERSION: u16 = 1;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransferFunctionSpecies {
+    TotalMatter,
+    ColdDarkMatter,
+    Baryons,
+    ColdDarkMatterPlusBaryons,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransferFunctionNormalization {
+    RelativeToPrimordialCurvature,
+    RelativeToReferenceMatterContrast,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct TransferFunctionInputContract {
+    source: SourceRevision,
+    species: TransferFunctionSpecies,
+    normalization: TransferFunctionNormalization,
+    output_scale_factor: f64,
+    minimum_wave_number_m_inverse: f64,
+    maximum_wave_number_m_inverse: f64,
+}
+
+impl TransferFunctionInputContract {
+    pub fn new(
+        source: SourceRevision,
+        species: TransferFunctionSpecies,
+        normalization: TransferFunctionNormalization,
+        output_scale_factor: f64,
+        minimum_wave_number_m_inverse: f64,
+        maximum_wave_number_m_inverse: f64,
+    ) -> Result<Self, CosmologicalSpectrumError> {
+        let values = [
+            output_scale_factor,
+            minimum_wave_number_m_inverse,
+            maximum_wave_number_m_inverse,
+        ];
+        if values.iter().any(|value| !value.is_finite()) {
+            return Err(CosmologicalSpectrumError::NonFiniteParameter);
+        }
+        if output_scale_factor <= 0.0
+            || minimum_wave_number_m_inverse <= 0.0
+            || maximum_wave_number_m_inverse < minimum_wave_number_m_inverse
+        {
+            return Err(CosmologicalSpectrumError::InvalidParameterRange);
+        }
+        Ok(Self {
+            source,
+            species,
+            normalization,
+            output_scale_factor,
+            minimum_wave_number_m_inverse,
+            maximum_wave_number_m_inverse,
+        })
+    }
+
+    pub fn source(&self) -> &SourceRevision {
+        &self.source
+    }
+
+    pub const fn species(&self) -> TransferFunctionSpecies {
+        self.species
+    }
+
+    pub const fn normalization(&self) -> TransferFunctionNormalization {
+        self.normalization
+    }
+
+    pub const fn output_scale_factor(&self) -> f64 {
+        self.output_scale_factor
+    }
+
+    pub const fn minimum_wave_number_m_inverse(&self) -> f64 {
+        self.minimum_wave_number_m_inverse
+    }
+
+    pub const fn maximum_wave_number_m_inverse(&self) -> f64 {
+        self.maximum_wave_number_m_inverse
+    }
+
+    pub fn contains_wave_number(&self, wave_number_m_inverse: f64) -> bool {
+        wave_number_m_inverse.is_finite()
+            && (self.minimum_wave_number_m_inverse..=self.maximum_wave_number_m_inverse)
+                .contains(&wave_number_m_inverse)
+    }
+
+    /// Canonical bytes for run identity; this contract carries inputs but does not evaluate T(k).
+    pub fn canonical_bytes(&self) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(b"SDTFC");
+        bytes.extend_from_slice(&COSMOLOGICAL_SPECTRUM_FORMAT_VERSION.to_le_bytes());
+        bytes.push(match self.species {
+            TransferFunctionSpecies::TotalMatter => 0,
+            TransferFunctionSpecies::ColdDarkMatter => 1,
+            TransferFunctionSpecies::Baryons => 2,
+            TransferFunctionSpecies::ColdDarkMatterPlusBaryons => 3,
+        });
+        bytes.push(match self.normalization {
+            TransferFunctionNormalization::RelativeToPrimordialCurvature => 0,
+            TransferFunctionNormalization::RelativeToReferenceMatterContrast => 1,
+        });
+        for value in [
+            self.output_scale_factor,
+            self.minimum_wave_number_m_inverse,
+            self.maximum_wave_number_m_inverse,
+        ] {
+            bytes.extend_from_slice(&value.to_bits().to_le_bytes());
+        }
+        bytes.extend_from_slice(&(self.source.id().len() as u32).to_le_bytes());
+        bytes.extend_from_slice(self.source.id().as_bytes());
+        bytes.extend_from_slice(&self.source.revision().to_le_bytes());
+        bytes
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct LinearPowerSpectrumSpec {
     source: SourceRevision,
@@ -275,6 +391,34 @@ mod tests {
             ),
             Err(CosmologicalSpectrumError::InvalidParameterRange)
         );
+    }
+
+    #[test]
+    fn transfer_function_contract_is_typed_bounded_and_canonical() {
+        let first = TransferFunctionInputContract::new(
+            SourceRevision::new("class-reference", 4).unwrap(),
+            TransferFunctionSpecies::TotalMatter,
+            TransferFunctionNormalization::RelativeToPrimordialCurvature,
+            1.0,
+            1.0e-4,
+            10.0,
+        )
+        .unwrap();
+        let second = first.clone();
+        assert_eq!(first, second);
+        assert_eq!(first.canonical_bytes(), second.canonical_bytes());
+        assert!(first.contains_wave_number(1.0));
+        assert!(!first.contains_wave_number(0.0));
+        assert_eq!(&first.canonical_bytes()[..5], b"SDTFC");
+        assert!(TransferFunctionInputContract::new(
+            SourceRevision::new("class-reference", 4).unwrap(),
+            TransferFunctionSpecies::TotalMatter,
+            TransferFunctionNormalization::RelativeToPrimordialCurvature,
+            0.0,
+            1.0e-4,
+            10.0,
+        )
+        .is_err());
     }
 
     #[test]
