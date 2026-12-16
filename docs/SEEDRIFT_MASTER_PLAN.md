@@ -2096,3 +2096,9 @@ Added `diagnose_periodic_lattice_mass` beside the reference displacement bridge.
 Added `TransferFunctionInputContract` with explicit source revision, species selection, normalization convention, output scale factor, and bounded wavenumber domain. Canonical bytes bind these choices into deterministic run identity, while domain checks fail closed outside the declared range.
 
 This is an input boundary only. It does not evaluate CLASS/CAMB transfer functions, select a gauge, evolve multiple fluids, convert primordial curvature into matter contrast, or provide physical normalization. A future transfer backend must supply units, interpolation/error policy, cosmological parameter provenance, and independent validation before its output feeds displacement generation.
+
+## 2026-12-16 — Bounded sampled transfer-function evaluator
+
+Added `SampledTransferFunction`, which accepts at least two finite, strictly increasing `(k, T)` samples inside a previously declared transfer contract. It evaluates by linear interpolation in `ln(k)` and rejects all out-of-domain queries rather than extrapolating. This creates a deterministic adapter boundary for future CLASS/CAMB or imported-table integrations.
+
+The evaluator does not smooth samples, estimate interpolation uncertainty, select a gauge, infer normalization, or validate the source physics. It is appropriate for controlled engine tests and contract integration, not yet for precision cosmological initialization.

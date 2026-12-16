@@ -130,6 +130,69 @@ impl TransferFunctionInputContract {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct SampledTransferFunction {
+    contract: TransferFunctionInputContract,
+    samples: Vec<(f64, f64)>,
+}
+
+impl SampledTransferFunction {
+    pub fn new(
+        contract: TransferFunctionInputContract,
+        samples: Vec<(f64, f64)>,
+    ) -> Result<Self, CosmologicalSpectrumError> {
+        if samples.len() < 2 {
+            return Err(CosmologicalSpectrumError::InsufficientTransferSamples);
+        }
+        let mut previous_wave_number = None;
+        for (wave_number, transfer) in &samples {
+            if !wave_number.is_finite()
+                || !transfer.is_finite()
+                || !contract.contains_wave_number(*wave_number)
+            {
+                return Err(CosmologicalSpectrumError::InvalidTransferSample);
+            }
+            if previous_wave_number.is_some_and(|previous| *wave_number <= previous) {
+                return Err(CosmologicalSpectrumError::UnorderedTransferSamples);
+            }
+            previous_wave_number = Some(*wave_number);
+        }
+        Ok(Self { contract, samples })
+    }
+
+    pub fn contract(&self) -> &TransferFunctionInputContract {
+        &self.contract
+    }
+
+    pub fn samples(&self) -> &[(f64, f64)] {
+        &self.samples
+    }
+
+    /// Interpolate linearly in `ln(k)` and reject all extrapolation.
+    pub fn evaluate(&self, wave_number_m_inverse: f64) -> Result<f64, CosmologicalSpectrumError> {
+        if !self.contract.contains_wave_number(wave_number_m_inverse) {
+            return Err(CosmologicalSpectrumError::WaveNumberOutOfDomain);
+        }
+        let Some(window) = self
+            .samples
+            .windows(2)
+            .find(|window| wave_number_m_inverse <= window[1].0)
+        else {
+            return Err(CosmologicalSpectrumError::WaveNumberOutOfDomain);
+        };
+        let (lower_wave_number, lower_transfer) = window[0];
+        let (upper_wave_number, upper_transfer) = window[1];
+        let fraction = (wave_number_m_inverse.ln() - lower_wave_number.ln())
+            / (upper_wave_number.ln() - lower_wave_number.ln());
+        let transfer = lower_transfer + fraction * (upper_transfer - lower_transfer);
+        if transfer.is_finite() {
+            Ok(transfer)
+        } else {
+            Err(CosmologicalSpectrumError::NonFiniteEvaluation)
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct LinearPowerSpectrumSpec {
     source: SourceRevision,
     pivot_wave_number_m_inverse: f64,
@@ -335,6 +398,9 @@ pub enum CosmologicalSpectrumError {
     InvalidParameterRange,
     WaveNumberOutOfDomain,
     NonFiniteEvaluation,
+    InsufficientTransferSamples,
+    InvalidTransferSample,
+    UnorderedTransferSamples,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -417,6 +483,18 @@ mod tests {
             0.0,
             1.0e-4,
             10.0,
+        )
+        .is_err());
+
+        let table =
+            SampledTransferFunction::new(first, vec![(1.0e-4, 1.0), (1.0, 0.5), (10.0, 0.1)])
+                .unwrap();
+        assert!((table.evaluate(0.01).unwrap() - 0.75).abs() < 1.0e-12);
+        assert!(table.evaluate(1.0e-5).is_err());
+        assert_eq!(table.samples().len(), 3);
+        assert!(SampledTransferFunction::new(
+            table.contract().clone(),
+            vec![(1.0, 0.5), (1.0, 0.4)]
         )
         .is_err());
     }

@@ -81,9 +81,9 @@ pub use cosmological_snapshot::{
     CosmologicalParticleSnapshot, CosmologicalSnapshotError, COSMOLOGICAL_SNAPSHOT_FORMAT_VERSION,
 };
 pub use cosmological_spectrum::{
-    CosmologicalSpectrumError, LinearPowerSpectrumSpec, SpectrumRealizationError,
-    TransferFunctionInputContract, TransferFunctionNormalization, TransferFunctionSpecies,
-    COSMOLOGICAL_SPECTRUM_FORMAT_VERSION,
+    CosmologicalSpectrumError, LinearPowerSpectrumSpec, SampledTransferFunction,
+    SpectrumRealizationError, TransferFunctionInputContract, TransferFunctionNormalization,
+    TransferFunctionSpecies, COSMOLOGICAL_SPECTRUM_FORMAT_VERSION,
 };
 pub use cosmology_background::{
     FlrwBackgroundState, FlrwConstraintError, COSMOLOGICAL_CONSTANT_ID, COSMOLOGICAL_CONSTANT_UNIT,
