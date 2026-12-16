@@ -61,8 +61,9 @@ pub use conservation_diagnostics::{
 pub use coordinates::{CoordinateError, Direction3d, Displacement3d, Position3d, Velocity3d};
 pub use cosmological_fourier::{
     apply_reference_displacement_to_lattice, compare_overlapping_shells,
-    diagnose_periodic_lattice_mass, DiscretePowerBin, DisplacementMode, FourierCoefficient,
-    FourierFieldError, PeriodicFourierField, PeriodicLatticeMassReport, PowerConvergenceReport,
+    diagnose_periodic_lattice_mass, diagnose_reference_density_particle_load, DiscretePowerBin,
+    DisplacementMode, FourierCoefficient, FourierFieldError, PeriodicFourierField,
+    PeriodicLatticeMassReport, PeriodicLoadDiagnostic, PowerConvergenceReport,
 };
 pub use cosmological_initial_conditions::{
     generate_zeldovich, DensityMode, InitialConditionError, ZelDovichOptions,

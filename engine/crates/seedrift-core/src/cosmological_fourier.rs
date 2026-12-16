@@ -38,6 +38,80 @@ pub struct PeriodicLatticeMassReport {
     pub positions_within_box: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PeriodicLoadDiagnostic {
+    pub cell_count: u64,
+    pub particle_count: u64,
+    pub occupied_cell_count: u64,
+    pub minimum_cell_occupancy: u64,
+    pub maximum_cell_occupancy: u64,
+    pub mean_cell_occupancy: f64,
+    pub mean_density_contrast: f64,
+    pub maximum_absolute_density_contrast: f64,
+}
+
+pub fn diagnose_reference_density_particle_load(
+    density_contrast: &[f64],
+    positions: &[[f64; 3]],
+    cells_per_axis: u32,
+    box_size_m: f64,
+) -> Result<PeriodicLoadDiagnostic, FourierFieldError> {
+    if cells_per_axis < 2
+        || density_contrast.len() != (cells_per_axis as usize).pow(3)
+        || positions.is_empty()
+        || !box_size_m.is_finite()
+        || box_size_m <= 0.0
+    {
+        return Err(FourierFieldError::InvalidLoadDiagnostic);
+    }
+    if density_contrast.iter().any(|value| !value.is_finite()) {
+        return Err(FourierFieldError::NonFiniteDensityValue);
+    }
+    let cells = cells_per_axis as usize;
+    let mut occupancy = vec![0_u64; density_contrast.len()];
+    for position in positions {
+        if position
+            .iter()
+            .any(|value| !value.is_finite() || !(0.0..box_size_m).contains(value))
+        {
+            return Err(FourierFieldError::PositionOutsidePeriodicBox);
+        }
+        let indices = position.map(|value| ((value / box_size_m) * cells as f64).floor() as usize);
+        let index = indices[0] * cells * cells + indices[1] * cells + indices[2];
+        occupancy[index] = occupancy[index]
+            .checked_add(1)
+            .ok_or(FourierFieldError::InvalidLoadDiagnostic)?;
+    }
+    let occupied_cell_count = occupancy.iter().filter(|count| **count > 0).count() as u64;
+    let minimum_cell_occupancy = *occupancy.iter().min().unwrap_or(&0);
+    let maximum_cell_occupancy = *occupancy.iter().max().unwrap_or(&0);
+    let particle_count =
+        u64::try_from(positions.len()).map_err(|_| FourierFieldError::InvalidLoadDiagnostic)?;
+    let mean_cell_occupancy = particle_count as f64 / occupancy.len() as f64;
+    let mean_density_contrast =
+        density_contrast.iter().sum::<f64>() / density_contrast.len() as f64;
+    let maximum_absolute_density_contrast = density_contrast
+        .iter()
+        .map(|value| value.abs())
+        .fold(0.0, f64::max);
+    if !mean_cell_occupancy.is_finite()
+        || !mean_density_contrast.is_finite()
+        || !maximum_absolute_density_contrast.is_finite()
+    {
+        return Err(FourierFieldError::NonFiniteLoadDiagnostic);
+    }
+    Ok(PeriodicLoadDiagnostic {
+        cell_count: density_contrast.len() as u64,
+        particle_count,
+        occupied_cell_count,
+        minimum_cell_occupancy,
+        maximum_cell_occupancy,
+        mean_cell_occupancy,
+        mean_density_contrast,
+        maximum_absolute_density_contrast,
+    })
+}
+
 pub fn diagnose_periodic_lattice_mass(
     positions: &[[f64; 3]],
     box_size_m: f64,
@@ -489,6 +563,8 @@ pub enum FourierFieldError {
     PositionOutsidePeriodicBox,
     NonFiniteMassDiagnostic,
     NonFiniteDensityValue,
+    InvalidLoadDiagnostic,
+    NonFiniteLoadDiagnostic,
 }
 
 #[cfg(test)]
@@ -634,5 +710,15 @@ mod tests {
         assert!(first.iter().all(|value| value.is_finite()));
         let mean = first.iter().sum::<f64>() / first.len() as f64;
         assert!(mean.abs() < 1.0e-15);
+
+        let positions = apply_reference_displacement_to_lattice(8, 100.0, &[], 0.0).unwrap();
+        let report =
+            diagnose_reference_density_particle_load(&first, &positions, 8, 100.0).unwrap();
+        assert_eq!(report.cell_count, 512);
+        assert_eq!(report.particle_count, 512);
+        assert_eq!(report.occupied_cell_count, 512);
+        assert_eq!(report.minimum_cell_occupancy, 1);
+        assert_eq!(report.maximum_cell_occupancy, 1);
+        assert!((report.mean_density_contrast - mean).abs() < 1.0e-15);
     }
 }

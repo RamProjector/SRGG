@@ -2120,3 +2120,7 @@ This is the first generator path connecting transfer-table data to Fourier densi
 Added `PeriodicFourierField::reconstruct_reference_density_lattice`, a deterministic direct inverse-series evaluation over the validated 3D periodic lattice with explicit `N^3` normalization. The regression test checks finite values, replay determinism, and zero mean.
 
 This creates a reconstructed field state for later natural evolution; it does not force structure or life. It remains a reference sum rather than an FFT, particle-mesh assignment scheme, or calibrated physical density solver. The engine's intended long-term behavior remains rule-and-initial-condition driven: later stages must let chemistry, ecology, and evolution produce or fail to produce life rather than injecting an outcome.
+
+## 2026-12-16 — Field-to-particle periodic load diagnostics
+
+Added `diagnose_reference_density_particle_load`. It bins supplied periodic particle positions into the reconstructed field's cubic cells and reports particle count, occupied-cell count, occupancy range, mean occupancy, and density-field summary values. The diagnostic deliberately does not claim density matching: assignment kernels, displacement amplitude, and normalization must be declared before such a comparison is scientifically meaningful.

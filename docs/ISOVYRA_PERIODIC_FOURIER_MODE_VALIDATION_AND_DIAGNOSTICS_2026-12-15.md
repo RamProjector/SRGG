@@ -50,6 +50,8 @@ This is a mode-by-mode reference solve, not an inverse FFT or a complete Zel'dov
 
 `reconstruct_reference_density_lattice` now evaluates the validated complex coefficients directly on the periodic `N^3` lattice using the real inverse series and an explicit `N^3` normalization. It returns a deterministic dimensionless density-contrast field, rejects non-finite values, and is tested for zero mean. This is the first field-state reconstruction after Fourier realization, but it is a direct reference sum rather than an FFT, a particle-mesh assignment/deassignment scheme, or a calibrated physical density solver.
 
+`diagnose_reference_density_particle_load` bins supplied periodic particle positions into the same cubic cells and reports particle count, occupied-cell count, minimum/maximum occupancy, mean occupancy, and density-field summary statistics. It is intentionally diagnostic: it does not assert that a displaced particle load reproduces the reconstructed density, because that requires a declared assignment kernel, displacement amplitude, and normalization. It also does not detect shell crossing beyond the reported occupancy pattern.
+
 This diagnostic is intentionally lower-level than a cosmological \(P(k)\) estimator. The box-scaled helper is a declared comparison convention, not a universal physical normalization: it does not infer FFT normalization, correct particle-mesh assignment windows, account for aliasing, or compare against a transfer-function prediction. Its purpose is to make deterministic mode generation measurable before those physical conventions are added.
 
 ## Next Fourier work
