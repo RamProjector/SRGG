@@ -2074,3 +2074,9 @@ This isolates one experimental variable for convergence studies; it does not est
 Added `estimate_isotropic_power_with_nyquist`, allowing convergence reports to exclude modes touching an even grid's Nyquist surface. This avoids comparing a coarse-grid self-conjugate Nyquist mode with an ordinary conjugate pair on a finer grid. The default estimator still includes Nyquist modes; exclusion is an explicit comparison policy rather than a physical correction.
 
 Production Fourier solves must still handle Nyquist modes explicitly. FFT normalization, assignment windows, aliasing, transfer functions, and external cosmological validation remain unfinished.
+
+### Universe-generation foundation update 2026-12-16 — reference Fourier displacement solve
+
+Added `PeriodicFourierField::solve_reference_displacement`, applying the first-order relation `Psi(k) = i k delta(k) / |k|²` to non-zero validated 3D modes. It returns typed three-component complex displacement modes, excludes the arbitrary mean displacement, and tests longitudinal structure plus Hermitian pairing.
+
+This is a mode-by-mode reference solve, not an inverse FFT or a complete Zel'dovich initializer. Growth factors, physical units, transfer functions, particle interpolation, 2LPT, and external displacement validation remain unfinished.

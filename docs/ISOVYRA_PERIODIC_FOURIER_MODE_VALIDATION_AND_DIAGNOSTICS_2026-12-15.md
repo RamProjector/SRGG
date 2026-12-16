@@ -32,6 +32,18 @@ This module validates a mode set and now exposes a shell-averaged coefficient-po
 
 Nyquist exclusion is a comparison policy, not a physical correction. It prevents a self-conjugate mode on an even coarse grid from being compared directly with an ordinary conjugate pair on a finer grid. Nyquist modes must still be handled explicitly in any production field solve.
 
+## Reference displacement solve
+
+`PeriodicFourierField::solve_reference_displacement` applies the first-order periodic relation
+
+\[
+\boldsymbol{\Psi}(\mathbf{k}) = \frac{i\mathbf{k}}{|\mathbf{k}|^2}\,\delta(\mathbf{k}),
+\]
+
+to each non-zero integer mode and returns typed three-component complex displacement modes. The zero mode is excluded because the mean displacement is a coordinate-origin choice. Hermitian density pairs produce Hermitian displacement pairs, and each displacement is longitudinal to its wave vector.
+
+This is a mode-by-mode reference solve, not an inverse FFT or a complete Zel'dovich initializer. The mode uses dimensionless integer wave vectors; scale-factor growth, physical box units, transfer functions, particle interpolation, 2LPT, and external displacement validation remain outside the implementation.
+
 This diagnostic is intentionally lower-level than a cosmological \(P(k)\) estimator. The box-scaled helper is a declared comparison convention, not a universal physical normalization: it does not infer FFT normalization, correct particle-mesh assignment windows, account for aliasing, or compare against a transfer-function prediction. Its purpose is to make deterministic mode generation measurable before those physical conventions are added.
 
 ## Next Fourier work

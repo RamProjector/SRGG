@@ -22,6 +22,13 @@ pub struct DiscretePowerBin {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DisplacementMode {
+    pub wave_number: [i32; 3],
+    pub real: [f64; 3],
+    pub imaginary: [f64; 3],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PowerConvergenceReport {
     pub matched_shell_count: u64,
     pub max_relative_difference: f64,
@@ -173,6 +180,46 @@ impl PeriodicFourierField {
         &self.coefficients
     }
 
+    /// Solve the periodic first-order displacement relation mode by mode.
+    ///
+    /// This uses `Psi(k) = i k delta(k) / |k|^2` with integer lattice wave
+    /// vectors. The result is a reference dimensionless displacement mode set;
+    /// growth factors, physical units, transfer functions, and 2LPT remain
+    /// outside this method.
+    pub fn solve_reference_displacement(&self) -> Result<Vec<DisplacementMode>, FourierFieldError> {
+        self.coefficients
+            .iter()
+            .filter(|coefficient| coefficient.wave_number != [0, 0, 0])
+            .map(|coefficient| {
+                let [x, y, z] = coefficient.wave_number;
+                let norm_squared = (x as f64).mul_add(
+                    x as f64,
+                    (y as f64).mul_add(y as f64, (z as f64) * (z as f64)),
+                );
+                if !norm_squared.is_finite() || norm_squared <= 0.0 {
+                    return Err(FourierFieldError::InvalidDisplacementSolve);
+                }
+                let wave = [x as f64, y as f64, z as f64];
+                let real_factor = -coefficient.imaginary / norm_squared;
+                let imaginary_factor = coefficient.real / norm_squared;
+                let real = wave.map(|component| component * real_factor);
+                let imaginary = wave.map(|component| component * imaginary_factor);
+                if real
+                    .iter()
+                    .chain(imaginary.iter())
+                    .any(|value| !value.is_finite())
+                {
+                    return Err(FourierFieldError::NonFiniteDisplacement);
+                }
+                Ok(DisplacementMode {
+                    wave_number: coefficient.wave_number,
+                    real,
+                    imaginary,
+                })
+            })
+            .collect()
+    }
+
     /// Estimate shell-averaged coefficient power on the represented 3D lattice.
     ///
     /// This diagnoses the stored coefficients; it is not yet a physical power
@@ -299,6 +346,8 @@ pub enum FourierFieldError {
     NonFinitePower,
     InvalidPowerComparison,
     NoOverlappingShells,
+    InvalidDisplacementSolve,
+    NonFiniteDisplacement,
 }
 
 #[cfg(test)]
@@ -390,5 +439,22 @@ mod tests {
         let report = compare_overlapping_shells(&bins, &bins).unwrap();
         assert_eq!(report.matched_shell_count, 2);
         assert_eq!(report.max_relative_difference, 0.0);
+    }
+
+    #[test]
+    fn reference_displacement_solve_is_periodic_and_longitudinal() {
+        let modes = valid_field().solve_reference_displacement().unwrap();
+        let mode = modes
+            .iter()
+            .find(|mode| mode.wave_number == [1, 0, 0])
+            .unwrap();
+        assert_eq!(mode.real, [-3.0, 0.0, 0.0]);
+        assert_eq!(mode.imaginary, [2.0, 0.0, 0.0]);
+        let opposite = modes
+            .iter()
+            .find(|mode| mode.wave_number == [-1, 0, 0])
+            .unwrap();
+        assert_eq!(opposite.real, mode.real);
+        assert_eq!(opposite.imaginary, mode.imaginary.map(|value| -value));
     }
 }
